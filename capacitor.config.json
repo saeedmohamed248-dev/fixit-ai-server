@@ -4,8 +4,14 @@
   "webDir": "www",
   "backgroundColor": "#101828",
   "server": {
+    "url": "https://www.fixitauto.parts/",
     "androidScheme": "https",
-    "iosScheme": "https"
+    "iosScheme": "https",
+    "allowNavigation": [
+      "fixitauto.parts",
+      "*.fixitauto.parts"
+    ],
+    "errorPath": "offline.html"
   },
   "android": {
     "allowMixedContent": false
@@ -24,5 +30,6 @@
       "splashFullScreen": true,
       "splashImmersive": true
     }
-  }
+  },
+  "appendUserAgent": "FixitApp"
 }

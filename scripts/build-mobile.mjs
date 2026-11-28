@@ -33,6 +33,15 @@ async function main() {
     try { await cp(join(root, d), join(www, d), { recursive: true }); } catch {}
   }
 
+  // 🐛 [FIX]: التطبيق بقى يفتح الموقع اللايف (server.url في capacitor.config.json) عشان أي تحديث
+  // للموقع يظهر في التطبيق فوراً. الصفحة دي بس اللي بتظهر لو مفيش نت.
+  await writeFile(join(www, 'offline.html'), `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>FixIt</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#101828;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px}
+button{margin-top:16px;padding:12px 28px;border:0;border-radius:12px;background:#3b3bd6;color:#fff;font-size:16px}</style></head>
+<body><div><h2>مفيش اتصال بالإنترنت</h2><p>اتأكد من النت وجرّب تاني.</p>
+<button onclick="location.href='https://www.fixitauto.parts/'">إعادة المحاولة</button></div></body></html>`);
+
   // Capacitor لازم يلاقي index.html في جذر www — موجود بالفعل من نسخ الـ HTML
   const count = htmlFiles.length + COPY_DIRS.length + COPY_ROOT_FILES.length;
   console.log(`✅ اتجهّز محتوى التطبيق في www/ (${htmlFiles.length} صفحة، ${count} عنصر).`);
