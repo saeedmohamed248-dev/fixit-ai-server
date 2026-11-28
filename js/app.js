@@ -3,7 +3,9 @@
 // 📱 لما التطبيق يشتغل كتطبيق موبايل (أندرويد/iOS) عبر Capacitor بيكون محمّل
 // محلياً من https://localhost، فالمسار النسبي /api مش هيوصل للسيرفر. عشان كده
 // بنوجّه نداءات الـ API لدومين الإنتاج. على الويب العادي بيفضل نسبي زي ما هو.
-const PROD_ORIGIN = 'https://fixitauto.parts';
+// 🐛 [FIX]: fixitauto.parts بيعمل تحويل 308 لـ www — طلبات الـ CORS (preflight) مابتمشيش ورا التحويل
+// فكانت بتقع بـ «Failed to fetch» والتطبيق يهنّج. بنكلّم www مباشرة.
+const PROD_ORIGIN = 'https://www.fixitauto.parts';
 const IS_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const API = IS_NATIVE ? PROD_ORIGIN + '/api' : '/api';
 
