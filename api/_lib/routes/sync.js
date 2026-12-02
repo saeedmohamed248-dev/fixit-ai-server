@@ -165,7 +165,15 @@ export default async function handler(req, res) {
           fields.brand = productBrand({ brand: item.brand, name: fields.name, models: fields.models });
           // 🏬 توزيع الفروع + الفرع الافتراضي للشحن
           applyBranchFields(fields, item, existing || {});
-          if (existing) { Object.assign(existing, fields); applyMsStock(existing, item.stock); updated++; }
+          if (existing) {
+            // 🎬 لو الصورة الرئيسية اتغيّرت من موس تك، نحدّثها جوه ترتيب الوسائط كمان
+            if (Array.isArray(existing.media) && existing.media.length && fields.image && fields.image !== existing.image) {
+              const at = existing.media.findIndex((m) => m && m.type !== 'video' && m.url === existing.image);
+              if (at > -1) existing.media[at] = { type: 'image', url: fields.image };
+              else existing.media.unshift({ type: 'image', url: fields.image });
+            }
+            Object.assign(existing, fields); applyMsStock(existing, item.stock); updated++;
+          }
           else {
             products.push({
               stock: Math.max(0, Number(item.stock) || 0), msStock: Math.max(0, Number(item.stock) || 0),

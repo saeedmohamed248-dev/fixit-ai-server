@@ -832,7 +832,46 @@ function imgSized(u, w = 400) {
   return u.replace('/image/upload/', `/image/upload/f_auto,q_auto,c_limit,w_${w}/`);
 }
 function firstImage(p) {
-  return fixMediaUrl(p.image || (Array.isArray(p.images) && p.images[0]) || '');
+  const direct = p.image || (Array.isArray(p.images) && p.images.find((u) => !isVideoUrl(u))) || '';
+  if (direct) return fixMediaUrl(direct);
+  // منتج فيه فيديوهات بس: نستخدم فريم من أول فيديو كصورة
+  const m = productMedia(p);
+  const img = m.find((x) => x.type === 'image');
+  if (img) return img.url;
+  return m.length ? videoPoster(m[0].url) : '';
+}
+// 🎬 وسائط المنتج (صور + فيديوهات) بترتيب الأدمن.
+//    p.media = [{type:'image'|'video', url}] — ولو مش موجودة نبنيها من image/images القديمة.
+function youtubeId(u) {
+  const m = String(u || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/i);
+  return m ? m[1] : '';
+}
+function isVideoUrl(u) {
+  u = String(u || '');
+  return !!youtubeId(u) || /\/video\/upload\//i.test(u) || /\.(mp4|webm|mov|m4v|ogg|ogv)(\?|#|$)/i.test(u);
+}
+function productMedia(p) {
+  if (!p) return [];
+  if (Array.isArray(p.media) && p.media.length) {
+    return p.media
+      .map((m) => (typeof m === 'string' ? { url: m } : m || {}))
+      .filter((m) => m.url)
+      .map((m) => ({ type: m.type === 'video' || (m.type !== 'image' && isVideoUrl(m.url)) ? 'video' : 'image', url: fixMediaUrl(m.url) }));
+  }
+  const seen = new Set();
+  return [p.image, ...(Array.isArray(p.images) ? p.images : [])]
+    .filter(Boolean).map(fixMediaUrl)
+    .filter((u) => !seen.has(u) && seen.add(u))
+    .map((url) => ({ type: isVideoUrl(url) ? 'video' : 'image', url }));
+}
+// صورة مصغّرة لفيديو: Cloudinary بيطلع فريم JPG، ويوتيوب ليه صورة جاهزة
+function videoPoster(u, w = 480) {
+  const yt = youtubeId(u);
+  if (yt) return `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`;
+  if (/^https:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\//.test(u)) {
+    return u.replace('/video/upload/', `/video/upload/so_1,w_${w},c_limit,f_jpg/`).replace(/\.(mp4|webm|mov|m4v|ogv?)(\?.*)?$/i, '.jpg');
+  }
+  return '';
 }
 function productImage(p, cssClass = 'card-img') {
   const src = imgSized(firstImage(p), /thumb/.test(cssClass) ? 200 : 480);

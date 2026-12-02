@@ -114,6 +114,7 @@ export default async function handler(req, res) {
         oem: body.oem || '',
         image: body.image || '',
         images: Array.isArray(body.images) ? body.images : [],
+        media: cleanMedia(body.media),
         description: body.description || '',
         // 🏬 توزيع الفروع + الفرع الافتراضي للشحن (بيتملّي من مزامنة موس تك)
         branches: Array.isArray(body.branches) ? body.branches : [],
@@ -138,6 +139,7 @@ export default async function handler(req, res) {
       if (index === -1) return res.status(404).json({ error: 'المنتج غير موجود' });
       const before = products[index];
       const updated = { ...before, ...body, id: before.id };
+      if ('media' in body) updated.media = cleanMedia(body.media);
       updated.price = Number(updated.price) || 0;
       updated.oldPrice = Number(updated.oldPrice) || 0;
       updated.wholesalePrice = Number(updated.wholesalePrice) || 0;
@@ -172,4 +174,14 @@ export default async function handler(req, res) {
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }
+}
+
+// 🎬 تنظيف قائمة الصور/الفيديوهات: روابط http(s) بس، نوع صحيح، وحد أقصى 30 عنصر
+function cleanMedia(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((m) => (typeof m === 'string' ? { url: m } : m || {}))
+    .map((m) => ({ type: m.type === 'video' ? 'video' : 'image', url: String(m.url || '').trim().slice(0, 1000) }))
+    .filter((m) => /^https?:\/\//i.test(m.url))
+    .slice(0, 30);
 }
