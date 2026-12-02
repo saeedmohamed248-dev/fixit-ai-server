@@ -3,7 +3,7 @@
 export const POINT_DAYS = 60;
 
 // ⚙️ إعدادات برنامج الولاء (بتتغيّر من لوحة التحكم ← الإعدادات)
-export const LOYALTY_DEFAULTS = { earnPct: 2, goldPct: 3, goldSpend: 20000, maxPct: 20, minRedeem: 50, days: 60, promoMult: 1, promoUntil: '', promoCats: [] };
+export const LOYALTY_DEFAULTS = { earnPct: 2, goldPct: 3, goldSpend: 20000, maxPct: 20, minRedeem: 50, days: 60, promoMult: 1, promoUntil: '', promoCats: [], refDiscount: 100, refMin: 1000, refBonus: 100, receiptPoints: 10, receiptMax: 5 };
 export function loyaltyConfig(settings = {}) {
   const l = { ...LOYALTY_DEFAULTS, ...((settings && settings.loyalty) || {}) };
   const n = (v, lo, hi, d) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
@@ -12,6 +12,9 @@ export function loyaltyConfig(settings = {}) {
     maxPct: n(l.maxPct, 1, 100, 20), minRedeem: n(l.minRedeem, 0, 1e6, 50), days: Math.round(n(l.days, 7, 730, 60)),
     promoMult: n(l.promoMult, 1, 10, 1), promoUntil: /^\d{4}-\d{2}-\d{2}$/.test(l.promoUntil || '') ? l.promoUntil : '',
     promoCats: Array.isArray(l.promoCats) ? l.promoCats.map(String).slice(0, 30) : [],
+    // 🤝 ادعو صاحبك + 🧾 نقاط رفع الفواتير
+    refDiscount: n(l.refDiscount, 0, 1e5, 100), refMin: n(l.refMin, 0, 1e6, 1000), refBonus: n(l.refBonus, 0, 1e5, 100),
+    receiptPoints: n(l.receiptPoints, 0, 1000, 10), receiptMax: n(l.receiptMax, 0, 100, 5),
   };
 }
 export function promoActive(cfg, now = Date.now()) {
@@ -48,6 +51,7 @@ export function earnPoints(user, amount, orderNumber, now = Date.now(), days = P
   amount = Math.floor(Number(amount) || 0);
   if (amount <= 0) return null;
   const lot = { id: lotId(), amount, remaining: amount, earnedAt: new Date(now).toISOString(), expiresAt: new Date(now + days * DAY).toISOString(), source: 'order', order: orderNumber || '' };
+  if (typeof orderNumber === 'object' && orderNumber) { lot.source = orderNumber.source || 'bonus'; lot.order = orderNumber.note || ''; }
   user.pointLots.push(lot);
   user.points += amount;
   return lot;
@@ -100,4 +104,30 @@ export function pointsSummary(user, now = Date.now(), days = POINT_DAYS) {
     pointsNextExpiry: next ? { amount: nextAmount, date: next.expiresAt } : null,
     pointsHistory: copy.pointLots.slice(-15).reverse().map((l) => ({ amount: l.amount, remaining: l.remaining, expired: l.expired || 0, earnedAt: l.earnedAt, expiresAt: l.expiresAt, source: l.source, order: l.order || '' })),
   };
+}
+
+// 🛠️ تصليح مرة واحدة: الرصيد القديم (قبل نظام الصلاحية) كان بيفضل حتى لو الطلب اتلغى.
+// بنحسبه من جديد من الطلبات: المكتسب من الطلبات غير الملغية − المستخدم فيها.
+export function repairLegacyPoints(user, orders) {
+  if (user.pointsRepairedV1 || !Array.isArray(user.pointLots)) return false;
+  const mine = (orders || []).filter((o) => o.userId === user.id && o.status !== 'cancelled');
+  const fair = Math.max(0, mine.reduce((s, o) => s + (Number(o.pointsEarned) || 0) - (Number(o.pointsUsed) || 0), 0));
+  // اللي اتكسب بعد نظام الصلاحية متسجّل في دفعات منفصلة — نطرحه علشان مايتحسبش مرتين
+  const newLots = user.pointLots.filter((l) => l.source === 'order').reduce((s, l) => s + l.amount, 0);
+  let allowed = Math.max(0, fair - newLots);
+  for (const l of user.pointLots.filter((x) => x.source === 'legacy')) {
+    const keep = Math.min(l.remaining, allowed);
+    l.remaining = keep; l.amount = keep; // الحركة تبان بالرقم الصح
+    allowed -= keep;
+  }
+  user.pointLots = user.pointLots.filter((l) => !(l.source === 'legacy' && l.amount === 0));
+  user.pointsRepairedV1 = true;
+  user.points = user.pointLots.reduce((s, l) => s + (l.remaining || 0), 0);
+  return true;
+}
+
+// 🤝 كود الدعوة الثابت لكل عميل
+export function refCodeFor(user) {
+  if (!user.refCode) user.refCode = 'FX' + String(user.id || '').replace(/\D/g, '').slice(-6).replace(/^0+/, '') + Math.random().toString(36).slice(2, 4).toUpperCase();
+  return user.refCode;
 }

@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202f">
+  <link rel="stylesheet" href="/css/style.css?v=20261202i">
 </head>
 <body>
   <div id="site-header"></div>
@@ -24,9 +24,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261202f"></script>
-  <script src="/js/i18n.js?v=20261202f"></script>
-  <script src="/js/app.js?v=20261202f"></script>
+  <script src="/js/config.js?v=20261202i"></script>
+  <script src="/js/i18n.js?v=20261202i"></script>
+  <script src="/js/app.js?v=20261202i"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -37,6 +37,7 @@
     let usePoints = false;
     let myPoints = 0;
     let myLoyalty = { maxPct: 20, minRedeem: 50 };
+    let myRef = null; // 🤝 خصم أول طلب بالدعوة
     // أقصى نقاط تتصرف على الطلب ده (نفس قاعدة السيرفر)
     const ptsCap = (val) => (myPoints < myLoyalty.minRedeem ? 0 : Math.max(0, Math.min(myPoints, Math.floor(val * myLoyalty.maxPct / 100))));
     let useCredit = false;
@@ -118,7 +119,7 @@
     // رصيد نقاط ورصيد استبدال العميل المسجّل
     if (userToken()) {
       api('/auth', { headers: userHeaders() })
-        .then((u) => { myPoints = u.points || 0; myCredit = u.credit || 0; if (u.loyalty) myLoyalty = u.loyalty; if (myPoints || myCredit) render(); })
+        .then((u) => { myPoints = u.points || 0; myCredit = u.credit || 0; if (u.loyalty) myLoyalty = u.loyalty; myRef = u.loyalty && u.loyalty.refAvailable ? u.loyalty : null; if (myRef) render(); if (myPoints || myCredit) render(); })
         .catch(() => {});
     }
 
@@ -468,7 +469,8 @@
       const discount = appliedCoupon ? appliedCoupon.discount : 0;
       const ptsMax = ptsCap(subtotal - discount);
       const pointsDiscount = usePoints ? ptsMax : 0;
-      const netBeforeCredit = subtotal - discount - pointsDiscount;
+      const refDisc = myRef && subtotal - discount >= myRef.refMin ? Math.max(0, Math.min(myRef.refDiscount, subtotal - discount - pointsDiscount)) : 0;
+      const netBeforeCredit = subtotal - discount - pointsDiscount - refDisc;
       // رصيد الاستبدال يُستخدم فقط لو الطلب أكبر من الرصيد (شرط الحد الأدنى)
       const creditEligible = myCredit > 0 && netBeforeCredit > myCredit;
       const creditDiscount = (useCredit && creditEligible) ? myCredit : 0;
@@ -519,6 +521,8 @@
           <div class="row"><span>${t('subtotal')}</span><b>${money(subtotal)}</b></div>
           ${discount ? `<div class="row" style="color: var(--green);"><span>${t('discount_row')} (${esc(appliedCoupon.code)})</span><b>- ${money(discount)}</b></div>` : ''}
           ${pointsDiscount ? `<div class="row" style="color: var(--green);"><span>${t('points_row')} ⭐</span><b>- ${money(pointsDiscount)}</b></div>` : ''}
+          ${refDisc ? `<div class="row" style="color: var(--green);"><span>🤝 ${LANG === 'en' ? 'Friend invite discount' : 'خصم دعوة صاحبك'}</span><b>- ${money(refDisc)}</b></div>`
+            : myRef ? `<div class="pts-cart-note">🤝 ${LANG === 'en' ? `Your invite gives you ${money(myRef.refDiscount)} off orders from ${money(myRef.refMin)}` : `عندك خصم دعوة ${money(myRef.refDiscount)} على طلب من ${money(myRef.refMin)} — زوّد ${money(myRef.refMin - (subtotal - discount))}`}</div>` : ''}
           ${creditDiscount ? `<div class="row" style="color: var(--green);"><span>${t('credit_row')} 💳</span><b>- ${money(creditDiscount)}</b></div>` : ''}
           ${cashbackDiscount ? `<div class="row" style="color: var(--green);"><span>${LANG === 'en' ? 'Cashback' : 'كاش باك'} 💰</span><b>- ${money(cashbackDiscount)}</b></div>` : ''}
           <div class="row" style="color: var(--muted); font-size: 13px;">

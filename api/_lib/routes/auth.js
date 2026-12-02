@@ -1,4 +1,4 @@
-import { pointsSummary, normalizePoints, loyaltyConfig, promoActive } from '../points.js';
+import { pointsSummary, normalizePoints, loyaltyConfig, promoActive, repairLegacyPoints, refCodeFor } from '../points.js';
 import { getSettings, getOrders } from '../db.js';
 // حسابات العملاء
 // POST /api/auth  { action: "register", name, phone, password, email? }
@@ -28,7 +28,7 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'POST') {
       if (!rateLimit(req, res, 'auth', 10)) return;
-      const { action, phone, password, email, account, company, country, kind } = req.body || {};
+      const { action, phone, password, email, account, company, country, kind, ref } = req.body || {};
       let { name } = req.body || {};
       const users = await getUsers();
 
@@ -64,6 +64,11 @@ export default async function handler(req, res) {
           pass: hashPassword(password),
           createdAt: new Date().toISOString(),
         };
+        // 🤝 جاي بدعوة من عميل تاني (قطاعي بس، ومش بيدعي نفسه)
+        if (!isWholesale && ref) {
+          const inviter = users.find((u) => u.refCode && u.refCode === String(ref).toUpperCase().trim());
+          if (inviter && inviter.phone !== phone) user.referredBy = inviter.id;
+        }
         users.push(user);
         await saveUsers(users);
         try { await sendWelcome(user); } catch {} // 📧 إيميل ترحيب
@@ -90,6 +95,7 @@ export default async function handler(req, res) {
         if (!user || !checkPassword(password || '', user.pass)) {
           return res.status(401).json({ error: 'رقم الموبايل أو كلمة السر غير صحيحة' });
         }
+        if (user.blocked) return res.status(403).json({ error: 'الحساب ده موقوف — كلّمنا واتساب' });
         return res.status(200).json({ token: signToken({ uid: user.id, name: user.name }), user: publicUser(user) });
       }
 
@@ -111,17 +117,25 @@ export default async function handler(req, res) {
       // ⭐ تطبيق انتهاء صلاحية النقاط وحفظه + بيانات برنامج الولاء للعميل
       let cfg = loyaltyConfig();
       try { cfg = loyaltyConfig(await getSettings()); } catch {}
-      if (normalizePoints(user, Date.now(), cfg.days)) { try { await saveUsers(users); } catch {} }
+      let allOrders = [];
+      try { allOrders = await getOrders(); } catch {}
+      let dirty = normalizePoints(user, Date.now(), cfg.days);
+      if (allOrders.length && repairLegacyPoints(user, allOrders)) dirty = true;
+      if (!user.refCode && user.account !== 'wholesale') { refCodeFor(user); dirty = true; }
+      if (dirty) { try { await saveUsers(users); } catch {} }
       let spentYear = 0;
       try {
         const yearAgo = Date.now() - 365 * 864e5;
-        spentYear = (await getOrders()).filter((o) => o.userId === user.id && o.status !== 'cancelled' && Date.parse(o.createdAt) > yearAgo).reduce((s2, o) => s2 + (Number(o.total) || 0), 0);
+        spentYear = allOrders.filter((o) => o.userId === user.id && o.status !== 'cancelled' && Date.parse(o.createdAt) > yearAgo).reduce((s2, o) => s2 + (Number(o.total) || 0), 0);
       } catch {}
       const gold = cfg.goldSpend > 0 && spentYear >= cfg.goldSpend;
       return res.status(200).json({
         ...publicUser(user), ...pointsSummary(user, Date.now(), cfg.days),
         loyalty: { earnPct: gold ? Math.max(cfg.earnPct, cfg.goldPct) : cfg.earnPct, basePct: cfg.earnPct, goldPct: cfg.goldPct, gold, goldSpend: cfg.goldSpend, spentYear,
-          maxPct: cfg.maxPct, minRedeem: cfg.minRedeem, days: cfg.days, promo: promoActive(cfg) ? { mult: cfg.promoMult, until: cfg.promoUntil, cats: cfg.promoCats } : null },
+          maxPct: cfg.maxPct, minRedeem: cfg.minRedeem, days: cfg.days, receiptPoints: cfg.receiptPoints,
+          refCode: user.refCode || '', refDiscount: cfg.refDiscount, refMin: cfg.refMin, refBonus: cfg.refBonus,
+          refAvailable: Boolean(user.referredBy && !user.refUsed && cfg.refDiscount > 0),
+          invited: users.filter((x) => x.referredBy === user.id).length, promo: promoActive(cfg) ? { mult: cfg.promoMult, until: cfg.promoUntil, cats: cfg.promoCats } : null },
       });
     }
 

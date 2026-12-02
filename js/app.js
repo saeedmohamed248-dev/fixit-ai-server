@@ -551,6 +551,12 @@ function userHeaders() {
   return userToken() ? { Authorization: 'Bearer ' + userToken() } : {};
 }
 
+/* ---------- 🤝 رابط الدعوة (?ref=CODE) — بنحفظه لحد ما الزائر يسجّل ---------- */
+try {
+  const rf = new URLSearchParams(location.search).get('ref');
+  if (rf && /^[A-Z0-9]{3,16}$/i.test(rf)) localStorage.setItem('ref', rf.toUpperCase());
+} catch {}
+
 /* ---------- السلة (localStorage) ---------- */
 // 🛒 سلة منفصلة لكل فرع: 'cart' للقطاعي (مصر) و 'cart_ws' للجملة (الإمارات)
 function cartKey(ws = isWholesale()) { return ws ? 'cart_ws' : 'cart'; }

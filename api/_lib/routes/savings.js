@@ -168,7 +168,7 @@ const EXTRACT_PROMPT = `أنت محلل فواتير ومقايسات قطع غ�
 { "currency":"العملة لو ظاهرة (مثال EGP)", "items":[ { "code":"", "oem":"", "name":"", "name_ar":"", "qty":1, "unit_price":0 } ] }
 تجاهل السطور اللي مش قطع (ضرائب/خصم/إجمالي/مصاريف/توقيع). لو مفيش بنود قطع أرجع items: [].`;
 
-async function extractInvoice(images) {
+export async function extractInvoice(images) {
   const parsed = await aiJSON(EXTRACT_PROMPT, images, { maxTokens: 8192 });
   return { currency: parsed.currency || 'EGP', items: Array.isArray(parsed.items) ? parsed.items : [] };
 }
