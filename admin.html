@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202b">
+  <link rel="stylesheet" href="/css/style.css?v=20261202f">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -81,6 +81,11 @@
         </div>
         <div class="full"><label>الوصف (عربي)</label><textarea id="m-description" rows="3"></textarea></div>
         <div class="full"><label>الوصف بالإنجليزي</label><textarea id="m-descriptionEn" dir="ltr" rows="3"></textarea></div>
+        <div class="full"><label>🔢 أرقام بارت للقطعة (لو ليها أكتر من رقم — العميل هيختار رقمه) — مفصولة بفاصلة</label><input id="m-partNumbers" dir="ltr" placeholder="مثال: 11657600890, 11657636794"></div>
+        <div class="full"><label>↔️ أماكن التركيب المتاحة + كمية كل جهة (مثلاً يمين 2 · شمال 5) — العميل يختار جهة أو أكتر. لو كتبت كميات، المخزون الكلي = مجموعهم. سيبها فاضية لو القطعة مالهاش جهة</label>
+          <div class="pos-admin" id="m-positions">
+            <label><input type="checkbox" value="right"> يمين <input type="number" min="0" class="ps-qty" data-ps="right" placeholder="كمية"></label><label><input type="checkbox" value="left"> شمال <input type="number" min="0" class="ps-qty" data-ps="left" placeholder="كمية"></label><label><input type="checkbox" value="front"> أمامي <input type="number" min="0" class="ps-qty" data-ps="front" placeholder="كمية"></label><label><input type="checkbox" value="rear"> خلفي <input type="number" min="0" class="ps-qty" data-ps="rear" placeholder="كمية"></label><label><input type="checkbox" value="front-right"> أمامي يمين <input type="number" min="0" class="ps-qty" data-ps="front-right" placeholder="كمية"></label><label><input type="checkbox" value="front-left"> أمامي شمال <input type="number" min="0" class="ps-qty" data-ps="front-left" placeholder="كمية"></label><label><input type="checkbox" value="rear-right"> خلفي يمين <input type="number" min="0" class="ps-qty" data-ps="rear-right" placeholder="كمية"></label><label><input type="checkbox" value="rear-left"> خلفي شمال <input type="number" min="0" class="ps-qty" data-ps="rear-left" placeholder="كمية"></label>
+          </div></div>
         <div class="full"><label>🧩 قطع بتتشري معاها (طقم) — اكتب SKU أو رقم OEM مفصولين بفاصلة. فاضي = اقتراح تلقائي من نفس الفئة</label><input id="m-bundle" dir="ltr" placeholder="مثال: 11517586925, 11537549476"></div>
       </div>
       <div style="display: flex; gap: 10px; margin-top: 18px;">
@@ -95,9 +100,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261202b"></script>
-  <script src="/js/i18n.js?v=20261202b"></script>
-  <script src="/js/app.js?v=20261202b"></script>
+  <script src="/js/config.js?v=20261202f"></script>
+  <script src="/js/i18n.js?v=20261202f"></script>
+  <script src="/js/app.js?v=20261202f"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -455,7 +460,7 @@
           ordersCache.forEach((o) => rows.push([
             o.number, new Date(o.createdAt).toLocaleDateString('ar-EG'), STATUS_AR[o.status] || o.status,
             o.customer.name, o.customer.phone, o.customer.city, o.customer.address,
-            o.items.map((i) => `${i.name} x${i.qty}`).join(' | '),
+            o.items.map((i) => `${i.name}${i.positions ? ' [' + posMapText(i.positions) + ']' : ''}${i.partNumber ? ' (' + i.partNumber + ')' : ''} x${i.qty}`).join(' | '),
             PAY_AR[o.payment] || '', o.discount || 0, o.total, o.deposit ?? '', o.balanceDue ?? '',
           ]));
           const csv = '﻿' + rows.map((r) => r.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(',')).join('\n');
@@ -875,7 +880,7 @@
       <div class="table-wrap" style="margin-bottom: 14px;"><table class="table" style="min-width: auto;">
         <tr><th>القطعة</th><th>SKU</th><th>سعر</th><th>كمية</th><th>إجمالي</th></tr>
         ${o.items.map((i) => `<tr>
-          <td>${esc(i.name)}</td><td dir="ltr">${esc(i.sku)}</td>
+          <td>${esc(i.name)}${i.positions ? `<br><b style="color:var(--accent-dark);">↔️ ${esc(posMapText(i.positions))}</b>` : ''}${i.partNumber ? `<br><small>🔢 <span dir="ltr">${esc(i.partNumber)}</span></small>` : ''}</td><td dir="ltr">${esc(i.sku)}</td>
           <td>${money(i.price)}</td><td>${i.qty}</td><td><b>${money(i.price * i.qty)}</b></td>
         </tr>`).join('')}
       </table></div>
@@ -1011,7 +1016,7 @@
       </div>
       <p><b>العميل:</b> ${esc(o.customer.name)} — ${esc(o.customer.phone)}<br><b>العنوان:</b> ${esc(o.customer.city)} ${esc(o.customer.address)}</p>
       <table><tr><th>القطعة</th><th>SKU</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th></tr>
-      ${o.items.map((i) => `<tr><td>${esc(i.name)}</td><td>${esc(i.sku)}</td><td>${Number(i.price)}</td><td>${Number(i.qty)}</td><td>${i.price * i.qty}</td></tr>`).join('')}
+      ${o.items.map((i) => `<tr><td>${esc(i.name)}${i.positions ? ' — ' + esc(posMapText(i.positions)) : ''}${i.partNumber ? ' (' + esc(i.partNumber) + ')' : ''}</td><td>${esc(i.sku)}</td><td>${Number(i.price)}</td><td>${Number(i.qty)}</td><td>${i.price * i.qty}</td></tr>`).join('')}
       </table>
       ${o.discount ? `<p style="text-align: left;">خصم (${esc(o.coupon)}): -${Number(o.discount)} ج.م</p>` : ''}
       <p class="total">الإجمالي المطلوب: ${Number(o.total)} ج.م — ${PAY_AR[o.payment] || ''}${o.payment === 'deposit' ? ` (عربون ${Number(o.deposit) || 0} ج.م — الباقي ${Number(o.balanceDue) || 0} ج.م يتحصّل عند الاستلام)` : ''}</p>
@@ -1130,14 +1135,14 @@
         }));
     }
 
-    const FIELDS = ['name', 'nameEn', 'sku', 'oem', 'brand', 'condition', 'originBranch', 'category', 'models', 'price', 'oldPrice', 'wholesalePrice', 'customsPct', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'deliveryNote', 'deliveryNoteEn', 'warranty', 'warrantyEn', 'stock', 'description', 'descriptionEn', 'bundle'];
+    const FIELDS = ['name', 'nameEn', 'sku', 'oem', 'brand', 'condition', 'originBranch', 'category', 'models', 'price', 'oldPrice', 'wholesalePrice', 'customsPct', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'deliveryNote', 'deliveryNoteEn', 'warranty', 'warrantyEn', 'stock', 'description', 'descriptionEn', 'bundle', 'partNumbers'];
     function openModal(p) {
       editingId = p ? p.id : null;
       document.getElementById('modal-title').textContent = p ? 'تعديل منتج' : 'إضافة منتج';
       FIELDS.forEach((f) => {
         const el = document.getElementById('m-' + f);
         if (f === 'models') el.value = p ? p.models.join(', ') : '';
-        else if (f === 'bundle') el.value = p ? (p.bundle || []).join(', ') : '';
+        else if (f === 'bundle' || f === 'partNumbers') el.value = p ? (p[f] || []).join(', ') : '';
         else el.value = p ? (p[f] ?? '') : (f === 'stock' ? 1 : '');
       });
       if (!p) { document.getElementById('m-brand').value = 'BMW'; document.getElementById('m-condition').value = 'new'; }
@@ -1156,6 +1161,8 @@
       }
       mediaList = productMedia(p);
       renderMediaList();
+      document.querySelectorAll('#m-positions input[type=checkbox]').forEach((c) => { c.checked = !!(p && (p.positions || []).includes(c.value)); });
+      document.querySelectorAll('#m-positions .ps-qty').forEach((n) => { const v = p && p.positionStock ? p.positionStock[n.dataset.ps] : undefined; n.value = v ?? ''; });
       document.getElementById('m-media-status').textContent = '';
       document.getElementById('product-modal').classList.add('open');
     }
@@ -1342,12 +1349,16 @@
       const body = {};
       FIELDS.forEach((f) => {
         const v = document.getElementById('m-' + f).value.trim();
-        if (f === 'models' || f === 'bundle') body[f] = v.split(',').map((s) => s.trim()).filter(Boolean);
+        if (f === 'models' || f === 'bundle' || f === 'partNumbers') body[f] = v.split(',').map((s) => s.trim()).filter(Boolean);
         else body[f] = v;
       });
       if (!body.name || !body.price) return toast('⚠️ الاسم والسعر مطلوبين');
       if (mediaBusy) return toast('⏳ استنى لحد ما الرفع يخلص');
       Object.assign(body, mediaToFields(mediaList));
+      body.positions = [...document.querySelectorAll('#m-positions input[type=checkbox]:checked')].map((c) => c.value);
+      body.positionStock = {};
+      document.querySelectorAll('#m-positions .ps-qty').forEach((n) => { if (n.value !== '' && body.positions.includes(n.dataset.ps)) body.positionStock[n.dataset.ps] = Number(n.value); });
+      if (Object.keys(body.positionStock).length) body.stock = Object.values(body.positionStock).reduce((a, b) => a + b, 0);
       try {
         if (editingId) {
           body.id = editingId;
@@ -2371,6 +2382,20 @@
             <div><label>💵 نسبة العربون % (عربون والباقي عند الاستلام)</label><input id="s-depositPct" type="number" min="5" max="90" value="${s.depositPct ?? (SITE.deposit || {}).pct ?? 20}"></div>
             <div><label>💵 أقل عربون (ج.م)</label><input id="s-depositMin" type="number" min="0" value="${s.depositMin ?? (SITE.deposit || {}).min ?? 300}"></div>
             <div><label>شحن مجاني فوق (ج.م) — اكتب 0 للإلغاء</label><input id="s-freeShippingOver" type="number" min="0" value="${s.freeShippingOver ?? SITE.freeShippingOver}"></div>
+            <div class="full" style="border:1px solid #fedf89;border-radius:12px;padding:12px;background:#fffbf2;">
+              <b>⭐ برنامج النقاط</b>
+              <div class="form-grid" style="margin-top:8px;">
+                <div><label>نسبة الكسب العادية %</label><input id="ly-earnPct" type="number" min="0" max="20" step="0.5" value="${s.loyalty?.earnPct ?? 2}"></div>
+                <div><label>🥇 نسبة العميل الذهبي %</label><input id="ly-goldPct" type="number" min="0" max="30" step="0.5" value="${s.loyalty?.goldPct ?? 3}"></div>
+                <div><label>🥇 يبقى ذهبي لو اشترى في آخر 12 شهر بـ (ج.م)</label><input id="ly-goldSpend" type="number" min="0" value="${s.loyalty?.goldSpend ?? 20000}"></div>
+                <div><label>صلاحية النقاط (يوم)</label><input id="ly-days" type="number" min="7" max="730" value="${s.loyalty?.days ?? 60}"></div>
+                <div><label>أقل رصيد يقدر يستخدمه (نقطة)</label><input id="ly-minRedeem" type="number" min="0" value="${s.loyalty?.minRedeem ?? 50}"></div>
+                <div><label>النقاط تغطي لحد % من الطلب</label><input id="ly-maxPct" type="number" min="1" max="100" value="${s.loyalty?.maxPct ?? 20}"></div>
+                <div><label>🔥 نقاط مضاعفة × (1 = مفيش عرض)</label><input id="ly-promoMult" type="number" min="1" max="10" step="0.5" value="${s.loyalty?.promoMult ?? 1}"></div>
+                <div><label>🔥 العرض لحد يوم</label><input id="ly-promoUntil" type="date" value="${s.loyalty?.promoUntil || ''}"></div>
+                <div class="full"><label>🔥 العرض على فئات معيّنة (مفصولة بفاصلة — فاضي = كل القطع)</label><input id="ly-promoCats" placeholder="مثال: فلاتر وصيانة, فرامل" value="${esc((s.loyalty?.promoCats || []).join(', '))}"></div>
+              </div>
+            </div>
             <div></div>
             <div class="full" style="border:1px solid var(--line);border-radius:12px;padding:12px;background:#fafbff;">
               <b>🔀 إيقاف مؤقت</b> <small style="color:var(--muted);">— لو حطيت تاريخ رجوع، بيرجع يشتغل تلقائي بعده. سيبه فاضي = متوقف لحد ما ترجّعه بإيدك.</small>
@@ -2473,6 +2498,13 @@
             ['storeName', 'accent', 'whatsapp', 'phoneDisplay', 'instapay', 'wallet', 'depositPct', 'depositMin', 'freeShippingOver', 'topbarAr', 'topbarEn', 'metaPixel', 'gaId']
               .forEach((k) => { body[k] = document.getElementById('s-' + k).value.trim(); });
             body.heroProducts = heroSel;
+            body.loyalty = {
+              earnPct: +document.getElementById('ly-earnPct').value, goldPct: +document.getElementById('ly-goldPct').value,
+              goldSpend: +document.getElementById('ly-goldSpend').value, days: +document.getElementById('ly-days').value,
+              minRedeem: +document.getElementById('ly-minRedeem').value, maxPct: +document.getElementById('ly-maxPct').value,
+              promoMult: +document.getElementById('ly-promoMult').value, promoUntil: document.getElementById('ly-promoUntil').value,
+              promoCats: document.getElementById('ly-promoCats').value.split(',').map((x) => x.trim()).filter(Boolean),
+            };
             body.freeShipOff = !document.getElementById('s-freeShipOn').checked;
             body.depositOff = !document.getElementById('s-depositOn').checked;
             body.freeShipOffUntil = document.getElementById('s-freeShipOffUntil').value;

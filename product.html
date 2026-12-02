@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202b">
+  <link rel="stylesheet" href="/css/style.css?v=20261202f">
 </head>
 <body>
   <div id="site-header"></div>
@@ -61,9 +61,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261202b"></script>
-  <script src="/js/i18n.js?v=20261202b"></script>
-  <script src="/js/app.js?v=20261202b"></script>
+  <script src="/js/config.js?v=20261202f"></script>
+  <script src="/js/i18n.js?v=20261202f"></script>
+  <script src="/js/app.js?v=20261202f"></script>
   <script>
     window.SKIP_AUTOVIEW = true; // نسجّل زيارة المنتج بنفسنا مع رقم القطعة
     renderLayout('shop');
@@ -178,11 +178,18 @@
               <a class="btn btn-green" style="margin-top: 10px;" target="_blank" rel="noopener"
                  href="${waLink(t('wa_part') + ': ' + pname(p) + ' (' + p.sku + ')')}">${t('reserve_wa')}</a>
             ` : `
+              ${(Array.isArray(p.positions) && p.positions.length) ? `
+              <div class="pos-pick">
+                <label>↔️ ${LANG === 'en' ? 'Choose position — you can pick more than one' : 'اختار مكان التركيب — تقدر تختار أكتر من جهة (مثلاً يمين + شمال)'}</label>
+                <div class="pos-opts">${p.positions.map((k) => { const ps = sideStock(p, k); return `<button type="button" class="pos-opt${p.positions.length === 1 && ps !== 0 ? ' on' : ''}" data-pos="${esc(k)}" ${ps === 0 ? 'disabled' : ''}>${esc(posLabel(k))}${ps === 0 ? ` <small>(${LANG === 'en' ? 'out' : 'خلصان'})</small>` : ps !== null && ps <= 3 ? ` <small>(${LANG === 'en' ? 'only ' + ps : 'باقي ' + ps})</small>` : ''}</button>`; }).join('')}</div>
+                <small class="muted" id="pos-hint"></small>
+                <small class="pos-err" id="pos-err" hidden>${LANG === 'en' ? 'Please choose the position first' : 'اختار المكان الأول (يمين/شمال...)'}</small>
+              </div>` : ''}
               ${(p.partNumbers && p.partNumbers.length > 1) ? `
               <div class="qty-row" style="flex-direction: column; align-items: stretch; gap: 4px; margin-bottom: 8px;">
                 <label style="margin: 0;">🔢 ${t('choose_part_no')}</label>
                 <select id="part-no-select" dir="ltr" style="text-align: start; width: 100%;">
-                  ${p.partNumbers.map((pn) => `<option value="${esc(pn)}">${esc(pn)}</option>`).join('')}
+                  ${p.partNumbers.map((pn) => `<option value="${esc(pn)}" ${getPartChoices()[p.id] === pn ? 'selected' : ''}>${esc(pn)}</option>`).join('')}
                 </select>
               </div>` : ''}
               <div class="px-buy">
@@ -291,9 +298,43 @@
           const qty = Math.max(1, Math.min(p.stock, Number(document.getElementById('qty').value) || 1));
           // 🔢 لو القطعة ليها أكتر من بارت نمبر، نسجّل اللي العميل اختاره
           const sel = document.getElementById('part-no-select');
+          // ↔️ لو القطعة ليها أكتر من مكان (يمين/شمال...) لازم العميل يختار
+          if (Array.isArray(p.positions) && p.positions.length) {
+            const on = [...container.querySelectorAll('.pos-opt.on')].map((b) => b.dataset.pos);
+            if (!on.length) {
+              const er = document.getElementById('pos-err'); er.hidden = false;
+              er.closest('.pos-pick').scrollIntoView({ behavior: 'smooth', block: 'center' });
+              return;
+            }
+            // الكمية لكل جهة: لو اختار يمين + شمال وكمية 1 → قطعتين
+            if (on.length * qty > p.stock) { toast(t('low_left', { n: p.stock })); return; }
+            const m = { ...getPosMap(p.id) };
+            // مخزون كل جهة لوحدها
+            const over = on.find((k) => sideStock(p, k) !== null && (m[k] || 0) + qty > sideStock(p, k));
+            if (over) { toast(`⚠️ ${LANG === 'en' ? 'Available' : 'المتاح'} ${posLabel(over)}: ${sideStock(p, over)}`); return; }
+            on.forEach((k) => { m[k] = (m[k] || 0) + qty; });
+            if (sel) setPartChoice(p.id, sel.value);
+            addToCart(p.id, qty * on.length);
+            setPosChoice(p.id, m);
+            return;
+          }
           if (sel) setPartChoice(p.id, sel.value);
           addToCart(p.id, qty);
         });
+        const posHint = () => {
+          const h = document.getElementById('pos-hint'); if (!h) return;
+          const n = container.querySelectorAll('.pos-opt.on').length;
+          const q = Math.max(1, Number(document.getElementById('qty')?.value) || 1);
+          h.textContent = n > 1 ? (LANG === 'en' ? `${n * q} pieces will be added (${q} per side)` : `هيتضاف ${n * q} قطعة (${q} لكل جهة)`) : '';
+        };
+        container.querySelectorAll('.pos-opt').forEach((b) => b.addEventListener('click', () => {
+          b.classList.toggle('on');
+          const er = document.getElementById('pos-err'); if (er) er.hidden = true;
+          posHint();
+        }));
+        document.getElementById('qty')?.addEventListener('input', posHint);
+        const pnSel = document.getElementById('part-no-select');
+        if (pnSel) pnSel.addEventListener('change', () => { if (getCart()[p.id]) setPartChoice(p.id, pnSel.value); });
         const wishBtn = document.getElementById('wish-btn');
         if (wishBtn) wishBtn.addEventListener('click', () => {
           const nowIn = toggleWishlist(p.id);

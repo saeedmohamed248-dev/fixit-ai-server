@@ -9,6 +9,7 @@ import { findCoupon, calcDiscount, markCouponUsed } from './coupons.js';
 import { generateFromOrder } from './maintenance.js';
 import { markRecovered } from './carts.js';
 import { applyToNewOrder, onOrderStatus } from './cashback.js';
+import { normalizePoints, spendPoints, earnPoints, reversePointsForOrder, loyaltyConfig, redeemable, promoActive } from '../points.js';
 import { sendOrderConfirm, sendStatusUpdate } from '../email.js';
 import { cors, requireAdmin, rateLimit, validPhone, calcDeposit, shippingFee } from '../util.js';
 
@@ -66,7 +67,7 @@ export default async function handler(req, res) {
         const id = String(item && item.id || '');
         const qty = Math.min(999, Math.max(1, Math.floor(Number(item.qty)) || 1));
         const prev = merged.get(id);
-        merged.set(id, { id, qty: (prev ? prev.qty : 0) + qty, partNumber: (prev && prev.partNumber) || item.partNumber });
+        merged.set(id, { id, qty: (prev ? prev.qty : 0) + qty, partNumber: (prev && prev.partNumber) || item.partNumber, positions: (prev && prev.positions) || item.positions || (item.position ? { [item.position]: qty } : null) });
       }
       for (const item of merged.values()) {
         const product = products.find((p) => p.id === item.id);
@@ -78,11 +79,23 @@ export default async function handler(req, res) {
         if (product.stock < qty) {
           return res.status(400).json({ error: `الكمية المتاحة من "${product.name}" هي ${product.stock} فقط` });
         }
+        // ↔️ مخزون لكل جهة (يمين/شمال...): لازم توزيع الجهات يساوي الكمية ومايزيدش عن مخزون كل جهة
+        if (hasSideStock(product)) {
+          const pm = cleanPosMap(item.positions, product.positions) || {};
+          const sum = Object.values(pm).reduce((a, b) => a + b, 0);
+          if (sum !== qty) return res.status(400).json({ error: `اختار الجهات (يمين/شمال...) لـ "${product.name}" من صفحة المنتج — الكمية مش مطابقة` });
+          for (const [k, q] of Object.entries(pm)) {
+            const avail = Number(product.positionStock[k]) || 0;
+            if (q > avail) return res.status(400).json({ error: `المتاح من "${product.name}" ${POS_AR[k] || k}: ${avail} بس` });
+          }
+        }
         orderItems.push({
           id: product.id, sku: product.sku, name: product.name,
           condition: product.condition, category: product.category, price: product.price, qty,
           // 🔢 البارت نمبر اللي العميل اختاره (لو القطعة ليها أكتر من رقم)
-          partNumber: String(item.partNumber || '').trim(),
+          partNumber: String(item.partNumber || '').trim().slice(0, 40),
+          // ↔️ مكان التركيب اللي اختاره (يمين/شمال/...) — لازم يكون من اختيارات المنتج
+          positions: cleanPosMap(item.positions, product.positions),
         });
       }
 
@@ -102,7 +115,7 @@ export default async function handler(req, res) {
         }
       }
 
-      // ⭐ نقاط الولاء: استخدام النقاط كخصم (نقطة = جنيه) + كسب 5% من قيمة الطلب
+      // ⭐ نقاط الولاء: استخدام النقاط كخصم (نقطة = جنيه) + كسب 2% من قيمة الطلب
       const session = getUser(req);
       let pointsUsed = 0;
       let pointsEarned = 0;
@@ -112,12 +125,12 @@ export default async function handler(req, res) {
         users = await getUsers();
         user = users.find((u) => u.id === session.uid);
       }
+      let loyalty = loyaltyConfig();
+      try { loyalty = loyaltyConfig(await getSettings()); } catch {}
       if (user && Number(body.usePoints) > 0) {
-        pointsUsed = Math.min(
-          Math.floor(Number(body.usePoints)),
-          user.points || 0,
-          subtotal - discount
-        );
+        normalizePoints(user, Date.now(), loyalty.days); // نشيل النقاط المنتهية قبل الحساب
+        // حد أدنى للرصيد + النقاط تغطي نسبة من الفاتورة بالكتير
+        pointsUsed = Math.min(Math.floor(Number(body.usePoints)), redeemable(user.points || 0, subtotal - discount, loyalty));
       }
 
       // 💳 رصيد الاستبدال (Store Credit): يُستخدم فقط لو قيمة الطلب أكبر من الرصيد
@@ -135,6 +148,9 @@ export default async function handler(req, res) {
         const product = products.find((p) => p.id === item.id);
         product.stock -= item.qty;
         product.sold = (product.sold || 0) + item.qty;
+        if (hasSideStock(product) && item.positions) {
+          for (const [k, q] of Object.entries(item.positions)) product.positionStock[k] = Math.max(0, (Number(product.positionStock[k]) || 0) - q);
+        }
       }
       await saveProducts(products);
       const order = {
@@ -206,8 +222,25 @@ export default async function handler(req, res) {
 
       // تحديث رصيد النقاط والاستبدال: خصم المستخدَم + إضافة نقاط مكتسبة
       if (user) {
-        pointsEarned = Math.floor(order.total * 0.05);
-        user.points = (user.points || 0) - pointsUsed + pointsEarned;
+        // 🥇 العميل الذهبي: اشترى بأكتر من الحد في آخر 12 شهر → نسبة أعلى
+        let pct = loyalty.earnPct;
+        try {
+          const yearAgo = Date.now() - 365 * 864e5;
+          const spentYear = (await getOrders()).filter((o) => o.userId === user.id && o.status !== 'cancelled' && Date.parse(o.createdAt) > yearAgo).reduce((s2, o) => s2 + (Number(o.total) || 0), 0);
+          if (loyalty.goldSpend > 0 && spentYear >= loyalty.goldSpend) { pct = Math.max(pct, loyalty.goldPct); order.loyaltyTier = 'gold'; }
+        } catch {}
+        let earn = order.total * pct / 100;
+        // 🔥 نقاط مضاعفة (عرض مؤقت) — على كل الطلب أو فئات معيّنة
+        if (promoActive(loyalty) && subtotal > 0) {
+          const elig = orderItems.filter((i) => !loyalty.promoCats.length || loyalty.promoCats.includes(i.category)).reduce((s2, i) => s2 + i.price * i.qty, 0);
+          earn += (elig / subtotal) * order.total * pct / 100 * (loyalty.promoMult - 1);
+        }
+        pointsEarned = Math.floor(earn);
+        if (pointsUsed > 0) spendPoints(user, pointsUsed);
+        if (pointsEarned > 0) {
+          const lot = earnPoints(user, pointsEarned, order.number, Date.now(), loyalty.days);
+          order.pointsExpireAt = lot && lot.expiresAt;
+        }
         user.credit = (user.credit || 0) - creditUsed;
         order.pointsEarned = pointsEarned;
         await saveUsers(users);
@@ -321,6 +354,29 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'حالة غير صحيحة' });
       }
       const STATUS_AR = { new: 'جديد', confirmed: 'مؤكد', shipped: 'في الشحن', delivered: 'تم التسليم', cancelled: 'ملغي' };
+      // ❌ الإلغاء: نرجّع المخزون (وكل جهة) والنقاط — مرة واحدة بس
+      if (status === 'cancelled' && order.status !== 'cancelled' && !order.restocked) {
+        try {
+          const products = await getProducts();
+          for (const it of order.items || []) {
+            const p = products.find((x) => x.id === it.id);
+            if (!p) continue;
+            p.stock = (Number(p.stock) || 0) + it.qty;
+            p.sold = Math.max(0, (p.sold || 0) - it.qty);
+            if (hasSideStock(p) && it.positions) for (const [k, q] of Object.entries(it.positions)) p.positionStock[k] = (Number(p.positionStock[k]) || 0) + q;
+          }
+          await saveProducts(products);
+          order.restocked = true;
+        } catch {}
+        if (order.userId && (order.pointsUsed > 0 || order.pointsEarned > 0)) {
+          try {
+            const users = await getUsers();
+            const u = users.find((x) => x.id === order.userId);
+            let days; try { days = loyaltyConfig(await getSettings()).days; } catch {}
+            if (u && reversePointsForOrder(u, order, Date.now(), days)) await saveUsers(users);
+          } catch {}
+        }
+      }
       order.status = status;
       if (status === 'delivered' && !order.deliveredAt) order.deliveredAt = new Date().toISOString();
       try { await onOrderStatus(order, status); } catch {}
@@ -336,4 +392,17 @@ export default async function handler(req, res) {
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }
+}
+
+// ↔️ {مكان: كمية} — بس الأماكن المتاحة للمنتج
+function cleanPosMap(m, allowed) {
+  if (!m || typeof m !== 'object' || !Array.isArray(allowed) || !allowed.length) return undefined;
+  const out = {};
+  for (const k of allowed) { const q = Math.floor(Number(m[k]) || 0); if (q > 0) out[k] = Math.min(999, q); }
+  return Object.keys(out).length ? out : undefined;
+}
+
+const POS_AR = { right: 'يمين', left: 'شمال', front: 'أمامي', rear: 'خلفي', 'front-right': 'أمامي يمين', 'front-left': 'أمامي شمال', 'rear-right': 'خلفي يمين', 'rear-left': 'خلفي شمال' };
+function hasSideStock(p) {
+  return Array.isArray(p.positions) && p.positions.length > 0 && p.positionStock && typeof p.positionStock === 'object' && Object.keys(p.positionStock).length > 0;
 }

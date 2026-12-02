@@ -116,6 +116,9 @@ export default async function handler(req, res) {
         images: Array.isArray(body.images) ? body.images : [],
         media: cleanMedia(body.media),
         bundle: cleanBundle(body.bundle),
+        positions: cleanPositions(body.positions),
+        positionStock: cleanPosStock(body.positionStock, body.positions),
+        partNumbers: cleanBundle(body.partNumbers),
         description: body.description || '',
         // 🏬 توزيع الفروع + الفرع الافتراضي للشحن (بيتملّي من مزامنة موس تك)
         branches: Array.isArray(body.branches) ? body.branches : [],
@@ -127,6 +130,7 @@ export default async function handler(req, res) {
         ratingAvg: 0,
         ratingCount: 0,
       };
+      if (product.positionStock && Object.keys(product.positionStock).length) product.stock = Object.values(product.positionStock).reduce((x, y) => x + y, 0);
       products.push(product);
       await saveProducts(products);
       await logActivity('product', `🔧 إضافة منتج جديد: ${product.name} (مخزون ${product.stock})`);
@@ -142,6 +146,11 @@ export default async function handler(req, res) {
       const updated = { ...before, ...body, id: before.id };
       if ('media' in body) updated.media = cleanMedia(body.media);
       if ('bundle' in body) updated.bundle = cleanBundle(body.bundle);
+      if ('positions' in body) updated.positions = cleanPositions(body.positions);
+      if ('positionStock' in body || 'positions' in body) updated.positionStock = cleanPosStock(updated.positionStock, updated.positions);
+      // لو فيه مخزون لكل جهة، المخزون الكلي = مجموعهم
+      if (updated.positionStock && Object.keys(updated.positionStock).length) updated.stock = Object.values(updated.positionStock).reduce((a, b) => a + b, 0);
+      if ('partNumbers' in body) updated.partNumbers = cleanBundle(body.partNumbers);
       updated.price = Number(updated.price) || 0;
       updated.oldPrice = Number(updated.oldPrice) || 0;
       updated.wholesalePrice = Number(updated.wholesalePrice) || 0;
@@ -192,4 +201,19 @@ function cleanMedia(list) {
 function cleanBundle(list) {
   if (!Array.isArray(list)) return [];
   return [...new Set(list.map((x) => String(x || '').trim().slice(0, 40)).filter(Boolean))].slice(0, 6);
+}
+
+// ↔️ أماكن التركيب المسموحة
+const POSITION_KEYS = ['right', 'left', 'front', 'rear', 'front-right', 'front-left', 'rear-right', 'rear-left'];
+function cleanPositions(list) {
+  if (!Array.isArray(list)) return [];
+  return POSITION_KEYS.filter((k) => list.includes(k));
+}
+// 📦 مخزون كل جهة: {right: 2, left: 5} — بس للجهات المختارة. فاضي = مخزون واحد للمنتج
+function cleanPosStock(m, positions) {
+  const keys = cleanPositions(positions);
+  if (!m || typeof m !== 'object' || !keys.length) return {};
+  const out = {};
+  for (const k of keys) if (m[k] !== '' && m[k] != null && Number.isFinite(Number(m[k]))) out[k] = Math.max(0, Math.floor(Number(m[k])));
+  return out;
 }
