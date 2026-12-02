@@ -4,10 +4,10 @@
 // POST   /api/mycar  { entry } → إضافة سطر في السجل (أو تعديله لو فيه id)
 // DELETE /api/mycar?id=        → حذف سطر
 // كل الطلبات بتوكن العميل — كل عميل بيشوف عربيته بس.
-import { getUsers, saveUsers, getOrders, getProducts, getSettings } from '../db.js';
+import { getUsers, saveUsers, getOrders, getProducts, getSettings, getMaintenance, getAbandonedCarts, getSavingsLeads, getRequests, getReviews, logActivity } from '../db.js';
 import { getUser } from '../auth.js';
 import { cors, rateLimit, requireAdmin } from '../util.js';
-import { earnPoints, loyaltyConfig, pointsSummary } from '../points.js';
+import { earnPoints, spendPoints, normalizePoints, loyaltyConfig, pointsSummary } from '../points.js';
 import { extractInvoice, compareInvoice, carCodes } from './savings.js';
 import { aiEnabled } from '../ai.js';
 import crypto from 'crypto';
@@ -94,6 +94,11 @@ export default async function handler(req, res) {
     });
     return res.status(200).json(list);
   }
+  // 🗂️ ملف العميل الكامل للإدارة + التحكم فيه
+  if (req.query.admin) {
+    if (!requireAdmin(req, res)) return;
+    return adminCustomer(req, res, String(req.query.admin));
+  }
   const session = getUser(req);
   if (!session) return res.status(401).json({ error: 'سجّل دخول الأول' });
   try {
@@ -151,6 +156,8 @@ export default async function handler(req, res) {
         }
       }
       if (i > -1) user.carLog[i] = entry; else user.carLog.unshift(entry);
+      // 🔔 مشكلة جديدة من العميل → تظهر في سجل نشاط الإدارة (فرصة بيع)
+      if (i === -1 && entry.type === 'issue') { try { await logActivity('customer', `⚠️ ${user.name} (${user.phone}) سجّل مشكلة في عربيته ${user.car?.model || ''}: ${entry.title}`); } catch {} }
       user.carLog = user.carLog.sort((a, b) => b.date.localeCompare(a.date)).slice(0, MAX_LOG);
       // 🛣️ لو الكيلومترات في السجل أكبر من المسجّلة، نحدّث عداد العربية
       if (user.car && entry.km > (user.car.km || 0)) user.car.km = entry.km;
@@ -164,6 +171,76 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, log: user.carLog });
     }
     return res.status(405).json({ error: 'Method not allowed' });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+const normPh = (p) => String(p || '').replace(/[^\d]/g, '').replace(/^20(?=1\d{9}$)/, '0');
+async function adminCustomer(req, res, id) {
+  try {
+    const users = await getUsers();
+    const user = users.find((u) => u.id === id);
+    if (!user) return res.status(404).json({ error: 'العميل غير موجود' });
+    const cfg = loyaltyConfig(await getSettings().catch(() => ({})));
+    const body = req.body || {};
+    if (req.method === 'POST') {
+      const a = body.action;
+      let note = '';
+      if (a === 'points') {
+        const n = Math.trunc(Number(body.amount) || 0);
+        if (!n) return res.status(400).json({ error: 'اكتب عدد النقاط' });
+        if (n > 0) earnPoints(user, n, { source: 'admin', note: str(body.reason, 60) }, Date.now(), cfg.days);
+        else spendPoints(user, -n);
+        note = `${n > 0 ? '➕' : '➖'} ${Math.abs(n)} نقطة للعميل ${user.name}${body.reason ? ' — ' + str(body.reason, 60) : ''}`;
+      } else if (a === 'credit') {
+        user.credit = Math.max(0, (Number(user.credit) || 0) + (Number(body.amount) || 0));
+        note = `💳 تعديل رصيد ${user.name}: ${body.amount}`;
+      } else if (a === 'account') {
+        user.account = body.account === 'wholesale' ? 'wholesale' : 'retail';
+        note = `🔁 تحويل ${user.name} لحساب ${user.account === 'wholesale' ? 'جملة' : 'قطاعي'}`;
+      } else if (a === 'note') {
+        user.adminNote = str(body.note, 1000);
+      } else if (a === 'car') {
+        user.car = cleanCar(body.car);
+      } else if (a === 'entry') {
+        user.carLog = Array.isArray(user.carLog) ? user.carLog : [];
+        const e = cleanEntry(body.entry); if (!e.title) return res.status(400).json({ error: 'اكتب العنوان' });
+        e.byAdmin = true;
+        const i = user.carLog.findIndex((x) => x.id === e.id);
+        if (i > -1) { e.pointsAwarded = user.carLog[i].pointsAwarded; user.carLog[i] = e; } else user.carLog.unshift(e);
+        user.carLog.sort((x, y) => y.date.localeCompare(x.date));
+      } else if (a === 'delEntry') {
+        user.carLog = (user.carLog || []).filter((x) => x.id !== String(body.entryId || ''));
+      } else if (a === 'unshare') {
+        delete user.carShareId;
+      } else if (a === 'blocked') {
+        user.blocked = Boolean(body.blocked);
+        note = `${user.blocked ? '⛔ إيقاف' : '✅ تفعيل'} حساب ${user.name}`;
+      } else return res.status(400).json({ error: 'إجراء غير معروف' });
+      normalizePoints(user, Date.now(), cfg.days);
+      await saveUsers(users);
+      if (note) { try { await logActivity('customer', note); } catch {} }
+    }
+    // ---- الملف الكامل ----
+    const ph = normPh(user.phone);
+    const same = (p) => normPh(p) === ph;
+    const [orders, maint, carts, leads, reqs, reviews] = await Promise.all([
+      getOrders(), getMaintenance().catch(() => []), getAbandonedCarts().catch(() => []), getSavingsLeads().catch(() => []), getRequests().catch(() => []), getReviews().catch(() => []),
+    ]);
+    const myOrders = orders.filter((o) => o.userId === user.id || same(o.customer && o.customer.phone));
+    const { pass, ...safe } = user;
+    return res.status(200).json({
+      user: { ...safe, ...pointsSummary(user, Date.now(), cfg.days) },
+      referredBy: user.referredBy ? (users.find((u) => u.id === user.referredBy) || {}).name || '' : '',
+      invited: users.filter((u) => u.referredBy === user.id).map((u) => ({ id: u.id, name: u.name, refUsed: u.refUsed || '' })),
+      orders: myOrders,
+      maintenance: maint.filter((m) => m.userId === user.id || same(m.phone)),
+      carts: carts.filter((c) => same(c.phone)),
+      savings: leads.filter((l) => same(l.phone)).map((l) => ({ id: l.id, at: l.at, mode: l.mode, car: l.car, totals: l.totals, lastStage: l.lastStage, imageUrls: l.imageUrls })),
+      requests: reqs.filter((r) => same(r.phone)),
+      reviews: reviews.filter((r) => r.userId === user.id || same(r.phone)),
+    });
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }

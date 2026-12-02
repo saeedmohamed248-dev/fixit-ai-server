@@ -2398,3 +2398,13 @@ main > .h2-sec:last-of-type { padding-bottom: 10px; }
 .scan-box { margin-top: 8px; background: #f5f8ff; border-radius: 10px; padding: 8px 10px; font-size: 14px; }
 .scan-save { color: #067647; margin-top: 4px; } .scan-ours { display: grid; gap: 2px; margin-top: 6px; font-size: 13px; } .scan-ours a { color: var(--accent-dark); }
 .cd-car .btn-outline { background: transparent !important; color: #fff !important; border-color: #ffffff80 !important; }
+.iq-card { background: #fffaeb; border: 1px solid #fedf89; border-radius: 14px; padding: 12px; margin-bottom: 14px; }
+.iq-card label { display: block; margin-bottom: 6px; } .iq-card textarea { width: 100%; }
+/* 🗂️ ملف العميل في لوحة التحكم */
+.cu-modal { max-width: 860px; width: 96vw; max-height: 92vh; overflow-y: auto; }
+.cu-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 10px; }
+.cu-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 12px; }
+.cu-tabs button { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.cu-tabs button.on { background: #101828; color: #fff; border-color: #101828; }
+.cu-tl > div { display: flex; gap: 10px; border-bottom: 1px dashed var(--line); padding: 6px 0; font-size: 14px; }
+.cu-tl small { min-width: 90px; color: var(--muted); }

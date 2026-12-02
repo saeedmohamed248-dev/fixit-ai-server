@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202h">
+  <link rel="stylesheet" href="/css/style.css?v=20261202i">
 </head>
 <body>
   <div id="site-header"></div>
@@ -24,9 +24,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261202h"></script>
-  <script src="/js/i18n.js?v=20261202h"></script>
-  <script src="/js/app.js?v=20261202h"></script>
+  <script src="/js/config.js?v=20261202i"></script>
+  <script src="/js/i18n.js?v=20261202i"></script>
+  <script src="/js/app.js?v=20261202i"></script>
   <script>
     renderLayout('account');
     document.title = t('title_account');
@@ -141,7 +141,7 @@
         <div class="cd-quick">
           <button type="button" class="cd-q" data-go="bills" data-open="service">🔧<b>${LANG === 'en' ? 'Log a service' : 'سجّل صيانة'}</b><small>${LANG === 'en' ? 'what, when, how much' : 'اتصلّح إيه وبكام'}</small></button>
           <button type="button" class="cd-q" data-go="bills" data-open="service" data-upload="1">🧾<b>${LANG === 'en' ? 'Upload an invoice' : 'ارفع فاتورة'}</b><small>${LANG === 'en' ? 'from any workshop' : 'من أي ورشة أو مكان'}</small></button>
-          <button type="button" class="cd-q" data-go="bills" data-open="issue">⚠️<b>${LANG === 'en' ? 'Report a problem' : 'سجّل مشكلة'}</b><small>${LANG === 'en' ? 'we suggest the parts' : 'ونرشّحلك القطع'}</small></button>
+          <button type="button" class="cd-q" data-go="car" data-focus="iq-text">🩺<b>${LANG === 'en' ? 'Car problems now' : 'مشاكل عربيتي دلوقتي'}</b><small>${LANG === 'en' ? 'we suggest the parts' : 'ونرشّحلك القطع'}</small></button>
           <a class="cd-q" href="/request.html">🔎<b>${LANG === 'en' ? 'Request a part' : 'اطلب قطعة'}</b><small>${LANG === 'en' ? 'we find it for you' : 'مش لاقيها؟ نجيبهالك'}</small></a>
         </div>
         <div id="saved-box" class="svw" style="display: none;"></div>
@@ -378,6 +378,7 @@
       document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
         showAccTab(b.dataset.go);
         if (b.dataset.open) setTimeout(() => window.openCarEntry && window.openCarEntry({ type: b.dataset.open }, b.dataset.upload === '1'), 50);
+        if (b.dataset.focus) setTimeout(() => { const el = document.getElementById(b.dataset.focus); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus(); } }, 80);
       }));
     }
 
@@ -481,6 +482,14 @@
               </div>
             </div>
             <div id="car-form-wrap" ${c && c.model ? 'hidden' : ''}>${carForm()}</div>
+          </div>
+          <div class="iq-card">
+            <label for="iq-text"><b>🩺 ${L('عربيتك فيها إيه دلوقتي؟', 'What\'s wrong with your car now?')}</b> <small class="muted">${L('اكتب كل مشكلة في سطر — صوت، لمبة منوّرة، تهريب، أي حاجة', 'One problem per line — noise, warning light, leak...')}</small></label>
+            <textarea id="iq-text" rows="3" placeholder="${L('مثال:\nصوت تكتكة من الموتور وهو بارد\nلمبة الموتور منوّرة\nتهريب زيت تحت العربية', 'e.g.\nTicking noise on cold start\nCheck engine light on')}"></textarea>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;">
+              <button class="btn btn-sm" id="iq-save">💾 ${L('سجّل المشاكل', 'Save problems')}</button>
+              <label style="margin:0;font-size:14px;"><input type="checkbox" id="iq-wa" checked> ${L('وابعتها لخبير فيكست يرشّحلي القطع', 'and send to a FixIt expert for parts')}</label>
+            </div>
           </div>
           ${issues.length ? `<div class="cd-issues"><b>⚠️ ${L('مشاكل لسه مفتوحة', 'Open issues')}:</b> ${issues.map((e) => `<span>${esc(e.title)} <small>(${fmtD(e.date)})</small></span>`).join('')}
             <a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="${waLink(L('محتاج قطع لعربيتي ', 'I need parts for my ') + (c && c.model ? c.model + ' ' + (c.year || '') : '') + '\n' + issues.map((e) => '• ' + e.title).join('\n'))}">💬 ${L('اسأل على القطع', 'Ask about parts')}</a></div>` : `<div class="cd-ok">✅ ${L('مفيش مشاكل مفتوحة في عربيتك', 'No open issues')} — <a href="#bills" data-go2="issue">${L('سجّل مشكلة', 'Report one')}</a></div>`}`;
@@ -588,6 +597,21 @@
             : `<button class="btn btn-sm" id="sh-on">🔗 ${L('اعمل رابط للملف', 'Create link')}</button>`}</div></div>`;
       }
       function bindCarExtras() {
+        const iq = document.getElementById('iq-save');
+        if (iq) iq.onclick = async () => {
+          const lines = document.getElementById('iq-text').value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 10);
+          if (!lines.length) { toast(L('اكتب المشكلة الأول', 'Describe the problem first')); return; }
+          const sendWa = document.getElementById('iq-wa').checked;
+          // نفتح الواتساب فوراً (قبل أي انتظار) علشان المتصفح مايمنعش النافذة
+          if (sendWa) window.open(waLink(L('عربيتي ', 'My car ') + (data.car && data.car.model ? data.car.model + ' ' + (data.car.year || '') + (data.car.km ? ' (' + data.car.km + ' كم)' : '') : '') + L(' فيها المشاكل دي — ممكن ترشّحلي القطع؟\n', ' has these problems — which parts do I need?\n') + lines.map((x) => '• ' + x).join('\n')), '_blank');
+          iq.disabled = true;
+          try {
+            let r;
+            for (const title of lines) r = await api('/mycar', { method: 'POST', headers: userHeaders(), body: JSON.stringify({ entry: { type: 'issue', title, status: 'open' } }) });
+            if (r) { data.log = r.log; if (r.car) data.car = r.car; }
+            toast(L(`اتسجّلت ${lines.length} مشكلة ✓`, `${lines.length} problem(s) saved ✓`)); draw();
+          } catch (err) { toast('⚠️ ' + err.message); iq.disabled = false; }
+        };
         const sh = async (on) => { try { const r = await api('/mycar', { method: 'PUT', headers: userHeaders(), body: JSON.stringify({ share: on }) }); data.shareId = r.shareId; draw(); } catch (err) { toast('⚠️ ' + err.message); } };
         const a1 = document.getElementById('sh-on'); if (a1) a1.onclick = () => sh(true);
         const a2 = document.getElementById('sh-off'); if (a2) a2.onclick = () => { if (confirm(L('الرابط القديم هيبطل يشتغل — متأكد؟', 'The link will stop working — sure?'))) sh(false); };

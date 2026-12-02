@@ -95,6 +95,7 @@ export default async function handler(req, res) {
         if (!user || !checkPassword(password || '', user.pass)) {
           return res.status(401).json({ error: 'رقم الموبايل أو كلمة السر غير صحيحة' });
         }
+        if (user.blocked) return res.status(403).json({ error: 'الحساب ده موقوف — كلّمنا واتساب' });
         return res.status(200).json({ token: signToken({ uid: user.id, name: user.name }), user: publicUser(user) });
       }
 

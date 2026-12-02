@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202h">
+  <link rel="stylesheet" href="/css/style.css?v=20261202i">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -100,9 +100,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261202h"></script>
-  <script src="/js/i18n.js?v=20261202h"></script>
-  <script src="/js/app.js?v=20261202h"></script>
+  <script src="/js/config.js?v=20261202i"></script>
+  <script src="/js/i18n.js?v=20261202i"></script>
+  <script src="/js/app.js?v=20261202i"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -1719,6 +1719,123 @@
     }
 
     /* ==================== 👥 العملاء ==================== */
+    /* ==================== 🗂️ ملف العميل الكامل (360°) + التحكم ==================== */
+    async function openCustomer(id, keepTab) {
+      let ov = document.getElementById('cu-modal');
+      if (!ov) { ov = document.createElement('div'); ov.id = 'cu-modal'; ov.className = 'modal-overlay'; ov.innerHTML = '<div class="modal cu-modal" id="cu-body"></div>'; document.body.appendChild(ov); ov.addEventListener('click', (e) => { if (e.target === ov) ov.classList.remove('open'); }); }
+      const body = document.getElementById('cu-body');
+      ov.classList.add('open');
+      if (!keepTab) body.innerHTML = '<div class="spinner">جاري التحميل...</div>';
+      let d;
+      try { d = await api('/mycar?admin=' + encodeURIComponent(id), { headers: authHeaders() }); } catch (e) { body.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      const act = async (payload, msg) => {
+        try { d = await api('/mycar?admin=' + encodeURIComponent(id), { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) }); toast(msg || '✓ اتحفظ'); draw(); }
+        catch (e) { toast('⚠️ ' + e.message); }
+      };
+      const fd = (x) => x ? new Date(x).toLocaleDateString('ar-EG', { dateStyle: 'medium' }) : '—';
+      const ST = { new: 'جديد', confirmed: 'مؤكد', shipped: 'في الشحن', delivered: 'اتسلّم', cancelled: 'ملغي' };
+      let tab = keepTab || 'sum';
+      function draw() {
+        const u = d.user, car = u.car || {}, log = u.carLog || [];
+        const ok = d.orders.filter((o) => o.status !== 'cancelled');
+        const spentFx = ok.reduce((s2, o) => s2 + (Number(o.total) || 0), 0);
+        const spentOut = log.reduce((s2, e) => s2 + (Number(e.cost) || 0), 0);
+        const openIss = log.filter((e) => e.type === 'issue' && e.status === 'open');
+        // خط زمني لكل تصرفات العميل
+        const tl = [
+          { t: u.createdAt, i: '👤', x: 'سجّل حساب' + (d.referredBy ? ` (بدعوة من ${esc(d.referredBy)})` : '') },
+          ...d.orders.map((o) => ({ t: o.createdAt, i: '🛒', x: `طلب ${esc(o.number)} — ${money(o.total)} — ${ST[o.status] || o.status}` })),
+          ...log.map((e) => ({ t: e.date, i: e.type === 'issue' ? '⚠️' : '🔧', x: `${e.type === 'issue' ? 'سجّل مشكلة' : 'سجّل صيانة'}: ${esc(e.title)}${e.cost ? ' — ' + money(e.cost) : ''}${e.receipt ? ' 🧾' : ''}${e.byAdmin ? ' (من الإدارة)' : ''}` })),
+          ...d.carts.map((c) => ({ t: c.updatedAt, i: '🛒', x: `سلة متروكة — ${money(c.total || 0)} (${esc((c.items || []).map((i) => i.name).join('، '))})` })),
+          ...d.savings.map((l) => ({ t: l.at, i: '🧾', x: `حاسبة التوفير${l.totals ? ' — توفير ' + money(l.totals.saving || 0) : ''}${l.lastStage ? ' — وصل لـ ' + esc(l.lastStage) : ''}` })),
+          ...d.requests.map((r) => ({ t: r.createdAt || r.at, i: '🔎', x: `طلب قطعة: ${esc(r.partName || '')}` })),
+          ...d.reviews.map((r) => ({ t: r.createdAt || r.at, i: '⭐', x: `قيّم ${r.rating || ''}★: ${esc((r.comment || '').slice(0, 60))}` })),
+          ...(u.pointsHistory || []).filter((h) => ['admin', 'receipt', 'referral'].includes(h.source)).map((h) => ({ t: h.earnedAt, i: '⭐', x: `+${h.amount} نقطة (${{ admin: 'من الإدارة', receipt: 'رفع فاتورة', referral: 'دعوة صاحب' }[h.source]})` })),
+        ].filter((x) => x.t).sort((a, b) => String(b.t).localeCompare(String(a.t)));
+        const T = [['sum', '📋 ملخص'], ['tl', '🕓 كل اللي عمله'], ['car', '🚗 العربية والسجل'], ['orders', `📦 الطلبات (${d.orders.length})`], ['pts', '⭐ النقاط والتحكم']];
+        body.innerHTML = `
+          <div class="cu-head"><div><h2 style="margin:0;">${esc(u.name)} ${u.blocked ? '<span class="status-pill st-cancelled">موقوف</span>' : ''}</h2>
+            <div class="muted" style="font-size:13px;"><span dir="ltr">${esc(u.phone)}</span>${u.email ? ' · ' + esc(u.email) : ''} · ${u.account === 'wholesale' ? '🇦🇪 جملة' : '🇪🇬 قطاعي'} · من ${fd(u.createdAt)}</div></div>
+            <div style="display:flex;gap:6px;"><a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/${u.account === 'wholesale' ? String(u.phone).replace(/\D/g, '') : '2' + esc(u.phone)}">💬</a><a class="btn btn-sm btn-outline" href="tel:${esc(u.phone)}">📞</a><button class="btn btn-sm btn-outline" id="cu-x">✕</button></div></div>
+          <div class="cu-tabs">${T.map(([k, l]) => `<button data-cut="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+          <div class="cu-pane">${tab === 'sum' ? `
+            <div class="cd-stats">
+              ${[['🛒', 'اشترى من فيكست', money(spentFx)], ['🏪', 'صرف بره', money(spentOut)], ['📦', 'طلبات', `${ok.length} / ${d.orders.length}`], ['⭐', 'نقاط', u.points || 0], ['💳', 'رصيد', money(u.credit || 0)], ['⚠️', 'مشاكل مفتوحة', openIss.length], ['🤝', 'دعا', d.invited.length], ['🚗', 'العربية', car.model ? `${esc(car.model)} ${car.year || ''}` : '—']]
+                .map(([i, l, v]) => `<div class="cd-tile"><span class="cd-ic">${i}</span><small>${l}</small><b>${v}</b></div>`).join('')}
+            </div>
+            ${openIss.length ? `<div class="cd-issues"><b>⚠️ مشاكل عربيته دلوقتي:</b> ${openIss.map((e) => `<span>${esc(e.title)}</span>`).join('')}
+              <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/2${esc(u.phone)}?text=${encodeURIComponent(`أهلاً ${u.name} 👋 شفنا إن عربيتك ${car.model || ''} فيها: ${openIss.map((e) => e.title).join('، ')} — نجهّزلك القطع؟`)}">💬 اعرض عليه القطع</a></div>` : ''}
+            <label>📝 ملاحظة داخلية عن العميل</label><textarea id="cu-note" rows="2">${esc(u.adminNote || '')}</textarea>
+            <button class="btn btn-sm" id="cu-note-save" style="margin-top:6px;">حفظ الملاحظة</button>
+            ${d.maintenance.length ? `<h4 style="margin:14px 0 6px;">🛠️ مواعيد صيانته</h4>${d.maintenance.map((m) => `<div style="font-size:13px;">${m.done ? '✅' : '⏰'} ${esc(m.title)} — ${fd(m.dueDate)}</div>`).join('')}` : ''}
+          ` : tab === 'tl' ? `<div class="cu-tl">${tl.map((x) => `<div><small>${fd(x.t)}</small><span>${x.i} ${x.x}</span></div>`).join('') || '<p class="muted">مفيش نشاط</p>'}</div>
+          ` : tab === 'car' ? `
+            <div class="form-grid">
+              <div><label>الموديل</label><input id="cuc-model" value="${esc(car.model || '')}" dir="ltr"></div>
+              <div><label>السنة</label><input id="cuc-year" type="number" value="${esc(car.year || '')}"></div>
+              <div><label>الموتور</label><input id="cuc-engine" value="${esc(car.engine || '')}" dir="ltr"></div>
+              <div><label>العداد</label><input id="cuc-km" type="number" value="${esc(car.km || '')}"></div>
+              <div><label>VIN</label><input id="cuc-vin" value="${esc(car.vin || '')}" dir="ltr"></div>
+              <div><label>&nbsp;</label><button class="btn btn-sm" id="cuc-save">💾 حفظ العربية</button></div>
+            </div>
+            ${u.carShareId ? `<p style="font-size:13px;">📄 ملف العربية متشارك: <a href="/carfile.html?id=${esc(u.carShareId)}" target="_blank">افتح</a> · <button class="btn btn-sm btn-outline" id="cu-unshare">وقف المشاركة</button></p>` : ''}
+            <h4 style="margin:12px 0 6px;">📒 السجل — تقدر تضيف أو تعدّل أو تقفل مشكلة</h4>
+            <div class="form-grid cu-add">
+              <div><label>النوع</label><select id="cue-type"><option value="issue">⚠️ مشكلة</option><option value="service">🔧 صيانة</option><option value="expense">🧾 مصروف</option></select></div>
+              <div class="full"><label>العنوان</label><input id="cue-title"></div>
+              <div><label>التاريخ</label><input id="cue-date" type="date" value="${new Date().toISOString().slice(0, 10)}"></div>
+              <div><label>التكلفة</label><input id="cue-cost" type="number"></div>
+              <div><label>&nbsp;</label><button class="btn btn-sm" id="cue-add">➕ إضافة</button></div>
+            </div>
+            ${log.map((e) => `<div class="cd-row cd-${e.type}${e.status === 'fixed' ? ' cd-fixed' : ''}" style="margin-top:6px;"><div class="cd-row-body">
+              <div class="cd-row-top"><b>${e.type === 'issue' ? '⚠️' : e.type === 'service' ? '🔧' : '🧾'} ${esc(e.title)}</b>${e.cost ? `<b class="cd-cost">${money(e.cost)}</b>` : ''}</div>
+              <div class="muted" style="font-size:12px;">${fd(e.date)}${e.workshop ? ' · ' + esc(e.workshop) : ''}${e.km ? ' · ' + e.km + ' كم' : ''}${e.byAdmin ? ' · من الإدارة' : ''}</div>
+              ${e.notes ? `<div style="font-size:13px;">${esc(e.notes)}</div>` : ''}
+              <div class="cd-row-act">${e.receipt ? `<a href="${esc(e.receipt)}" target="_blank">🧾 الفاتورة</a>` : ''}
+                ${e.type === 'issue' ? `<button data-cue-fix="${esc(e.id)}">${e.status === 'fixed' ? '↩ افتحها تاني' : '✅ اتحلّت'}</button>` : ''}
+                <button data-cue-del="${esc(e.id)}">🗑 حذف</button></div></div></div>`).join('') || '<p class="muted">مفيش سجل</p>'}
+          ` : tab === 'orders' ? (d.orders.map((o) => `<div class="order-card"><div class="head"><b>${esc(o.number)}</b><span class="status-pill st-${esc(o.status)}">${ST[o.status] || o.status}</span></div>
+              <div class="muted" style="font-size:12px;">${fd(o.createdAt)} · ${esc(o.payment || '')}${o.pointsUsed ? ' · نقاط مستخدمة ' + o.pointsUsed : ''}${o.pointsEarned ? ' · كسب ' + o.pointsEarned + ' نقطة' : ''}${o.refDiscount ? ' · خصم دعوة ' + o.refDiscount : ''}</div>
+              <div style="font-size:13px;margin:4px 0;">${(o.items || []).map((i) => `${esc(i.name)} ×${i.qty}`).join(' • ')}</div><b>${money(o.total)}</b>
+              <button class="btn btn-sm btn-outline" data-cu-order="${esc(o.id)}" style="margin-inline-start:8px;">فتح الطلب</button></div>`).join('') || '<p class="muted">مفيش طلبات</p>')
+          : `
+            <div class="pts-card"><div class="pts-l">⭐ رصيده</div><div class="pts-v">${u.points || 0}</div>
+              ${u.pointsNextExpiry ? `<div class="pts-s">${u.pointsNextExpiry.amount} نقطة بتنتهي ${fd(u.pointsNextExpiry.date)}</div>` : ''}</div>
+            <div class="form-grid">
+              <div><label>➕/➖ نقاط (اكتب بالسالب للخصم)</label><input id="cup-n" type="number" placeholder="مثال: 50 أو -20"></div>
+              <div><label>السبب</label><input id="cup-r" placeholder="تعويض / هدية / تصحيح"></div>
+              <div><label>&nbsp;</label><button class="btn btn-sm" id="cup-go">تطبيق على النقاط</button></div>
+              <div><label>➕/➖ رصيد استبدال (ج.م) — الحالي ${money(u.credit || 0)}</label><input id="cuk-n" type="number"></div>
+              <div><label>&nbsp;</label><button class="btn btn-sm" id="cuk-go">تطبيق على الرصيد</button></div>
+            </div>
+            <h4 style="margin:12px 0 6px;">حركة النقاط</h4>
+            ${(u.pointsHistory || []).map((h) => `<div style="font-size:13px;">+${h.amount} · ${esc(h.source)} ${esc(h.order || '')} · ${h.expired ? 'انتهت' : h.remaining > 0 ? 'باقي ' + h.remaining + ' لحد ' + fd(h.expiresAt) : 'اتصرفت'}</div>`).join('') || '<p class="muted">مفيش</p>'}
+            <h4 style="margin:12px 0 6px;">🤝 الدعوات</h4>
+            <div style="font-size:13px;">كوده: <b dir="ltr">${esc(u.refCode || '—')}</b>${d.referredBy ? ` · جه بدعوة من ${esc(d.referredBy)}` : ''}<br>${d.invited.map((x) => `${esc(x.name)}${x.refUsed ? ' ✅ اشترى' : ''}`).join('، ') || 'لسه ما دعاش حد'}</div>
+            <h4 style="margin:12px 0 6px;">⚙️ الحساب</h4>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm btn-outline" id="cu-acc">${u.account === 'wholesale' ? '🔁 حوّله قطاعي' : '🔁 حوّله جملة'}</button>
+              <button class="btn btn-sm ${u.blocked ? '' : 'btn-danger'}" id="cu-block">${u.blocked ? '✅ فعّل الحساب' : '⛔ إيقاف الحساب'}</button>
+            </div>`}
+          </div>`;
+        body.querySelector('#cu-x').onclick = () => ov.classList.remove('open');
+        body.querySelectorAll('[data-cut]').forEach((b) => b.onclick = () => { tab = b.dataset.cut; draw(); });
+        const $ = (q) => body.querySelector(q);
+        if ($('#cu-note-save')) $('#cu-note-save').onclick = () => act({ action: 'note', note: $('#cu-note').value });
+        if ($('#cuc-save')) $('#cuc-save').onclick = () => act({ action: 'car', car: { ...(d.user.car || {}), model: $('#cuc-model').value, year: $('#cuc-year').value, engine: $('#cuc-engine').value, km: $('#cuc-km').value, vin: $('#cuc-vin').value } });
+        if ($('#cu-unshare')) $('#cu-unshare').onclick = () => act({ action: 'unshare' });
+        if ($('#cue-add')) $('#cue-add').onclick = () => act({ action: 'entry', entry: { type: $('#cue-type').value, title: $('#cue-title').value, date: $('#cue-date').value, cost: $('#cue-cost').value, status: 'open' } });
+        body.querySelectorAll('[data-cue-fix]').forEach((b) => b.onclick = () => { const e = (d.user.carLog || []).find((x) => x.id === b.dataset.cueFix); act({ action: 'entry', entry: { ...e, status: e.status === 'fixed' ? 'open' : 'fixed' } }); });
+        body.querySelectorAll('[data-cue-del]').forEach((b) => b.onclick = () => { if (confirm('تمسح السطر ده من سجل العميل؟')) act({ action: 'delEntry', entryId: b.dataset.cueDel }); });
+        body.querySelectorAll('[data-cu-order]').forEach((b) => b.onclick = () => { const o = d.orders.find((x) => x.id === b.dataset.cuOrder); if (o && !ordersCache.some((x) => x.id === o.id)) ordersCache.push(o); ov.classList.remove('open'); openOrder(b.dataset.cuOrder); });
+        if ($('#cup-go')) $('#cup-go').onclick = () => act({ action: 'points', amount: $('#cup-n').value, reason: $('#cup-r').value });
+        if ($('#cuk-go')) $('#cuk-go').onclick = () => act({ action: 'credit', amount: $('#cuk-n').value });
+        if ($('#cu-acc')) $('#cu-acc').onclick = () => { if (confirm('متأكد تغيّر نوع الحساب؟')) act({ action: 'account', account: d.user.account === 'wholesale' ? 'retail' : 'wholesale' }); };
+        if ($('#cu-block')) $('#cu-block').onclick = () => { if (confirm(d.user.blocked ? 'تفعّل الحساب؟' : 'توقف الحساب؟ مش هيقدر يدخل ولا يطلب')) act({ action: 'blocked', blocked: !d.user.blocked }); };
+      }
+      draw();
+    }
+
     async function loadCustomers() {
       const box = document.getElementById('tab-content');
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
@@ -1758,7 +1875,7 @@
             <td style="font-size:13px;white-space:nowrap;">👀 ${a.prods || 0} قطعة<br>🛒 ${a.cart || 0} • 📝 ${a.rfq || 0} • 💬 ${a.wa || 0}<br>📅 ${a.days || 0} يوم • ⏱️ ${Math.round((a.dur || 0) / 60)} د</td>
             <td style="font-size:12px;max-width:220px;">${(a.parts || []).map(esc).join('<br>') || '—'}</td>
             <td style="font-size:13px;">${ago(a.last)}</td>
-            <td><a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('أهلاً ' + u.name + ' 👋 معاك FixIt Trade — شفتك مهتم ببعض القطع، تحب أبعتلك عرض سعر بالكمية؟')}">💬</a></td>
+            <td style="white-space:nowrap;"><button class="btn btn-sm" data-cu-open="${esc(u.id)}">👁</button> <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('أهلاً ' + u.name + ' 👋 معاك FixIt Trade — شفتك مهتم ببعض القطع، تحب أبعتلك عرض سعر بالكمية؟')}">💬</a></td>
           </tr>`; }).join('')}
           </table></div>` : '';
         box.innerHTML = customers.length ? `<input id="cu-search" placeholder="🔍 ابحث بالاسم أو الموبايل أو الإيميل..." style="max-width:340px;margin-bottom:12px;">
@@ -1775,12 +1892,14 @@
             <td>${u.points || 0}</td>
             <td>${u.credit ? money(u.credit) : '—'}</td>
             <td style="white-space: nowrap;">
+              <button class="btn btn-sm" data-cu-open="${esc(u.id)}">👁 ملفه</button>
               <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/2${esc(u.phone)}?text=${encodeURIComponent('أهلاً ' + u.name + ' من ' + SITE.name + ' 🧡')}">💬</a>
             </td>
           </tr>`; }).join('')}
         </table></div>
         <p style="color: var(--muted); font-size: 13px; margin-top: 10px;">🎁 عشان تبعت هدية لعميل: روح لتاب "خصومات وهدايا"</p>`
         : '<div class="empty-state"><span class="icon">👥</span>مفيش عملاء مسجّلين لسه</div>';
+        box.querySelectorAll('[data-cu-open]').forEach((b) => b.addEventListener('click', () => openCustomer(b.dataset.cuOpen)));
         document.getElementById('cu-search')?.addEventListener('input', (e) => {
           const t = e.target.value.trim().toLowerCase();
           box.querySelectorAll('[data-cu]').forEach((r) => { r.style.display = r.dataset.cu.includes(t) ? '' : 'none'; });

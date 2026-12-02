@@ -126,6 +126,7 @@ export default async function handler(req, res) {
       if (session) {
         users = await getUsers();
         user = users.find((u) => u.id === session.uid);
+        if (user && user.blocked) return res.status(403).json({ error: 'الحساب ده موقوف — كلّمنا واتساب' });
       }
       let loyalty = loyaltyConfig();
       try { loyalty = loyaltyConfig(await getSettings()); } catch {}
