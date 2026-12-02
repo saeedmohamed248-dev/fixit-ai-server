@@ -575,6 +575,29 @@ function removeFromCart(id) {
   setCart(cart);
   const pc = getPartChoices();
   if (pc[id]) { delete pc[id]; try { localStorage.setItem('cartPart', JSON.stringify(pc)); } catch {} }
+  setPosChoice(id, '');
+}
+/* ↔️ مكان التركيب اللي العميل اختاره (يمين/شمال/أمامي/خلفي...) */
+const POSITIONS = [
+  ['right', 'يمين', 'Right'], ['left', 'شمال', 'Left'], ['front', 'أمامي', 'Front'], ['rear', 'خلفي', 'Rear'],
+  ['front-right', 'أمامي يمين', 'Front right'], ['front-left', 'أمامي شمال', 'Front left'],
+  ['rear-right', 'خلفي يمين', 'Rear right'], ['rear-left', 'خلفي شمال', 'Rear left'],
+];
+function posLabel(k) { const r = POSITIONS.find((x) => x[0] === k); return r ? (LANG === 'en' ? r[2] : r[1]) : String(k || ''); }
+function getPosChoices() {
+  try { return JSON.parse(localStorage.getItem('cartPos')) || {}; }
+  catch { return {}; }
+}
+function setPosChoice(id, pos) {
+  const pc = getPosChoices();
+  if (pos) pc[id] = String(pos); else delete pc[id];
+  try { localStorage.setItem('cartPos', JSON.stringify(pc)); } catch {}
+}
+// سطر صغير تحت القطعة في السلة: البارت نمبر والمكان اللي العميل اختارهم
+function choiceLine(p) {
+  const pn = getPartChoices()[p.id], pos = getPosChoices()[p.id];
+  if (!pn && !pos) return '';
+  return `<div class="choice-line">${pos ? `↔️ ${esc(posLabel(pos))}` : ''}${pn && pos ? ' · ' : ''}${pn ? `🔢 <span dir="ltr">${esc(pn)}</span>` : ''} <a href="${productUrl(p)}">${LANG === 'en' ? 'change' : 'غيّر'}</a></div>`;
 }
 /* 🔢 البارت نمبر اللي العميل اختاره لكل قطعة في السلة (لنفس القطعة أكتر من رقم) */
 function getPartChoices() {

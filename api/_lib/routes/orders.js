@@ -66,7 +66,7 @@ export default async function handler(req, res) {
         const id = String(item && item.id || '');
         const qty = Math.min(999, Math.max(1, Math.floor(Number(item.qty)) || 1));
         const prev = merged.get(id);
-        merged.set(id, { id, qty: (prev ? prev.qty : 0) + qty, partNumber: (prev && prev.partNumber) || item.partNumber });
+        merged.set(id, { id, qty: (prev ? prev.qty : 0) + qty, partNumber: (prev && prev.partNumber) || item.partNumber, position: (prev && prev.position) || item.position });
       }
       for (const item of merged.values()) {
         const product = products.find((p) => p.id === item.id);
@@ -82,7 +82,9 @@ export default async function handler(req, res) {
           id: product.id, sku: product.sku, name: product.name,
           condition: product.condition, category: product.category, price: product.price, qty,
           // 🔢 البارت نمبر اللي العميل اختاره (لو القطعة ليها أكتر من رقم)
-          partNumber: String(item.partNumber || '').trim(),
+          partNumber: String(item.partNumber || '').trim().slice(0, 40),
+          // ↔️ مكان التركيب اللي اختاره (يمين/شمال/...) — لازم يكون من اختيارات المنتج
+          position: Array.isArray(product.positions) && product.positions.includes(String(item.position || '')) ? String(item.position) : '',
         });
       }
 

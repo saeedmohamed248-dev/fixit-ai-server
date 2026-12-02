@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202b">
+  <link rel="stylesheet" href="/css/style.css?v=20261202c">
 </head>
 <body>
   <div id="site-header"></div>
@@ -24,9 +24,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261202b"></script>
-  <script src="/js/i18n.js?v=20261202b"></script>
-  <script src="/js/app.js?v=20261202b"></script>
+  <script src="/js/config.js?v=20261202c"></script>
+  <script src="/js/i18n.js?v=20261202c"></script>
+  <script src="/js/app.js?v=20261202c"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -274,6 +274,7 @@
             <a class="thumb" href="${productUrl(p)}">${productImage(p, 'thumb-img')}</a>
             <div>
               <h4><a href="${productUrl(p)}">${esc(pname(p))}</a></h4>
+              ${choiceLine(p)}
               <div class="sub">${conditionBadge(p)} <span class="sku">${esc(p.sku)}</span> ${off > 0 ? `<span class="badge badge-new">−${off}%</span>` : ''}</div>
               ${deliveryBadge(p, 'cart-delivery')}
               <div class="price" style="font-size: 15px;">${d === null ? t('price_request') : money(d)} ${d !== null ? `<small style="color:var(--muted);">× ${cart[p.id]} = <b>${line}</b></small>` : ''}</div>
@@ -495,6 +496,7 @@
             <div>
               <h4><a href="${productUrl(p)}">${esc(pname(p))}</a></h4>
               <div class="sub">${conditionBadge(p)} ${esc(p.sku)}</div>
+              ${choiceLine(p)}
               <div class="price" style="font-size: 15px;">${money(p.price)}</div>
             </div>
             <div class="actions">
@@ -710,7 +712,7 @@
               useCredit: useCredit,
               useCashback: useCashback,
               compare: (() => { try { return JSON.parse(localStorage.getItem('sav_compare') || '{}'); } catch { return {}; } })(),
-              items: Object.entries(c).map(([id, qty]) => ({ id, qty, partNumber: getPartChoices()[id] || '' })),
+              items: Object.entries(c).map(([id, qty]) => ({ id, qty, partNumber: getPartChoices()[id] || '', position: getPosChoices()[id] || '' })),
             }),
           });
           setCart({});
@@ -749,7 +751,7 @@
     function showSuccess(order) {
       const payPending = (order.payment === 'card' || order.payment === 'installments') && !order.paid;
       trackEvent('order_placed', { ord: order.number, val: order.total });
-      const lines = order.items.map((i) => `• ${i.name} × ${i.qty}`).join('\n');
+      const lines = order.items.map((i) => `• ${i.name}${i.position ? ' — ' + posLabel(i.position) : ''}${i.partNumber ? ' (' + i.partNumber + ')' : ''} × ${i.qty}`).join('\n');
       const payLabel = { cod: t('pay_cod'), deposit: t('pay_deposit_short'), instapay: t('pay_instapay'), wallet: t('pay_wallet'), card: t('pay_card'), installments: t('pay_installments') }[order.payment];
       const cur = LANG === 'en' ? 'EGP' : 'جنيه';
       const depLine = order.payment === 'deposit' ? `\n${t('deposit_label')}: ${order.deposit} ${cur} — ${t('balance_label')}: ${order.balanceDue} ${cur}` : '';

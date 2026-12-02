@@ -116,6 +116,8 @@ export default async function handler(req, res) {
         images: Array.isArray(body.images) ? body.images : [],
         media: cleanMedia(body.media),
         bundle: cleanBundle(body.bundle),
+        positions: cleanPositions(body.positions),
+        partNumbers: cleanBundle(body.partNumbers),
         description: body.description || '',
         // 🏬 توزيع الفروع + الفرع الافتراضي للشحن (بيتملّي من مزامنة موس تك)
         branches: Array.isArray(body.branches) ? body.branches : [],
@@ -142,6 +144,8 @@ export default async function handler(req, res) {
       const updated = { ...before, ...body, id: before.id };
       if ('media' in body) updated.media = cleanMedia(body.media);
       if ('bundle' in body) updated.bundle = cleanBundle(body.bundle);
+      if ('positions' in body) updated.positions = cleanPositions(body.positions);
+      if ('partNumbers' in body) updated.partNumbers = cleanBundle(body.partNumbers);
       updated.price = Number(updated.price) || 0;
       updated.oldPrice = Number(updated.oldPrice) || 0;
       updated.wholesalePrice = Number(updated.wholesalePrice) || 0;
@@ -192,4 +196,11 @@ function cleanMedia(list) {
 function cleanBundle(list) {
   if (!Array.isArray(list)) return [];
   return [...new Set(list.map((x) => String(x || '').trim().slice(0, 40)).filter(Boolean))].slice(0, 6);
+}
+
+// ↔️ أماكن التركيب المسموحة
+const POSITION_KEYS = ['right', 'left', 'front', 'rear', 'front-right', 'front-left', 'rear-right', 'rear-left'];
+function cleanPositions(list) {
+  if (!Array.isArray(list)) return [];
+  return POSITION_KEYS.filter((k) => list.includes(k));
 }

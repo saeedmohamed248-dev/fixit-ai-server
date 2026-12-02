@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202b">
+  <link rel="stylesheet" href="/css/style.css?v=20261202c">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -81,6 +81,11 @@
         </div>
         <div class="full"><label>الوصف (عربي)</label><textarea id="m-description" rows="3"></textarea></div>
         <div class="full"><label>الوصف بالإنجليزي</label><textarea id="m-descriptionEn" dir="ltr" rows="3"></textarea></div>
+        <div class="full"><label>🔢 أرقام بارت للقطعة (لو ليها أكتر من رقم — العميل هيختار رقمه) — مفصولة بفاصلة</label><input id="m-partNumbers" dir="ltr" placeholder="مثال: 11657600890, 11657636794"></div>
+        <div class="full"><label>↔️ أماكن التركيب المتاحة (العميل هيختار واحد) — سيبها فاضية لو القطعة مالهاش جهة</label>
+          <div class="pos-admin" id="m-positions">
+            <label><input type="checkbox" value="right"> يمين</label><label><input type="checkbox" value="left"> شمال</label><label><input type="checkbox" value="front"> أمامي</label><label><input type="checkbox" value="rear"> خلفي</label><label><input type="checkbox" value="front-right"> أمامي يمين</label><label><input type="checkbox" value="front-left"> أمامي شمال</label><label><input type="checkbox" value="rear-right"> خلفي يمين</label><label><input type="checkbox" value="rear-left"> خلفي شمال</label>
+          </div></div>
         <div class="full"><label>🧩 قطع بتتشري معاها (طقم) — اكتب SKU أو رقم OEM مفصولين بفاصلة. فاضي = اقتراح تلقائي من نفس الفئة</label><input id="m-bundle" dir="ltr" placeholder="مثال: 11517586925, 11537549476"></div>
       </div>
       <div style="display: flex; gap: 10px; margin-top: 18px;">
@@ -95,9 +100,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261202b"></script>
-  <script src="/js/i18n.js?v=20261202b"></script>
-  <script src="/js/app.js?v=20261202b"></script>
+  <script src="/js/config.js?v=20261202c"></script>
+  <script src="/js/i18n.js?v=20261202c"></script>
+  <script src="/js/app.js?v=20261202c"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -455,7 +460,7 @@
           ordersCache.forEach((o) => rows.push([
             o.number, new Date(o.createdAt).toLocaleDateString('ar-EG'), STATUS_AR[o.status] || o.status,
             o.customer.name, o.customer.phone, o.customer.city, o.customer.address,
-            o.items.map((i) => `${i.name} x${i.qty}`).join(' | '),
+            o.items.map((i) => `${i.name}${i.position ? ' [' + posLabel(i.position) + ']' : ''}${i.partNumber ? ' (' + i.partNumber + ')' : ''} x${i.qty}`).join(' | '),
             PAY_AR[o.payment] || '', o.discount || 0, o.total, o.deposit ?? '', o.balanceDue ?? '',
           ]));
           const csv = '﻿' + rows.map((r) => r.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(',')).join('\n');
@@ -875,7 +880,7 @@
       <div class="table-wrap" style="margin-bottom: 14px;"><table class="table" style="min-width: auto;">
         <tr><th>القطعة</th><th>SKU</th><th>سعر</th><th>كمية</th><th>إجمالي</th></tr>
         ${o.items.map((i) => `<tr>
-          <td>${esc(i.name)}</td><td dir="ltr">${esc(i.sku)}</td>
+          <td>${esc(i.name)}${i.position ? `<br><b style="color:var(--accent-dark);">↔️ ${esc(posLabel(i.position))}</b>` : ''}${i.partNumber ? `<br><small>🔢 <span dir="ltr">${esc(i.partNumber)}</span></small>` : ''}</td><td dir="ltr">${esc(i.sku)}</td>
           <td>${money(i.price)}</td><td>${i.qty}</td><td><b>${money(i.price * i.qty)}</b></td>
         </tr>`).join('')}
       </table></div>
@@ -1011,7 +1016,7 @@
       </div>
       <p><b>العميل:</b> ${esc(o.customer.name)} — ${esc(o.customer.phone)}<br><b>العنوان:</b> ${esc(o.customer.city)} ${esc(o.customer.address)}</p>
       <table><tr><th>القطعة</th><th>SKU</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th></tr>
-      ${o.items.map((i) => `<tr><td>${esc(i.name)}</td><td>${esc(i.sku)}</td><td>${Number(i.price)}</td><td>${Number(i.qty)}</td><td>${i.price * i.qty}</td></tr>`).join('')}
+      ${o.items.map((i) => `<tr><td>${esc(i.name)}${i.position ? ' — ' + esc(posLabel(i.position)) : ''}${i.partNumber ? ' (' + esc(i.partNumber) + ')' : ''}</td><td>${esc(i.sku)}</td><td>${Number(i.price)}</td><td>${Number(i.qty)}</td><td>${i.price * i.qty}</td></tr>`).join('')}
       </table>
       ${o.discount ? `<p style="text-align: left;">خصم (${esc(o.coupon)}): -${Number(o.discount)} ج.م</p>` : ''}
       <p class="total">الإجمالي المطلوب: ${Number(o.total)} ج.م — ${PAY_AR[o.payment] || ''}${o.payment === 'deposit' ? ` (عربون ${Number(o.deposit) || 0} ج.م — الباقي ${Number(o.balanceDue) || 0} ج.م يتحصّل عند الاستلام)` : ''}</p>
@@ -1130,14 +1135,14 @@
         }));
     }
 
-    const FIELDS = ['name', 'nameEn', 'sku', 'oem', 'brand', 'condition', 'originBranch', 'category', 'models', 'price', 'oldPrice', 'wholesalePrice', 'customsPct', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'deliveryNote', 'deliveryNoteEn', 'warranty', 'warrantyEn', 'stock', 'description', 'descriptionEn', 'bundle'];
+    const FIELDS = ['name', 'nameEn', 'sku', 'oem', 'brand', 'condition', 'originBranch', 'category', 'models', 'price', 'oldPrice', 'wholesalePrice', 'customsPct', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'deliveryNote', 'deliveryNoteEn', 'warranty', 'warrantyEn', 'stock', 'description', 'descriptionEn', 'bundle', 'partNumbers'];
     function openModal(p) {
       editingId = p ? p.id : null;
       document.getElementById('modal-title').textContent = p ? 'تعديل منتج' : 'إضافة منتج';
       FIELDS.forEach((f) => {
         const el = document.getElementById('m-' + f);
         if (f === 'models') el.value = p ? p.models.join(', ') : '';
-        else if (f === 'bundle') el.value = p ? (p.bundle || []).join(', ') : '';
+        else if (f === 'bundle' || f === 'partNumbers') el.value = p ? (p[f] || []).join(', ') : '';
         else el.value = p ? (p[f] ?? '') : (f === 'stock' ? 1 : '');
       });
       if (!p) { document.getElementById('m-brand').value = 'BMW'; document.getElementById('m-condition').value = 'new'; }
@@ -1156,6 +1161,7 @@
       }
       mediaList = productMedia(p);
       renderMediaList();
+      document.querySelectorAll('#m-positions input').forEach((c) => { c.checked = !!(p && (p.positions || []).includes(c.value)); });
       document.getElementById('m-media-status').textContent = '';
       document.getElementById('product-modal').classList.add('open');
     }
@@ -1342,12 +1348,13 @@
       const body = {};
       FIELDS.forEach((f) => {
         const v = document.getElementById('m-' + f).value.trim();
-        if (f === 'models' || f === 'bundle') body[f] = v.split(',').map((s) => s.trim()).filter(Boolean);
+        if (f === 'models' || f === 'bundle' || f === 'partNumbers') body[f] = v.split(',').map((s) => s.trim()).filter(Boolean);
         else body[f] = v;
       });
       if (!body.name || !body.price) return toast('⚠️ الاسم والسعر مطلوبين');
       if (mediaBusy) return toast('⏳ استنى لحد ما الرفع يخلص');
       Object.assign(body, mediaToFields(mediaList));
+      body.positions = [...document.querySelectorAll('#m-positions input:checked')].map((c) => c.value);
       try {
         if (editingId) {
           body.id = editingId;
