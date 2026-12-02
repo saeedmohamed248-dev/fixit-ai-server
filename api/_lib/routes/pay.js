@@ -14,9 +14,16 @@ import { cors } from '../util.js';
 const PAYMOB = 'https://accept.paymob.com/api';
 
 function config() {
-  const { PAYMOB_API_KEY, PAYMOB_INTEGRATION_ID, PAYMOB_IFRAME_ID, PAYMOB_HMAC_SECRET } = process.env;
+  const { PAYMOB_API_KEY, PAYMOB_INTEGRATION_ID, PAYMOB_IFRAME_ID, PAYMOB_HMAC_SECRET,
+    PAYMOB_INSTALLMENT_INTEGRATION_ID, PAYMOB_INSTALLMENT_IFRAME_ID, PAYMOB_INSTALLMENT_MIN } = process.env;
   if (!PAYMOB_API_KEY || !PAYMOB_INTEGRATION_ID || !PAYMOB_IFRAME_ID) return null;
-  return { apiKey: PAYMOB_API_KEY, integrationId: PAYMOB_INTEGRATION_ID, iframeId: PAYMOB_IFRAME_ID, hmacSecret: PAYMOB_HMAC_SECRET || '' };
+  return {
+    apiKey: PAYMOB_API_KEY, integrationId: PAYMOB_INTEGRATION_ID, iframeId: PAYMOB_IFRAME_ID, hmacSecret: PAYMOB_HMAC_SECRET || '',
+    // 🧾 التقسيط (valU / Souhoola / Sympl ...) — Integration ID تاني من Paymob، اختياري
+    installmentIntegrationId: PAYMOB_INSTALLMENT_INTEGRATION_ID || '',
+    installmentIframeId: PAYMOB_INSTALLMENT_IFRAME_ID || PAYMOB_IFRAME_ID,
+    installmentMin: Number(PAYMOB_INSTALLMENT_MIN) || 1000,
+  };
 }
 
 // التحقق من توقيع Paymob (HMAC-SHA512 على الحقول بترتيبها الرسمي)
@@ -80,7 +87,11 @@ export default async function handler(req, res) {
         return res.end();
       }
       // فحص التفعيل للواجهة
-      return res.status(200).json({ enabled: Boolean(cfg) });
+      return res.status(200).json({
+        enabled: Boolean(cfg),
+        installments: Boolean(cfg && cfg.installmentIntegrationId),
+        installmentMin: cfg ? cfg.installmentMin : 0,
+      });
     }
 
     if (req.method === 'POST') {
@@ -108,6 +119,8 @@ export default async function handler(req, res) {
       );
       if (!order) return res.status(404).json({ error: 'الطلب غير موجود' });
       if (order.paid) return res.status(400).json({ error: 'الطلب ده مدفوع بالفعل ✓' });
+      const installments = order.payment === 'installments';
+      if (installments && !cfg.installmentIntegrationId) return res.status(503).json({ error: 'التقسيط غير مفعّل حالياً' });
 
       // 1) توكن الدخول
       const authRes = await fetch(`${PAYMOB}/auth/tokens`, {
@@ -149,7 +162,7 @@ export default async function handler(req, res) {
           expiration: 3600,
           order_id: paymobOrder.id,
           currency: 'EGP',
-          integration_id: Number(cfg.integrationId),
+          integration_id: Number(installments ? cfg.installmentIntegrationId : cfg.integrationId),
           billing_data: {
             first_name: nameParts[0] || 'NA',
             last_name: nameParts.slice(1).join(' ') || 'NA',
@@ -167,7 +180,7 @@ export default async function handler(req, res) {
       if (!paymentKey.token) return res.status(502).json({ error: 'فشل إنشاء مفتاح الدفع — راجع PAYMOB_INTEGRATION_ID' });
 
       return res.status(200).json({
-        iframe_url: `https://accept.paymob.com/api/acceptance/iframes/${cfg.iframeId}?payment_token=${paymentKey.token}`,
+        iframe_url: `https://accept.paymob.com/api/acceptance/iframes/${installments ? cfg.installmentIframeId : cfg.iframeId}?payment_token=${paymentKey.token}`,
       });
     }
 

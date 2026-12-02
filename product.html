@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202a">
+  <link rel="stylesheet" href="/css/style.css?v=20261202b">
 </head>
 <body>
   <div id="site-header"></div>
@@ -52,6 +52,7 @@
       </div>
     </div>
 
+    <div class="container section" id="bundle-section" style="display: none; padding-bottom: 0;"></div>
     <div class="container section" id="related-section" style="display: none; padding-bottom: 0;">
       <div class="section-head"><h2 data-i18n="related">قطع مشابهة</h2></div>
       <div class="products-grid" id="related-grid"></div>
@@ -60,9 +61,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261202a"></script>
-  <script src="/js/i18n.js?v=20261202a"></script>
-  <script src="/js/app.js?v=20261202a"></script>
+  <script src="/js/config.js?v=20261202b"></script>
+  <script src="/js/i18n.js?v=20261202b"></script>
+  <script src="/js/app.js?v=20261202b"></script>
   <script>
     window.SKIP_AUTOVIEW = true; // نسجّل زيارة المنتج بنفسنا مع رقم القطعة
     renderLayout('shop');
@@ -349,8 +350,9 @@
         loadQA();
 
         // منتجات مشابهة من نفس الفئة
-        const related = wsCatalogFilter(await api('/products?category=' + encodeURIComponent(p.category)))
-          .filter((r) => r.id !== p.id).slice(0, 4);
+        const sameCat = wsCatalogFilter(await api('/products?category=' + encodeURIComponent(p.category)));
+        const related = sameCat.filter((r) => r.id !== p.id).slice(0, 4);
+        if (!isWholesale() && p.stock > 0 && dispPrice(p) !== null) renderBundle(p, sameCat).catch(() => {});
         if (related.length) {
           document.getElementById('related-section').style.display = '';
           document.getElementById('related-grid').innerHTML = related.map(productCard).join('');
@@ -358,6 +360,57 @@
       } catch (e) {
         container.innerHTML = `<div class="empty-state"><span class="icon">⚠️</span>${esc(e.message)}</div>`;
       }
+    }
+
+    /* ---------- 🧩 بتتشري مع بعض (طقم) ---------- */
+    async function renderBundle(p, sameCat) {
+      const norm = (s) => String(s || '').replace(/[\s-]/g, '').toUpperCase();
+      let picks = [];
+      if (Array.isArray(p.bundle) && p.bundle.length) {
+        const all = wsCatalogFilter(await api('/products'));
+        const keys = p.bundle.map(norm);
+        picks = keys.map((k) => all.find((x) => x.id !== p.id && (norm(x.sku) === k || norm(x.oem) === k || (x.partNumbers || []).some((n) => norm(n) === k)))).filter(Boolean);
+      } else {
+        // اقتراح تلقائي: الأكثر مبيعاً من نفس الفئة ويركب على نفس الموديلات
+        const fits = new Set(p.fits || []);
+        picks = sameCat
+          .filter((x) => x.id !== p.id && x.stock > 0 && (!fits.size || (x.fits || []).some((f) => fits.has(f))))
+          .sort((a, b) => (b.sold || 0) - (a.sold || 0))
+          .slice(0, 2);
+      }
+      picks = picks.filter((x) => x.stock > 0 && dispPrice(x) !== null).slice(0, 4);
+      if (!picks.length) return;
+      const items = [p, ...picks];
+      const box = document.getElementById('bundle-section');
+      box.style.display = '';
+      box.innerHTML = `
+        <div class="section-head"><h2>${p.bundle && p.bundle.length ? (LANG === 'en' ? '🧩 Complete the kit' : '🧩 كمّل الطقم') : (LANG === 'en' ? '🧩 Frequently bought together' : '🧩 بتتشري مع بعض')}</h2></div>
+        <div class="bundle-box">
+          <div class="bundle-items">
+            ${items.map((x, i) => `<label class="bundle-item">
+              <input type="checkbox" data-bid="${esc(x.id)}" data-bp="${Number(dispPrice(x)) || 0}" checked ${i === 0 ? 'disabled' : ''}>
+              <span class="bundle-thumb">${productImage(x, 'thumb-img')}</span>
+              <span class="bundle-name">${i === 0 ? `<b>${LANG === 'en' ? 'This item' : 'القطعة دي'}:</b> ` : ''}${i ? `<a href="${productUrl(x)}">${esc(pname(x))}</a>` : esc(pname(x))}<br><b>${money(dispPrice(x))}</b></span>
+            </label>`).join('')}
+          </div>
+          <div class="bundle-total">
+            <div>${LANG === 'en' ? 'Total' : 'الإجمالي'}: <b id="bundle-sum"></b></div>
+            <button class="btn" id="bundle-add">${LANG === 'en' ? 'Add selected to cart' : 'ضيف المختار للسلة'}</button>
+          </div>
+        </div>`;
+      const sum = () => {
+        let s = 0, n = 0;
+        box.querySelectorAll('[data-bid]').forEach((c) => { if (c.checked) { s += Number(c.dataset.bp); n++; } });
+        document.getElementById('bundle-sum').textContent = money(s) + (n > 1 ? ` (${n} ${LANG === 'en' ? 'items' : 'قطع'})` : '');
+      };
+      box.addEventListener('change', sum); sum();
+      document.getElementById('bundle-add').addEventListener('click', () => {
+        const cart = getCart();
+        box.querySelectorAll('[data-bid]').forEach((c) => { if (c.checked) cart[c.dataset.bid] = Math.max(cart[c.dataset.bid] || 0, 1); });
+        setCart(cart);
+        toast(t('toast_added'), { href: '/cart.html', label: LANG === 'en' ? 'Checkout →' : 'كمّل الطلب ←' });
+        trackEvent('add_cart', { pid: p.id, bundle: 1 });
+      });
     }
 
     /* ---------- المراجعات ---------- */

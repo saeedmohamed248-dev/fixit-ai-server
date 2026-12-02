@@ -33,6 +33,7 @@ export async function generateFromOrder(order) {
     list.unshift({
       id: 'mt' + Date.now() + Math.random().toString(36).slice(2, 5),
       userId: order.userId || null,
+      productId: item.id || null, // عشان رسالة التذكير يبقى فيها رابط إعادة الطلب
       phone: order.customer.phone,
       customerName: order.customer.name,
       title: `تغيير/فحص: ${item.name}`,

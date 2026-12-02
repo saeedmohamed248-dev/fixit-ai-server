@@ -14,7 +14,7 @@ import { cors, requireAdmin, rateLimit, validPhone, calcDeposit, shippingFee } f
 
 const STATUSES = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'];
 // 💵 الدفع عند الاستلام (cod) هو الخيار الأساسي، والعربون اختياري (للطلبات الكبيرة)
-const PAYMENTS = ['cod', 'deposit', 'instapay', 'wallet', 'card'];
+const PAYMENTS = ['cod', 'deposit', 'instapay', 'wallet', 'card', 'installments'];
 
 export default async function handler(req, res) {
   if (cors(req, res)) return;
@@ -282,6 +282,13 @@ export default async function handler(req, res) {
       const order = orders.find((o) => o.id === (req.body || {}).id);
       if (!order) return res.status(404).json({ error: 'الطلب غير موجود' });
 
+      // ⭐ تسجيل إن الأدمن طلب تقييم من العميل بعد التسليم
+      if (req.body.followup === 'review') {
+        order.reviewAskedAt = new Date().toISOString();
+        await saveOrders(orders);
+        return res.status(200).json({ ok: true });
+      }
+
       // ↩️ الموافقة على الإرجاع وإصدار رصيد استبدال للعميل
       if (req.body.returnAction) {
         if (!order.returnRequest) return res.status(400).json({ error: 'مفيش طلب إرجاع على الطلب ده' });
@@ -315,6 +322,7 @@ export default async function handler(req, res) {
       }
       const STATUS_AR = { new: 'جديد', confirmed: 'مؤكد', shipped: 'في الشحن', delivered: 'تم التسليم', cancelled: 'ملغي' };
       order.status = status;
+      if (status === 'delivered' && !order.deliveredAt) order.deliveredAt = new Date().toISOString();
       try { await onOrderStatus(order, status); } catch {}
       if (typeof req.body.adminNote === 'string') order.adminNote = req.body.adminNote;
       await saveOrders(orders);
