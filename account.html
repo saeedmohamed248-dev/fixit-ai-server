@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202g">
+  <link rel="stylesheet" href="/css/style.css?v=20261202h">
 </head>
 <body>
   <div id="site-header"></div>
@@ -24,9 +24,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261202g"></script>
-  <script src="/js/i18n.js?v=20261202g"></script>
-  <script src="/js/app.js?v=20261202g"></script>
+  <script src="/js/config.js?v=20261202h"></script>
+  <script src="/js/i18n.js?v=20261202h"></script>
+  <script src="/js/app.js?v=20261202h"></script>
   <script>
     renderLayout('account');
     document.title = t('title_account');
@@ -76,6 +76,7 @@
             } else {
               body.name = document.getElementById('a-name').value.trim();
               body.email = document.getElementById('a-email').value.trim();
+              try { const rf = localStorage.getItem('ref'); if (rf) body.ref = rf; } catch {}
             }
           }
           const data = await api('/auth', { method: 'POST', body: JSON.stringify(body) });
@@ -157,6 +158,7 @@
         <div class="note" id="points-box" style="display: none;"></div>
         <div class="note" id="credit-box" style="display: none; background: #ecfdf3; border-color: #a6f4c5; color: #067647;"></div>
         <div id="cashback-box" class="cbw" style="display: none;"></div>
+        <div id="ref-box"></div>
       </section>`}`;
 
       document.getElementById('logout').addEventListener('click', () => {
@@ -399,6 +401,10 @@
         api('/maintenance?mine=1', { headers: userHeaders() }).catch(() => []),
       ]);
       if (d1) data = d1; me = d2 || {}; orders = d3 || []; maint = d4 || [];
+      // الطلبات القديمة مكانش بيتسجّل فيها الضمان — نجيبه من المنتج
+      if (orders.some((o) => (o.items || []).some((i) => i.warranty === undefined))) {
+        api('/products').then((ps) => { prodCache = ps; draw(); }).catch(() => {});
+      }
       // لو العميل عامل «جراج عربيتي» على الجهاز ومفيش عربية متسجلة، نبدأ منه
       if (!data.car && getGarage()) { const g = getGarage(); data.car = { brand: CAR_GROUPS.MINI.some((x) => x[0] === g.model) ? 'MINI' : 'BMW', model: g.model, year: g.year || '' }; }
 
@@ -451,7 +457,9 @@
             <div class="full"><label>${L('صورة الفاتورة / المقايسة (اختياري)', 'Receipt photo (optional)')}</label>
               <div class="upload-row"><button type="button" class="btn btn-outline btn-sm" id="en-up">📷 ${L('ارفع صورة', 'Upload')}</button><input type="file" id="en-file" accept="image/*,application/pdf" hidden><span id="en-up-st" class="upload-status"></span></div>
               <input type="hidden" id="en-receipt" value="${esc(e.receipt || '')}">
-              <div id="en-receipt-prev" class="upload-preview">${e.receipt ? `<a href="${esc(e.receipt)}" target="_blank" rel="noopener">${L('الفاتورة الحالية', 'Current receipt')}</a>` : ''}</div></div>
+              <div id="en-receipt-prev" class="upload-preview">${e.receipt ? `<a href="${esc(e.receipt)}" target="_blank" rel="noopener">${L('الفاتورة الحالية', 'Current receipt')}</a>` : ''}</div>
+              ${!e.pointsAwarded && (me.loyalty || {}).receiptPoints ? `<small class="muted">🎁 ${L(`ارفع الفاتورة وخد ${me.loyalty.receiptPoints} نقطة هدية`, `Upload the invoice and get ${me.loyalty.receiptPoints} bonus points`)}</small>` : ''}
+              <div id="en-scan"></div></div>
           </div>
           <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-sm" id="en-save" data-id="${esc(e.id || '')}">💾 ${L('حفظ', 'Save')}</button><button class="btn btn-outline btn-sm" id="en-cancel">${L('إلغاء', 'Cancel')}</button></div>
           <div id="en-msg" style="font-size:14px;color:var(--red);"></div>
@@ -476,8 +484,113 @@
           </div>
           ${issues.length ? `<div class="cd-issues"><b>⚠️ ${L('مشاكل لسه مفتوحة', 'Open issues')}:</b> ${issues.map((e) => `<span>${esc(e.title)} <small>(${fmtD(e.date)})</small></span>`).join('')}
             <a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="${waLink(L('محتاج قطع لعربيتي ', 'I need parts for my ') + (c && c.model ? c.model + ' ' + (c.year || '') : '') + '\n' + issues.map((e) => '• ' + e.title).join('\n'))}">💬 ${L('اسأل على القطع', 'Ask about parts')}</a></div>` : `<div class="cd-ok">✅ ${L('مفيش مشاكل مفتوحة في عربيتك', 'No open issues')} — <a href="#bills" data-go2="issue">${L('سجّل مشكلة', 'Report one')}</a></div>`}`;
+        box.insertAdjacentHTML('beforeend', healthHtml() + warrantyHtml() + shareHtml());
         drawBills();
         bind();
+        bindCarExtras();
+      }
+
+      /* ---------- 💯 صحة العربية + رزنامة الصيانة حسب العداد ---------- */
+      const SCHED = [
+        ['oil', L('زيت وفلتر زيت', 'Oil & oil filter'), 10000, 12, /زيت(?! ?(فتيس|فرامل))|oil(?! ?gear)|فلتر زيت/i, 'فلتر زيت'],
+        ['air', L('فلتر هوا', 'Air filter'), 30000, 24, /فلتر ?هوا|air filter/i, 'فلتر هوا'],
+        ['cabin', L('فلتر تكييف', 'Cabin filter'), 20000, 12, /تكييف|cabin|مكيف/i, 'فلتر تكييف'],
+        ['plugs', L('بوجيهات', 'Spark plugs'), 60000, 48, /بوجي|شمعات|plug/i, 'بوجيهات'],
+        ['brakes', L('تيل فرامل', 'Brake pads'), 40000, 36, /تيل|فحمات|pads/i, 'تيل فرامل'],
+        ['bfluid', L('زيت فرامل', 'Brake fluid'), 0, 24, /زيت ?فرامل|brake fluid/i, 'زيت فرامل'],
+        ['cool', L('طرمبة مية وترموستات', 'Water pump & thermostat'), 100000, 72, /طرمب|طلمب|ترموستات|water pump|thermostat/i, 'طرمبة مياه'],
+        ['belt', L('سير ومشدات', 'Belt & tensioner'), 80000, 60, /سير|شداد|belt|tensioner/i, 'سير'],
+        ['gear', L('زيت فتيس', 'Transmission oil'), 100000, 96, /فتيس|جيربوكس|gear/i, 'زيت فتيس'],
+      ];
+      function serviceStatus() {
+        const km = Number(data.car && data.car.km) || 0;
+        const hist = [
+          ...data.log.filter((e) => e.type === 'service').map((e) => ({ date: e.date, km: Number(e.km) || 0, text: e.title + ' ' + (e.notes || '') })),
+          ...orders.filter((o) => o.status === 'delivered').flatMap((o) => (o.items || []).map((i) => ({ date: String(o.deliveredAt || o.createdAt).slice(0, 10), km: 0, text: i.name }))),
+        ];
+        return SCHED.map(([k, name, everyKm, everyMo, re, q]) => {
+          const last = hist.filter((h) => re.test(h.text)).sort((a, b) => b.date.localeCompare(a.date))[0];
+          const monthsAgo = last ? (Date.now() - Date.parse(last.date)) / (30.4 * 864e5) : null;
+          let state = 'ok', note = '';
+          if (!last) { state = km && everyKm && km >= everyKm ? 'unknown' : 'ok'; note = state === 'unknown' ? L('مش متسجّل — اتأكد إنه اتعمل', 'Not logged — check it') : L('لسه بدري', 'Not yet due'); }
+          else {
+            const kmLeft = everyKm && last.km && km ? last.km + everyKm - km : null;
+            const moLeft = everyMo - monthsAgo;
+            if ((kmLeft !== null && kmLeft <= 0) || moLeft <= 0) { state = 'due'; note = L('مطلوب دلوقتي', 'Due now'); }
+            else if ((kmLeft !== null && kmLeft <= 1500) || moLeft <= 1) { state = 'soon'; note = kmLeft !== null && kmLeft <= 1500 ? L(`بعد ${kmLeft} كم`, `in ${kmLeft} km`) : L('الشهر ده', 'this month'); }
+            else note = kmLeft !== null ? L(`بعد ${Math.round(kmLeft / 100) * 100} كم`, `in ${Math.round(kmLeft / 100) * 100} km`) : L(`بعد ${Math.round(moLeft)} شهر`, `in ${Math.round(moLeft)} months`);
+          }
+          return { k, name, state, note, last, q };
+        });
+      }
+      function healthHtml() {
+        if (!data.car || !data.car.model) return '';
+        const st = serviceStatus();
+        const open = data.log.filter((e) => e.type === 'issue' && e.status === 'open').length;
+        const score = Math.max(0, Math.min(100, 100 - open * 15 - st.filter((x) => x.state === 'due').length * 10 - st.filter((x) => x.state === 'unknown').length * 4 - st.filter((x) => x.state === 'soon').length * 2));
+        const col = score >= 80 ? '#12b76a' : score >= 55 ? '#f79009' : '#f04438';
+        const due = st.filter((x) => x.state === 'due' || x.state === 'soon' || x.state === 'unknown');
+        return `<div class="hl-card">
+          <div class="hl-top">
+            <div class="hl-ring" style="--p:${score};--c:${col}"><b>${score}</b><small>/100</small></div>
+            <div><h3 style="margin:0;">💯 ${L('صحة عربيتك', 'Car health')}</h3>
+              <div class="muted" style="font-size:13px;">${score >= 80 ? L('عربيتك في حالة كويسة — كمّل كده 👌', 'Looking good 👌') : score >= 55 ? L('فيه حاجات محتاجة تتعمل قريب', 'A few things need attention') : L('عربيتك محتاجة اهتمام — شوف اللي مطلوب تحت', 'Needs attention — see below')}</div>
+              ${!data.car.km ? `<div class="pts-cart-note" style="margin-top:6px;">${L('سجّل العداد علشان نحسبلك الصيانة صح', 'Add your odometer for accurate schedule')}</div>` : ''}</div>
+          </div>
+          <div class="hl-list">${st.map((x) => `<div class="hl-row hl-${x.state}"><span>${x.state === 'due' ? '🔴' : x.state === 'soon' ? '🟠' : x.state === 'unknown' ? '⚪' : '🟢'} ${esc(x.name)}</span><small>${esc(x.note)}${x.last ? ' · ' + L('آخر مرة', 'last') + ' ' + fmtD(x.last.date) : ''}</small>${x.state !== 'ok' ? `<a class="btn btn-sm btn-outline" href="/shop.html?q=${encodeURIComponent(x.q)}">${L('اطلب', 'Order')}</a>` : ''}</div>`).join('')}</div>
+          ${due.length ? `<a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="${waLink(L('عايز أحجز صيانة لعربيتي ', 'I want to book service for my ') + data.car.model + ' ' + (data.car.year || '') + (data.car.km ? ' (' + data.car.km + ' كم)' : '') + '\n' + due.map((x) => '• ' + x.name).join('\n'))}">💬 ${L('جهّزولي القطع دي', 'Prepare these parts')}</a>` : ''}
+          <a class="hl-guide" href="/guide">📖 ${L(`أعطال شائعة في ${esc(data.car.model)} وإزاي تتجنبها`, `Common ${esc(data.car.model)} faults`)} ←</a>
+        </div>`;
+      }
+
+      /* ---------- 🛡️ محفظة الضمانات ---------- */
+      let prodCache = null;
+      function warrantyMonths(w) {
+        w = String(w || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+        if (!w.trim() || /بدون|مفيش|no warranty/i.test(w)) return 0;
+        if (/سنتين/.test(w)) return 24;
+        const n = Number((w.match(/\d+(\.\d+)?/) || [])[0]) || 1;
+        if (/سن|year/i.test(w)) return n * 12;
+        if (/يوم|day/i.test(w)) return n / 30.4;
+        if (/اسبوع|أسبوع|week/i.test(w)) return n / 4.3;
+        return n; // شهور
+      }
+      function warrantyHtml() {
+        const rows = [];
+        for (const o of orders.filter((x) => x.status === 'delivered' || x.status === 'shipped')) {
+          for (const i of o.items || []) {
+            const w = i.warranty || (prodCache && (prodCache.find((p) => p.id === i.id) || {}).warranty) || '';
+            const m = warrantyMonths(w);
+            if (!m) continue;
+            const start = Date.parse(o.deliveredAt || o.createdAt);
+            const end = start + m * 30.4 * 864e5;
+            rows.push({ name: i.name, w, end, left: Math.ceil((end - Date.now()) / 864e5), number: o.number });
+          }
+        }
+        if (!rows.length) return '';
+        rows.sort((a, b) => a.end - b.end);
+        const fd2 = (t2) => new Date(t2).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-EG', { dateStyle: 'medium' });
+        return `<div class="wr-card"><h3 style="margin:0 0 8px;">🛡️ ${L('ضماناتي', 'My warranties')}</h3>
+          ${rows.map((r) => `<div class="wr-row ${r.left <= 0 ? 'over' : r.left <= 21 ? 'soon' : ''}"><span><b>${esc(r.name)}</b><small>${esc(r.w)} · ${esc(r.number)}</small></span>
+            <span>${r.left > 0 ? L(`ساري لحد ${fd2(r.end)}`, `Valid until ${fd2(r.end)}`) + (r.left <= 21 ? ` <b>(${L('باقي', '')} ${r.left} ${L('يوم', 'days left')})</b>` : '') : L('انتهى', 'Expired')}</span>
+            ${r.left > 0 ? `<a target="_blank" rel="noopener" href="${waLink(L('عندي مشكلة في قطعة عليها ضمان: ', 'Warranty claim: ') + r.name + ' — ' + r.number)}">${L('استخدم الضمان', 'Claim')}</a>` : ''}</div>`).join('')}</div>`;
+      }
+
+      /* ---------- 📄 ملف العربية (للبيع) ---------- */
+      function shareHtml() {
+        if (!data.car || !data.car.model) return '';
+        const link = data.shareId ? location.origin + '/carfile.html?id=' + data.shareId : '';
+        return `<div class="sh-card"><div><h3 style="margin:0;">📄 ${L('ملف عربيتك', 'Car history file')}</h3>
+          <div class="muted" style="font-size:13px;">${L('تاريخ الصيانة كله في صفحة واحدة موثّقة من FixIt — شاركه مع اللي هيشتري عربيتك وارفع سعرها', 'Your full service history, verified by FixIt — share it when you sell')}</div></div>
+          <div class="sh-act">${link ? `<a class="btn btn-sm" href="${esc(link)}" target="_blank">👁 ${L('افتح', 'Open')}</a>
+            <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(L('ملف صيانة عربيتي ', 'My car service history ') + data.car.model + ' ' + (data.car.year || '') + ':\n' + link)}">💬 ${L('شارك', 'Share')}</a>
+            <button class="btn btn-sm btn-outline" id="sh-off">${L('وقف المشاركة', 'Stop sharing')}</button>`
+            : `<button class="btn btn-sm" id="sh-on">🔗 ${L('اعمل رابط للملف', 'Create link')}</button>`}</div></div>`;
+      }
+      function bindCarExtras() {
+        const sh = async (on) => { try { const r = await api('/mycar', { method: 'PUT', headers: userHeaders(), body: JSON.stringify({ share: on }) }); data.shareId = r.shareId; draw(); } catch (err) { toast('⚠️ ' + err.message); } };
+        const a1 = document.getElementById('sh-on'); if (a1) a1.onclick = () => sh(true);
+        const a2 = document.getElementById('sh-off'); if (a2) a2.onclick = () => { if (confirm(L('الرابط القديم هيبطل يشتغل — متأكد؟', 'The link will stop working — sure?'))) sh(false); };
       }
 
       // 🧾 الصيانات والفواتير: كل اللي اتصرف على العربية — من فيكست ومن بره — في مكان واحد
@@ -559,6 +672,21 @@
             document.getElementById('en-receipt').value = r.secure_url;
             document.getElementById('en-receipt-prev').innerHTML = /\.pdf$/i.test(r.secure_url) ? `<a href="${esc(r.secure_url)}" target="_blank">PDF ✓</a>` : `<img src="${esc(r.secure_url)}" alt="">`;
             st.textContent = '✓';
+            // 🤖 نقرا الفاتورة ونقارنها بأسعار فيكست
+            const type = (document.querySelector('[name="en-type"]:checked') || {}).value;
+            if (type !== 'issue' && !/\.pdf$/i.test(r.secure_url)) {
+              const sc = document.getElementById('en-scan');
+              sc.innerHTML = `<div class="scan-box">🤖 ${L('بنقرا الفاتورة...', 'Reading the invoice...')}</div>`;
+              try {
+                const x = await api('/mycar', { method: 'POST', headers: userHeaders(), body: JSON.stringify({ action: 'scan', image: r.secure_url }) });
+                const ti = document.getElementById('en-title'), co = document.getElementById('en-cost');
+                if (ti && !ti.value.trim() && x.items.length) ti.value = x.items.map((i) => i.name).filter(Boolean).slice(0, 4).join('، ');
+                if (co && !co.value && x.total) co.value = x.total;
+                sc.innerHTML = `<div class="scan-box">${x.items.length ? `✓ ${L('قرينا', 'Read')} ${x.items.length} ${L('بند', 'lines')}${x.total ? ` — ${moneyEGP(x.total)}` : ''}` : L('ما قدرناش نقرا البنود — اكتبها بإيدك', 'Could not read lines — type them in')}
+                  ${x.saving > 0 ? `<div class="scan-save">💚 ${L(`كنت هتوفّر <b>${moneyEGP(x.saving)}</b> لو جبت القطع دي من فيكست`, `You could have saved <b>${moneyEGP(x.saving)}</b> with FixIt`)}</div>` : ''}
+                  ${x.ours && x.ours.length ? `<div class="scan-ours">${x.ours.map((o) => `<a href="/p/${encodeURIComponent(o.id)}" target="_blank">${esc(o.name)} — ${moneyEGP(o.price)}</a>`).join('')}</div>` : ''}</div>`;
+              } catch (err) { sc.innerHTML = `<div class="scan-box muted">${esc(err.message)}</div>`; }
+            }
           } catch (err) { st.textContent = '⚠️ ' + err.message; }
         };
         document.getElementById('en-save').onclick = async (ev) => {
@@ -577,7 +705,9 @@
           try {
             const r = await api('/mycar', { method: 'POST', headers: userHeaders(), body: JSON.stringify({ entry }) });
             data.log = r.log; if (r.car) data.car = r.car;
-            toast(L('اتحفظ ✓', 'Saved ✓')); draw();
+            toast(r.bonus ? L(`اتحفظ ✓ — كسبت ${r.bonus} نقطة 🎁`, `Saved ✓ — you earned ${r.bonus} points 🎁`) : L('اتحفظ ✓', 'Saved ✓'));
+            if (r.bonus) me.points = (me.points || 0) + r.bonus;
+            draw();
           } catch (err) { msg.textContent = err.message; btn.disabled = false; }
         };
       }
@@ -617,6 +747,20 @@
       }
 
       window.openCarEntry = openEntry;
+      // 🤝 ادعو صاحبك
+      const rb = document.getElementById('ref-box'); const ly = me.loyalty || {};
+      if (rb && ly.refCode) {
+        const link = location.origin + '/?ref=' + ly.refCode;
+        const msg = L(`جرّب FixIt لقطع غيار BMW و MINI 🚗 — هتاخد خصم ${ly.refDiscount} ج.م على أول طلب من ${ly.refMin} ج.م بالرابط ده:\n${link}`, `Try FixIt for BMW & MINI parts — get EGP ${ly.refDiscount} off your first order: ${link}`);
+        rb.innerHTML = `<div class="ref-card">
+          <div class="ref-top"><div><div class="pts-l">🤝 ${L('ادعو صاحبك', 'Invite a friend')}</div>
+            <div class="pts-s">${L(`صاحبك ياخد <b>${ly.refDiscount} ج.م خصم</b> على أول طلب، وانت تاخد <b>${ly.refBonus} نقطة</b> لما طلبه يوصل`, `Your friend gets <b>EGP ${ly.refDiscount} off</b>, you get <b>${ly.refBonus} points</b> when it's delivered`)}</div>
+            ${ly.invited ? `<div class="muted" style="font-size:13px;margin-top:4px;">👥 ${L(`دعيت ${ly.invited} لحد دلوقتي`, `${ly.invited} friends joined`)}</div>` : ''}</div></div>
+          <div class="ref-link"><input readonly dir="ltr" value="${esc(link)}" id="ref-link"><button class="btn btn-sm btn-outline" id="ref-copy">${L('نسخ', 'Copy')}</button>
+            <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">💬 ${L('ابعت واتساب', 'WhatsApp')}</a></div>
+        </div>`;
+        document.getElementById('ref-copy').onclick = () => { const i = document.getElementById('ref-link'); i.select(); try { navigator.clipboard.writeText(i.value); } catch { document.execCommand('copy'); } toast(L('اتنسخ ✓', 'Copied ✓')); };
+      }
       draw();
     }
 

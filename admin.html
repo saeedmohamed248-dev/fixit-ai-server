@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202g">
+  <link rel="stylesheet" href="/css/style.css?v=20261202h">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -100,9 +100,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261202g"></script>
-  <script src="/js/i18n.js?v=20261202g"></script>
-  <script src="/js/app.js?v=20261202g"></script>
+  <script src="/js/config.js?v=20261202h"></script>
+  <script src="/js/i18n.js?v=20261202h"></script>
+  <script src="/js/app.js?v=20261202h"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -121,6 +121,7 @@
       { tab: 'leads', ic: '🧾', label: 'حاسبة التوفير' },
       { tab: 'questions', ic: '❓', label: 'أسئلة العملاء' },
       { tab: 'maintenance', ic: '🛠️', label: 'مواعيد الصيانة' },
+      { tab: 'reports', ic: '📊', label: 'تقارير العملاء الشهرية' },
       { sep: '🇦🇪 الإمارات (جملة)' },
       { tab: 'ctreqs', ic: '🧩', label: 'طلبات الحاويات' },
       { tab: 'containers', ic: '🚢', label: 'حاويات الشحن' },
@@ -289,7 +290,7 @@
     }
 
     function showTab(tab) {
-      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, orders: loadOrders, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
+      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, orders: loadOrders, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
       fns[tab]?.();
     }
 
@@ -1790,6 +1791,41 @@
     }
 
     /* ==================== 🔧 مواعيد الصيانة ==================== */
+    /* ==================== 📊 تقرير شهري لكل عميل (واتساب) ==================== */
+    async function loadReports() {
+      const box = document.getElementById('tab-content');
+      box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
+      let list;
+      try { list = await api('/mycar?report=1', { headers: authHeaders() }); } catch (e) { box.innerHTML = `<div class="empty-state">${esc(e.message)}</div>`; return; }
+      const sent = (() => { try { return JSON.parse(localStorage.getItem('rep_sent') || '{}'); } catch { return {}; } })();
+      const month = new Date().toISOString().slice(0, 7);
+      const fd = (d) => new Date(d).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+      const msgFor = (u) => [
+        `أهلاً ${u.name} 👋 تقرير عربيتك من ${SITE.name}${u.car ? ' — ' + u.car : ''} 🚗`,
+        u.km ? `🛣️ العداد: ${u.km} كم` : '',
+        `💸 صرفت الشهر ده: ${u.monthFixit + u.monthOutside} ج.م${u.monthFixit ? ` (منهم ${u.monthFixit} من فيكست)` : ''}`,
+        u.points ? `⭐ نقاطك: ${u.points} = ${u.points} ج.م خصم${u.expiry ? ` — ${u.expiry.amount} نقطة بتنتهي ${fd(u.expiry.date)}` : ''}` : '',
+        u.openIssues.length ? `⚠️ مشاكل لسه مفتوحة: ${u.openIssues.join('، ')} — نجهّزلك القطع؟` : '✅ مفيش مشاكل مفتوحة',
+        `📒 شوف صحة عربيتك والصيانة الجاية: ${location.origin}/account.html#car`,
+      ].filter(Boolean).join('\n');
+      list.sort((a, b) => (b.points + b.openIssues.length * 100) - (a.points + a.openIssues.length * 100));
+      box.innerHTML = `
+        <p style="color: var(--muted); font-size: 14px; margin-bottom: 12px;">رسالة شهرية جاهزة لكل عميل قطاعي: عربيته، صرف كام، نقاطه وإمتى بتنتهي، ومشاكله المفتوحة. دوس «ابعت» وهيتعلّم إنه اتبعت الشهر ده.</p>
+        ${list.length ? `<div class="table-wrap"><table class="table"><tr><th>العميل</th><th>العربية</th><th>الشهر ده</th><th>النقاط</th><th>مشاكل</th><th></th></tr>
+          ${list.map((u) => `<tr>
+            <td>${esc(u.name)}<br><small dir="ltr" class="muted">${esc(u.phone)}</small></td>
+            <td>${esc(u.car) || '—'}</td>
+            <td>${nf(u.monthFixit + u.monthOutside)} ج.م</td>
+            <td>${u.points}${u.expiry ? `<br><small class="muted">تنتهي ${fd(u.expiry.date)}</small>` : ''}</td>
+            <td>${u.openIssues.length ? `<b style="color:var(--red)">${u.openIssues.length}</b>` : '—'}</td>
+            <td><a class="btn btn-sm ${sent[u.id] === month ? 'btn-outline' : 'btn-green'}" target="_blank" rel="noopener" data-rep="${esc(u.id)}" href="https://wa.me/2${esc(u.phone)}?text=${encodeURIComponent(msgFor(u))}">${sent[u.id] === month ? '✓ اتبعت' : '💬 ابعت'}</a></td>
+          </tr>`).join('')}</table></div>` : '<div class="empty-state">مفيش عملاء قطاعي لسه</div>'}`;
+      box.querySelectorAll('[data-rep]').forEach((a) => a.addEventListener('click', () => {
+        sent[a.dataset.rep] = month; try { localStorage.setItem('rep_sent', JSON.stringify(sent)); } catch {}
+        a.textContent = '✓ اتبعت'; a.classList.replace('btn-green', 'btn-outline');
+      }));
+    }
+
     async function loadMaintenance() {
       const box = document.getElementById('tab-content');
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
@@ -2393,6 +2429,11 @@
                 <div><label>النقاط تغطي لحد % من الطلب</label><input id="ly-maxPct" type="number" min="1" max="100" value="${s.loyalty?.maxPct ?? 20}"></div>
                 <div><label>🔥 نقاط مضاعفة × (1 = مفيش عرض)</label><input id="ly-promoMult" type="number" min="1" max="10" step="0.5" value="${s.loyalty?.promoMult ?? 1}"></div>
                 <div><label>🔥 العرض لحد يوم</label><input id="ly-promoUntil" type="date" value="${s.loyalty?.promoUntil || ''}"></div>
+                <div><label>🤝 خصم الدعوة لأول طلب (ج.م)</label><input id="ly-refDiscount" type="number" min="0" value="${s.loyalty?.refDiscount ?? 100}"></div>
+                <div><label>🤝 أقل طلب لخصم الدعوة (ج.م)</label><input id="ly-refMin" type="number" min="0" value="${s.loyalty?.refMin ?? 1000}"></div>
+                <div><label>🤝 نقاط لصاحب الدعوة (لما الطلب يتسلّم)</label><input id="ly-refBonus" type="number" min="0" value="${s.loyalty?.refBonus ?? 100}"></div>
+                <div><label>🧾 نقاط لكل فاتورة بيرفعها العميل</label><input id="ly-receiptPoints" type="number" min="0" value="${s.loyalty?.receiptPoints ?? 10}"></div>
+                <div><label>🧾 أقصى عدد فواتير بنقاط في الشهر</label><input id="ly-receiptMax" type="number" min="0" value="${s.loyalty?.receiptMax ?? 5}"></div>
                 <div class="full"><label>🔥 العرض على فئات معيّنة (مفصولة بفاصلة — فاضي = كل القطع)</label><input id="ly-promoCats" placeholder="مثال: فلاتر وصيانة, فرامل" value="${esc((s.loyalty?.promoCats || []).join(', '))}"></div>
               </div>
             </div>
@@ -2504,6 +2545,9 @@
               minRedeem: +document.getElementById('ly-minRedeem').value, maxPct: +document.getElementById('ly-maxPct').value,
               promoMult: +document.getElementById('ly-promoMult').value, promoUntil: document.getElementById('ly-promoUntil').value,
               promoCats: document.getElementById('ly-promoCats').value.split(',').map((x) => x.trim()).filter(Boolean),
+              refDiscount: +document.getElementById('ly-refDiscount').value, refMin: +document.getElementById('ly-refMin').value,
+              refBonus: +document.getElementById('ly-refBonus').value, receiptPoints: +document.getElementById('ly-receiptPoints').value,
+              receiptMax: +document.getElementById('ly-receiptMax').value,
             };
             body.freeShipOff = !document.getElementById('s-freeShipOn').checked;
             body.depositOff = !document.getElementById('s-depositOn').checked;

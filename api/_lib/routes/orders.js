@@ -94,6 +94,8 @@ export default async function handler(req, res) {
           condition: product.condition, category: product.category, price: product.price, qty,
           // 🔢 البارت نمبر اللي العميل اختاره (لو القطعة ليها أكتر من رقم)
           partNumber: String(item.partNumber || '').trim().slice(0, 40),
+          // 🛡️ الضمان وقت البيع (لمحفظة الضمانات عند العميل)
+          warranty: String(product.warranty || '').slice(0, 60),
           // ↔️ مكان التركيب اللي اختاره (يمين/شمال/...) — لازم يكون من اختيارات المنتج
           positions: cleanPosMap(item.positions, product.positions),
         });
@@ -136,7 +138,13 @@ export default async function handler(req, res) {
       // 💳 رصيد الاستبدال (Store Credit): يُستخدم فقط لو قيمة الطلب أكبر من الرصيد
       // (شرط الحد الأدنى) — يضمن إن العميل يشتري ويدفع فرق مع رصيده
       let creditUsed = 0;
-      const netBeforeCredit = subtotal - discount - pointsUsed;
+      // 🤝 خصم الدعوة: أول طلب للعميل اللي جه بدعوة صاحبه
+      let refDiscount = 0, referrerId = null;
+      if (user && user.referredBy && !user.refUsed && loyalty.refDiscount > 0 && subtotal - discount >= loyalty.refMin) {
+        refDiscount = Math.max(0, Math.min(loyalty.refDiscount, subtotal - discount - pointsUsed));
+        referrerId = user.referredBy;
+      }
+      const netBeforeCredit = subtotal - discount - pointsUsed - refDiscount;
       if (user && body.useCredit && (user.credit || 0) > 0) {
         if (netBeforeCredit > user.credit) {
           creditUsed = user.credit; // يستخدم كل الرصيد ويدفع الفرق
@@ -173,6 +181,8 @@ export default async function handler(req, res) {
         discount,
         coupon: couponCode,
         pointsUsed,
+        refDiscount: refDiscount || undefined,
+        referrerId: referrerId || undefined,
         creditUsed,
         total: netBeforeCredit - creditUsed,
         source: 'website',
@@ -237,6 +247,7 @@ export default async function handler(req, res) {
         }
         pointsEarned = Math.floor(earn);
         if (pointsUsed > 0) spendPoints(user, pointsUsed);
+        if (refDiscount > 0) user.refUsed = order.number;
         if (pointsEarned > 0) {
           const lot = earnPoints(user, pointsEarned, order.number, Date.now(), loyalty.days);
           order.pointsExpireAt = lot && lot.expiresAt;
@@ -376,6 +387,20 @@ export default async function handler(req, res) {
             if (u && reversePointsForOrder(u, order, Date.now(), days)) await saveUsers(users);
           } catch {}
         }
+      }
+      // 🤝 مكافأة الدعوة: صاحب الدعوة ياخد نقاط لما أول طلب لصاحبه يتسلّم
+      if (status === 'delivered' && order.referrerId && !order.refPaid) {
+        try {
+          const cfg = loyaltyConfig(await getSettings());
+          const users = await getUsers();
+          const ref = users.find((x) => x.id === order.referrerId);
+          if (ref && cfg.refBonus > 0) { earnPoints(ref, cfg.refBonus, { source: 'referral', note: order.number }, Date.now(), cfg.days); await saveUsers(users); }
+          order.refPaid = true;
+        } catch {}
+      }
+      // لو الطلب اللي فيه خصم الدعوة اتلغى، العميل يقدر يستخدمها تاني
+      if (status === 'cancelled' && order.refDiscount && order.userId) {
+        try { const users = await getUsers(); const u = users.find((x) => x.id === order.userId); if (u && u.refUsed === order.number) { delete u.refUsed; await saveUsers(users); } } catch {}
       }
       order.status = status;
       if (status === 'delivered' && !order.deliveredAt) order.deliveredAt = new Date().toISOString();
