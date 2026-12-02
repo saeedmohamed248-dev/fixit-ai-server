@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202c">
+  <link rel="stylesheet" href="/css/style.css?v=20261202d">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -100,9 +100,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261202c"></script>
-  <script src="/js/i18n.js?v=20261202c"></script>
-  <script src="/js/app.js?v=20261202c"></script>
+  <script src="/js/config.js?v=20261202d"></script>
+  <script src="/js/i18n.js?v=20261202d"></script>
+  <script src="/js/app.js?v=20261202d"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -460,7 +460,7 @@
           ordersCache.forEach((o) => rows.push([
             o.number, new Date(o.createdAt).toLocaleDateString('ar-EG'), STATUS_AR[o.status] || o.status,
             o.customer.name, o.customer.phone, o.customer.city, o.customer.address,
-            o.items.map((i) => `${i.name}${i.position ? ' [' + posLabel(i.position) + ']' : ''}${i.partNumber ? ' (' + i.partNumber + ')' : ''} x${i.qty}`).join(' | '),
+            o.items.map((i) => `${i.name}${i.positions ? ' [' + posMapText(i.positions) + ']' : ''}${i.partNumber ? ' (' + i.partNumber + ')' : ''} x${i.qty}`).join(' | '),
             PAY_AR[o.payment] || '', o.discount || 0, o.total, o.deposit ?? '', o.balanceDue ?? '',
           ]));
           const csv = '﻿' + rows.map((r) => r.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(',')).join('\n');
@@ -880,7 +880,7 @@
       <div class="table-wrap" style="margin-bottom: 14px;"><table class="table" style="min-width: auto;">
         <tr><th>القطعة</th><th>SKU</th><th>سعر</th><th>كمية</th><th>إجمالي</th></tr>
         ${o.items.map((i) => `<tr>
-          <td>${esc(i.name)}${i.position ? `<br><b style="color:var(--accent-dark);">↔️ ${esc(posLabel(i.position))}</b>` : ''}${i.partNumber ? `<br><small>🔢 <span dir="ltr">${esc(i.partNumber)}</span></small>` : ''}</td><td dir="ltr">${esc(i.sku)}</td>
+          <td>${esc(i.name)}${i.positions ? `<br><b style="color:var(--accent-dark);">↔️ ${esc(posMapText(i.positions))}</b>` : ''}${i.partNumber ? `<br><small>🔢 <span dir="ltr">${esc(i.partNumber)}</span></small>` : ''}</td><td dir="ltr">${esc(i.sku)}</td>
           <td>${money(i.price)}</td><td>${i.qty}</td><td><b>${money(i.price * i.qty)}</b></td>
         </tr>`).join('')}
       </table></div>
@@ -1016,7 +1016,7 @@
       </div>
       <p><b>العميل:</b> ${esc(o.customer.name)} — ${esc(o.customer.phone)}<br><b>العنوان:</b> ${esc(o.customer.city)} ${esc(o.customer.address)}</p>
       <table><tr><th>القطعة</th><th>SKU</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th></tr>
-      ${o.items.map((i) => `<tr><td>${esc(i.name)}${i.position ? ' — ' + esc(posLabel(i.position)) : ''}${i.partNumber ? ' (' + esc(i.partNumber) + ')' : ''}</td><td>${esc(i.sku)}</td><td>${Number(i.price)}</td><td>${Number(i.qty)}</td><td>${i.price * i.qty}</td></tr>`).join('')}
+      ${o.items.map((i) => `<tr><td>${esc(i.name)}${i.positions ? ' — ' + esc(posMapText(i.positions)) : ''}${i.partNumber ? ' (' + esc(i.partNumber) + ')' : ''}</td><td>${esc(i.sku)}</td><td>${Number(i.price)}</td><td>${Number(i.qty)}</td><td>${i.price * i.qty}</td></tr>`).join('')}
       </table>
       ${o.discount ? `<p style="text-align: left;">خصم (${esc(o.coupon)}): -${Number(o.discount)} ج.م</p>` : ''}
       <p class="total">الإجمالي المطلوب: ${Number(o.total)} ج.م — ${PAY_AR[o.payment] || ''}${o.payment === 'deposit' ? ` (عربون ${Number(o.deposit) || 0} ج.م — الباقي ${Number(o.balanceDue) || 0} ج.م يتحصّل عند الاستلام)` : ''}</p>

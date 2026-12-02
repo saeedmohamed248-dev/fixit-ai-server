@@ -588,16 +588,27 @@ function getPosChoices() {
   try { return JSON.parse(localStorage.getItem('cartPos')) || {}; }
   catch { return {}; }
 }
-function setPosChoice(id, pos) {
+// الاختيار بيتخزّن كـ {مكان: كمية} — العميل يقدر ياخد يمين وشمال مع بعض
+function getPosMap(id) {
+  const v = getPosChoices()[id];
+  if (!v) return {};
+  if (typeof v === 'string') return { [v]: getCart()[id] || 1 }; // تخزين قديم
+  return v;
+}
+function setPosChoice(id, map) {
   const pc = getPosChoices();
-  if (pos) pc[id] = String(pos); else delete pc[id];
+  if (map && typeof map === 'object' && Object.keys(map).length) pc[id] = map;
+  else if (typeof map === 'string' && map) pc[id] = { [map]: getCart()[id] || 1 };
+  else delete pc[id];
   try { localStorage.setItem('cartPos', JSON.stringify(pc)); } catch {}
 }
+function posMapText(m) { return Object.entries(m).filter(([, q]) => q > 0).map(([k, q]) => posLabel(k) + (q > 1 ? ' ×' + q : '')).join(' + '); }
 // سطر صغير تحت القطعة في السلة: البارت نمبر والمكان اللي العميل اختارهم
 function choiceLine(p) {
-  const pn = getPartChoices()[p.id], pos = getPosChoices()[p.id];
+  const pn = getPartChoices()[p.id], pm = getPosMap(p.id), pos = posMapText(pm);
   if (!pn && !pos) return '';
-  return `<div class="choice-line">${pos ? `↔️ ${esc(posLabel(pos))}` : ''}${pn && pos ? ' · ' : ''}${pn ? `🔢 <span dir="ltr">${esc(pn)}</span>` : ''} <a href="${productUrl(p)}">${LANG === 'en' ? 'change' : 'غيّر'}</a></div>`;
+  const posQty = Object.values(pm).reduce((a, b) => a + b, 0), inCart = getCart()[p.id] || 0;
+  return `<div class="choice-line">${pos ? `↔️ ${esc(pos)}` : ''}${pn && pos ? ' · ' : ''}${pn ? `🔢 <span dir="ltr">${esc(pn)}</span>` : ''} <a href="${productUrl(p)}">${LANG === 'en' ? 'change' : 'غيّر'}</a>${pos && posQty !== inCart ? `<div class="pos-err">${LANG === 'en' ? '⚠️ Quantity doesn\'t match the chosen sides — we\'ll confirm with you' : '⚠️ الكمية مش مطابقة للجهات المختارة — هنأكد معاك'}</div>` : ''}</div>`;
 }
 /* 🔢 البارت نمبر اللي العميل اختاره لكل قطعة في السلة (لنفس القطعة أكتر من رقم) */
 function getPartChoices() {

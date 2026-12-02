@@ -66,7 +66,7 @@ export default async function handler(req, res) {
         const id = String(item && item.id || '');
         const qty = Math.min(999, Math.max(1, Math.floor(Number(item.qty)) || 1));
         const prev = merged.get(id);
-        merged.set(id, { id, qty: (prev ? prev.qty : 0) + qty, partNumber: (prev && prev.partNumber) || item.partNumber, position: (prev && prev.position) || item.position });
+        merged.set(id, { id, qty: (prev ? prev.qty : 0) + qty, partNumber: (prev && prev.partNumber) || item.partNumber, positions: (prev && prev.positions) || item.positions || (item.position ? { [item.position]: qty } : null) });
       }
       for (const item of merged.values()) {
         const product = products.find((p) => p.id === item.id);
@@ -84,7 +84,7 @@ export default async function handler(req, res) {
           // 🔢 البارت نمبر اللي العميل اختاره (لو القطعة ليها أكتر من رقم)
           partNumber: String(item.partNumber || '').trim().slice(0, 40),
           // ↔️ مكان التركيب اللي اختاره (يمين/شمال/...) — لازم يكون من اختيارات المنتج
-          position: Array.isArray(product.positions) && product.positions.includes(String(item.position || '')) ? String(item.position) : '',
+          positions: cleanPosMap(item.positions, product.positions),
         });
       }
 
@@ -338,4 +338,12 @@ export default async function handler(req, res) {
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }
+}
+
+// ↔️ {مكان: كمية} — بس الأماكن المتاحة للمنتج
+function cleanPosMap(m, allowed) {
+  if (!m || typeof m !== 'object' || !Array.isArray(allowed) || !allowed.length) return undefined;
+  const out = {};
+  for (const k of allowed) { const q = Math.floor(Number(m[k]) || 0); if (q > 0) out[k] = Math.min(999, q); }
+  return Object.keys(out).length ? out : undefined;
 }

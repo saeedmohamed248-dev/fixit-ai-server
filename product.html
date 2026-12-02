@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202c">
+  <link rel="stylesheet" href="/css/style.css?v=20261202d">
 </head>
 <body>
   <div id="site-header"></div>
@@ -61,9 +61,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261202c"></script>
-  <script src="/js/i18n.js?v=20261202c"></script>
-  <script src="/js/app.js?v=20261202c"></script>
+  <script src="/js/config.js?v=20261202d"></script>
+  <script src="/js/i18n.js?v=20261202d"></script>
+  <script src="/js/app.js?v=20261202d"></script>
   <script>
     window.SKIP_AUTOVIEW = true; // نسجّل زيارة المنتج بنفسنا مع رقم القطعة
     renderLayout('shop');
@@ -180,8 +180,9 @@
             ` : `
               ${(Array.isArray(p.positions) && p.positions.length) ? `
               <div class="pos-pick">
-                <label>↔️ ${LANG === 'en' ? 'Choose position' : 'اختار مكان التركيب'}</label>
-                <div class="pos-opts">${p.positions.map((k) => `<button type="button" class="pos-opt${getPosChoices()[p.id] === k ? ' on' : ''}" data-pos="${esc(k)}">${esc(posLabel(k))}</button>`).join('')}</div>
+                <label>↔️ ${LANG === 'en' ? 'Choose position — you can pick more than one' : 'اختار مكان التركيب — تقدر تختار أكتر من جهة (مثلاً يمين + شمال)'}</label>
+                <div class="pos-opts">${p.positions.map((k) => `<button type="button" class="pos-opt${p.positions.length === 1 ? ' on' : ''}" data-pos="${esc(k)}">${esc(posLabel(k))}</button>`).join('')}</div>
+                <small class="muted" id="pos-hint"></small>
                 <small class="pos-err" id="pos-err" hidden>${LANG === 'en' ? 'Please choose the position first' : 'اختار المكان الأول (يمين/شمال...)'}</small>
               </div>` : ''}
               ${(p.partNumbers && p.partNumbers.length > 1) ? `
@@ -299,22 +300,36 @@
           const sel = document.getElementById('part-no-select');
           // ↔️ لو القطعة ليها أكتر من مكان (يمين/شمال...) لازم العميل يختار
           if (Array.isArray(p.positions) && p.positions.length) {
-            const on = container.querySelector('.pos-opt.on');
-            if (!on && p.positions.length > 1) {
+            const on = [...container.querySelectorAll('.pos-opt.on')].map((b) => b.dataset.pos);
+            if (!on.length) {
               const er = document.getElementById('pos-err'); er.hidden = false;
               er.closest('.pos-pick').scrollIntoView({ behavior: 'smooth', block: 'center' });
               return;
             }
-            setPosChoice(p.id, on ? on.dataset.pos : p.positions[0]);
+            // الكمية لكل جهة: لو اختار يمين + شمال وكمية 1 → قطعتين
+            if (on.length * qty > p.stock) { toast(t('low_left', { n: p.stock })); return; }
+            const m = { ...getPosMap(p.id) };
+            on.forEach((k) => { m[k] = (m[k] || 0) + qty; });
+            if (sel) setPartChoice(p.id, sel.value);
+            addToCart(p.id, qty * on.length);
+            setPosChoice(p.id, m);
+            return;
           }
           if (sel) setPartChoice(p.id, sel.value);
           addToCart(p.id, qty);
         });
+        const posHint = () => {
+          const h = document.getElementById('pos-hint'); if (!h) return;
+          const n = container.querySelectorAll('.pos-opt.on').length;
+          const q = Math.max(1, Number(document.getElementById('qty')?.value) || 1);
+          h.textContent = n > 1 ? (LANG === 'en' ? `${n * q} pieces will be added (${q} per side)` : `هيتضاف ${n * q} قطعة (${q} لكل جهة)`) : '';
+        };
         container.querySelectorAll('.pos-opt').forEach((b) => b.addEventListener('click', () => {
-          container.querySelectorAll('.pos-opt').forEach((x) => x.classList.toggle('on', x === b));
+          b.classList.toggle('on');
           const er = document.getElementById('pos-err'); if (er) er.hidden = true;
-          if (getCart()[p.id]) setPosChoice(p.id, b.dataset.pos); // لو في السلة بالفعل نحدّث اختياره
+          posHint();
         }));
+        document.getElementById('qty')?.addEventListener('input', posHint);
         const pnSel = document.getElementById('part-no-select');
         if (pnSel) pnSel.addEventListener('change', () => { if (getCart()[p.id]) setPartChoice(p.id, pnSel.value); });
         const wishBtn = document.getElementById('wish-btn');

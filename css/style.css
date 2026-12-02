@@ -2306,3 +2306,35 @@ main > .h2-sec:last-of-type { padding-bottom: 10px; }
 .choice-line a { color: var(--muted); text-decoration: underline; margin-inline-start: 4px; }
 .pos-admin { display: flex; gap: 12px; flex-wrap: wrap; }
 .pos-admin label { display: flex; align-items: center; gap: 4px; font-weight: 400; margin: 0; }
+
+/* ====== 🚗 داشبورد العميل + عربيتي ====== */
+.cd-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 16px; }
+.cd-stats:empty { display: none; }
+.cd-tile { background: var(--card, #fff); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 2px; }
+.cd-tile .cd-ic { font-size: 20px; }
+.cd-tile small { color: var(--muted); font-size: 12px; }
+.cd-tile b { font-size: 16px; }
+.cd-car { background: linear-gradient(135deg, #101828, #1d2939); color: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+.cd-car .muted { color: #d0d5dd !important; }
+.cd-car-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
+.cd-car-name { font-size: 20px; font-weight: 800; }
+.cd-car .btn-outline { color: #fff; border-color: #fff6; }
+.cd-carform { background: #fff; color: var(--text, #101828); border-radius: 12px; padding: 12px; margin-top: 12px; }
+.cd-issues { background: #fef3f2; border: 1px solid #fecdca; border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; }
+.cd-issues span { background: #fff; border-radius: 8px; padding: 2px 8px; }
+.cd-log-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 10px; }
+.cd-entry-form { background: var(--card, #fff); border: 2px solid var(--accent); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+.cd-types { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; font-weight: 700; }
+.cd-types label { display: flex; gap: 4px; align-items: center; margin: 0; }
+.cd-log { display: grid; gap: 8px; }
+.cd-row { display: flex; gap: 10px; background: var(--card, #fff); border: 1px solid var(--line); border-inline-start: 4px solid var(--accent); border-radius: 12px; padding: 10px 12px; }
+.cd-row.cd-issue { border-inline-start-color: var(--red); }
+.cd-row.cd-issue.cd-fixed { border-inline-start-color: var(--green); }
+.cd-row.cd-expense { border-inline-start-color: var(--amber); }
+.cd-row-ic { font-size: 22px; }
+.cd-row-body { flex: 1; min-width: 0; }
+.cd-row-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cd-cost { margin-inline-start: auto; }
+.cd-row-act { display: flex; gap: 12px; margin-top: 6px; font-size: 13px; }
+.cd-row-act button { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0; font: inherit; }
+.cd-row-act a { color: var(--accent-dark); }

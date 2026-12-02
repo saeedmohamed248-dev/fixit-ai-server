@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202c">
+  <link rel="stylesheet" href="/css/style.css?v=20261202d">
 </head>
 <body>
   <div id="site-header"></div>
@@ -24,9 +24,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261202c"></script>
-  <script src="/js/i18n.js?v=20261202c"></script>
-  <script src="/js/app.js?v=20261202c"></script>
+  <script src="/js/config.js?v=20261202d"></script>
+  <script src="/js/i18n.js?v=20261202d"></script>
+  <script src="/js/app.js?v=20261202d"></script>
   <script>
     renderLayout('account');
     document.title = t('title_account');
@@ -116,6 +116,11 @@
           <div id="p-msg" style="font-size:14px;"></div>
         </div>
       </details>
+      <div class="cd-stats" id="cd-stats"></div>
+      <div class="note" id="points-box" style="display: none;"></div>
+      <div class="note" id="credit-box" style="display: none; background: #ecfdf3; border-color: #a6f4c5; color: #067647;"></div>
+      <h2 style="margin: 18px 0 12px;">🚗 ${LANG === 'en' ? 'My car' : 'عربيتي'}</h2>
+      <section id="my-car"><div class="spinner">${t('loading')}</div></section>
       ${isTrader ? `
       <div class="trader-actions">
         <a class="btn btn-sm" href="/shop.html">🛍️ ${t('nav_catalog')}</a>
@@ -130,8 +135,6 @@
       <h2 style="margin: 24px 0 12px;">${t('my_orders')}</h2>
       <div id="my-orders"><div class="spinner">${t('loading')}</div></div>
       ` : `
-      <div class="note" id="points-box" style="display: none;"></div>
-      <div class="note" id="credit-box" style="display: none; background: #ecfdf3; border-color: #a6f4c5; color: #067647;"></div>
       <div id="saved-box" class="svw" style="display: none;"></div>
       <div id="cashback-box" class="cbw" style="display: none;"></div>
 
@@ -319,6 +322,198 @@
         if (e.status === 401) { clearSession(); renderLayout('account'); return showAuth(); }
         box.innerHTML = `<div class="note">⚠️ ${esc(e.message)} <button class="btn btn-sm" onclick="showAccount()">${LANG === 'en' ? 'Retry' : 'حاول تاني'}</button></div>`;
       }
+      /* ==================== 🚗 داشبورد العميل + عربيتي ==================== */
+      loadCarDashboard();
+    }
+
+    async function loadCarDashboard() {
+      const L = (ar, en) => (LANG === 'en' ? en : ar);
+      const box = document.getElementById('my-car');
+      const stats = document.getElementById('cd-stats');
+      if (!box) return;
+      const fmtD = (d) => new Date(d + 'T12:00:00').toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-EG', { dateStyle: 'medium' });
+      const TYPES = {
+        issue: ['⚠️', L('مشكلة / عطل', 'Issue / fault')],
+        service: ['🔧', L('صيانة / تصليح', 'Service / repair')],
+        expense: ['🧾', L('مصروف تاني', 'Other expense')],
+      };
+      let data = { car: null, log: [] }, me = {}, orders = [], maint = [];
+      const [d1, d2, d3, d4] = await Promise.all([
+        api('/mycar', { headers: userHeaders() }).catch(() => null),
+        api('/auth', { headers: userHeaders() }).catch(() => ({})),
+        api('/orders?mine=1', { headers: userHeaders() }).catch(() => []),
+        api('/maintenance?mine=1', { headers: userHeaders() }).catch(() => []),
+      ]);
+      if (d1) data = d1; me = d2 || {}; orders = d3 || []; maint = d4 || [];
+      // لو العميل عامل «جراج عربيتي» على الجهاز ومفيش عربية متسجلة، نبدأ منه
+      if (!data.car && getGarage()) { const g = getGarage(); data.car = { brand: CAR_GROUPS.MINI.some((x) => x[0] === g.model) ? 'MINI' : 'BMW', model: g.model, year: g.year || '' }; }
+
+      function drawStats() {
+        const okOrders = orders.filter((o) => o.status !== 'cancelled');
+        const spentSite = okOrders.reduce((s, o) => s + (Number(o.total) || 0), 0);
+        const spentLog = data.log.reduce((s, e) => s + (Number(e.cost) || 0), 0);
+        const openIssues = data.log.filter((e) => e.type === 'issue' && e.status === 'open').length;
+        const next = maint.filter((m) => !m.done).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+        const lastSvc = data.log.find((e) => e.type === 'service');
+        const tiles = [
+          ['🚗', L('عربيتي', 'My car'), data.car && data.car.model ? `${esc(data.car.model)}${data.car.year ? ' · ' + data.car.year : ''}` : `<a href="#my-car">${L('سجّلها', 'Add it')}</a>`],
+          ['🛣️', L('العداد', 'Odometer'), data.car && data.car.km ? new Intl.NumberFormat(LANG === 'en' ? 'en' : 'ar-EG').format(data.car.km) + ' ' + L('كم', 'km') : '—'],
+          ['⚠️', L('مشاكل مفتوحة', 'Open issues'), openIssues ? `<span style="color:var(--red)">${openIssues}</span>` : '0 ✓'],
+          ['🔧', L('آخر صيانة', 'Last service'), lastSvc ? fmtD(lastSvc.date) : '—'],
+          ['📅', L('الصيانة الجاية', 'Next service'), next ? fmtD(next.dueDate) : '—'],
+          ['💸', L('صرفت على العربية', 'Spent on the car'), moneyEGP(spentSite + spentLog)],
+          ['📦', L('طلباتي', 'My orders'), String(okOrders.length)],
+          ['⭐', L('نقاطي', 'My points'), String(me.points || 0)],
+        ];
+        stats.innerHTML = tiles.map(([i, l, v]) => `<div class="cd-tile"><span class="cd-ic">${i}</span><small>${l}</small><b>${v}</b></div>`).join('');
+      }
+
+      function carForm() {
+        const c = data.car || {};
+        const opts = Object.entries(CAR_GROUPS).map(([b, list]) => `<optgroup label="${b}">${list.map(([m, d]) => `<option value="${m}" ${c.model === m ? 'selected' : ''}>${m} — ${d}</option>`).join('')}</optgroup>`).join('');
+        return `<div class="form-grid cd-carform">
+          <div><label>${L('الموديل (الشاسيه)', 'Model (chassis)')}</label><select id="car-model"><option value="">—</option>${opts}</select></div>
+          <div><label>${L('سنة الصنع', 'Year')}</label><input id="car-year" type="number" min="1980" max="2035" value="${esc(c.year || '')}"></div>
+          <div><label>${L('الموتور', 'Engine')}</label><input id="car-engine" placeholder="N20 / B48 / N52..." dir="ltr" value="${esc(c.engine || '')}"></div>
+          <div><label>${L('العداد (كم)', 'Odometer (km)')}</label><input id="car-km" type="number" min="0" value="${esc(c.km || '')}"></div>
+          <div><label>${L('رقم الشاسيه VIN (اختياري)', 'VIN (optional)')}</label><input id="car-vin" maxlength="17" dir="ltr" value="${esc(c.vin || '')}"></div>
+          <div><label>${L('اللوحة / اللون (اختياري)', 'Plate / color (optional)')}</label><input id="car-plate" value="${esc([c.plate, c.color].filter(Boolean).join(' / '))}"></div>
+          <div class="full"><label>${L('ملاحظات عن العربية', 'Notes')}</label><input id="car-notes" value="${esc(c.notes || '')}"></div>
+          <div class="full"><button class="btn btn-sm" id="car-save">💾 ${L('حفظ بيانات العربية', 'Save car')}</button> <span id="car-msg" class="muted"></span></div>
+        </div>`;
+      }
+
+      function entryForm(e = {}) {
+        return `<div class="cd-entry-form" id="entry-form">
+          <div class="cd-types">${Object.entries(TYPES).map(([k, [i, l]]) => `<label><input type="radio" name="en-type" value="${k}" ${(e.type || 'service') === k ? 'checked' : ''}> ${i} ${l}</label>`).join('')}</div>
+          <div class="form-grid">
+            <div class="full"><label>${L('إيه اللي حصل / اتصلّح إيه؟', 'What happened / what was fixed?')} *</label><input id="en-title" value="${esc(e.title || '')}" placeholder="${L('مثال: تغيير زيت وفلتر / صوت في العفشة الأمامية', 'e.g. Oil & filter change / front suspension noise')}"></div>
+            <div><label>${L('التاريخ', 'Date')}</label><input id="en-date" type="date" value="${esc(e.date || new Date().toISOString().slice(0, 10))}"></div>
+            <div><label>${L('دفعت كام (ج.م)', 'Cost (EGP)')}</label><input id="en-cost" type="number" min="0" value="${esc(e.cost || '')}"></div>
+            <div><label>${L('العداد وقتها (كم)', 'Odometer then (km)')}</label><input id="en-km" type="number" min="0" value="${esc(e.km || '')}"></div>
+            <div><label>${L('الورشة / المكان', 'Workshop')}</label><input id="en-shop" value="${esc(e.workshop || '')}"></div>
+            <div class="full"><label>${L('تفاصيل', 'Details')}</label><textarea id="en-notes" rows="2">${esc(e.notes || '')}</textarea></div>
+            <div class="full en-issue-only"><label><input type="checkbox" id="en-fixed" ${e.status === 'fixed' ? 'checked' : ''}> ${L('المشكلة اتحلّت', 'Issue fixed')}</label></div>
+            <div class="full"><label>${L('صورة الفاتورة / المقايسة (اختياري)', 'Receipt photo (optional)')}</label>
+              <div class="upload-row"><button type="button" class="btn btn-outline btn-sm" id="en-up">📷 ${L('ارفع صورة', 'Upload')}</button><input type="file" id="en-file" accept="image/*,application/pdf" hidden><span id="en-up-st" class="upload-status"></span></div>
+              <input type="hidden" id="en-receipt" value="${esc(e.receipt || '')}">
+              <div id="en-receipt-prev" class="upload-preview">${e.receipt ? `<a href="${esc(e.receipt)}" target="_blank" rel="noopener">${L('الفاتورة الحالية', 'Current receipt')}</a>` : ''}</div></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-sm" id="en-save" data-id="${esc(e.id || '')}">💾 ${L('حفظ', 'Save')}</button><button class="btn btn-outline btn-sm" id="en-cancel">${L('إلغاء', 'Cancel')}</button></div>
+          <div id="en-msg" style="font-size:14px;color:var(--red);"></div>
+        </div>`;
+      }
+
+      function draw() {
+        drawStats();
+        const c = data.car;
+        const issues = data.log.filter((e) => e.type === 'issue' && e.status === 'open');
+        box.innerHTML = `
+          <div class="cd-car">
+            <div class="cd-car-head">
+              <div><div class="cd-car-name">${c && c.model ? `${esc(c.brand || 'BMW')} ${esc(c.model)} ${c.year ? '· ' + c.year : ''}` : L('لسه ما سجلتش عربيتك', 'No car saved yet')}</div>
+                <div class="muted" style="font-size:13px;">${c && c.model ? [c.engine && '⚙️ ' + esc(c.engine), c.km && '🛣️ ' + c.km + ' ' + L('كم', 'km'), c.vin && 'VIN ' + esc(c.vin)].filter(Boolean).join(' · ') : L('سجّلها علشان نوريك القطع اللي بتركب عليها ونفكّرك بالصيانة', 'Save it to see parts that fit and get service reminders')}</div></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                ${c && c.model ? `<a class="btn btn-sm" href="/shop.html">🛍️ ${L('قطع لعربيتي', 'Parts for my car')}</a>` : ''}
+                <button class="btn btn-outline btn-sm" id="car-edit">✏️ ${c && c.model ? L('تعديل', 'Edit') : L('سجّل عربيتك', 'Add car')}</button>
+              </div>
+            </div>
+            <div id="car-form-wrap" ${c && c.model ? 'hidden' : ''}>${carForm()}</div>
+          </div>
+          ${issues.length ? `<div class="cd-issues"><b>⚠️ ${L('مشاكل لسه مفتوحة', 'Open issues')}:</b> ${issues.map((e) => `<span>${esc(e.title)} <small>(${fmtD(e.date)})</small></span>`).join('')}
+            <a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="${waLink(L('محتاج قطع لعربيتي ', 'I need parts for my ') + (c && c.model ? c.model + ' ' + (c.year || '') : '') + '\n' + issues.map((e) => '• ' + e.title).join('\n'))}">💬 ${L('اسأل على القطع', 'Ask about parts')}</a></div>` : ''}
+          <div class="cd-log-head"><h3>📒 ${L('سجل العربية', 'Car log')}</h3><button class="btn btn-sm" id="en-add">➕ ${L('أضف (مشكلة / صيانة / مصروف)', 'Add (issue / service / expense)')}</button></div>
+          <div id="entry-wrap"></div>
+          ${data.log.length ? `<div class="cd-log">${data.log.map((e) => `
+            <div class="cd-row cd-${e.type}${e.status === 'fixed' ? ' cd-fixed' : ''}">
+              <div class="cd-row-ic">${TYPES[e.type][0]}</div>
+              <div class="cd-row-body">
+                <div class="cd-row-top"><b>${esc(e.title)}</b>${e.type === 'issue' ? `<span class="status-pill ${e.status === 'fixed' ? 'st-delivered' : 'st-cancelled'}">${e.status === 'fixed' ? L('اتحلّت ✓', 'Fixed ✓') : L('مفتوحة', 'Open')}</span>` : ''}${e.cost ? `<b class="cd-cost">${moneyEGP(e.cost)}</b>` : ''}</div>
+                <div class="muted" style="font-size:13px;">📅 ${fmtD(e.date)}${e.km ? ' · 🛣️ ' + e.km + ' ' + L('كم', 'km') : ''}${e.workshop ? ' · 🏪 ' + esc(e.workshop) : ''}</div>
+                ${e.notes ? `<div style="font-size:14px;margin-top:4px;">${esc(e.notes)}</div>` : ''}
+                <div class="cd-row-act">${e.receipt ? `<a href="${esc(e.receipt)}" target="_blank" rel="noopener">🧾 ${L('الفاتورة', 'Receipt')}</a>` : ''}
+                  <button type="button" data-en-edit="${esc(e.id)}">✏️ ${L('تعديل', 'Edit')}</button>
+                  <button type="button" data-en-del="${esc(e.id)}">🗑 ${L('حذف', 'Delete')}</button></div>
+              </div>
+            </div>`).join('')}</div>`
+          : `<div class="empty-state" style="padding:20px;">📒 ${L('سجّل هنا أي عطل أو صيانة عملتها — دفعت كام، اتصلّح إيه، وإمتى — ويبقى عندك تاريخ عربيتك كله في مكان واحد', 'Log every fault and service here — what, when and how much — and keep your car history in one place')}</div>`}`;
+        bind();
+      }
+
+      function openEntry(e) {
+        const wrap = document.getElementById('entry-wrap');
+        wrap.innerHTML = entryForm(e);
+        const syncType = () => { const t = (wrap.querySelector('[name="en-type"]:checked') || {}).value; wrap.querySelector('.en-issue-only').style.display = t === 'issue' ? '' : 'none'; };
+        wrap.querySelectorAll('[name="en-type"]').forEach((r) => r.addEventListener('change', syncType)); syncType();
+        wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('en-cancel').onclick = () => { wrap.innerHTML = ''; };
+        document.getElementById('en-up').onclick = () => document.getElementById('en-file').click();
+        document.getElementById('en-file').onchange = async (ev) => {
+          const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+          const st = document.getElementById('en-up-st');
+          const cfg = (window.SITE && SITE.cloudinary) || {};
+          if (f.size > 10 * 1024 * 1024) { st.textContent = '⚠️ ' + L('أكبر من 10 ميجا', 'Over 10MB'); return; }
+          st.textContent = '⏳ ' + L('جاري الرفع...', 'Uploading...');
+          try {
+            const fd = new FormData(); fd.append('file', f); fd.append('upload_preset', cfg.uploadPreset);
+            const r = await fetch(`https://api.cloudinary.com/v1_1/${cfg.cloudName}/auto/upload`, { method: 'POST', body: fd }).then((x) => x.json());
+            if (!r.secure_url) throw new Error((r.error && r.error.message) || 'upload failed');
+            document.getElementById('en-receipt').value = r.secure_url;
+            document.getElementById('en-receipt-prev').innerHTML = /\.pdf$/i.test(r.secure_url) ? `<a href="${esc(r.secure_url)}" target="_blank">PDF ✓</a>` : `<img src="${esc(r.secure_url)}" alt="">`;
+            st.textContent = '✓';
+          } catch (err) { st.textContent = '⚠️ ' + err.message; }
+        };
+        document.getElementById('en-save').onclick = async (ev) => {
+          const btn = ev.currentTarget; const msg = document.getElementById('en-msg');
+          const type = (wrap.querySelector('[name="en-type"]:checked') || {}).value || 'service';
+          const entry = {
+            id: btn.dataset.id || undefined, type,
+            title: document.getElementById('en-title').value, date: document.getElementById('en-date').value,
+            cost: document.getElementById('en-cost').value, km: document.getElementById('en-km').value,
+            workshop: document.getElementById('en-shop').value, notes: document.getElementById('en-notes').value,
+            status: document.getElementById('en-fixed').checked ? 'fixed' : 'open',
+            receipt: document.getElementById('en-receipt').value,
+          };
+          if (!entry.title.trim()) { msg.textContent = L('اكتب إيه اللي حصل أو اتصلّح', 'Please describe it'); return; }
+          btn.disabled = true;
+          try {
+            const r = await api('/mycar', { method: 'POST', headers: userHeaders(), body: JSON.stringify({ entry }) });
+            data.log = r.log; if (r.car) data.car = r.car;
+            toast(L('اتحفظ ✓', 'Saved ✓')); draw();
+          } catch (err) { msg.textContent = err.message; btn.disabled = false; }
+        };
+      }
+
+      function bind() {
+        document.getElementById('car-edit').onclick = () => { const w = document.getElementById('car-form-wrap'); w.hidden = !w.hidden; };
+        document.getElementById('car-save').onclick = async () => {
+          const model = document.getElementById('car-model').value;
+          const [plate, color] = document.getElementById('car-plate').value.split('/').map((s) => s.trim());
+          const car = {
+            brand: CAR_GROUPS.MINI.some((x) => x[0] === model) ? 'MINI' : 'BMW', model,
+            year: document.getElementById('car-year').value, engine: document.getElementById('car-engine').value,
+            km: document.getElementById('car-km').value, vin: document.getElementById('car-vin').value,
+            plate: plate || '', color: color || '', notes: document.getElementById('car-notes').value,
+          };
+          if (!model) { document.getElementById('car-msg').textContent = L('اختار الموديل', 'Choose the model'); return; }
+          try {
+            const r = await api('/mycar', { method: 'PUT', headers: userHeaders(), body: JSON.stringify({ car }) });
+            data.car = r.car;
+            // نخلّي «جراج عربيتي» في الموقع نفس العربية علشان علامة «بتركب على عربيتك» تشتغل
+            try { localStorage.setItem('garage', JSON.stringify({ model: r.car.model, year: String(r.car.year || '') })); } catch {}
+            toast(L('اتحفظت بيانات العربية ✓', 'Car saved ✓')); draw();
+          } catch (err) { document.getElementById('car-msg').textContent = err.message; }
+        };
+        document.getElementById('en-add').onclick = () => openEntry({});
+        box.querySelectorAll('[data-en-edit]').forEach((b) => b.onclick = () => openEntry(data.log.find((x) => x.id === b.dataset.enEdit)));
+        box.querySelectorAll('[data-en-del]').forEach((b) => b.onclick = async () => {
+          if (!confirm(L('تمسح السطر ده؟', 'Delete this entry?'))) return;
+          try { const r = await api('/mycar?id=' + encodeURIComponent(b.dataset.enDel), { method: 'DELETE', headers: userHeaders() }); data.log = r.log; draw(); }
+          catch (err) { toast('⚠️ ' + err.message); }
+        });
+      }
+
+      draw();
     }
 
     /* ---------- 🇦🇪 لوحة التاجر: عروض الأسعار والحجوزات ---------- */
