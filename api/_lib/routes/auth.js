@@ -1,3 +1,4 @@
+import { pointsSummary, normalizePoints } from '../points.js';
 // حسابات العملاء
 // POST /api/auth  { action: "register", name, phone, password, email? }
 // POST /api/auth  { action: "login", phone, password }
@@ -18,7 +19,7 @@ function countryFromPhone(p) {
   if (/^964/.test(d)) return 'العراق';
   return '';
 }
-const publicUser = (u) => ({ id: u.id, name: u.name, phone: u.phone, email: u.email || '', points: u.points || 0, credit: u.credit || 0, account: u.account || 'retail', company: u.company || '', country: u.country || '', kind: u.kind || '', createdAt: u.createdAt || '' });
+const publicUser = (u) => ({ id: u.id, name: u.name, phone: u.phone, email: u.email || '', ...pointsSummary(u), credit: u.credit || 0, account: u.account || 'retail', company: u.company || '', country: u.country || '', kind: u.kind || '', createdAt: u.createdAt || '' });
 
 export default async function handler(req, res) {
   if (cors(req, res)) return;
@@ -106,6 +107,8 @@ export default async function handler(req, res) {
       const users = await getUsers();
       const user = users.find((u) => u.id === session.uid);
       if (!user) return res.status(401).json({ error: 'الحساب غير موجود' });
+      // ⭐ تطبيق انتهاء صلاحية النقاط وحفظه
+      if (normalizePoints(user)) { try { await saveUsers(users); } catch {} }
       return res.status(200).json(publicUser(user));
     }
 

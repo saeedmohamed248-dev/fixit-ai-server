@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202d">
+  <link rel="stylesheet" href="/css/style.css?v=20261202e">
 </head>
 <body>
   <div id="site-header"></div>
@@ -24,9 +24,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261202d"></script>
-  <script src="/js/i18n.js?v=20261202d"></script>
-  <script src="/js/app.js?v=20261202d"></script>
+  <script src="/js/config.js?v=20261202e"></script>
+  <script src="/js/i18n.js?v=20261202e"></script>
+  <script src="/js/app.js?v=20261202e"></script>
   <script>
     renderLayout('account');
     document.title = t('title_account');
@@ -173,9 +173,22 @@
       api('/auth', { headers: userHeaders() }).then((me) => {
         setSession(userToken(), me); // نحدّث الاسم/النقاط المحفوظة محلياً
         const pb = document.getElementById('points-box');
-        if (pb && me.points > 0) {
-          pb.style.display = '';
-          pb.innerHTML = `${t('points_balance', { n: me.points, v: moneyEGP(me.points) })}<br><small>${t('points_hint')}</small>`;
+        if (pb && (me.points > 0 || (me.pointsHistory || []).length)) {
+          const L = (ar, en) => (LANG === 'en' ? en : ar);
+          const fd = (d) => new Date(d).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long' });
+          const nx = me.pointsNextExpiry;
+          const days = nx ? Math.max(0, Math.ceil((Date.parse(nx.date) - Date.now()) / 864e5)) : 0;
+          const SRC = { order: L('من طلب', 'From order'), refund: L('رجعت من طلب ملغي', 'Refunded'), legacy: L('رصيد سابق', 'Previous balance') };
+          pb.className = 'pts-card'; pb.style.display = '';
+          pb.innerHTML = `
+            <div class="pts-top">
+              <div><div class="pts-l">⭐ ${L('نقاطك', 'Your points')}</div><div class="pts-v">${me.points}</div>
+                <div class="pts-s">${me.points > 0 ? L(`تقدر تشتري بيها بضاعة بـ <b>${moneyEGP(me.points)}</b> النهارده`, `Worth <b>${moneyEGP(me.points)}</b> off your order today`) : L('اكسب نقاط مع كل طلب', 'Earn points with every order')}</div></div>
+              ${me.points > 0 ? `<a class="btn btn-sm" href="/shop.html">${L('استخدمها دلوقتي', 'Use them now')} ←</a>` : ''}
+            </div>
+            ${nx ? `<div class="pts-exp ${days <= 7 ? 'urgent' : ''}">⏰ ${L(`<b>${nx.amount}</b> نقطة هتنتهي يوم ${fd(nx.date)} (بعد ${days} يوم) — استخدمها قبلها`, `<b>${nx.amount}</b> points expire on ${fd(nx.date)} (in ${days} days)`)}</div>` : ''}
+            <div class="pts-rule">📌 ${L(`كل طلب بيكسّبك 5% من قيمته نقاط · النقطة = 1 ج.م · النقاط صالحة ${me.pointsDays || 30} يوم من يوم ما تكسبها · بتتخصم تلقائي من السلة`, `Earn 5% back in points · 1 point = EGP 1 · points are valid ${me.pointsDays || 30} days · apply them at checkout`)}</div>
+            ${(me.pointsHistory || []).length ? `<details class="cbw-h"><summary>${L('حركة النقاط', 'Points history')}</summary>${me.pointsHistory.map((h) => `<div class="cbw-row"><span>${SRC[h.source] || ''} ${esc(h.order || '')} <small>${h.expired ? L('انتهت ✗', 'expired ✗') : h.remaining > 0 ? L('صالحة لحد ', 'valid until ') + fd(h.expiresAt) : L('اتصرفت ✓', 'used ✓')}</small></span><b class="${h.expired ? 'm' : 'p'}">+${h.amount}</b></div>`).join('')}</details>` : ''}`;
         }
         const cb = document.getElementById('credit-box');
         if (cb && me.credit > 0) {

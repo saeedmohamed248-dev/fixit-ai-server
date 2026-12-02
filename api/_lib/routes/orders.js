@@ -9,6 +9,7 @@ import { findCoupon, calcDiscount, markCouponUsed } from './coupons.js';
 import { generateFromOrder } from './maintenance.js';
 import { markRecovered } from './carts.js';
 import { applyToNewOrder, onOrderStatus } from './cashback.js';
+import { normalizePoints, spendPoints, earnPoints, reversePointsForOrder } from '../points.js';
 import { sendOrderConfirm, sendStatusUpdate } from '../email.js';
 import { cors, requireAdmin, rateLimit, validPhone, calcDeposit, shippingFee } from '../util.js';
 
@@ -78,6 +79,16 @@ export default async function handler(req, res) {
         if (product.stock < qty) {
           return res.status(400).json({ error: `الكمية المتاحة من "${product.name}" هي ${product.stock} فقط` });
         }
+        // ↔️ مخزون لكل جهة (يمين/شمال...): لازم توزيع الجهات يساوي الكمية ومايزيدش عن مخزون كل جهة
+        if (hasSideStock(product)) {
+          const pm = cleanPosMap(item.positions, product.positions) || {};
+          const sum = Object.values(pm).reduce((a, b) => a + b, 0);
+          if (sum !== qty) return res.status(400).json({ error: `اختار الجهات (يمين/شمال...) لـ "${product.name}" من صفحة المنتج — الكمية مش مطابقة` });
+          for (const [k, q] of Object.entries(pm)) {
+            const avail = Number(product.positionStock[k]) || 0;
+            if (q > avail) return res.status(400).json({ error: `المتاح من "${product.name}" ${POS_AR[k] || k}: ${avail} بس` });
+          }
+        }
         orderItems.push({
           id: product.id, sku: product.sku, name: product.name,
           condition: product.condition, category: product.category, price: product.price, qty,
@@ -115,6 +126,7 @@ export default async function handler(req, res) {
         user = users.find((u) => u.id === session.uid);
       }
       if (user && Number(body.usePoints) > 0) {
+        normalizePoints(user); // نشيل النقاط المنتهية قبل الحساب
         pointsUsed = Math.min(
           Math.floor(Number(body.usePoints)),
           user.points || 0,
@@ -137,6 +149,9 @@ export default async function handler(req, res) {
         const product = products.find((p) => p.id === item.id);
         product.stock -= item.qty;
         product.sold = (product.sold || 0) + item.qty;
+        if (hasSideStock(product) && item.positions) {
+          for (const [k, q] of Object.entries(item.positions)) product.positionStock[k] = Math.max(0, (Number(product.positionStock[k]) || 0) - q);
+        }
       }
       await saveProducts(products);
       const order = {
@@ -209,7 +224,11 @@ export default async function handler(req, res) {
       // تحديث رصيد النقاط والاستبدال: خصم المستخدَم + إضافة نقاط مكتسبة
       if (user) {
         pointsEarned = Math.floor(order.total * 0.05);
-        user.points = (user.points || 0) - pointsUsed + pointsEarned;
+        if (pointsUsed > 0) spendPoints(user, pointsUsed);
+        if (pointsEarned > 0) {
+          const lot = earnPoints(user, pointsEarned, order.number);
+          order.pointsExpireAt = lot && lot.expiresAt;
+        }
         user.credit = (user.credit || 0) - creditUsed;
         order.pointsEarned = pointsEarned;
         await saveUsers(users);
@@ -323,6 +342,28 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'حالة غير صحيحة' });
       }
       const STATUS_AR = { new: 'جديد', confirmed: 'مؤكد', shipped: 'في الشحن', delivered: 'تم التسليم', cancelled: 'ملغي' };
+      // ❌ الإلغاء: نرجّع المخزون (وكل جهة) والنقاط — مرة واحدة بس
+      if (status === 'cancelled' && order.status !== 'cancelled' && !order.restocked) {
+        try {
+          const products = await getProducts();
+          for (const it of order.items || []) {
+            const p = products.find((x) => x.id === it.id);
+            if (!p) continue;
+            p.stock = (Number(p.stock) || 0) + it.qty;
+            p.sold = Math.max(0, (p.sold || 0) - it.qty);
+            if (hasSideStock(p) && it.positions) for (const [k, q] of Object.entries(it.positions)) p.positionStock[k] = (Number(p.positionStock[k]) || 0) + q;
+          }
+          await saveProducts(products);
+          order.restocked = true;
+        } catch {}
+        if (order.userId && (order.pointsUsed > 0 || order.pointsEarned > 0)) {
+          try {
+            const users = await getUsers();
+            const u = users.find((x) => x.id === order.userId);
+            if (u && reversePointsForOrder(u, order)) await saveUsers(users);
+          } catch {}
+        }
+      }
       order.status = status;
       if (status === 'delivered' && !order.deliveredAt) order.deliveredAt = new Date().toISOString();
       try { await onOrderStatus(order, status); } catch {}
@@ -346,4 +387,9 @@ function cleanPosMap(m, allowed) {
   const out = {};
   for (const k of allowed) { const q = Math.floor(Number(m[k]) || 0); if (q > 0) out[k] = Math.min(999, q); }
   return Object.keys(out).length ? out : undefined;
+}
+
+const POS_AR = { right: 'يمين', left: 'شمال', front: 'أمامي', rear: 'خلفي', 'front-right': 'أمامي يمين', 'front-left': 'أمامي شمال', 'rear-right': 'خلفي يمين', 'rear-left': 'خلفي شمال' };
+function hasSideStock(p) {
+  return Array.isArray(p.positions) && p.positions.length > 0 && p.positionStock && typeof p.positionStock === 'object' && Object.keys(p.positionStock).length > 0;
 }

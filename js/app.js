@@ -602,6 +602,12 @@ function setPosChoice(id, map) {
   else delete pc[id];
   try { localStorage.setItem('cartPos', JSON.stringify(pc)); } catch {}
 }
+// مخزون جهة معيّنة: رقم، أو null لو المنتج مخزونه واحد لكل الجهات
+function sideStock(p, k) {
+  const ps = p && p.positionStock;
+  if (!ps || typeof ps !== 'object' || !Object.keys(ps).length) return null;
+  return Math.max(0, Number(ps[k]) || 0);
+}
 function posMapText(m) { return Object.entries(m).filter(([, q]) => q > 0).map(([k, q]) => posLabel(k) + (q > 1 ? ' ×' + q : '')).join(' + '); }
 // سطر صغير تحت القطعة في السلة: البارت نمبر والمكان اللي العميل اختارهم
 function choiceLine(p) {

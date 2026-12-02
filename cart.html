@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202d">
+  <link rel="stylesheet" href="/css/style.css?v=20261202e">
 </head>
 <body>
   <div id="site-header"></div>
@@ -24,9 +24,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261202d"></script>
-  <script src="/js/i18n.js?v=20261202d"></script>
-  <script src="/js/app.js?v=20261202d"></script>
+  <script src="/js/config.js?v=20261202e"></script>
+  <script src="/js/i18n.js?v=20261202e"></script>
+  <script src="/js/app.js?v=20261202e"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -780,7 +780,7 @@
         <div class="order-number">${esc(order.number)}</div>
         ${order.discount ? `<p style="color: var(--green); margin-top: 8px;">${t('saved', { v: money(order.discount) })}</p>` : ''}
         ${order.pointsUsed ? `<p style="color: var(--green); margin-top: 4px;">⭐ ${t('points_row')}: -${money(order.pointsUsed)}</p>` : ''}
-        ${order.pointsEarned ? `<p style="color: var(--amber); margin-top: 4px;">${t('points_earned', { n: order.pointsEarned })}</p>` : ''}
+        ${order.pointsEarned ? `<p style="color: var(--amber); margin-top: 4px;">${t('points_earned', { n: order.pointsEarned })}${order.pointsExpireAt ? ` <small>(${LANG === 'en' ? 'valid until' : 'صالحة لحد'} ${new Date(order.pointsExpireAt).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long' })})</small>` : ''}</p>` : ''}
         ${payBox}
         <p style="color: var(--muted); margin: 14px 0;">${t('contact_confirm', { p: esc(order.customer.phone) })}<br>
         ${t('track_anytime')} <a href="/track.html?number=${esc(order.number)}&phone=${esc(order.customer.phone)}" style="color: var(--accent-dark);">${t('track_page')}</a>.</p>
