@@ -742,8 +742,10 @@ function compatBadge(p) {
   const fit = fitsCar(p);
   const m = esc(garageLabel(g));
   if (fit === true) return `<div class="compat compat-ok">${t('compat_ok', { m })}</div>`;
-  if (fit === false) return `<div class="compat compat-no">${t('compat_no', { m })}</div>`;
-  return `<div class="compat compat-ask">${t('compat_ask', { m })}</div>`;
+  // زرار واتساب جاهز برسالة فيها القطعة والعربية — يقلّل التردد والمرتجعات
+  const ask = `<a class="btn btn-outline btn-sm compat-wa" target="_blank" rel="noopener" href="${esc(waLink((LANG === 'en' ? 'Does this part fit my ' : 'القطعة دي بتركب على عربيتي ') + garageLabel(g) + '؟\n' + pname(p) + (p.oem ? ' — ' + p.oem : '') + '\n' + location.href))}">💬 ${LANG === 'en' ? 'Confirm on WhatsApp' : 'اتأكد على الواتساب'}</a>`;
+  if (fit === false) return `<div class="compat compat-no">${t('compat_no', { m })}${ask}</div>`;
+  return `<div class="compat compat-ask">${t('compat_ask', { m })}${ask}</div>`;
 }
 
 /* ---------- شاهدتها مؤخراً ---------- */
@@ -1024,6 +1026,7 @@ function productCard(p) {
       ${productImage(p)}
       ${discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
       ${isNewArrival(p) ? `<span class="new-ribbon">${t('new_arrival')}</span>` : ''}
+      ${productMedia(p).some((m) => m.type === 'video') ? `<span class="video-tag">▶ ${LANG === 'en' ? 'Video' : 'فيديو'}</span>` : ''}
     </div>
     <div class="card-body">
       <div class="card-badges">

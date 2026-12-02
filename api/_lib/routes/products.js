@@ -115,6 +115,7 @@ export default async function handler(req, res) {
         image: body.image || '',
         images: Array.isArray(body.images) ? body.images : [],
         media: cleanMedia(body.media),
+        bundle: cleanBundle(body.bundle),
         description: body.description || '',
         // 🏬 توزيع الفروع + الفرع الافتراضي للشحن (بيتملّي من مزامنة موس تك)
         branches: Array.isArray(body.branches) ? body.branches : [],
@@ -140,6 +141,7 @@ export default async function handler(req, res) {
       const before = products[index];
       const updated = { ...before, ...body, id: before.id };
       if ('media' in body) updated.media = cleanMedia(body.media);
+      if ('bundle' in body) updated.bundle = cleanBundle(body.bundle);
       updated.price = Number(updated.price) || 0;
       updated.oldPrice = Number(updated.oldPrice) || 0;
       updated.wholesalePrice = Number(updated.wholesalePrice) || 0;
@@ -184,4 +186,10 @@ function cleanMedia(list) {
     .map((m) => ({ type: m.type === 'video' ? 'video' : 'image', url: String(m.url || '').trim().slice(0, 1000) }))
     .filter((m) => /^https?:\/\//i.test(m.url))
     .slice(0, 30);
+}
+
+// 🧩 القطع اللي بتتشري مع المنتج (SKU/OEM) — حد أقصى 6
+function cleanBundle(list) {
+  if (!Array.isArray(list)) return [];
+  return [...new Set(list.map((x) => String(x || '').trim().slice(0, 40)).filter(Boolean))].slice(0, 6);
 }
