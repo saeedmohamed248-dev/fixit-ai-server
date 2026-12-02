@@ -101,3 +101,23 @@ export function pointsSummary(user, now = Date.now(), days = POINT_DAYS) {
     pointsHistory: copy.pointLots.slice(-15).reverse().map((l) => ({ amount: l.amount, remaining: l.remaining, expired: l.expired || 0, earnedAt: l.earnedAt, expiresAt: l.expiresAt, source: l.source, order: l.order || '' })),
   };
 }
+
+// 🛠️ تصليح مرة واحدة: الرصيد القديم (قبل نظام الصلاحية) كان بيفضل حتى لو الطلب اتلغى.
+// بنحسبه من جديد من الطلبات: المكتسب من الطلبات غير الملغية − المستخدم فيها.
+export function repairLegacyPoints(user, orders) {
+  if (user.pointsRepairedV1 || !Array.isArray(user.pointLots)) return false;
+  const mine = (orders || []).filter((o) => o.userId === user.id && o.status !== 'cancelled');
+  const fair = Math.max(0, mine.reduce((s, o) => s + (Number(o.pointsEarned) || 0) - (Number(o.pointsUsed) || 0), 0));
+  // اللي اتكسب بعد نظام الصلاحية متسجّل في دفعات منفصلة — نطرحه علشان مايتحسبش مرتين
+  const newLots = user.pointLots.filter((l) => l.source === 'order').reduce((s, l) => s + l.amount, 0);
+  let allowed = Math.max(0, fair - newLots);
+  for (const l of user.pointLots.filter((x) => x.source === 'legacy')) {
+    const keep = Math.min(l.remaining, allowed);
+    l.remaining = keep; l.amount = keep; // الحركة تبان بالرقم الصح
+    allowed -= keep;
+  }
+  user.pointLots = user.pointLots.filter((l) => !(l.source === 'legacy' && l.amount === 0));
+  user.pointsRepairedV1 = true;
+  user.points = user.pointLots.reduce((s, l) => s + (l.remaining || 0), 0);
+  return true;
+}

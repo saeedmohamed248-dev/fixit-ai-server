@@ -1,4 +1,4 @@
-import { pointsSummary, normalizePoints, loyaltyConfig, promoActive } from '../points.js';
+import { pointsSummary, normalizePoints, loyaltyConfig, promoActive, repairLegacyPoints } from '../points.js';
 import { getSettings, getOrders } from '../db.js';
 // حسابات العملاء
 // POST /api/auth  { action: "register", name, phone, password, email? }
@@ -111,11 +111,15 @@ export default async function handler(req, res) {
       // ⭐ تطبيق انتهاء صلاحية النقاط وحفظه + بيانات برنامج الولاء للعميل
       let cfg = loyaltyConfig();
       try { cfg = loyaltyConfig(await getSettings()); } catch {}
-      if (normalizePoints(user, Date.now(), cfg.days)) { try { await saveUsers(users); } catch {} }
+      let allOrders = [];
+      try { allOrders = await getOrders(); } catch {}
+      let dirty = normalizePoints(user, Date.now(), cfg.days);
+      if (allOrders.length && repairLegacyPoints(user, allOrders)) dirty = true;
+      if (dirty) { try { await saveUsers(users); } catch {} }
       let spentYear = 0;
       try {
         const yearAgo = Date.now() - 365 * 864e5;
-        spentYear = (await getOrders()).filter((o) => o.userId === user.id && o.status !== 'cancelled' && Date.parse(o.createdAt) > yearAgo).reduce((s2, o) => s2 + (Number(o.total) || 0), 0);
+        spentYear = allOrders.filter((o) => o.userId === user.id && o.status !== 'cancelled' && Date.parse(o.createdAt) > yearAgo).reduce((s2, o) => s2 + (Number(o.total) || 0), 0);
       } catch {}
       const gold = cfg.goldSpend > 0 && spentYear >= cfg.goldSpend;
       return res.status(200).json({
