@@ -1,4 +1,5 @@
-import { pointsSummary, normalizePoints } from '../points.js';
+import { pointsSummary, normalizePoints, loyaltyConfig, promoActive } from '../points.js';
+import { getSettings, getOrders } from '../db.js';
 // حسابات العملاء
 // POST /api/auth  { action: "register", name, phone, password, email? }
 // POST /api/auth  { action: "login", phone, password }
@@ -107,9 +108,21 @@ export default async function handler(req, res) {
       const users = await getUsers();
       const user = users.find((u) => u.id === session.uid);
       if (!user) return res.status(401).json({ error: 'الحساب غير موجود' });
-      // ⭐ تطبيق انتهاء صلاحية النقاط وحفظه
-      if (normalizePoints(user)) { try { await saveUsers(users); } catch {} }
-      return res.status(200).json(publicUser(user));
+      // ⭐ تطبيق انتهاء صلاحية النقاط وحفظه + بيانات برنامج الولاء للعميل
+      let cfg = loyaltyConfig();
+      try { cfg = loyaltyConfig(await getSettings()); } catch {}
+      if (normalizePoints(user, Date.now(), cfg.days)) { try { await saveUsers(users); } catch {} }
+      let spentYear = 0;
+      try {
+        const yearAgo = Date.now() - 365 * 864e5;
+        spentYear = (await getOrders()).filter((o) => o.userId === user.id && o.status !== 'cancelled' && Date.parse(o.createdAt) > yearAgo).reduce((s2, o) => s2 + (Number(o.total) || 0), 0);
+      } catch {}
+      const gold = cfg.goldSpend > 0 && spentYear >= cfg.goldSpend;
+      return res.status(200).json({
+        ...publicUser(user), ...pointsSummary(user, Date.now(), cfg.days),
+        loyalty: { earnPct: gold ? Math.max(cfg.earnPct, cfg.goldPct) : cfg.earnPct, basePct: cfg.earnPct, goldPct: cfg.goldPct, gold, goldSpend: cfg.goldSpend, spentYear,
+          maxPct: cfg.maxPct, minRedeem: cfg.minRedeem, days: cfg.days, promo: promoActive(cfg) ? { mult: cfg.promoMult, until: cfg.promoUntil, cats: cfg.promoCats } : null },
+      });
     }
 
     // ✏️ تعديل بيانات الحساب / تغيير كلمة السر (العميل نفسه)

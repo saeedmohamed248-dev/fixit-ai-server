@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202e">
+  <link rel="stylesheet" href="/css/style.css?v=20261202f">
 </head>
 <body>
   <div id="site-header"></div>
@@ -24,9 +24,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261202e"></script>
-  <script src="/js/i18n.js?v=20261202e"></script>
-  <script src="/js/app.js?v=20261202e"></script>
+  <script src="/js/config.js?v=20261202f"></script>
+  <script src="/js/i18n.js?v=20261202f"></script>
+  <script src="/js/app.js?v=20261202f"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -36,6 +36,9 @@
     let appliedCoupon = null; // { code, discount }
     let usePoints = false;
     let myPoints = 0;
+    let myLoyalty = { maxPct: 20, minRedeem: 50 };
+    // أقصى نقاط تتصرف على الطلب ده (نفس قاعدة السيرفر)
+    const ptsCap = (val) => (myPoints < myLoyalty.minRedeem ? 0 : Math.max(0, Math.min(myPoints, Math.floor(val * myLoyalty.maxPct / 100))));
     let useCredit = false;
     let myCredit = 0;
     // 💰 كاش باك
@@ -115,7 +118,7 @@
     // رصيد نقاط ورصيد استبدال العميل المسجّل
     if (userToken()) {
       api('/auth', { headers: userHeaders() })
-        .then((u) => { myPoints = u.points || 0; myCredit = u.credit || 0; if (myPoints || myCredit) render(); })
+        .then((u) => { myPoints = u.points || 0; myCredit = u.credit || 0; if (u.loyalty) myLoyalty = u.loyalty; if (myPoints || myCredit) render(); })
         .catch(() => {});
     }
 
@@ -463,7 +466,8 @@
       if (items.length === 0) return load();
       const subtotal = items.reduce((s, p) => s + p.price * cart[p.id], 0);
       const discount = appliedCoupon ? appliedCoupon.discount : 0;
-      const pointsDiscount = usePoints ? Math.min(myPoints, subtotal - discount) : 0;
+      const ptsMax = ptsCap(subtotal - discount);
+      const pointsDiscount = usePoints ? ptsMax : 0;
       const netBeforeCredit = subtotal - discount - pointsDiscount;
       // رصيد الاستبدال يُستخدم فقط لو الطلب أكبر من الرصيد (شرط الحد الأدنى)
       const creditEligible = myCredit > 0 && netBeforeCredit > myCredit;
@@ -541,11 +545,13 @@
             <input id="c-coupon" placeholder="${t('coupon_ph')}" value="${appliedCoupon ? esc(appliedCoupon.code) : ''}" ${appliedCoupon ? 'disabled' : ''}>
             <button class="btn btn-outline btn-sm" id="apply-coupon">${appliedCoupon ? t('cancel') : t('apply')}</button>
           </div>
-          ${myPoints > 0 ? `
-          <label class="pay-option" style="margin: 0;">
+          ${myPoints > 0 ? (myPoints < myLoyalty.minRedeem
+            ? `<div class="pts-cart-note">⭐ ${LANG === 'en' ? `You have ${myPoints} points — you can use them from ${myLoyalty.minRedeem} points` : `معاك ${myPoints} نقطة — تقدر تستخدمها لما توصل ${myLoyalty.minRedeem} نقطة`}</div>`
+            : `<label class="pay-option" style="margin: 0;">
             <input type="checkbox" id="use-points" ${usePoints ? 'checked' : ''}>
-            ${t('points_use', { n: myPoints, v: money(Math.min(myPoints, subtotal - discount)) })}
-          </label>` : ''}
+            ${t('points_use', { n: ptsMax, v: money(ptsMax) })}
+          </label>
+          ${ptsMax < myPoints ? `<div class="pts-cart-note">💡 ${(() => { const need = Math.ceil(myPoints * 100 / myLoyalty.maxPct) - (subtotal - discount); return LANG === 'en' ? `Add ${money(need)} more to use all ${myPoints} points (points cover up to ${myLoyalty.maxPct}% of the order)` : `زوّد ${money(need)} وتقدر تستخدم كل نقاطك (${myPoints} نقطة) — النقاط بتغطي لحد ${myLoyalty.maxPct}% من الطلب`; })()}</div>` : ''}`) : ''}
           ${myCredit > 0 ? (creditEligible ? `
           <label class="pay-option" style="margin: 0;">
             <input type="checkbox" id="use-credit" ${useCredit ? 'checked' : ''}>
@@ -708,7 +714,7 @@
               notes: document.getElementById('c-notes').value.trim(),
               payment: document.querySelector('input[name="pay"]:checked').value,
               coupon: appliedCoupon ? appliedCoupon.code : '',
-              usePoints: usePoints ? myPoints : 0,
+              usePoints: usePoints ? ptsCap(Object.entries(getCart()).reduce((s, [id, q]) => { const p = allProducts.find((x) => x.id === id); return s + (p ? p.price * q : 0); }, 0) - (appliedCoupon ? appliedCoupon.discount : 0)) : 0,
               useCredit: useCredit,
               useCashback: useCashback,
               compare: (() => { try { return JSON.parse(localStorage.getItem('sav_compare') || '{}'); } catch { return {}; } })(),

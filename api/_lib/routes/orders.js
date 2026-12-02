@@ -9,7 +9,7 @@ import { findCoupon, calcDiscount, markCouponUsed } from './coupons.js';
 import { generateFromOrder } from './maintenance.js';
 import { markRecovered } from './carts.js';
 import { applyToNewOrder, onOrderStatus } from './cashback.js';
-import { normalizePoints, spendPoints, earnPoints, reversePointsForOrder } from '../points.js';
+import { normalizePoints, spendPoints, earnPoints, reversePointsForOrder, loyaltyConfig, redeemable, promoActive } from '../points.js';
 import { sendOrderConfirm, sendStatusUpdate } from '../email.js';
 import { cors, requireAdmin, rateLimit, validPhone, calcDeposit, shippingFee } from '../util.js';
 
@@ -125,13 +125,12 @@ export default async function handler(req, res) {
         users = await getUsers();
         user = users.find((u) => u.id === session.uid);
       }
+      let loyalty = loyaltyConfig();
+      try { loyalty = loyaltyConfig(await getSettings()); } catch {}
       if (user && Number(body.usePoints) > 0) {
-        normalizePoints(user); // نشيل النقاط المنتهية قبل الحساب
-        pointsUsed = Math.min(
-          Math.floor(Number(body.usePoints)),
-          user.points || 0,
-          subtotal - discount
-        );
+        normalizePoints(user, Date.now(), loyalty.days); // نشيل النقاط المنتهية قبل الحساب
+        // حد أدنى للرصيد + النقاط تغطي نسبة من الفاتورة بالكتير
+        pointsUsed = Math.min(Math.floor(Number(body.usePoints)), redeemable(user.points || 0, subtotal - discount, loyalty));
       }
 
       // 💳 رصيد الاستبدال (Store Credit): يُستخدم فقط لو قيمة الطلب أكبر من الرصيد
@@ -223,10 +222,23 @@ export default async function handler(req, res) {
 
       // تحديث رصيد النقاط والاستبدال: خصم المستخدَم + إضافة نقاط مكتسبة
       if (user) {
-        pointsEarned = Math.floor(order.total * 0.02);
+        // 🥇 العميل الذهبي: اشترى بأكتر من الحد في آخر 12 شهر → نسبة أعلى
+        let pct = loyalty.earnPct;
+        try {
+          const yearAgo = Date.now() - 365 * 864e5;
+          const spentYear = (await getOrders()).filter((o) => o.userId === user.id && o.status !== 'cancelled' && Date.parse(o.createdAt) > yearAgo).reduce((s2, o) => s2 + (Number(o.total) || 0), 0);
+          if (loyalty.goldSpend > 0 && spentYear >= loyalty.goldSpend) { pct = Math.max(pct, loyalty.goldPct); order.loyaltyTier = 'gold'; }
+        } catch {}
+        let earn = order.total * pct / 100;
+        // 🔥 نقاط مضاعفة (عرض مؤقت) — على كل الطلب أو فئات معيّنة
+        if (promoActive(loyalty) && subtotal > 0) {
+          const elig = orderItems.filter((i) => !loyalty.promoCats.length || loyalty.promoCats.includes(i.category)).reduce((s2, i) => s2 + i.price * i.qty, 0);
+          earn += (elig / subtotal) * order.total * pct / 100 * (loyalty.promoMult - 1);
+        }
+        pointsEarned = Math.floor(earn);
         if (pointsUsed > 0) spendPoints(user, pointsUsed);
         if (pointsEarned > 0) {
-          const lot = earnPoints(user, pointsEarned, order.number);
+          const lot = earnPoints(user, pointsEarned, order.number, Date.now(), loyalty.days);
           order.pointsExpireAt = lot && lot.expiresAt;
         }
         user.credit = (user.credit || 0) - creditUsed;
@@ -360,7 +372,8 @@ export default async function handler(req, res) {
           try {
             const users = await getUsers();
             const u = users.find((x) => x.id === order.userId);
-            if (u && reversePointsForOrder(u, order)) await saveUsers(users);
+            let days; try { days = loyaltyConfig(await getSettings()).days; } catch {}
+            if (u && reversePointsForOrder(u, order, Date.now(), days)) await saveUsers(users);
           } catch {}
         }
       }

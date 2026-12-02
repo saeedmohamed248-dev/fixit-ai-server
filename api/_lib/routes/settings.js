@@ -3,6 +3,7 @@
 // PUT /api/settings → تعديل (إدارة)
 import { getSettings, saveSettings, logActivity } from '../db.js';
 import { cors, requireAdmin } from '../util.js';
+import { loyaltyConfig } from '../points.js';
 
 // المفاتيح المسموح تعديلها من اللوحة
 const KEYS = [
@@ -16,7 +17,8 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      return res.status(200).json(await getSettings());
+      const s = await getSettings();
+      return res.status(200).json({ ...s, loyalty: loyaltyConfig(s) });
     }
 
     if (req.method === 'PUT') {
@@ -29,6 +31,7 @@ export default async function handler(req, res) {
       if ('gaId' in body) current.gaId = String(body.gaId || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
       if ('metaPixel' in body) current.metaPixel = String(body.metaPixel || '').replace(/\D/g, '').slice(0, 20);
       if ('heroProducts' in body) current.heroProducts = (Array.isArray(body.heroProducts) ? body.heroProducts : []).map(String).slice(0, 6);
+      if ('loyalty' in body) current.loyalty = loyaltyConfig({ loyalty: body.loyalty });
       for (const k of ['freeShipOff', 'depositOff']) if (k in body) current[k] = body[k] === true || body[k] === 'true';
       for (const k of ['freeShipOffUntil', 'depositOffUntil']) if (k in body) current[k] = /^\d{4}-\d{2}-\d{2}$/.test(body[k] || '') ? body[k] : '';
       await saveSettings(current);

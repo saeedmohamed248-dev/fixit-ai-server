@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202e">
+  <link rel="stylesheet" href="/css/style.css?v=20261202f">
 </head>
 <body>
   <div id="site-header"></div>
@@ -24,9 +24,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261202e"></script>
-  <script src="/js/i18n.js?v=20261202e"></script>
-  <script src="/js/app.js?v=20261202e"></script>
+  <script src="/js/config.js?v=20261202f"></script>
+  <script src="/js/i18n.js?v=20261202f"></script>
+  <script src="/js/app.js?v=20261202f"></script>
   <script>
     renderLayout('account');
     document.title = t('title_account');
@@ -187,7 +187,13 @@
               ${me.points > 0 ? `<a class="btn btn-sm" href="/shop.html">${L('استخدمها دلوقتي', 'Use them now')} ←</a>` : ''}
             </div>
             ${nx ? `<div class="pts-exp ${days <= 7 ? 'urgent' : ''}">⏰ ${L(`<b>${nx.amount}</b> نقطة هتنتهي يوم ${fd(nx.date)} (بعد ${days} يوم) — استخدمها قبلها`, `<b>${nx.amount}</b> points expire on ${fd(nx.date)} (in ${days} days)`)}</div>` : ''}
-            <div class="pts-rule">📌 ${L(`كل طلب بيكسّبك 2% من قيمته نقاط · النقطة = 1 ج.م · النقاط صالحة ${me.pointsDays || 30} يوم من يوم ما تكسبها · بتتخصم تلقائي من السلة`, `Earn 2% back in points · 1 point = EGP 1 · points are valid ${me.pointsDays || 30} days · apply them at checkout`)}</div>
+            ${(() => { const ly = me.loyalty || {}; const goldLeft = Math.max(0, (ly.goldSpend || 0) - (ly.spentYear || 0)); return `
+            <div class="pts-tier ${ly.gold ? 'gold' : ''}">${ly.gold
+              ? L(`🥇 عميل ذهبي — بتكسب ${ly.earnPct}% نقاط على كل طلب`, `🥇 Gold member — you earn ${ly.earnPct}% on every order`)
+              : ly.goldSpend ? L(`🥈 بتكسب ${ly.earnPct}% — اشتري بـ ${moneyEGP(goldLeft)} كمان في السنة وتبقى عميل ذهبي وتكسب ${ly.goldPct}%`, `🥈 You earn ${ly.earnPct}% — spend ${moneyEGP(goldLeft)} more this year to go Gold (${ly.goldPct}%)`) : ''}
+              ${ly.goldSpend && !ly.gold ? `<div class="pts-bar"><span style="width:${Math.min(100, Math.round((ly.spentYear || 0) / ly.goldSpend * 100))}%"></span></div>` : ''}</div>
+            ${ly.promo ? `<div class="pts-exp">🔥 ${L(`نقاط مضاعفة ×${ly.promo.mult} لحد ${fd(ly.promo.until + 'T12:00:00')}${ly.promo.cats && ly.promo.cats.length ? ' على ' + ly.promo.cats.map(esc).join('، ') : ''}`, `${ly.promo.mult}× points until ${fd(ly.promo.until + 'T12:00:00')}`)}</div>` : ''}
+            <div class="pts-rule">📌 ${L(`النقطة = 1 ج.م · صالحة ${ly.days || me.pointsDays || 60} يوم من يوم ما تكسبها · تقدر تستخدمها من ${ly.minRedeem ?? 50} نقطة · بتغطي لحد ${ly.maxPct ?? 20}% من الطلب (يعني علشان تستخدم ${me.points} نقطة كلها اشتري بـ ${moneyEGP(Math.ceil(me.points * 100 / (ly.maxPct || 20)))} أو أكتر)`, `1 point = EGP 1 · valid ${ly.days || 60} days · usable from ${ly.minRedeem ?? 50} points · covers up to ${ly.maxPct ?? 20}% of an order`)}</div>`; })()}
             ${(me.pointsHistory || []).length ? `<details class="cbw-h"><summary>${L('حركة النقاط', 'Points history')}</summary>${me.pointsHistory.map((h) => `<div class="cbw-row"><span>${SRC[h.source] || ''} ${esc(h.order || '')} <small>${h.expired ? L('انتهت ✗', 'expired ✗') : h.remaining > 0 ? L('صالحة لحد ', 'valid until ') + fd(h.expiresAt) : L('اتصرفت ✓', 'used ✓')}</small></span><b class="${h.expired ? 'm' : 'p'}">+${h.amount}</b></div>`).join('')}</details>` : ''}`;
         }
         const cb = document.getElementById('credit-box');

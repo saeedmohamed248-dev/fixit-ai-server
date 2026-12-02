@@ -667,7 +667,7 @@ const I18N = {
   points_use: { ar: 'استخدم نقاطك ({n} نقطة = خصم {v})', en: 'Use my points ({n} pts = {v} off)' },
   points_row: { ar: 'خصم النقاط', en: 'Points discount' },
   points_earned: { ar: 'كسبت {n} نقطة من الطلب ده ⭐', en: 'You earned {n} points on this order ⭐' },
-  points_hint: { ar: 'بتكسب 2% من قيمة كل طلب نقاط، والنقطة = 1 ج.م، وصالحة 30 يوم', en: 'Earn 2% of every order in points — 1 point = EGP 1, valid 30 days' },
+  points_hint: { ar: 'بتكسب نقاط على كل طلب، والنقطة = 1 ج.م', en: 'Earn points on every order — 1 point = EGP 1' },
 
   /* ---------- رصيد الاستبدال ---------- */
   credit_balance: { ar: '💳 رصيد استبدال: {v}', en: '💳 Store credit: {v}' },
