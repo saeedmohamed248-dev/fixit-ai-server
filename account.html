@@ -166,7 +166,8 @@
       if (isTrader) { loadMyRfqs(); loadMyBookings(); }
 
       // ⭐ رصيد النقاط و💳 رصيد الاستبدال
-      if (!isTrader) api('/auth', { headers: userHeaders() }).then((me) => {
+      // (بيظهر لكل الحسابات — حساب الجملة كمان بيكسب نقاط لما يشتري من متجر مصر)
+      api('/auth', { headers: userHeaders() }).then((me) => {
         setSession(userToken(), me); // نحدّث الاسم/النقاط المحفوظة محلياً
         const pb = document.getElementById('points-box');
         if (pb && me.points > 0) {

@@ -149,7 +149,7 @@ export default async function handler(req, res) {
         }),
       });
       const paymobOrder = await orderRes.json();
-      if (!paymobOrder.id) return res.status(502).json({ error: 'فشل تسجيل الطلب عند Paymob' });
+      if (!paymobOrder.id) return res.status(502).json({ error: 'فشل تسجيل الطلب عند Paymob', detail: paymobDetail(paymobOrder) });
 
       // 3) مفتاح الدفع
       const nameParts = order.customer.name.trim().split(/\s+/);
@@ -177,7 +177,13 @@ export default async function handler(req, res) {
         }),
       });
       const paymentKey = await keyRes.json();
-      if (!paymentKey.token) return res.status(502).json({ error: 'فشل إنشاء مفتاح الدفع — راجع PAYMOB_INTEGRATION_ID' });
+      if (!paymentKey.token) {
+        console.error('Paymob payment_keys failed', JSON.stringify(paymentKey).slice(0, 500));
+        return res.status(502).json({
+          error: 'فشل إنشاء مفتاح الدفع — راجع ' + (installments ? 'PAYMOB_INSTALLMENT_INTEGRATION_ID' : 'PAYMOB_INTEGRATION_ID'),
+          detail: paymobDetail(paymentKey),
+        });
+      }
 
       return res.status(200).json({
         iframe_url: `https://accept.paymob.com/api/acceptance/iframes/${installments ? cfg.installmentIframeId : cfg.iframeId}?payment_token=${paymentKey.token}`,
@@ -188,4 +194,9 @@ export default async function handler(req, res) {
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }
+}
+
+// رسالة Paymob المختصرة (من غير أي مفاتيح) عشان نعرف سبب الرفض
+function paymobDetail(r) {
+  try { return JSON.stringify(r).replace(/"token"\s*:\s*"[^"]*"/g, '').slice(0, 300); } catch { return ''; }
 }
