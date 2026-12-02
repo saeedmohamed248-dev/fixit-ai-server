@@ -733,7 +733,7 @@
               location.href = pay.iframe_url;
               return;
             } catch (payErr) {
-              toast('⚠️ ' + payErr.message);
+              order.payError = payErr.message; // نعرض إن الدفع ما اكتملش بدل «تم»
             }
           }
           if (order.cashbackEarned) toast((LANG === 'en' ? '🎁 You earned cashback: ' : '🎁 كسبت كاش باك: ') + money(order.cashbackEarned));
@@ -747,6 +747,7 @@
     }
 
     function showSuccess(order) {
+      const payPending = (order.payment === 'card' || order.payment === 'installments') && !order.paid;
       trackEvent('order_placed', { ord: order.number, val: order.total });
       const lines = order.items.map((i) => `• ${i.name} × ${i.qty}`).join('\n');
       const payLabel = { cod: t('pay_cod'), deposit: t('pay_deposit_short'), instapay: t('pay_instapay'), wallet: t('pay_wallet'), card: t('pay_card'), installments: t('pay_installments') }[order.payment];
@@ -770,8 +771,9 @@
       container.innerHTML = `
       ${cartSteps(3)}
       <div class="success-box">
-        <span class="icon">✅</span>
-        <h2>${t('order_success')}</h2>
+        <span class="icon">${payPending ? '⏳' : '✅'}</span>
+        <h2>${payPending ? (LANG === 'en' ? 'Order saved — payment not completed yet' : 'طلبك اتسجّل — بس الدفع لسه ما تمّش') : t('order_success')}</h2>
+        ${payPending ? `<p style="color: var(--red); margin: 6px 0;">${order.payError ? (LANG === 'en' ? 'We couldn\'t open the payment page. Try again, or confirm on WhatsApp and pay another way.' : 'ما قدرناش نفتح صفحة الدفع. جرّب تاني، أو أكّد على الواتساب وادفع بطريقة تانية.') : (LANG === 'en' ? 'Complete payment to confirm your order.' : 'كمّل الدفع علشان طلبك يتأكد.')}</p>` : ''}
         <p>${t('order_no')}</p>
         <div class="order-number">${esc(order.number)}</div>
         ${order.discount ? `<p style="color: var(--green); margin-top: 8px;">${t('saved', { v: money(order.discount) })}</p>` : ''}
