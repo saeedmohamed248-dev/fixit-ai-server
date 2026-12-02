@@ -2355,3 +2355,24 @@ main > .h2-sec:last-of-type { padding-bottom: 10px; }
 .pts-tier.gold { color: #b54708; }
 .pts-bar { height: 6px; background: #fde7c0; border-radius: 99px; margin-top: 6px; overflow: hidden; }
 .pts-bar span { display: block; height: 100%; background: #f79009; border-radius: 99px; }
+
+/* ====== 🗂️ تبويبات حساب العميل ====== */
+.acc-tabs { display: flex; gap: 6px; overflow-x: auto; position: sticky; top: 0; z-index: 5; background: var(--bg, #fff); padding: 8px 0; margin-bottom: 14px; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.acc-tabs button { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card, #fff); border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.acc-tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cd-quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.cd-q { display: grid; gap: 2px; text-align: start; background: var(--card, #fff); border: 1px dashed var(--accent); border-radius: 14px; padding: 12px; font: inherit; font-size: 22px; cursor: pointer; color: inherit; text-decoration: none; }
+.cd-q b { font-size: 15px; } .cd-q small { font-size: 12px; color: var(--muted); }
+.cd-q:hover { background: #f5f8ff; }
+.cd-ok { background: #ecfdf3; border: 1px solid #a6f4c5; color: #067647; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.cd-ok a { color: #067647; text-decoration: underline; }
+.bl-sum { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.bl-tile { background: var(--card, #fff); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 2px; }
+.bl-tile small { color: var(--muted); font-size: 12px; } .bl-tile b { font-size: 18px; } .bl-tile span { font-size: 12px; color: var(--muted); }
+.bl-tile.total { background: #101828; color: #fff; border-color: #101828; } .bl-tile.total small, .bl-tile.total span { color: #d0d5dd; }
+.bl-tip { font-size: 13px; margin-bottom: 8px; } .bl-tip a { color: var(--accent-dark); }
+.bl-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.bl-filters button { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.bl-filters button.on { background: #101828; color: #fff; border-color: #101828; }
+.cd-row.cd-fixit { border-inline-start-color: #2e90fa; }
+.td-head { background: linear-gradient(135deg, #101828, #344054); color: #fff; border-radius: 14px; padding: 12px 16px; font-weight: 800; margin-bottom: 12px; }

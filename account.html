@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202f">
+  <link rel="stylesheet" href="/css/style.css?v=20261202g">
 </head>
 <body>
   <div id="site-header"></div>
@@ -24,9 +24,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261202f"></script>
-  <script src="/js/i18n.js?v=20261202f"></script>
-  <script src="/js/app.js?v=20261202f"></script>
+  <script src="/js/config.js?v=20261202g"></script>
+  <script src="/js/i18n.js?v=20261202g"></script>
+  <script src="/js/app.js?v=20261202g"></script>
   <script>
     renderLayout('account');
     document.title = t('title_account');
@@ -116,12 +116,8 @@
           <div id="p-msg" style="font-size:14px;"></div>
         </div>
       </details>
-      <div class="cd-stats" id="cd-stats"></div>
-      <div class="note" id="points-box" style="display: none;"></div>
-      <div class="note" id="credit-box" style="display: none; background: #ecfdf3; border-color: #a6f4c5; color: #067647;"></div>
-      <h2 style="margin: 18px 0 12px;">🚗 ${LANG === 'en' ? 'My car' : 'عربيتي'}</h2>
-      <section id="my-car"><div class="spinner">${t('loading')}</div></section>
       ${isTrader ? `
+      <div class="td-head">🇦🇪 ${LANG === 'en' ? 'Trader dashboard — FixIt Trade (wholesale)' : 'لوحة التاجر — FixIt Trade (جملة)'}</div>
       <div class="trader-actions">
         <a class="btn btn-sm" href="/shop.html">🛍️ ${t('nav_catalog')}</a>
         <a class="btn btn-sm btn-outline" href="/trade.html#rfq">📝 ${t('nav_rfq')}</a>
@@ -135,14 +131,33 @@
       <h2 style="margin: 24px 0 12px;">${t('my_orders')}</h2>
       <div id="my-orders"><div class="spinner">${t('loading')}</div></div>
       ` : `
-      <div id="saved-box" class="svw" style="display: none;"></div>
-      <div id="cashback-box" class="cbw" style="display: none;"></div>
-
-      <h2 style="margin: 6px 0 14px;">${t('maint_title')}</h2>
-      <div id="my-maint"><div class="spinner">${t('loading')}</div></div>
-
-      <h2 style="margin: 22px 0 14px;">${t('my_orders')} / ${t('my_invoices')}</h2>
-      <div id="my-orders"><div class="spinner">${t('loading')}</div></div>`}`;
+      <nav class="acc-tabs" id="acc-tabs">
+        ${[['home', '🏠', LANG === 'en' ? 'Overview' : 'نظرة عامة'], ['car', '🚗', LANG === 'en' ? 'My car' : 'عربيتي'], ['bills', '🧾', LANG === 'en' ? 'Services & invoices' : 'الصيانات والفواتير'], ['orders', '📦', LANG === 'en' ? 'My orders' : 'طلباتي'], ['points', '⭐', LANG === 'en' ? 'Points & wallet' : 'نقاطي ورصيدي']]
+          .map(([k, i, l]) => `<button type="button" data-tab="${k}">${i} <span>${l}</span></button>`).join('')}
+      </nav>
+      <section class="acc-panel" data-panel="home">
+        <div class="cd-stats" id="cd-stats"></div>
+        <div class="cd-quick">
+          <button type="button" class="cd-q" data-go="bills" data-open="service">🔧<b>${LANG === 'en' ? 'Log a service' : 'سجّل صيانة'}</b><small>${LANG === 'en' ? 'what, when, how much' : 'اتصلّح إيه وبكام'}</small></button>
+          <button type="button" class="cd-q" data-go="bills" data-open="service" data-upload="1">🧾<b>${LANG === 'en' ? 'Upload an invoice' : 'ارفع فاتورة'}</b><small>${LANG === 'en' ? 'from any workshop' : 'من أي ورشة أو مكان'}</small></button>
+          <button type="button" class="cd-q" data-go="bills" data-open="issue">⚠️<b>${LANG === 'en' ? 'Report a problem' : 'سجّل مشكلة'}</b><small>${LANG === 'en' ? 'we suggest the parts' : 'ونرشّحلك القطع'}</small></button>
+          <a class="cd-q" href="/request.html">🔎<b>${LANG === 'en' ? 'Request a part' : 'اطلب قطعة'}</b><small>${LANG === 'en' ? 'we find it for you' : 'مش لاقيها؟ نجيبهالك'}</small></a>
+        </div>
+        <div id="saved-box" class="svw" style="display: none;"></div>
+        <h2 style="margin: 18px 0 12px;">${t('maint_title')}</h2>
+        <div id="my-maint"><div class="spinner">${t('loading')}</div></div>
+      </section>
+      <section class="acc-panel" data-panel="car" hidden><section id="my-car"><div class="spinner">${t('loading')}</div></section></section>
+      <section class="acc-panel" data-panel="bills" hidden><div id="my-bills"><div class="spinner">${t('loading')}</div></div></section>
+      <section class="acc-panel" data-panel="orders" hidden>
+        <h2 style="margin: 0 0 14px;">${t('my_orders')} / ${t('my_invoices')}</h2>
+        <div id="my-orders"><div class="spinner">${t('loading')}</div></div>
+      </section>
+      <section class="acc-panel" data-panel="points" hidden>
+        <div class="note" id="points-box" style="display: none;"></div>
+        <div class="note" id="credit-box" style="display: none; background: #ecfdf3; border-color: #a6f4c5; color: #067647;"></div>
+        <div id="cashback-box" class="cbw" style="display: none;"></div>
+      </section>`}`;
 
       document.getElementById('logout').addEventListener('click', () => {
         clearSession();
@@ -342,14 +357,34 @@
         box.innerHTML = `<div class="note">⚠️ ${esc(e.message)} <button class="btn btn-sm" onclick="showAccount()">${LANG === 'en' ? 'Retry' : 'حاول تاني'}</button></div>`;
       }
       /* ==================== 🚗 داشبورد العميل + عربيتي ==================== */
-      loadCarDashboard();
+      if (!isTrader) { initAccTabs(); loadCarDashboard(); }
+    }
+
+    // 🗂️ تبويبات حساب العميل (والرابط بيفتكر التبويب: account.html#bills)
+    function showAccTab(k) {
+      const tabs = document.getElementById('acc-tabs'); if (!tabs) return;
+      if (!tabs.querySelector(`[data-tab="${k}"]`)) k = 'home';
+      tabs.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === k));
+      document.querySelectorAll('.acc-panel').forEach((p) => { p.hidden = p.dataset.panel !== k; });
+      try { history.replaceState(null, '', '#' + k); } catch {}
+    }
+    function initAccTabs() {
+      const tabs = document.getElementById('acc-tabs'); if (!tabs) return;
+      tabs.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { showAccTab(b.dataset.tab); tabs.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+      showAccTab((location.hash || '#home').slice(1));
+      // أزرار سريعة: تفتح التبويب ونموذج الإضافة على طول
+      document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
+        showAccTab(b.dataset.go);
+        if (b.dataset.open) setTimeout(() => window.openCarEntry && window.openCarEntry({ type: b.dataset.open }, b.dataset.upload === '1'), 50);
+      }));
     }
 
     async function loadCarDashboard() {
       const L = (ar, en) => (LANG === 'en' ? en : ar);
       const box = document.getElementById('my-car');
+      const bills = document.getElementById('my-bills');
       const stats = document.getElementById('cd-stats');
-      if (!box) return;
+      if (!box || !bills) return;
       const fmtD = (d) => new Date(d + 'T12:00:00').toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-EG', { dateStyle: 'medium' });
       const TYPES = {
         issue: ['⚠️', L('مشكلة / عطل', 'Issue / fault')],
@@ -440,10 +475,53 @@
             <div id="car-form-wrap" ${c && c.model ? 'hidden' : ''}>${carForm()}</div>
           </div>
           ${issues.length ? `<div class="cd-issues"><b>⚠️ ${L('مشاكل لسه مفتوحة', 'Open issues')}:</b> ${issues.map((e) => `<span>${esc(e.title)} <small>(${fmtD(e.date)})</small></span>`).join('')}
-            <a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="${waLink(L('محتاج قطع لعربيتي ', 'I need parts for my ') + (c && c.model ? c.model + ' ' + (c.year || '') : '') + '\n' + issues.map((e) => '• ' + e.title).join('\n'))}">💬 ${L('اسأل على القطع', 'Ask about parts')}</a></div>` : ''}
-          <div class="cd-log-head"><h3>📒 ${L('سجل العربية', 'Car log')}</h3><button class="btn btn-sm" id="en-add">➕ ${L('أضف (مشكلة / صيانة / مصروف)', 'Add (issue / service / expense)')}</button></div>
+            <a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="${waLink(L('محتاج قطع لعربيتي ', 'I need parts for my ') + (c && c.model ? c.model + ' ' + (c.year || '') : '') + '\n' + issues.map((e) => '• ' + e.title).join('\n'))}">💬 ${L('اسأل على القطع', 'Ask about parts')}</a></div>` : `<div class="cd-ok">✅ ${L('مفيش مشاكل مفتوحة في عربيتك', 'No open issues')} — <a href="#bills" data-go2="issue">${L('سجّل مشكلة', 'Report one')}</a></div>`}`;
+        drawBills();
+        bind();
+      }
+
+      // 🧾 الصيانات والفواتير: كل اللي اتصرف على العربية — من فيكست ومن بره — في مكان واحد
+      let billFilter = 'all';
+      function drawBills() {
+        const fx = orders.filter((o) => o.status !== 'cancelled').map((o) => ({
+          kind: 'fixit', date: String(o.createdAt).slice(0, 10), title: o.items.map((i) => i.name + (i.qty > 1 ? ' ×' + i.qty : '')).join('، '),
+          cost: Number(o.total) || 0, number: o.number, status: o.status, phone: o.customer && o.customer.phone,
+        }));
+        const out = data.log.map((e) => ({ kind: 'log', ...e }));
+        const sumFx = fx.reduce((s2, x) => s2 + x.cost, 0);
+        const sumOut = out.filter((x) => x.type !== 'issue' || x.cost).reduce((s2, x) => s2 + (Number(x.cost) || 0), 0);
+        const lastSvc = [...out.filter((x) => x.type === 'service'), ...fx].sort((a, b) => b.date.localeCompare(a.date))[0];
+        const thisYear = new Date().getFullYear() + '';
+        const yearSum = [...fx, ...out].filter((x) => x.date.startsWith(thisYear)).reduce((s2, x) => s2 + (Number(x.cost) || 0), 0);
+        let rows = [...fx, ...out].sort((a, b) => b.date.localeCompare(a.date));
+        if (billFilter === 'fixit') rows = rows.filter((x) => x.kind === 'fixit');
+        if (billFilter === 'out') rows = rows.filter((x) => x.kind === 'log' && x.type !== 'issue');
+        if (billFilter === 'issue') rows = rows.filter((x) => x.kind === 'log' && x.type === 'issue');
+        bills.innerHTML = `
+          <div class="bl-sum">
+            <div class="bl-tile"><small>🛒 ${L('صرفت مع فيكست', 'Spent with FixIt')}</small><b>${moneyEGP(sumFx)}</b><span>${fx.length} ${L('فاتورة', 'invoices')}</span></div>
+            <div class="bl-tile"><small>🏪 ${L('صرفت بره فيكست', 'Spent elsewhere')}</small><b>${moneyEGP(sumOut)}</b><span>${out.filter((x) => x.cost).length} ${L('فاتورة', 'invoices')}</span></div>
+            <div class="bl-tile total"><small>💸 ${L('إجمالي اللي اتصرف على العربية', 'Total spent on the car')}</small><b>${moneyEGP(sumFx + sumOut)}</b><span>${L('السنة دي', 'This year')}: ${moneyEGP(yearSum)}</span></div>
+            <div class="bl-tile"><small>🔧 ${L('آخر صيانة', 'Last service')}</small><b>${lastSvc ? fmtD(lastSvc.date) : '—'}</b><span>${lastSvc ? esc(lastSvc.title).slice(0, 60) + (lastSvc.kind === 'fixit' ? ' · FixIt' : lastSvc.workshop ? ' · ' + esc(lastSvc.workshop) : '') : L('لسه ما سجّلتش', 'Nothing yet')}</span></div>
+          </div>
+          ${sumOut > 0 && sumFx >= 0 ? `<div class="bl-tip">💡 ${L('عندك فواتير من بره؟', 'Have outside invoices?')} <a href="/savings.html">${L('قارنها بأسعارنا واعرف كنت هتوفّر كام', 'Compare them with our prices')}</a></div>` : ''}
+          <div class="cd-log-head">
+            <div class="bl-filters">${[['all', L('الكل', 'All')], ['fixit', L('فواتير فيكست', 'FixIt invoices')], ['out', L('صيانات وفواتير بره', 'Outside services')], ['issue', L('المشاكل', 'Issues')]].map(([k, l]) => `<button type="button" data-bf="${k}" class="${billFilter === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" id="en-add">➕ ${L('صيانة / فاتورة', 'Service / invoice')}</button>
+              <button class="btn btn-outline btn-sm" id="en-add-issue">⚠️ ${L('مشكلة', 'Problem')}</button>
+            </div>
+          </div>
           <div id="entry-wrap"></div>
-          ${data.log.length ? `<div class="cd-log">${data.log.map((e) => `
+          ${rows.length ? `<div class="cd-log">${rows.map((e) => e.kind === 'fixit' ? `
+            <div class="cd-row cd-fixit">
+              <div class="cd-row-ic">🛒</div>
+              <div class="cd-row-body">
+                <div class="cd-row-top"><b>${esc(e.title)}</b><span class="status-pill st-${esc(e.status)}">${t('st_' + e.status)}</span><b class="cd-cost">${moneyEGP(e.cost)}</b></div>
+                <div class="muted" style="font-size:13px;">📅 ${fmtD(e.date)} · 🏪 FixIt · ${esc(e.number)}</div>
+                <div class="cd-row-act"><a href="/track.html?number=${encodeURIComponent(e.number)}&phone=${encodeURIComponent(e.phone || '')}">🧾 ${L('الفاتورة والتفاصيل', 'Invoice & details')}</a></div>
+              </div>
+            </div>` : `
             <div class="cd-row cd-${e.type}${e.status === 'fixed' ? ' cd-fixed' : ''}">
               <div class="cd-row-ic">${TYPES[e.type][0]}</div>
               <div class="cd-row-body">
@@ -455,13 +533,14 @@
                   <button type="button" data-en-del="${esc(e.id)}">🗑 ${L('حذف', 'Delete')}</button></div>
               </div>
             </div>`).join('')}</div>`
-          : `<div class="empty-state" style="padding:20px;">📒 ${L('سجّل هنا أي عطل أو صيانة عملتها — دفعت كام، اتصلّح إيه، وإمتى — ويبقى عندك تاريخ عربيتك كله في مكان واحد', 'Log every fault and service here — what, when and how much — and keep your car history in one place')}</div>`}`;
-        bind();
+          : `<div class="empty-state" style="padding:20px;">📒 ${L('سجّل هنا أي عطل أو صيانة عملتها — دفعت كام، اتصلّح إيه، وإمتى — وارفع صورة الفاتورة، ويبقى عندك تاريخ عربيتك كله في مكان واحد', 'Log every fault and service — what, when and how much — with the invoice photo')}</div>`}`;
+        bills.querySelectorAll('[data-bf]').forEach((b) => b.onclick = () => { billFilter = b.dataset.bf; drawBills(); bindBills(); });
       }
 
-      function openEntry(e) {
+      function openEntry(e, autoUpload) {
         const wrap = document.getElementById('entry-wrap');
         wrap.innerHTML = entryForm(e);
+        if (autoUpload) setTimeout(() => document.getElementById('en-file')?.click(), 300);
         const syncType = () => { const t = (wrap.querySelector('[name="en-type"]:checked') || {}).value; wrap.querySelector('.en-issue-only').style.display = t === 'issue' ? '' : 'none'; };
         wrap.querySelectorAll('[name="en-type"]').forEach((r) => r.addEventListener('change', syncType)); syncType();
         wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -523,15 +602,21 @@
             toast(L('اتحفظت بيانات العربية ✓', 'Car saved ✓')); draw();
           } catch (err) { document.getElementById('car-msg').textContent = err.message; }
         };
-        document.getElementById('en-add').onclick = () => openEntry({});
-        box.querySelectorAll('[data-en-edit]').forEach((b) => b.onclick = () => openEntry(data.log.find((x) => x.id === b.dataset.enEdit)));
-        box.querySelectorAll('[data-en-del]').forEach((b) => b.onclick = async () => {
+        bindBills();
+        box.querySelectorAll('[data-go2]').forEach((a) => a.onclick = (ev) => { ev.preventDefault(); showAccTab('bills'); openEntry({ type: 'issue' }); });
+      }
+      function bindBills() {
+        document.getElementById('en-add').onclick = () => openEntry({ type: 'service' });
+        document.getElementById('en-add-issue').onclick = () => openEntry({ type: 'issue' });
+        bills.querySelectorAll('[data-en-edit]').forEach((b) => b.onclick = () => openEntry(data.log.find((x) => x.id === b.dataset.enEdit)));
+        bills.querySelectorAll('[data-en-del]').forEach((b) => b.onclick = async () => {
           if (!confirm(L('تمسح السطر ده؟', 'Delete this entry?'))) return;
           try { const r = await api('/mycar?id=' + encodeURIComponent(b.dataset.enDel), { method: 'DELETE', headers: userHeaders() }); data.log = r.log; draw(); }
           catch (err) { toast('⚠️ ' + err.message); }
         });
       }
 
+      window.openCarEntry = openEntry;
       draw();
     }
 
