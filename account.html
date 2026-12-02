@@ -187,7 +187,7 @@
               ${me.points > 0 ? `<a class="btn btn-sm" href="/shop.html">${L('استخدمها دلوقتي', 'Use them now')} ←</a>` : ''}
             </div>
             ${nx ? `<div class="pts-exp ${days <= 7 ? 'urgent' : ''}">⏰ ${L(`<b>${nx.amount}</b> نقطة هتنتهي يوم ${fd(nx.date)} (بعد ${days} يوم) — استخدمها قبلها`, `<b>${nx.amount}</b> points expire on ${fd(nx.date)} (in ${days} days)`)}</div>` : ''}
-            <div class="pts-rule">📌 ${L(`كل طلب بيكسّبك 5% من قيمته نقاط · النقطة = 1 ج.م · النقاط صالحة ${me.pointsDays || 30} يوم من يوم ما تكسبها · بتتخصم تلقائي من السلة`, `Earn 5% back in points · 1 point = EGP 1 · points are valid ${me.pointsDays || 30} days · apply them at checkout`)}</div>
+            <div class="pts-rule">📌 ${L(`كل طلب بيكسّبك 2% من قيمته نقاط · النقطة = 1 ج.م · النقاط صالحة ${me.pointsDays || 30} يوم من يوم ما تكسبها · بتتخصم تلقائي من السلة`, `Earn 2% back in points · 1 point = EGP 1 · points are valid ${me.pointsDays || 30} days · apply them at checkout`)}</div>
             ${(me.pointsHistory || []).length ? `<details class="cbw-h"><summary>${L('حركة النقاط', 'Points history')}</summary>${me.pointsHistory.map((h) => `<div class="cbw-row"><span>${SRC[h.source] || ''} ${esc(h.order || '')} <small>${h.expired ? L('انتهت ✗', 'expired ✗') : h.remaining > 0 ? L('صالحة لحد ', 'valid until ') + fd(h.expiresAt) : L('اتصرفت ✓', 'used ✓')}</small></span><b class="${h.expired ? 'm' : 'p'}">+${h.amount}</b></div>`).join('')}</details>` : ''}`;
         }
         const cb = document.getElementById('credit-box');

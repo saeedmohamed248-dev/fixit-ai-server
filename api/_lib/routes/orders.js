@@ -115,7 +115,7 @@ export default async function handler(req, res) {
         }
       }
 
-      // ⭐ نقاط الولاء: استخدام النقاط كخصم (نقطة = جنيه) + كسب 5% من قيمة الطلب
+      // ⭐ نقاط الولاء: استخدام النقاط كخصم (نقطة = جنيه) + كسب 2% من قيمة الطلب
       const session = getUser(req);
       let pointsUsed = 0;
       let pointsEarned = 0;
@@ -223,7 +223,7 @@ export default async function handler(req, res) {
 
       // تحديث رصيد النقاط والاستبدال: خصم المستخدَم + إضافة نقاط مكتسبة
       if (user) {
-        pointsEarned = Math.floor(order.total * 0.05);
+        pointsEarned = Math.floor(order.total * 0.02);
         if (pointsUsed > 0) spendPoints(user, pointsUsed);
         if (pointsEarned > 0) {
           const lot = earnPoints(user, pointsEarned, order.number);
