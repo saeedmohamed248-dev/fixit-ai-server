@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261128g">
+  <link rel="stylesheet" href="/css/style.css?v=20261202a">
 </head>
 <body>
   <div id="site-header"></div>
@@ -60,9 +60,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261128g"></script>
-  <script src="/js/i18n.js?v=20261128g"></script>
-  <script src="/js/app.js?v=20261128g"></script>
+  <script src="/js/config.js?v=20261202a"></script>
+  <script src="/js/i18n.js?v=20261202a"></script>
+  <script src="/js/app.js?v=20261202a"></script>
   <script>
     window.SKIP_AUTOVIEW = true; // نسجّل زيارة المنتج بنفسنا مع رقم القطعة
     renderLayout('shop');
@@ -87,14 +87,30 @@
       q.value = Math.max(1, Math.min(Number(q.max) || 99, (Number(q.value) || 1) + Number(b.dataset.q)));
     });
 
+    // 🎬 عرض عنصر واحد (صورة أو فيديو) في المربع الرئيسي
+    function mainMediaHtml(m, p) {
+      if (m.type === 'video') {
+        const yt = youtubeId(m.url);
+        if (yt) return `<iframe class="card-img" id="main-media" src="https://www.youtube-nocookie.com/embed/${yt}?rel=0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" title="${esc(pname(p))}"></iframe>`;
+        const poster = videoPoster(m.url, 900);
+        return `<video class="card-img" id="main-media" src="${esc(m.url)}" ${poster ? `poster="${esc(poster)}"` : ''} controls playsinline preload="metadata"></video>`;
+      }
+      return `<img class="card-img" id="main-img" src="${esc(imgSized(m.url, 900))}" alt="${esc(pname(p))}" fetchpriority="high" decoding="async" onerror="imgFallback(this, '${categoryIcon(p.category)}')">`;
+    }
     function galleryHtml(p) {
-      const images = [p.image, ...(p.images || [])].filter(Boolean).map(fixMediaUrl);
-      if (images.length === 0) return `<div class="product-img-box">${productImage(p)}</div>`;
+      const media = productMedia(p);
+      if (media.length === 0) return `<div class="product-img-box">${productImage(p)}</div>`;
       return `
       <div>
-        <div class="product-img-box"><img class="card-img" id="main-img" src="${esc(imgSized(images[0], 900))}" alt="${esc(pname(p))}" fetchpriority="high" decoding="async" onerror="imgFallback(this, '${categoryIcon(p.category)}')"></div>
-        ${images.length > 1 ? `<div class="gallery-thumbs">
-          ${images.map((src, i) => `<img src="${esc(imgSized(src, 160))}" class="${i === 0 ? 'active' : ''}" data-src="${esc(imgSized(src, 900))}" data-full="${esc(src)}" alt="" loading="lazy" decoding="async" width="64" height="64" onerror="this.remove()">`).join('')}
+        <div class="product-img-box" id="main-media-box">${mainMediaHtml(media[0], p)}</div>
+        ${media.length > 1 ? `<div class="gallery-thumbs">
+          ${media.map((m, i) => {
+            const poster = m.type === 'video' ? videoPoster(m.url, 160) : imgSized(m.url, 160);
+            const inner = poster
+              ? `<img src="${esc(poster)}" alt="" loading="lazy" decoding="async" width="64" height="64">`
+              : '<span class="g-vid-ph"></span>';
+            return `<span class="g-thumb${m.type === 'video' ? ' g-video' : ''}${i === 0 ? ' active' : ''}" data-i="${i}">${inner}</span>`;
+          }).join('')}
         </div>` : ''}
       </div>`;
     }
@@ -226,35 +242,45 @@
           }).observe(target);
         }
 
-        // 🔍 تكبير الصورة (لمس/ضغط)
-        const mainImg = document.getElementById('main-img');
-        if (mainImg) {
-          mainImg.style.cursor = 'zoom-in';
-          mainImg.addEventListener('click', () => {
-            const all = [...container.querySelectorAll('.gallery-thumbs img')].map((x) => x.dataset.src);
-            const list = all.length ? all : [mainImg.src];
-            let i = Math.max(0, list.indexOf(mainImg.getAttribute('src')));
-            const lb = document.createElement('div'); lb.className = 'lightbox';
-            const draw = () => { lb.innerHTML = `<button class="lb-x" aria-label="close">×</button>${list.length > 1 ? '<button class="lb-n lb-prev">‹</button><button class="lb-n lb-next">›</button>' : ''}<img src="${esc(list[i])}" alt=""><div class="lb-c">${list.length > 1 ? (i + 1) + ' / ' + list.length : ''}</div>`; };
-            draw(); document.body.appendChild(lb); document.body.style.overflow = 'hidden'; document.body.classList.add('lb-open');
-            const close = () => { lb.remove(); document.body.style.overflow = ''; document.body.classList.remove('lb-open'); document.removeEventListener('keydown', key); };
-            const go = (d) => { i = (i + d + list.length) % list.length; draw(); };
-            const key = (e) => { if (e.key === 'Escape') close(); if (e.key === 'ArrowLeft') go(1); if (e.key === 'ArrowRight') go(-1); };
-            document.addEventListener('keydown', key);
-            lb.addEventListener('click', (e) => {
-              if (e.target.classList.contains('lb-prev')) return go(-1);
-              if (e.target.classList.contains('lb-next')) return go(1);
-              if (e.target.tagName === 'IMG') return e.target.classList.toggle('zoomed');
-              close();
-            });
+        // 🔍 معرض الصور والفيديوهات + تكبير الصور
+        const gMedia = productMedia(p);
+        const gImages = gMedia.filter((m) => m.type === 'image').map((m) => imgSized(m.url, 1400));
+        function openLightbox(startUrl) {
+          const list = gImages.length ? gImages : [startUrl];
+          let i = Math.max(0, list.indexOf(startUrl));
+          const lb = document.createElement('div'); lb.className = 'lightbox';
+          const draw = () => { lb.innerHTML = `<button class="lb-x" aria-label="close">×</button>${list.length > 1 ? '<button class="lb-n lb-prev">‹</button><button class="lb-n lb-next">›</button>' : ''}<img src="${esc(list[i])}" alt=""><div class="lb-c">${list.length > 1 ? (i + 1) + ' / ' + list.length : ''}</div>`; };
+          draw(); document.body.appendChild(lb); document.body.style.overflow = 'hidden'; document.body.classList.add('lb-open');
+          const close = () => { lb.remove(); document.body.style.overflow = ''; document.body.classList.remove('lb-open'); document.removeEventListener('keydown', key); };
+          const go = (d) => { i = (i + d + list.length) % list.length; draw(); };
+          const key = (e) => { if (e.key === 'Escape') close(); if (e.key === 'ArrowLeft') go(1); if (e.key === 'ArrowRight') go(-1); };
+          document.addEventListener('keydown', key);
+          lb.addEventListener('click', (e) => {
+            if (e.target.classList.contains('lb-prev')) return go(-1);
+            if (e.target.classList.contains('lb-next')) return go(1);
+            if (e.target.tagName === 'IMG') return e.target.classList.toggle('zoomed');
+            close();
           });
         }
-
-        // معرض الصور
-        container.querySelectorAll('.gallery-thumbs img').forEach((thumb) => {
+        function bindMainImg() {
+          const mainImg = document.getElementById('main-img');
+          if (!mainImg) return;
+          mainImg.style.cursor = 'zoom-in';
+          mainImg.addEventListener('click', () => {
+            const cur = gMedia.find((m) => m.type === 'image' && imgSized(m.url, 900) === mainImg.getAttribute('src'));
+            openLightbox(cur ? imgSized(cur.url, 1400) : mainImg.src);
+          });
+        }
+        bindMainImg();
+        container.querySelectorAll('.gallery-thumbs .g-thumb').forEach((thumb) => {
           thumb.addEventListener('click', () => {
-            document.getElementById('main-img').src = thumb.dataset.src;
-            container.querySelectorAll('.gallery-thumbs img').forEach((tm) => tm.classList.remove('active'));
+            const box = document.getElementById('main-media-box');
+            const m = gMedia[Number(thumb.dataset.i)];
+            if (!box || !m) return;
+            box.innerHTML = mainMediaHtml(m, p);
+            bindMainImg();
+            if (m.type === 'video') { const v = box.querySelector('video'); if (v) v.play().catch(() => {}); }
+            container.querySelectorAll('.gallery-thumbs .g-thumb').forEach((tm) => tm.classList.remove('active'));
             thumb.classList.add('active');
           });
         });

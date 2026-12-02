@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261128g">
+  <link rel="stylesheet" href="/css/style.css?v=20261202a">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -67,23 +67,17 @@
         <div class="full"><label>🚚 ملاحظة التوصيل/الوصول (بتظهر للتاجر)</label><input id="m-deliveryNote" placeholder="مثال: يوصل مصر خلال شهر و10 أيام"></div>
         <div class="full"><label>🚚 ملاحظة التوصيل بالإنجليزي (اختياري)</label><input id="m-deliveryNoteEn" dir="ltr" placeholder="e.g. Arrives to Egypt in ~40 days"></div>
         <div><label>الكمية المتاحة</label><input id="m-stock" type="number" min="0" value="1"></div>
-        <div class="full"><label>📷 صورة المنتج الرئيسية</label>
+        <div class="full"><label>📷🎬 صور وفيديوهات المنتج — اسحب أو استخدم الأسهم للترتيب (أول صورة = الصورة الرئيسية)</label>
           <div class="upload-row">
-            <button type="button" class="btn btn-outline btn-sm" id="m-image-btn">اختر صورة من جهازك</button>
-            <input type="file" id="m-image-file" accept="image/*" hidden>
-            <span id="m-image-status" class="upload-status"></span>
+            <button type="button" class="btn btn-outline btn-sm" id="m-media-btn">➕ ارفع صور / فيديوهات</button>
+            <input type="file" id="m-media-file" accept="image/*,video/*" multiple hidden>
+            <span id="m-media-status" class="upload-status"></span>
           </div>
-          <input id="m-image" dir="ltr" placeholder="أو الصق رابط صورة https://..." style="margin-top:8px;">
-          <div id="m-image-preview" class="upload-preview"></div>
-        </div>
-        <div class="full"><label>📷 صور إضافية للمنتج</label>
-          <div class="upload-row">
-            <button type="button" class="btn btn-outline btn-sm" id="m-images-btn">اختر صور (أكتر من واحدة)</button>
-            <input type="file" id="m-images-file" accept="image/*" multiple hidden>
-            <span id="m-images-status" class="upload-status"></span>
+          <div class="upload-row" style="margin-top:8px;">
+            <input id="m-media-url" dir="ltr" placeholder="أو الصق رابط صورة / فيديو / يوتيوب https://..." style="flex:1;min-width:200px;">
+            <button type="button" class="btn btn-outline btn-sm" id="m-media-add">إضافة الرابط</button>
           </div>
-          <textarea id="m-images" dir="ltr" rows="2" placeholder="روابط الصور الإضافية — رابط في كل سطر" style="margin-top:8px;"></textarea>
-          <div id="m-images-preview" class="upload-preview"></div>
+          <div id="m-media-list" class="media-list"></div>
         </div>
         <div class="full"><label>الوصف (عربي)</label><textarea id="m-description" rows="3"></textarea></div>
         <div class="full"><label>الوصف بالإنجليزي</label><textarea id="m-descriptionEn" dir="ltr" rows="3"></textarea></div>
@@ -100,9 +94,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261128g"></script>
-  <script src="/js/i18n.js?v=20261128g"></script>
-  <script src="/js/app.js?v=20261128g"></script>
+  <script src="/js/config.js?v=20261202a"></script>
+  <script src="/js/i18n.js?v=20261202a"></script>
+  <script src="/js/app.js?v=20261202a"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -1124,14 +1118,13 @@
         }));
     }
 
-    const FIELDS = ['name', 'nameEn', 'sku', 'oem', 'brand', 'condition', 'originBranch', 'category', 'models', 'price', 'oldPrice', 'wholesalePrice', 'customsPct', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'deliveryNote', 'deliveryNoteEn', 'warranty', 'warrantyEn', 'stock', 'image', 'images', 'description', 'descriptionEn'];
+    const FIELDS = ['name', 'nameEn', 'sku', 'oem', 'brand', 'condition', 'originBranch', 'category', 'models', 'price', 'oldPrice', 'wholesalePrice', 'customsPct', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'deliveryNote', 'deliveryNoteEn', 'warranty', 'warrantyEn', 'stock', 'description', 'descriptionEn'];
     function openModal(p) {
       editingId = p ? p.id : null;
       document.getElementById('modal-title').textContent = p ? 'تعديل منتج' : 'إضافة منتج';
       FIELDS.forEach((f) => {
         const el = document.getElementById('m-' + f);
         if (f === 'models') el.value = p ? p.models.join(', ') : '';
-        else if (f === 'images') el.value = p ? (p.images || []).join('\n') : '';
         else el.value = p ? (p[f] ?? '') : (f === 'stock' ? 1 : '');
       });
       if (!p) { document.getElementById('m-brand').value = 'BMW'; document.getElementById('m-condition').value = 'new'; }
@@ -1148,69 +1141,140 @@
       if (p && p.category && ![...catSel.options].some((o) => (o.value || o.textContent) === p.category)) {
         const o = document.createElement('option'); o.textContent = p.category; catSel.appendChild(o); catSel.value = p.category;
       }
-      renderImgPreview('m-image', 'm-image-preview');
-      renderImgPreview('m-images', 'm-images-preview');
+      mediaList = productMedia(p);
+      renderMediaList();
+      document.getElementById('m-media-status').textContent = '';
       document.getElementById('product-modal').classList.add('open');
     }
 
-    /* ---------- 📷 رفع الصور المباشر (Cloudinary) ---------- */
-    async function uploadToCloudinary(file) {
+    /* ---------- 📷🎬 صور وفيديوهات المنتج (رفع + ترتيب) ---------- */
+    let mediaList = [];   // [{type:'image'|'video', url}] بالترتيب اللي هيظهر للعميل
+    let mediaBusy = false;
+    const MAX_IMG_MB = 10, MAX_VID_MB = 100; // حدود Cloudinary في الخطة المجانية
+
+    // رفع ملف (صورة أو فيديو) لـ Cloudinary مع نسبة التقدم
+    function uploadToCloudinary(file, onProgress) {
       const cfg = (window.SITE && SITE.cloudinary) || {};
       if (!cfg.cloudName || !cfg.uploadPreset) {
-        throw new Error('رفع الصور مش مفعّل — اضبط بيانات Cloudinary في js/config.js');
+        return Promise.reject(new Error('رفع الملفات مش مفعّل — اضبط بيانات Cloudinary في js/config.js'));
       }
+      const isVid = /^video\//.test(file.type);
       const form = new FormData();
       form.append('file', file);
       form.append('upload_preset', cfg.uploadPreset);
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${cfg.cloudName}/image/upload`, { method: 'POST', body: form });
-      const data = await res.json();
-      if (!data.secure_url) throw new Error(data.error?.message || 'فشل رفع الصورة');
-      return data.secure_url;
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `https://api.cloudinary.com/v1_1/${cfg.cloudName}/${isVid ? 'video' : 'image'}/upload`);
+        xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100)); };
+        xhr.onload = () => {
+          let data = {};
+          try { data = JSON.parse(xhr.responseText); } catch {}
+          if (data.secure_url) resolve({ type: isVid ? 'video' : 'image', url: data.secure_url });
+          else reject(new Error((data.error && data.error.message) || 'فشل الرفع'));
+        };
+        xhr.onerror = () => reject(new Error('مشكلة في الاتصال أثناء الرفع'));
+        xhr.send(form);
+      });
     }
 
-    function renderImgPreview(inputId, previewId) {
-      const box = document.getElementById(previewId);
-      const val = document.getElementById(inputId).value.trim();
-      const urls = val.split('\n').map((s) => s.trim()).filter(Boolean);
-      box.innerHTML = urls.map((u) => `<img src="${esc(u)}" alt="">`).join('');
+    // تحويل القائمة لحقول المنتج: media كاملة + image/images للتوافق مع باقي الموقع والتطبيق
+    function mediaToFields(list) {
+      const imgs = list.filter((m) => m.type === 'image').map((m) => m.url);
+      return { media: list.map((m) => ({ type: m.type, url: m.url })), image: imgs[0] || '', images: imgs.slice(1) };
     }
 
-    // الصورة الرئيسية (واحدة)
-    document.getElementById('m-image-btn').addEventListener('click', () => document.getElementById('m-image-file').click());
-    document.getElementById('m-image-file').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const status = document.getElementById('m-image-status');
-      status.textContent = '⏳ جاري الرفع...';
-      try {
-        const url = await uploadToCloudinary(file);
-        document.getElementById('m-image').value = url;
-        renderImgPreview('m-image', 'm-image-preview');
-        status.textContent = '✓ اترفعت';
-      } catch (err) { status.textContent = '⚠️ ' + err.message; }
-      e.target.value = '';
-    });
+    function renderMediaList() {
+      const box = document.getElementById('m-media-list');
+      if (!mediaList.length) { box.innerHTML = '<div class="media-empty">لسه مفيش صور أو فيديوهات</div>'; return; }
+      const firstImgIdx = mediaList.findIndex((m) => m.type === 'image');
+      box.innerHTML = mediaList.map((m, i) => {
+        const poster = m.type === 'video' ? videoPoster(m.url, 200) : '';
+        const thumb = m.type === 'image'
+          ? `<img src="${esc(imgSized(m.url, 200))}" alt="">`
+          : (poster ? `<img src="${esc(poster)}" alt="">` : `<video src="${esc(m.url)}#t=0.5" muted preload="metadata"></video>`);
+        return `<div class="media-item" draggable="true" data-i="${i}">
+          ${thumb}
+          ${m.type === 'video' ? '<span class="media-play">▶</span>' : ''}
+          ${i === firstImgIdx ? '<span class="media-main">رئيسية</span>' : ''}
+          <span class="media-num">${i + 1}</span>
+          <div class="media-actions">
+            <button type="button" data-act="prev" title="قبل" ${i === 0 ? 'disabled' : ''}>→</button>
+            <button type="button" data-act="del" title="حذف">🗑</button>
+            <button type="button" data-act="next" title="بعد" ${i === mediaList.length - 1 ? 'disabled' : ''}>←</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
 
-    // صور إضافية (متعددة)
-    document.getElementById('m-images-btn').addEventListener('click', () => document.getElementById('m-images-file').click());
-    document.getElementById('m-images-file').addEventListener('change', async (e) => {
-      const files = [...e.target.files];
-      if (!files.length) return;
-      const status = document.getElementById('m-images-status');
-      const ta = document.getElementById('m-images');
-      let done = 0;
-      for (const file of files) {
-        status.textContent = `⏳ جاري رفع ${done + 1} من ${files.length}...`;
-        try {
-          const url = await uploadToCloudinary(file);
-          ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + url;
-          renderImgPreview('m-images', 'm-images-preview');
-          done++;
-        } catch (err) { status.textContent = '⚠️ ' + err.message; return; }
-      }
-      status.textContent = `✓ اترفعت ${done} صورة`;
-      e.target.value = '';
-    });
+    function moveMedia(from, to) {
+      if (to < 0 || to >= mediaList.length || from === to) return;
+      const [it] = mediaList.splice(from, 1);
+      mediaList.splice(to, 0, it);
+      renderMediaList();
+    }
+
+    (function initMediaManager() {
+      const box = document.getElementById('m-media-list');
+      box.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-act]'); if (!btn) return;
+        const i = Number(btn.closest('.media-item').dataset.i);
+        if (btn.dataset.act === 'del') { mediaList.splice(i, 1); renderMediaList(); }
+        else moveMedia(i, i + (btn.dataset.act === 'next' ? 1 : -1));
+      });
+      // سحب وإفلات للترتيب
+      let dragFrom = -1;
+      box.addEventListener('dragstart', (e) => {
+        const it = e.target.closest('.media-item'); if (!it) return;
+        dragFrom = Number(it.dataset.i); it.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', String(dragFrom)); } catch {}
+      });
+      box.addEventListener('dragover', (e) => { if (dragFrom > -1) e.preventDefault(); });
+      box.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const it = e.target.closest('.media-item');
+        if (it && dragFrom > -1) moveMedia(dragFrom, Number(it.dataset.i));
+        dragFrom = -1;
+      });
+      box.addEventListener('dragend', () => { dragFrom = -1; box.querySelectorAll('.dragging').forEach((x) => x.classList.remove('dragging')); });
+
+      // رفع ملفات
+      document.getElementById('m-media-btn').addEventListener('click', () => document.getElementById('m-media-file').click());
+      document.getElementById('m-media-file').addEventListener('change', async (e) => {
+        const files = [...e.target.files];
+        e.target.value = '';
+        if (!files.length) return;
+        const status = document.getElementById('m-media-status');
+        const btn = document.getElementById('m-media-btn');
+        mediaBusy = true; btn.disabled = true;
+        let done = 0; const errors = [];
+        for (const [k, file] of files.entries()) {
+          const isVid = /^video\//.test(file.type);
+          if (!isVid && !/^image\//.test(file.type)) { errors.push(`${file.name}: نوع غير مدعوم`); continue; }
+          const maxMb = isVid ? MAX_VID_MB : MAX_IMG_MB;
+          if (file.size > maxMb * 1024 * 1024) { errors.push(`${file.name}: أكبر من ${maxMb} ميجا`); continue; }
+          try {
+            const item = await uploadToCloudinary(file, (pct) => {
+              status.textContent = `⏳ ${isVid ? 'فيديو' : 'صورة'} ${k + 1} من ${files.length} — ${pct}%`;
+            });
+            mediaList.push(item); renderMediaList(); done++;
+          } catch (err) { errors.push(`${file.name}: ${err.message}`); }
+        }
+        mediaBusy = false; btn.disabled = false;
+        status.textContent = (done ? `✓ اترفع ${done} ملف` : '') + (errors.length ? `  ⚠️ ${errors.join(' · ')}` : '');
+      });
+
+      // إضافة رابط
+      const addUrl = () => {
+        const inp = document.getElementById('m-media-url');
+        const url = inp.value.trim();
+        if (!/^https?:\/\//i.test(url)) { document.getElementById('m-media-status').textContent = '⚠️ الرابط لازم يبدأ بـ https://'; return; }
+        mediaList.push({ type: isVideoUrl(url) ? 'video' : 'image', url });
+        inp.value = ''; renderMediaList();
+      };
+      document.getElementById('m-media-add').addEventListener('click', addUrl);
+      document.getElementById('m-media-url').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addUrl(); } });
+    })();
 
     // 🤖 بوت تقدير الأبعاد والوزن من اسم القطعة
     document.getElementById('m-estimate').addEventListener('click', async () => {
@@ -1266,10 +1330,11 @@
       FIELDS.forEach((f) => {
         const v = document.getElementById('m-' + f).value.trim();
         if (f === 'models') body[f] = v.split(',').map((s) => s.trim()).filter(Boolean);
-        else if (f === 'images') body[f] = v.split('\n').map((s) => s.trim()).filter(Boolean);
         else body[f] = v;
       });
       if (!body.name || !body.price) return toast('⚠️ الاسم والسعر مطلوبين');
+      if (mediaBusy) return toast('⏳ استنى لحد ما الرفع يخلص');
+      Object.assign(body, mediaToFields(mediaList));
       try {
         if (editingId) {
           body.id = editingId;
