@@ -635,7 +635,7 @@ function sideStock(p, k) {
 }
 // 🎁 صندوق «سجّل واكسب» — بيظهر للزائر قبل ما يشتري، وللعميل يوريه هيكسب كام
 function earnBox(value, where) {
-  const ly = window.LOYALTY || { earnPct: 2, welcomePct: 10, welcomeMax: 200 };
+  const ly = window.LOYALTY || { earnPct: 2, welcomePct: 10, welcomeMax: 50 };
   if (isWholesale() || !value || value <= 0) return '';
   const pts = Math.floor(value * (ly.earnPct || 0) / 100);
   const wel = ly.welcomePct ? Math.min(Math.floor(value * ly.welcomePct / 100), ly.welcomeMax || Infinity) : 0;
