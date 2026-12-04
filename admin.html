@@ -1220,7 +1220,7 @@
       <div class="table-wrap" style="margin-bottom: 14px;"><table class="table" style="min-width: auto;">
         <tr><th>القطعة</th><th>SKU</th><th>سعر</th><th>كمية</th><th>إجمالي</th></tr>
         ${o.items.map((i) => `<tr>
-          <td>${esc(i.name)}${i.positions ? `<br><b style="color:var(--accent-dark);">↔️ ${esc(posMapText(i.positions))}</b>` : ''}${i.partNumber ? `<br><small>🔢 <span dir="ltr">${esc(i.partNumber)}</span></small>` : ''}</td><td dir="ltr">${esc(i.sku)}</td>
+          <td>${i.id ? `<a href="/product.html?id=${encodeURIComponent(i.id)}" target="_blank" rel="noopener" style="color:var(--accent-dark);font-weight:700;">${esc(i.name)} ↗</a>` : esc(i.name)}${i.positions ? `<br><b style="color:var(--accent-dark);">↔️ ${esc(posMapText(i.positions))}</b>` : ''}${i.partNumber ? `<br><small>🔢 <span dir="ltr">${esc(i.partNumber)}</span></small>` : ''}</td><td dir="ltr">${esc(i.sku)}</td>
           <td>${money(i.price)}</td><td>${i.qty}</td><td><b>${money(i.price * i.qty)}</b></td>
         </tr>`).join('')}
       </table></div>
@@ -1229,6 +1229,20 @@
         <div style="min-width: 220px; font-size: 14px;">
           <div style="display: flex; justify-content: space-between;"><span>الإجمالي</span><b>${money(o.subtotal ?? o.total)}</b></div>
           ${o.discount ? `<div style="display: flex; justify-content: space-between; color: var(--green);"><span>خصم (${esc(o.coupon)})</span><b>- ${money(o.discount)}</b></div>` : ''}
+          ${(() => {
+            // 🧾 تفصيل كل الخصومات علشان يبان الفرق جه منين
+            const row = (l, v) => `<div style="display: flex; justify-content: space-between; color: var(--green);"><span>${l}</span><b>- ${money(v)}</b></div>`;
+            const parts = [
+              [Number(o.welcomeDiscount), '🎁 خصم ترحيب (أول طلب)'],
+              [Number(o.refDiscount), '🤝 خصم دعوة صديق'],
+              [Number(o.pointsUsed), `⭐ نقاط اتخصمت (${Number(o.pointsUsed) || 0} نقطة)`],
+              [Number(o.creditUsed), '💳 من رصيد الحساب'],
+              [Number(o.cashbackUsed), '💰 كاش باك'],
+            ].filter(([v]) => v > 0);
+            const known = (Number(o.discount) || 0) + parts.reduce((s, [v]) => s + v, 0);
+            const other = (Number(o.subtotal ?? o.total) || 0) - known - (Number(o.total) || 0);
+            return parts.map(([v, l]) => row(l, v)).join('') + (other > 0.5 ? row('خصم تاني', other) : '');
+          })()}
           <div style="display: flex; justify-content: space-between; font-size: 17px; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px;"><span>المطلوب</span><b style="color: var(--accent-dark);">${money(o.total)}</b></div>
         </div>
       </div>
@@ -2961,7 +2975,7 @@
                 <div><label>🔥 العرض لحد يوم</label><input id="ly-promoUntil" type="date" value="${s.loyalty?.promoUntil || ''}"></div>
                 <div><label>📸 نقاط على تقييم بصورة (لعميل اشترى القطعة)</label><input id="ly-reviewPoints" type="number" min="0" value="${s.loyalty?.reviewPoints ?? 20}"></div>
                 <div><label>🎁 خصم الترحيب لأول طلب % (للمسجّل بإيميل — 0 = إيقاف)</label><input id="ly-welcomePct" type="number" min="0" max="50" value="${s.loyalty?.welcomePct ?? 10}"></div>
-                <div><label>🎁 أقصى خصم ترحيب (ج.م)</label><input id="ly-welcomeMax" type="number" min="0" value="${s.loyalty?.welcomeMax ?? 200}"></div>
+                <div><label>🎁 أقصى خصم ترحيب (ج.م)</label><input id="ly-welcomeMax" type="number" min="0" value="${s.loyalty?.welcomeMax ?? 50}"></div>
                 <div><label>🤝 خصم الدعوة لأول طلب (ج.م)</label><input id="ly-refDiscount" type="number" min="0" value="${s.loyalty?.refDiscount ?? 100}"></div>
                 <div><label>🤝 أقل طلب لخصم الدعوة (ج.م)</label><input id="ly-refMin" type="number" min="0" value="${s.loyalty?.refMin ?? 1000}"></div>
                 <div><label>🤝 نقاط لصاحب الدعوة (لما الطلب يتسلّم)</label><input id="ly-refBonus" type="number" min="0" value="${s.loyalty?.refBonus ?? 100}"></div>
