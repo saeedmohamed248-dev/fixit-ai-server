@@ -98,7 +98,7 @@ export default async function handler(req, res) {
         }
         orderItems.push({
           id: product.id, sku: product.sku, name: product.name,
-          condition: product.condition, category: product.category, price: flashFor(product), qty, flash: flashFor(product) !== Number(product.price) ? fcfg.pct : undefined,
+          condition: product.condition, category: product.category, price: flashFor(product), qty, flash: flashFor(product) !== Number(product.price) ? Math.round((1 - flashFor(product) / Number(product.price)) * 100) : undefined,
           // 🔢 البارت نمبر اللي العميل اختاره (لو القطعة ليها أكتر من رقم)
           partNumber: String(item.partNumber || '').trim().slice(0, 40),
           // 🛡️ الضمان وقت البيع (لمحفظة الضمانات عند العميل)

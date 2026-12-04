@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261204c">
+  <link rel="stylesheet" href="/css/style.css?v=20261204d">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -103,9 +103,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261204c"></script>
-  <script src="/js/i18n.js?v=20261204c"></script>
-  <script src="/js/app.js?v=20261204c"></script>
+  <script src="/js/config.js?v=20261204d"></script>
+  <script src="/js/i18n.js?v=20261204d"></script>
+  <script src="/js/app.js?v=20261204d"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -383,12 +383,13 @@
         categories: [...box.querySelectorAll('[data-fl-cat]:checked')].map((c) => c.value),
         brands: [...box.querySelectorAll('[data-fl-brand]:checked')].map((c) => c.value),
         minPrice: Number(document.getElementById('fl-min').value) || 0,
+        maxOff: Number(document.getElementById('fl-maxoff').value) || 0,
         theme: (box.querySelector('[name=fl-theme]:checked') || {}).value || 'fire',
       });
       const preview = () => {
         const cfg = read(); const el = eligible(cfg);
         document.getElementById('fl-preview').innerHTML = `🎯 العرض هيطبّق على <b>${el.length}</b> قطعة متاحة من ${prods.filter((p) => p.stock > 0).length}
-          ${el.length ? `<div class="fl-samples">${el.slice(0, 6).map((p) => `<span>${esc(p.name)}: <s>${money(p.price)}</s> ← <b>${money(Math.round(p.price * (1 - cfg.pct / 100)))}</b></span>`).join('')}</div>` : ''}
+          ${el.length ? `<div class="fl-samples">${el.slice(0, 6).map((p) => { const off = Math.min(p.price * cfg.pct / 100, cfg.maxOff || Infinity); return `<span>${esc(p.name)}: <s>${money(p.price)}</s> ← <b>${money(Math.round(p.price - off))}</b>${cfg.maxOff && p.price * cfg.pct / 100 > cfg.maxOff ? ` <small>(الخصم وقف عند ${money(cfg.maxOff)})</small>` : ''}</span>`; }).join('')}</div>` : ''}
           ${cfg.pct >= 40 ? `<div class="note" style="margin-top:8px;">⚠️ خصم ${cfg.pct}% كبير — اتأكد إن السعر بعد الخصم لسه فوق تكلفتك</div>` : ''}`;
       };
       const save = async (payload, msg) => {
@@ -401,7 +402,7 @@
         const isLive = live(), isSoon = soon();
         box.innerHTML = `
           <div class="fl-status ${isLive ? 'on' : isSoon ? 'soon' : ''}">
-            ${isLive ? `<div><b>⚡ المهرجان شغّال — خصم ${f.pct}%</b><br><small>${esc(f.title || '')} · على ${esc(scopeTxt())}</small></div>
+            ${isLive ? `<div><b>⚡ المهرجان شغّال — خصم ${f.pct}%${f.maxOff ? ` (بحد أقصى ${money(f.maxOff)} للقطعة)` : ''}</b><br><small>${esc(f.title || '')} · على ${esc(scopeTxt())}</small></div>
               <div class="fl-cd">باقي <b id="fl-cd">${f.endsAt ? cd(Date.parse(f.endsAt) - now()) : '∞'}</b></div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-outline" data-ext="30">+30 دقيقة</button><button class="btn btn-sm btn-outline" data-ext="60">+ساعة</button><button class="btn btn-sm btn-danger" id="fl-stop">⏹ إيقاف دلوقتي</button></div>`
             : isSoon ? `<div><b>⏳ متجدول — خصم ${f.pct}%</b><br><small>بيبدأ ${new Date(f.startsAt).toLocaleString('ar-EG')}</small></div><div class="fl-cd">بعد <b id="fl-cd">${cd(Date.parse(f.startsAt) - now())}</b></div><button class="btn btn-sm btn-danger" id="fl-stop">إلغاء</button>`
@@ -415,6 +416,7 @@
               <div><label>بالإنجليزي</label><input id="fl-titleEn" dir="ltr" value="${esc(f.titleEn || 'Golden Hour Sale')}"></div>
               <div><label>نسبة الخصم %</label><input id="fl-pct" type="number" min="1" max="90" value="${f.pct || 50}"></div>
               <div><label>أقل سعر قطعة يدخل العرض (ج.م) — 0 = كله</label><input id="fl-min" type="number" min="0" value="${f.minPrice || 0}"></div>
+              <div><label>💰 أقصى خصم على القطعة الواحدة (ج.م) — 0 = من غير حد</label><input id="fl-maxoff" type="number" min="0" step="50" value="${f.maxOff || 0}" placeholder="مثال: 1000"></div>
               <div class="full"><label>نوع القطع (سيب الاتنين فاضيين = كله)</label><div class="st-perms">
                 <label><input type="checkbox" data-fl-cond value="new" ${(f.conditions || []).includes('new') ? 'checked' : ''}> 🆕 جديد</label>
                 <label><input type="checkbox" data-fl-cond value="used" ${(f.conditions || []).includes('used') ? 'checked' : ''}> 🚢 مستعمل وارد (استيراد)</label></div></div>

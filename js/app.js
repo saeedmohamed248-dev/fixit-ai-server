@@ -672,7 +672,7 @@ function flashBarHtml() {
     return `<a class="flash-bar fb-${f.theme || 'fire'}" href="/sale.html">
       <span class="fb-bolt">⚡</span>
       <b>${esc((en ? f.titleEn : f.title) || (en ? 'FLASH SALE' : 'مهرجان الخصومات'))}</b>
-      <span class="fb-pct">-${f.pct}%</span>
+      <span class="fb-pct">-${f.pct}%</span>${f.maxOff ? `<span class="fb-scope">${en ? `up to ${money(f.maxOff)} off per item` : `لحد ${money(f.maxOff)} خصم للقطعة`}</span>` : ''}
       <span class="fb-scope">${en ? 'on' : 'على'} ${esc(flashScopeText())}</span>
       ${f.endsAt ? `<span class="fb-cd">${en ? 'ends in' : 'بيخلص بعد'} <b data-flash-cd>${cdText(Date.parse(f.endsAt) - nowSrv())}</b></span>` : ''}
       <span class="fb-go">${en ? 'Shop now' : 'الحق دلوقتي'} ←</span></a>`;
