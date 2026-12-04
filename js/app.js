@@ -645,16 +645,16 @@ function earnBox(value, where) {
     return `<div class="earn-box guest">
       <div class="eb-ic">🎁</div>
       <div class="eb-body">
-        <b>${en ? 'Members pay less' : 'الأعضاء بيدفعوا أقل'}</b>
+        <b>${pts ? (en ? `Sign up to earn <b>${pts} points</b> (${money(pts)}) when you buy this` : `سجّل علشان تكسب <b>${pts} نقطة</b> (= ${money(pts)}) لما تشتري ${where || 'القطعة دي'}`) : (en ? 'Members pay less' : 'الأعضاء بيدفعوا أقل')}</b>
         <ul>
           ${wel ? `<li>${en ? `<b>${ly.welcomePct}% off</b> your first order (up to ${money(ly.welcomeMax)}) — save <b>${money(wel)}</b> here` : `<b>خصم ${ly.welcomePct}%</b> على أول طلب (لحد ${money(ly.welcomeMax)}) — يعني توفّر <b>${money(wel)}</b> هنا`}</li>` : ''}
-          ${pts ? `<li>${en ? `Earn <b>${pts} points</b> = ${money(pts)} cash for your next order` : `واكسب <b>${pts} نقطة</b> = ${money(pts)} كاش في طلبك الجاي`}</li>` : ''}
+          ${pts ? `<li>${en ? `Points = cash off your next order` : `النقاط بتتخصم كاش من طلبك الجاي — من غير تسجيل مفيش نقاط`}</li>` : ''}
         </ul>
         <a class="btn btn-sm" href="/account.html?mode=register&next=${next}">${en ? 'Join free in 30 seconds' : 'سجّل ببلاش في 30 ثانية'} ←</a>
         <small>${en ? 'Sign up with your email to unlock the welcome discount' : 'سجّل بإيميلك علشان يتفعّل خصم الترحيب'}</small>
       </div></div>`;
   }
-  return pts ? `<div class="earn-box slim"><div class="eb-ic">⭐</div><div class="eb-body"><span>${en ? `You'll earn <b>${pts} points</b> (${money(pts)}) on this ${where || 'item'}` : `هتكسب <b>${pts} نقطة</b> (${money(pts)}) على ${where || 'القطعة دي'}`}</span></div></div>` : '';
+  return pts ? `<div class="earn-box slim"><div class="eb-ic">⭐</div><div class="eb-body"><span>${en ? `You'll earn <b>${pts} points</b> (${money(pts)}) on this ${where || 'item'}` : `هتكسب <b>${pts} نقطة</b> (${money(pts)}) لما تشتري ${where || 'القطعة دي'}`}</span></div></div>` : '';
 }
 /* ==================== ⚡ الفلاش سيل: وضع المهرجان على كل الموقع ==================== */
 function nowSrv() { return Date.now() + (window.CLOCK_SKEW || 0); }
