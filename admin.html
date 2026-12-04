@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205h">
+  <link rel="stylesheet" href="/css/style.css?v=20261205i">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -103,9 +103,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261205h"></script>
-  <script src="/js/i18n.js?v=20261205h"></script>
-  <script src="/js/app.js?v=20261205h"></script>
+  <script src="/js/config.js?v=20261205i"></script>
+  <script src="/js/i18n.js?v=20261205i"></script>
+  <script src="/js/app.js?v=20261205i"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -1395,7 +1395,7 @@
         </select>
         <span style="color: var(--muted); font-size: 13px; align-self: center;">💡 عدّل السعر من الخانة، والمخزون بأزرار + و −</span>
       </div>
-      <div class="table-wrap"><table class="table">
+      <div class="table-wrap"><table class="table prod-table">
         <tr><th>المنتج</th><th>SKU</th><th>السعر</th><th>المخزون</th><th>مبيعات</th><th>تقييم</th><th></th></tr>
         ${products.map((p, idx) => `<tr data-prow="${idx}">
           <td>${esc(p.name)}<br><small style="color: var(--muted);">${esc(p.brand)} • ${p.condition === 'used' ? 'مستعمل' : 'جديد'} • ${wsInUaeBranch(p) && wsInEgyptBranch(p) ? '🇦🇪🇪🇬 الفرعين' : wsInUaeBranch(p) ? '🇦🇪 الإمارات' : '🇪🇬 مصر'}</small></td>
