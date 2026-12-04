@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261204d">
+  <link rel="stylesheet" href="/css/style.css?v=20261204e">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -103,9 +103,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261204d"></script>
-  <script src="/js/i18n.js?v=20261204d"></script>
-  <script src="/js/app.js?v=20261204d"></script>
+  <script src="/js/config.js?v=20261204e"></script>
+  <script src="/js/i18n.js?v=20261204e"></script>
+  <script src="/js/app.js?v=20261204e"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -1343,14 +1343,15 @@
           <option value="uae">🇦🇪 فرع الإمارات (${products.filter(wsInUaeBranch).length})</option>
           <option value="eg">🇪🇬 فرع مصر (${products.filter(wsInEgyptBranch).length})</option>
         </select>
-        <span style="color: var(--muted); font-size: 13px; align-self: center;">💡 عدّل المخزون مباشرة بأزرار + و −</span>
+        <span style="color: var(--muted); font-size: 13px; align-self: center;">💡 عدّل السعر من الخانة، والمخزون بأزرار + و −</span>
       </div>
       <div class="table-wrap"><table class="table">
         <tr><th>المنتج</th><th>SKU</th><th>السعر</th><th>المخزون</th><th>مبيعات</th><th>تقييم</th><th></th></tr>
         ${products.map((p, idx) => `<tr data-prow="${idx}">
           <td>${esc(p.name)}<br><small style="color: var(--muted);">${esc(p.brand)} • ${p.condition === 'used' ? 'مستعمل' : 'جديد'} • ${wsInUaeBranch(p) && wsInEgyptBranch(p) ? '🇦🇪🇪🇬 الفرعين' : wsInUaeBranch(p) ? '🇦🇪 الإمارات' : '🇪🇬 مصر'}</small></td>
           <td dir="ltr">${esc(p.sku)}</td>
-          <td>${money(p.price)}</td>
+          <td><input class="price-inline" type="number" inputmode="numeric" min="0" step="50" data-price="${idx}" value="${Number(p.price) || 0}" title="عدّل السعر واضغط Enter أو اطلع برّه الخانة">
+            ${Number(p.oldPrice) > Number(p.price) ? `<br><small class="muted" style="text-decoration:line-through;">${money(p.oldPrice)}</small>` : ''}</td>
           <td style="white-space: nowrap;">
             <button class="stock-btn" data-stock="${idx}" data-delta="-1">−</button>
             <b data-stock-val style="display: inline-block; min-width: 30px; text-align: center; ${p.stock <= 0 ? 'color: var(--red);' : p.stock <= 2 ? 'color: var(--amber);' : ''}">${p.stock}</b>
@@ -1407,6 +1408,25 @@
             loadProducts();
           } catch (e) { toast('⚠️ ' + e.message); }
         }));
+      // 💰 تعديل السعر من الجدول مباشرة (Enter أو الخروج من الخانة = حفظ)
+      box.querySelectorAll('[data-price]').forEach((inp) => {
+        const save = async () => {
+          const p = products[Number(inp.dataset.price)];
+          const v = Math.round(Number(inp.value));
+          if (!(v > 0)) { inp.value = p.price; return toast('⚠️ السعر لازم يكون أكبر من صفر'); }
+          if (v === Number(p.price)) return;
+          if (Math.abs(v - p.price) / p.price >= 0.5 && !confirm(`السعر هيتغيّر من ${money(p.price)} لـ ${money(v)} — متأكد؟`)) { inp.value = p.price; return; }
+          inp.disabled = true;
+          try {
+            await api('/products', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: p.id, price: v }) });
+            p.price = v; inp.classList.add('saved'); setTimeout(() => inp.classList.remove('saved'), 1200);
+            toast(`✓ ${p.name}: ${money(v)}`);
+          } catch (e) { inp.value = p.price; toast('⚠️ ' + e.message); }
+          inp.disabled = false;
+        };
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } if (e.key === 'Escape') { inp.value = products[Number(inp.dataset.price)].price; inp.blur(); } });
+        inp.addEventListener('change', save);
+      });
       box.querySelectorAll('[data-stock]').forEach((b) =>
         b.addEventListener('click', async () => {
           const p = products[Number(b.dataset.stock)];
