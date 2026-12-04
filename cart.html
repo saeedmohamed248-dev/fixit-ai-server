@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205h">
+  <link rel="stylesheet" href="/css/style.css?v=20261205i">
 </head>
 <body>
   <div id="site-header"></div>
@@ -24,9 +24,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261205h"></script>
-  <script src="/js/i18n.js?v=20261205h"></script>
-  <script src="/js/app.js?v=20261205h"></script>
+  <script src="/js/config.js?v=20261205i"></script>
+  <script src="/js/i18n.js?v=20261205i"></script>
+  <script src="/js/app.js?v=20261205i"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -750,10 +750,12 @@
           if (order.payment === 'card' || order.payment === 'installments') {
             btn.textContent = t('pay_redirect');
             try {
-              const pay = await api('/pay', {
+              // ⏱️ لو بوابة الدفع ما ردّتش في 20 ثانية مانسيبش الزرار متعلّق
+              const pay = await Promise.race([api('/pay', {
                 method: 'POST',
                 body: JSON.stringify({ number: order.number, phone: order.customer.phone }),
-              });
+              }), new Promise((_, rej) => setTimeout(() => rej(new Error(LANG === 'en' ? 'Payment page did not respond' : 'صفحة الدفع ماردّتش — طلبك اتسجّل وتقدر تدفع من الزرار تحت')), 20000))]);
+              if (!pay || !pay.iframe_url) throw new Error(LANG === 'en' ? 'Payment unavailable' : 'الدفع بالبطاقة مش متاح دلوقتي');
               location.href = pay.iframe_url;
               return;
             } catch (payErr) {
@@ -825,5 +827,9 @@
       if (location.hash === '#checkout') setTimeout(() => { const el = document.getElementById('c-name') || document.getElementById('c-phone'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (!el.value) el.focus(); } }, 300);
     });
   </script>
+<script>
+  // ↩️ لو العميل رجع بزرار Back من صفحة الدفع: المتصفح بيرجّع الصفحة متجمّدة على «جاري تحويلك…» → نحمّلها من جديد
+  window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+</script>
 </body>
 </html>

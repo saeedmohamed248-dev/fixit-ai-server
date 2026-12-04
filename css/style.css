@@ -2531,3 +2531,19 @@ body.fest-neon .buy-now { background: #db2777; } body.fest-gold .buy-now { backg
 .live-bar b{font-size:15px}
 .lb-dot{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 #22c55e88;animation:lbp 1.6s infinite}
 @keyframes lbp{70%{box-shadow:0 0 0 8px #22c55e00}100%{box-shadow:0 0 0 0 #22c55e00}}
+/* 📱 جدول المنتجات في لوحة التحكم على الموبايل: كل منتج كارت */
+@media (max-width: 760px) {
+  .prod-table, .prod-table tbody { display: block; width: 100%; }
+  .prod-table tr:first-child { display: none; }
+  .prod-table tr[data-prow] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+  .prod-table tr[data-prow][style*="none"] { display: none; }
+  .prod-table td { display: block; border: 0 !important; padding: 0 !important; }
+  .prod-table td:first-child { flex: 1 1 100%; font-weight: 700; line-height: 1.5; }
+  .prod-table td:nth-child(2) { color: var(--muted); font-size: 13px; }
+  .prod-table td:nth-child(2)::before { content: 'SKU '; }
+  .prod-table td:nth-child(5)::before { content: 'مبيعات: '; color: var(--muted); }
+  .prod-table td:nth-child(6) { display: none; }
+  .prod-table td:last-child { flex: 1 1 100%; display: flex; gap: 8px; }
+  .prod-table .price-inline { width: 110px; }
+  .prod-table .stock-btn { min-width: 38px; min-height: 38px; }
+}
