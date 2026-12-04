@@ -334,7 +334,7 @@ function initPixel(id) {
   /* eslint-enable */
   fbq('init', id);
   fbq('track', 'PageView');
-  (window._pxQueue || []).forEach((a) => fbq('track', a[0], a[1]));
+  (window._pxQueue || []).forEach((a) => (a[2] ? fbq('track', a[0], a[1], { eventID: a[2] }) : fbq('track', a[0], a[1])));
   window._pxQueue = [];
 }
 /* ---------- 📈 Google Analytics 4 — الـ ID من لوحة التحكم ← الإعدادات ---------- */
@@ -352,12 +352,23 @@ document.addEventListener('click', (e) => {
   const a = e.target.closest && e.target.closest('a[href*="wa.me"], a[href*="whatsapp"]');
   if (a) try { trackEvent('wa_click', { path: location.pathname }); } catch {}
 }, true);
-function px(ev, data) {
+function px(ev, data, eventID) {
   try {
-    if (window.fbq) fbq('track', ev, data || {});
-    else (window._pxQueue = window._pxQueue || []).push([ev, data || {}]);
+    // eventID = نفس رقم الحدث اللي السيرفر بيبعته (Conversions API) → فيسبوك بيشيل التكرار
+    if (window.fbq) eventID ? fbq('track', ev, data || {}, { eventID }) : fbq('track', ev, data || {});
+    else (window._pxQueue = window._pxQueue || []).push([ev, data || {}, eventID]);
   } catch {}
 }
+// كوكيز فيسبوك (_fbp / _fbc) — بتتبعت مع الطلب علشان السيرفر يربط الشراء بالإعلان
+function fbCookies() {
+  const c = (n) => (document.cookie.match('(?:^|; )' + n + '=([^;]*)') || [])[1] || '';
+  let fbc = c('_fbc');
+  const clid = new URLSearchParams(location.search).get('fbclid');
+  if (!fbc && clid) fbc = 'fb.1.' + Date.now() + '.' + clid;
+  try { if (fbc) localStorage.setItem('fbc', fbc); else fbc = localStorage.getItem('fbc') || ''; } catch {}
+  return { fbp: c('_fbp'), fbc };
+}
+fbCookies();
 function pxCurrency() { return isWholesale() ? (WCUR === 'usd' ? 'USD' : 'AED') : 'EGP'; }
 
 function featureOn(s, key) {
@@ -495,7 +506,7 @@ function trackEvent(ev, extra = {}) {
   // begin_checkout = أول ما يبدأ يكتب بياناته في فورم السلة → InitiateCheckout
   // checkout = ضغط «تأكيد الطلب» → AddPaymentInfo · order_placed = الطلب اتسجّل → Purchase
   const map = { add_cart: 'AddToCart', begin_checkout: 'InitiateCheckout', checkout: 'AddPaymentInfo', ws_order: 'Lead', container_request: 'Lead', part_request: 'Lead', savings_lead: 'Lead' };
-  if (ev === 'order_placed') px('Purchase', { value: Number(extra.val) || 0, currency: 'EGP', order_id: extra.ord });
+  if (ev === 'order_placed') px('Purchase', { value: Number(extra.val) || 0, currency: 'EGP', order_id: extra.ord }, extra.ord);
   else if (ev === 'begin_checkout') px('InitiateCheckout', { value: Number(extra.val) || 0, currency: extra.cur || 'EGP', num_items: Number(extra.n) || 0 });
   else if (map[ev]) px(map[ev], extra.pid ? { content_ids: [extra.pid], content_type: 'product' } : {});
   else if (ev === 'wa_click') px('Contact', {});
