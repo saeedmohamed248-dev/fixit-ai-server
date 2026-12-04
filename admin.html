@@ -9,9 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261204a">
+    <meta name="theme-color" content="#101828">
+  <link rel="stylesheet" href="/css/style.css?v=20261204b">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -20,6 +19,10 @@
   body.report-open #report-view{display:block;position:relative;z-index:9999}
   @media print{ #report-view .bar{display:none !important} }
 </style>
+  <link rel="manifest" href="/admin-manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="FixIt أدمن">
+  <link rel="apple-touch-icon" href="/assets/fixit-logo-square.png">
 </head>
 <body class="admin-body">
   <div id="admin-container"></div>
@@ -100,9 +103,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261204a"></script>
-  <script src="/js/i18n.js?v=20261204a"></script>
-  <script src="/js/app.js?v=20261204a"></script>
+  <script src="/js/config.js?v=20261204b"></script>
+  <script src="/js/i18n.js?v=20261204b"></script>
+  <script src="/js/app.js?v=20261204b"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -136,7 +139,12 @@
       { tab: 'sync', ic: '🔄', label: 'المزامنة مع موس تك' },
       { tab: 'activity', ic: '📝', label: 'سجل العمليات' },
       { tab: 'settings', ic: '⚙️', label: 'إعدادات المتجر' },
+      { tab: 'staff', ic: '👤', label: 'الموظفين والصلاحيات' },
     ];
+    // 👥 كل قسم محتاج صلاحية إيه (المالك بيشوف كله)
+    const TAB_PERM = { analytics: 'analytics', orders: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
+    let ME = { owner: true, perms: [] };
+    const can = (tab) => ME.owner || (TAB_PERM[tab] ? ME.perms.includes(TAB_PERM[tab]) : true);
     const NAV_LABEL = Object.fromEntries(NAV.filter((n) => n.tab).map((n) => [n.tab, n.label]));
     const STATUS_AR = { new: '🆕 جديد', confirmed: '✅ مؤكد', shipped: '🚚 تم الشحن', delivered: '📦 تم التسليم', cancelled: '❌ ملغي' };
     const PAY_AR = { cod: '💵 عند الاستلام', deposit: '💵 عربون + الباقي عند الاستلام', instapay: '🏦 انستاباي', wallet: '📱 محفظة', card: '💳 بطاقة' };
@@ -154,6 +162,8 @@
       history.replaceState(null, '', location.pathname + location.hash);
     }
 
+    // 📱 تطبيق الأدمن على الموبايل (Add to Home Screen) + إشعارات
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin-sw.js', { scope: '/admin' }).catch(() => {});
     function token() { return localStorage.getItem('admin_token') || ''; }
     function authHeaders() { return { Authorization: 'Bearer ' + token() }; }
 
@@ -163,9 +173,28 @@
       <div class="login-box">
         <h2>🔐 لوحة التحكم</h2>
         ${msg ? `<div class="note">${esc(msg)}</div>` : ''}
-        <input type="password" id="login-token" placeholder="رمز الدخول (ADMIN_TOKEN)">
-        <button class="btn" style="width: 100%;" id="login-btn">دخول</button>
+        <div class="lg-tabs"><button type="button" data-lg="staff" class="on">👤 موظف</button><button type="button" data-lg="owner">👑 المالك</button></div>
+        <div data-lgp="staff">
+          <input id="login-user" dir="ltr" placeholder="اسم المستخدم" autocomplete="username">
+          <input type="password" id="login-pass" placeholder="كلمة السر" autocomplete="current-password">
+          <button class="btn" style="width: 100%;" id="login-staff">دخول</button>
+        </div>
+        <div data-lgp="owner" hidden>
+          <input type="password" id="login-token" placeholder="رمز الدخول (ADMIN_TOKEN)">
+          <button class="btn" style="width: 100%;" id="login-btn">دخول</button>
+        </div>
       </div>`;
+      container.querySelectorAll('[data-lg]').forEach((b) => b.addEventListener('click', () => {
+        container.querySelectorAll('[data-lg]').forEach((x) => x.classList.toggle('on', x === b));
+        container.querySelectorAll('[data-lgp]').forEach((x) => { x.hidden = x.dataset.lgp !== b.dataset.lg; });
+      }));
+      document.getElementById('login-staff').addEventListener('click', async () => {
+        try {
+          const r = await api('/staff', { method: 'POST', body: JSON.stringify({ action: 'login', username: document.getElementById('login-user').value, password: document.getElementById('login-pass').value }) });
+          localStorage.setItem('admin_token', r.token); init();
+        } catch (e) { showLogin(e.message); }
+      });
+      document.getElementById('login-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('login-staff').click(); });
       document.getElementById('login-btn').addEventListener('click', () => {
         const val = document.getElementById('login-token').value.trim();
         // هيدر HTTP بيقبل حروف Latin-1 فقط — نمنع العربي/الإيموجي برسالة واضحة
@@ -215,7 +244,8 @@
       if (!token()) return showLogin();
       container.innerHTML = '<div class="spinner">جاري التحقق...</div>';
       try {
-        ordersCache = await api('/orders', { headers: authHeaders() });
+        ME = await api('/staff?me=1', { headers: authHeaders() });
+        ordersCache = can('orders') ? await api('/orders', { headers: authHeaders() }) : [];
       } catch (e) {
         localStorage.removeItem('admin_token');
         return showLogin(e.message);
@@ -225,7 +255,9 @@
       await refreshBadgeCounts();
       const newOrdersCount = ordersCache.filter((o) => o.status === 'new').length;
       const newLeadsCount = leadsCache.filter((l) => l.status === 'new').length;
-      const navHtml = NAV.map((n) => n.sep
+      // نخفي الأقسام اللي الموظف مالوش صلاحية عليها (والعناوين اللي فضيت)
+      const navList = NAV.filter((n) => n.sep || can(n.tab)).filter((n, i, a) => !n.sep || (a[i + 1] && !a[i + 1].sep));
+      const navHtml = navList.map((n) => n.sep
         ? `<div class="sh-nav-group">${typeof n.sep === 'string' ? esc(n.sep) : ''}</div>`
         : `<button class="sh-nav-item" data-tab="${n.tab}"><span class="ic">${n.ic}</span><span>${n.label}</span>${
             n.tab === 'orders' && newOrdersCount ? `<span class="badge" id="nav-orders-badge">${newOrdersCount}</span>` : ''
@@ -240,7 +272,7 @@
         <aside class="sh-sidebar" id="sh-sidebar">
           <div class="sh-brand">
             <img src="/assets/fixit-logo-square.png" alt="FixIt">
-            <div><b>FixIt</b><small>لوحة التحكم</small></div>
+            <div><b>FixIt</b><small>${ME.owner ? 'لوحة التحكم — المالك' : '👤 ' + esc(ME.name || 'موظف')}</small></div>
           </div>
           <nav class="sh-nav" id="sh-nav">${navHtml}</nav>
           <div class="sh-nav-sep"></div>
@@ -286,12 +318,117 @@
       // #products:edit=ID → يفتح القسم ويفتح فورم تعديل المنتج ده (للفتح في تاب جديد)
       const [hashTab, hashArg] = location.hash.replace('#', '').split(':');
       if (hashTab === 'products' && hashArg && hashArg.startsWith('edit=')) pendingEditId = decodeURIComponent(hashArg.slice(5));
-      selectTab(NAV_LABEL[hashTab] ? hashTab : 'dashboard');
+      selectTab(NAV_LABEL[hashTab] && can(hashTab) ? hashTab : 'dashboard');
+      startAdminPulse();
     }
 
     function showTab(tab) {
-      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, orders: loadOrders, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
+      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, orders: loadOrders, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
       fns[tab]?.();
+    }
+
+    /* ==================== 📊 أرقام الأداء زي Shopify (آخر 7 أيام مقارنة بالـ 7 اللي قبلها) ==================== */
+    function kpiStrip(orders, tr) {
+      const DAY = 864e5, now = Date.now();
+      const inRange = (o, from, to) => { const t2 = Date.parse(o.createdAt); return t2 >= from && t2 < to; };
+      const ok = orders.filter((o) => o.status !== 'cancelled');
+      const cur = ok.filter((o) => inRange(o, now - 7 * DAY, now + 1));
+      const prev = ok.filter((o) => inRange(o, now - 14 * DAY, now - 7 * DAY));
+      const sum = (a) => a.reduce((x, o) => x + (Number(o.total) || 0), 0);
+      // نسبة العملاء اللي رجعوا: من اللي طلبوا الأسبوع ده، كام واحد كان ليه طلب قبل كده
+      const key = (o) => o.userId || (o.customer && o.customer.phone) || o.id;
+      const firstAt = {};
+      ok.forEach((o) => { const k = key(o), t2 = Date.parse(o.createdAt); if (!firstAt[k] || t2 < firstAt[k]) firstAt[k] = t2; });
+      const retRate = (arr, from) => { const cs = [...new Set(arr.map(key))]; return cs.length ? Math.round(cs.filter((k) => firstAt[k] < from).length / cs.length * 100) : 0; };
+      const cells = [
+        ['💰', 'المبيعات', sum(cur), sum(prev), money],
+        ['📦', 'الطلبات', cur.length, prev.length, nf],
+        ['🧮', 'متوسط قيمة الطلب', cur.length ? Math.round(sum(cur) / cur.length) : 0, prev.length ? Math.round(sum(prev) / prev.length) : 0, money],
+        ['🔁', 'عملاء رجعوا اشتروا', retRate(cur, now - 7 * DAY), retRate(prev, now - 14 * DAY), (v) => v + '%'],
+      ];
+      if (tr && tr.totals) {
+        cells.push(['🎯', 'نسبة التحويل (زيارة → طلب)', tr.totals.conversion, tr.prev ? tr.prev.conversion : 0, (v) => v + '%']);
+        cells.push(['👀', 'الزيارات', tr.totals.sessions, tr.prev ? tr.prev.sessions : 0, nf]);
+      }
+      const delta = (a, b) => { if (!b) return a ? '<span class="kp-up">جديد</span>' : '<span class="kp-flat">—</span>'; const d = Math.round((a - b) / b * 100); return d > 0 ? `<span class="kp-up">▲ ${d}%</span>` : d < 0 ? `<span class="kp-down">▼ ${Math.abs(d)}%</span>` : '<span class="kp-flat">0%</span>'; };
+      return `<div class="kp-wrap"><div class="kp-head">📊 آخر 7 أيام <small>مقارنة بالأسبوع اللي قبله</small></div>
+        <div class="kp-grid">${cells.map(([i, l, a, b, f]) => `<div class="kp"><small>${i} ${l}</small><b>${f(a)}</b>${delta(a, b)}</div>`).join('')}</div></div>`;
+    }
+
+    /* ==================== 👤 الموظفين والصلاحيات (للمالك) ==================== */
+    async function loadStaff() {
+      const box = document.getElementById('tab-content');
+      box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
+      let d;
+      try { d = await api('/staff', { headers: authHeaders() }); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      const fd = (x) => x ? new Date(x).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }) : 'لسه ما دخلش';
+      const form = (st = {}) => `<div class="order-card st-form">
+        <h3 style="margin-bottom:10px;">${st.id ? '✏️ تعديل ' + esc(st.name) : '➕ موظف جديد'}</h3>
+        <div class="form-grid">
+          <div><label>الاسم</label><input id="st-name" value="${esc(st.name || '')}"></div>
+          <div><label>اسم المستخدم (إنجليزي)</label><input id="st-user" dir="ltr" value="${esc(st.username || '')}"></div>
+          <div><label>${st.id ? 'كلمة سر جديدة (سيبها فاضية لو مش هتغيّرها)' : 'كلمة السر (8 حروف على الأقل)'}</label><input id="st-pass" type="password" autocomplete="new-password"></div>
+          <div><label>&nbsp;</label><label style="margin:0;"><input type="checkbox" id="st-active" ${st.active === false ? '' : 'checked'}> الحساب شغّال</label></div>
+          <div class="full"><label>الصلاحيات — يشوف ويعدّل إيه</label><div class="st-perms">${Object.entries(d.perms).map(([k, l]) => `<label><input type="checkbox" value="${k}" ${(st.perms || []).includes(k) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-sm" id="st-save" data-id="${esc(st.id || '')}">💾 حفظ</button>${st.id ? '<button class="btn btn-sm btn-outline" id="st-cancel">إلغاء</button>' : ''}</div>
+      </div>`;
+      const draw = (editing) => {
+        box.innerHTML = `
+          <p class="muted" style="font-size:14px;margin-bottom:12px;">كل موظف بيدخل باسم مستخدم وكلمة سر، ويشوف الأقسام اللي ليه صلاحية عليها بس. أي حاجة بيعملها بتتسجّل في سجل العمليات، والدخول بيقفل لوحده بعد 12 ساعة.</p>
+          ${form(editing)}
+          ${d.staff.length ? `<div class="table-wrap" style="margin-top:16px;"><table class="table"><tr><th>الموظف</th><th>الصلاحيات</th><th>آخر دخول</th><th></th></tr>
+            ${d.staff.map((st) => `<tr><td><b>${esc(st.name)}</b> ${st.active ? '' : '<span class="status-pill st-cancelled">موقوف</span>'}<br><small dir="ltr" class="muted">${esc(st.username)}</small></td>
+              <td style="font-size:13px;">${st.perms.map((p) => esc(d.perms[p] || p)).join('<br>') || '—'}</td><td style="font-size:13px;">${fd(st.lastLogin)}</td>
+              <td style="white-space:nowrap;"><button class="btn btn-sm btn-outline" data-st-edit="${esc(st.id)}">✏️</button> <button class="btn btn-sm btn-danger" data-st-del="${esc(st.id)}">🗑</button></td></tr>`).join('')}
+          </table></div>` : '<div class="empty-state" style="margin-top:16px;">لسه مفيش موظفين</div>'}`;
+        const $ = (q) => box.querySelector(q);
+        $('#st-save').onclick = async () => {
+          const payload = { id: $('#st-save').dataset.id || undefined, name: $('#st-name').value, username: $('#st-user').value, password: $('#st-pass').value, active: $('#st-active').checked, perms: [...box.querySelectorAll('.st-perms input:checked')].map((c) => c.value) };
+          try { d = { ...d, ...(await api('/staff', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ action: 'save', staff: payload }) })) }; toast('✓ اتحفظ'); draw(); } catch (e) { toast('⚠️ ' + e.message); }
+        };
+        if ($('#st-cancel')) $('#st-cancel').onclick = () => draw();
+        box.querySelectorAll('[data-st-edit]').forEach((b) => b.onclick = () => draw(d.staff.find((x) => x.id === b.dataset.stEdit)));
+        box.querySelectorAll('[data-st-del]').forEach((b) => b.onclick = async () => { if (!confirm('تمسح الموظف ده؟ مش هيقدر يدخل تاني')) return; try { d = { ...d, ...(await api('/staff', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ action: 'delete', id: b.dataset.stDel }) })) }; draw(); } catch (e) { toast('⚠️ ' + e.message); } });
+      };
+      draw();
+    }
+
+    /* ==================== 🔔 تنبيه الطلبات الجديدة + تطبيق الأدمن ==================== */
+    let pulseTimer = null, lastOrderIds = null;
+    function startAdminPulse() {
+      if (pulseTimer || !can('orders')) return;
+      lastOrderIds = new Set(ordersCache.map((o) => o.id));
+      const tick = async () => {
+        if (document.hidden && !('Notification' in window && Notification.permission === 'granted')) return;
+        try {
+          const list = await api('/orders', { headers: authHeaders() });
+          const fresh = list.filter((o) => !lastOrderIds.has(o.id));
+          if (fresh.length) {
+            fresh.forEach((o) => lastOrderIds.add(o.id));
+            ordersCache = list;
+            setNavBadge('orders', list.filter((o) => o.status === 'new').length);
+            const o = fresh[0];
+            const msg = `🛒 طلب جديد ${o.number} — ${money(o.total)}${fresh.length > 1 ? ` (+${fresh.length - 1})` : ''}`;
+            toast(msg);
+            try { new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=').play().catch(() => {}); } catch {}
+            if ('Notification' in window && Notification.permission === 'granted') {
+              const reg = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
+              const opts = { body: `${o.customer?.name || ''} — ${(o.items || []).map((i) => i.name).join('، ')}`.slice(0, 120), icon: '/assets/fixit-logo-square.png', tag: 'order-' + o.id };
+              if (reg) reg.showNotification(msg, opts); else new Notification(msg, opts);
+            }
+          }
+        } catch {}
+      };
+      pulseTimer = setInterval(tick, 60000);
+      // زرار تفعيل الإشعارات (مرة واحدة)
+      if ('Notification' in window && Notification.permission === 'default') {
+        const bar = document.querySelector('.sh-topbar-actions');
+        if (bar && !document.getElementById('notif-on')) {
+          bar.insertAdjacentHTML('afterbegin', '<button class="btn btn-sm" id="notif-on">🔔 فعّل تنبيه الطلبات</button>');
+          document.getElementById('notif-on').onclick = async () => { const r = await Notification.requestPermission(); if (r !== 'default') document.getElementById('notif-on').remove(); if (r === 'granted') toast('✓ هيجيلك تنبيه مع كل طلب جديد'); };
+        }
+      }
     }
 
     /* ==================== 📊 نظرة عامة ==================== */
@@ -299,10 +436,11 @@
       const box = document.getElementById('tab-content');
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
       try {
-        const [orders, prods, customers] = await Promise.all([
-          api('/orders', { headers: authHeaders() }),
+        const [orders, prods, customers, tr] = await Promise.all([
+          can('orders') ? api('/orders', { headers: authHeaders() }) : Promise.resolve([]),
           api('/products?all=1'),
-          api('/auth?action=customers', { headers: authHeaders() }).catch(() => []),
+          can('customers') ? api('/auth?action=customers', { headers: authHeaders() }).catch(() => []) : Promise.resolve([]),
+          can('analytics') ? api('/track?days=7', { headers: authHeaders() }).catch(() => null) : Promise.resolve(null),
         ]);
         ordersCache = orders;
         const active = orders.filter((o) => o.status !== 'cancelled');
@@ -339,6 +477,7 @@
         ${todo.length ? `<div class="order-card" style="margin-bottom:16px;"><h3 style="margin-bottom:10px;">📌 محتاج انتباهك</h3>
           <div class="an-events">${todo.map(([n, l, tab]) => `<a class="an-event" href="#${tab}" data-goto="${tab}" style="text-decoration:none;color:inherit;"><span>${l}</span><b>${n}</b></a>`).join('')}</div></div>`
           : '<div class="note" style="margin-bottom:16px;">✅ مفيش حاجة مستنياك — كله متابَع</div>'}
+        ${can('orders') ? kpiStrip(orders, tr) : ''}
         <p style="color:var(--muted);font-size:13px;margin-bottom:10px;">📅 النهارده: <b>${todayOrders.length}</b> طلب بقيمة <b>${money(todayOrders.reduce((s, o) => s + o.total, 0))}</b></p>
         ${newLeads ? `<a href="#leads" id="dash-leads-alert" style="display:flex;align-items:center;gap:10px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:14px 16px;margin-bottom:16px;font-weight:800;text-decoration:none;">
           🧾 عندك ${newLeads} طلب جديد في حاسبة التوفير — اضغط للمتابعة ←</a>` : ''}

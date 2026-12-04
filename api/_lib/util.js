@@ -1,3 +1,4 @@
+import { verifyToken } from './auth.js';
 // أدوات مشتركة بين نقاط الـ API
 export function cors(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -154,16 +155,55 @@ export function productBrand(p) {
 }
 
 // حماية عمليات الإدارة: لازم ضبط ADMIN_TOKEN في إعدادات Vercel
-export function requireAdmin(req, res) {
+// 👥 صلاحيات الموظفين: كل مسار تابع لقسم، والموظف بيدخل الأقسام اللي ليه بس
+export const STAFF_PERMS = {
+  orders: 'الطلبات والدفع',
+  products: 'المنتجات والمخزون',
+  customers: 'العملاء والصيانة والأسئلة',
+  marketing: 'الخصومات والكاش باك والسلات',
+  wholesale: 'الجملة والحاويات',
+  analytics: 'التحليلات وسجل العمليات',
+  settings: 'الإعدادات والمزامنة',
+};
+const ROUTE_PERM = {
+  orders: 'orders', pay: 'orders',
+  products: 'products', describe: 'products', estimate: 'products', sync: 'settings',
+  auth: 'customers', mycar: 'customers', maintenance: 'customers', questions: 'customers', reviews: 'customers', notify: 'customers', requests: 'customers',
+  coupons: 'marketing', cashback: 'marketing', carts: 'marketing', savings: 'marketing',
+  containers: 'wholesale', alerts: 'wholesale',
+  track: 'analytics', activity: 'analytics',
+  settings: 'settings',
+};
+function routeOf(req) {
+  return String(req.url || '').split('?')[0].replace(/^\/+/, '').replace(/^api\//, '').split('/')[0];
+}
+export function adminIdentity(req) {
+  const token = (req.headers.authorization || '').replace('Bearer ', '');
+  if (process.env.ADMIN_TOKEN && token === process.env.ADMIN_TOKEN) return { owner: true, name: 'المالك' };
+  if (token.includes('.')) {
+    const p = verifyToken(token);
+    if (p && p.staff) return { owner: false, id: p.staff, name: p.name, perms: p.perms || [] };
+  }
+  return null;
+}
+export function requireAdmin(req, res, perm) {
   if (!process.env.ADMIN_TOKEN) {
     res.status(503).json({ error: 'لوحة التحكم غير مفعّلة: أضِف متغير ADMIN_TOKEN في إعدادات Vercel أولاً' });
     return false;
   }
-  const token = (req.headers.authorization || '').replace('Bearer ', '');
-  if (token !== process.env.ADMIN_TOKEN) {
+  const who = adminIdentity(req);
+  if (!who) {
     res.status(401).json({ error: 'رمز الدخول غير صحيح' });
     return false;
   }
+  if (!who.owner) {
+    const need = perm || ROUTE_PERM[routeOf(req)];
+    if (need === 'owner' || !need || !who.perms.includes(need)) {
+      res.status(403).json({ error: 'مالكش صلاحية على القسم ده — كلّم صاحب المتجر' });
+      return false;
+    }
+  }
+  req.adminWho = who;
   return true;
 }
 

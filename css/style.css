@@ -2420,3 +2420,17 @@ main > .h2-sec:last-of-type { padding-bottom: 10px; }
 .earn-box small { opacity: .75; font-size: 12px; }
 .earn-box a:not(.btn) { color: var(--accent-dark); }
 .eb-hint { display: block; margin-top: 4px; color: #b54708; font-size: 12.5px; }
+
+/* ====== 📊 أرقام الأداء + 👤 الموظفين + الدخول ====== */
+.kp-wrap { background: var(--card, #fff); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; }
+.kp-head { font-weight: 800; margin-bottom: 8px; } .kp-head small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.kp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.kp { display: grid; gap: 2px; border-inline-start: 3px solid var(--line); padding-inline-start: 10px; }
+.kp small { color: var(--muted); font-size: 12px; } .kp b { font-size: 19px; }
+.kp-up { color: #067647; font-size: 12px; font-weight: 700; } .kp-down { color: #b42318; font-size: 12px; font-weight: 700; } .kp-flat { color: var(--muted); font-size: 12px; }
+.st-perms { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.st-perms label { display: flex; gap: 6px; align-items: center; margin: 0; font-weight: 400; }
+.lg-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.lg-tabs button { flex: 1; border: 1px solid var(--line); background: none; border-radius: 10px; padding: 8px; font: inherit; cursor: pointer; }
+.lg-tabs button.on { background: #101828; color: #fff; border-color: #101828; }
+.login-box input { margin-bottom: 8px; }

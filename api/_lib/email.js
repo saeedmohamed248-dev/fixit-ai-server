@@ -121,3 +121,42 @@ function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+
+/* ---------- ✉️ إيميلات أوتوماتيك (بتتبعت من المهمة اليومية) ---------- */
+const SITE_URL = 'https://fixitauto.parts';
+const btn = (href, label, color = '#f97316') => `<p><a href="${href}" style="background:${color};color:#fff;padding:12px 24px;border-radius:10px;text-decoration:none;display:inline-block;font-weight:bold;">${label}</a></p>`;
+
+// 🛒 سلة متروكة — برابط بيرجّع السلة كاملة
+export function sendAbandonedCart(cart, email) {
+  if (!email) return;
+  const link = SITE_URL + '/cart.html?r=' + (cart.items || []).map((i) => encodeURIComponent(i.id) + ':' + (i.qty || 1)).join(',');
+  const rows = (cart.items || []).map((i) => `<li>${escapeHtml(i.name)}${i.qty > 1 ? ' ×' + i.qty : ''}</li>`).join('');
+  const html = wrap('سلتك لسه مستنياك 🛒', `
+    <p>يا ${escapeHtml(cart.name || 'صديقنا')}، سبت القطع دي في السلة:</p><ul>${rows}</ul>
+    <p>الكميات محدودة — كمّل طلبك قبل ما تخلص.</p>
+    ${btn(link, 'كمّل طلبك ←')}
+    <p style="color:#667085;font-size:13px;">محتاج تتأكد إن القطعة بتركب على عربيتك؟ ابعتلنا رقم الشاسيه على الواتساب وإحنا نأكدلك.</p>`);
+  return send(email, 'نسيت حاجة في سلتك؟ 🛒 — FixIt', html);
+}
+
+// ⏰ نقاط هتنتهي قريب
+export function sendPointsExpiring(user, amount, date) {
+  if (!user || !user.email) return;
+  const d = new Date(date).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+  const html = wrap(`⭐ ${amount} نقطة هتنتهي يوم ${d}`, `
+    <p>يا ${escapeHtml(user.name || 'صديقنا')}، عندك <b>${amount} نقطة</b> = <b>${money(amount)}</b> خصم بتنتهي يوم <b>${d}</b>.</p>
+    <p>استخدمها في أي طلب قبل الميعاد — بتتخصم لوحدها من السلة.</p>
+    ${btn(SITE_URL + '/shop.html', 'استخدم نقاطك دلوقتي ←')}`);
+  return send(user.email, `⏰ ${amount} نقطة هتضيع يوم ${d} — FixIt`, html);
+}
+
+// ⭐ طلب تقييم بعد التسليم
+export function sendReviewRequest(order, email) {
+  if (!email) return;
+  const rows = (order.items || []).filter((i) => i.id).map((i) => `<li><a href="${SITE_URL}/product.html?id=${encodeURIComponent(i.id)}#reviews-section" style="color:#f97316;">${escapeHtml(i.name)}</a></li>`).join('');
+  const html = wrap('القطعة ركبت تمام؟ ⭐', `
+    <p>يا ${escapeHtml((order.customer && order.customer.name) || 'صديقنا')}، نتمنى طلبك <b>${escapeHtml(order.number)}</b> يكون وصلك وركب تمام.</p>
+    <p>رأيك بيفرق معانا وبيساعد غيرك يختار صح — دقيقة واحدة:</p><ul>${rows}</ul>
+    <p style="color:#667085;font-size:13px;">لو فيه أي مشكلة في القطعة، رد على الإيميل ده أو كلمنا واتساب وهنحلّها.</p>`);
+  return send(email, 'إيه رأيك في طلبك من FixIt؟ ⭐', html);
+}

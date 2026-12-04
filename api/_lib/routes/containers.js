@@ -5,7 +5,7 @@
 // PUT  /api/containers            → تغيير الحالة (إدارة)
 // DELETE /api/containers?id=..    → حذف (إدارة)
 import { getContainers, saveContainers, logActivity, getUsers } from '../db.js';
-import { cors, requireAdmin, rateLimit, validIntlPhone } from '../util.js';
+import { cors, requireAdmin, rateLimit, validIntlPhone, adminIdentity } from '../util.js';
 import { getUser } from '../auth.js';
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -42,8 +42,8 @@ export default async function handler(req, res) {
         return res.status(200).json(mine);
       }
       // إدارة: كل شيء بالحجوزات — عام: المفتوحة فقط بدون تفاصيل
-      const token = (req.headers.authorization || '').replace('Bearer ', '');
-      const isAdmin = process.env.ADMIN_TOKEN && token === process.env.ADMIN_TOKEN;
+      const who = adminIdentity(req);
+      const isAdmin = who && (who.owner || (who.perms || []).includes('wholesale'));
       if (isAdmin) return res.status(200).json(list);
       const open = list.filter((s) => ['open', 'filling'].includes(s.status));
       return res.status(200).json(open.map(publicView));

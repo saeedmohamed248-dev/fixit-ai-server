@@ -170,3 +170,13 @@ export async function kvPipeline(cmds) {
   if (!r.ok) throw new Error(`KV pipeline failed: ${r.status} ${(await r.text().catch(() => '')).slice(0, 200)}`);
   return (await r.json()).map((x) => x.result);
 }
+
+// 👥 حسابات الموظفين (لوحة التحكم)
+export async function getStaff() {
+  if (hasPersistence) return (await kvGet('staff')) || [];
+  return memory.staff || [];
+}
+export async function saveStaff(list) {
+  if (hasPersistence) await kvSet('staff', list);
+  else memory.staff = list;
+}
