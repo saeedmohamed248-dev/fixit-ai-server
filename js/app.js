@@ -654,7 +654,7 @@ function earnBox(value, where) {
         <small>${en ? 'Sign up with your email to unlock the welcome discount' : 'سجّل بإيميلك علشان يتفعّل خصم الترحيب'}</small>
       </div></div>`;
   }
-  return pts ? `<div class="earn-box"><div class="eb-ic">⭐</div><div class="eb-body">${en ? `You'll earn <b>${pts} points</b> (${money(pts)}) on this ${where || 'item'}` : `هتكسب <b>${pts} نقطة</b> (${money(pts)}) على ${where || 'القطعة دي'}`}</div></div>` : '';
+  return pts ? `<div class="earn-box slim"><div class="eb-ic">⭐</div><div class="eb-body"><span>${en ? `You'll earn <b>${pts} points</b> (${money(pts)}) on this ${where || 'item'}` : `هتكسب <b>${pts} نقطة</b> (${money(pts)}) على ${where || 'القطعة دي'}`}</span></div></div>` : '';
 }
 /* ==================== ⚡ الفلاش سيل: وضع المهرجان على كل الموقع ==================== */
 function nowSrv() { return Date.now() + (window.CLOCK_SKEW || 0); }
