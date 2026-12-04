@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261204e">
+  <link rel="stylesheet" href="/css/style.css?v=20261205a">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -103,9 +103,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261204e"></script>
-  <script src="/js/i18n.js?v=20261204e"></script>
-  <script src="/js/app.js?v=20261204e"></script>
+  <script src="/js/config.js?v=20261205a"></script>
+  <script src="/js/i18n.js?v=20261205a"></script>
+  <script src="/js/app.js?v=20261205a"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -405,7 +405,7 @@
             ${isLive ? `<div><b>⚡ المهرجان شغّال — خصم ${f.pct}%${f.maxOff ? ` (بحد أقصى ${money(f.maxOff)} للقطعة)` : ''}</b><br><small>${esc(f.title || '')} · على ${esc(scopeTxt())}</small></div>
               <div class="fl-cd">باقي <b id="fl-cd">${f.endsAt ? cd(Date.parse(f.endsAt) - now()) : '∞'}</b></div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-outline" data-ext="30">+30 دقيقة</button><button class="btn btn-sm btn-outline" data-ext="60">+ساعة</button><button class="btn btn-sm btn-danger" id="fl-stop">⏹ إيقاف دلوقتي</button></div>`
-            : isSoon ? `<div><b>⏳ متجدول — خصم ${f.pct}%</b><br><small>بيبدأ ${new Date(f.startsAt).toLocaleString('ar-EG')}</small></div><div class="fl-cd">بعد <b id="fl-cd">${cd(Date.parse(f.startsAt) - now())}</b></div><button class="btn btn-sm btn-danger" id="fl-stop">إلغاء</button>`
+            : isSoon ? `<div><b>⏳ العداد شغّال — خصم ${f.pct}%</b><br><small>بيبدأ ${new Date(f.startsAt).toLocaleString('ar-EG')}${f.holdBefore ? ' · ⛔ بيع قطع العرض واقف لحد ما يبدأ' : ''}</small></div><div class="fl-cd">بعد <b id="fl-cd">${cd(Date.parse(f.startsAt) - now())}</b></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm" id="fl-now">⚡ ابدأه دلوقتي</button><button class="btn btn-sm btn-danger" id="fl-stop">إلغاء</button></div>`
             : '<div><b>الموقع في الوضع العادي</b><br><small>جهّز العرض تحت ودوس «شغّل» — الموقع كله هيتحوّل لمهرجان خصومات في ثواني</small></div>'}
           </div>
           ${isLive ? '<div class="order-card" id="fl-stats" style="margin-bottom:14px;"></div>' : ''}
@@ -429,6 +429,14 @@
           </div>
           <div class="order-card">
             <h3 style="margin-bottom:10px;">⚡ تشغيل</h3>
+            <div class="form-grid" style="margin-bottom:10px;">
+              <div><label>يبدأ إمتى؟</label><select id="fl-after">
+                <option value="0">دلوقتي على طول</option>
+                <option value="15">بعد ربع ساعة</option><option value="30">بعد نص ساعة</option>
+                <option value="60">بعد ساعة</option><option value="120">بعد ساعتين</option><option value="180">بعد 3 ساعات</option>
+              </select></div>
+              <div class="full"><label style="margin:0;"><input type="checkbox" id="fl-hold" ${f.holdBefore !== false ? 'checked' : ''}> ⛔ وقف بيع قطع العرض لحد ما يبدأ — العميل يشوف العداد ويحطها في السلة، ومحدش يشتري بالسعر الكامل وهو مستني</label></div>
+            </div>
             <div class="fl-durs">${[[30, '30 دقيقة'], [60, 'ساعة'], [120, 'ساعتين'], [180, '3 ساعات'], [1440, 'يوم كامل']].map(([m, l]) => `<button class="btn ${m === 60 ? '' : 'btn-outline'}" data-go="${m}" data-lbl="${l}">⚡ شغّل ${l}</button>`).join('')}</div>
             <details style="margin-top:12px;"><summary>📅 جدولة لوقت معيّن</summary>
               <div class="form-grid" style="margin-top:8px;">
@@ -444,14 +452,20 @@
         box.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
           const cfg = read(); if (!cfg.pct) return toast('اكتب نسبة الخصم');
           const n = now();
-          if (!confirm(`هتشغّل خصم ${cfg.pct}% على ${eligible(cfg).length} قطعة لمدة ${b.dataset.lbl} — الموقع كله هيتحوّل لمهرجان. تمام؟`)) return;
-          save({ ...cfg, active: true, startsAt: new Date(n - 5000).toISOString(), endsAt: new Date(n + Number(b.dataset.go) * 6e4).toISOString() }, '⚡ المهرجان اشتغل!');
+          const after = Number(document.getElementById('fl-after').value) || 0;
+          const hold = document.getElementById('fl-hold').checked;
+          const start = after ? n + after * 6e4 : n - 5000;
+          const when = after ? `يبدأ بعد ${document.getElementById('fl-after').selectedOptions[0].text.replace('بعد ', '')}${hold ? ' (والبيع على قطع العرض واقف لحد ما يبدأ)' : ''}` : 'يبدأ دلوقتي';
+          if (!confirm(`خصم ${cfg.pct}% على ${eligible(cfg).length} قطعة لمدة ${b.dataset.lbl} — ${when}. تمام؟`)) return;
+          save({ ...cfg, holdBefore: hold, active: true, startsAt: new Date(start).toISOString(), endsAt: new Date(start + Number(b.dataset.go) * 6e4).toISOString() }, after ? '⏳ العداد اشتغل — المهرجان جاي!' : '⚡ المهرجان اشتغل!');
         });
         document.getElementById('fl-sched').onclick = () => {
           const s1 = document.getElementById('fl-start').value, e1 = document.getElementById('fl-end').value;
           if (!s1 || !e1 || new Date(e1) <= new Date(s1)) return toast('اختار بداية ونهاية صح');
-          save({ ...read(), active: true, startsAt: new Date(s1).toISOString(), endsAt: new Date(e1).toISOString() }, '📅 اتجدول');
+          save({ ...read(), holdBefore: document.getElementById('fl-hold').checked, active: true, startsAt: new Date(s1).toISOString(), endsAt: new Date(e1).toISOString() }, '📅 اتجدول');
         };
+        const nowBtn = document.getElementById('fl-now');
+        if (nowBtn) nowBtn.onclick = () => { const dur = Date.parse(f.endsAt) - Date.parse(f.startsAt); const n = now(); save({ ...f, startsAt: new Date(n - 5000).toISOString(), endsAt: new Date(n + dur).toISOString() }, '⚡ المهرجان اشتغل!'); };
         const stop = document.getElementById('fl-stop');
         if (stop) stop.onclick = () => { if (confirm('توقف العرض؟ الأسعار هترجع عادي في ثواني')) save({ ...f, active: false }, '⏹ اتوقف'); };
         box.querySelectorAll('[data-ext]').forEach((b) => b.onclick = () => save({ ...f, endsAt: new Date(Math.max(Date.parse(f.endsAt) || now(), now()) + Number(b.dataset.ext) * 6e4).toISOString() }, '✓ اتمدّ'));

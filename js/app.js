@@ -679,7 +679,7 @@ function flashBarHtml() {
   }
   if (flashUpcoming()) {
     const f = window.FLASH, en = LANG === 'en';
-    return `<a class="flash-bar fb-soon" href="/sale.html">⏳ <b>${en ? `-${f.pct}% flash sale starts in` : `خصم ${f.pct}% بيبدأ بعد`}</b> <b data-flash-start>${cdText(Date.parse(f.startsAt) - nowSrv())}</b> — ${en ? 'get ready!' : 'جهّز سلتك!'}</a>`;
+    return `<a class="flash-bar fb-soon" href="/sale.html">⏳ <b>${esc((en ? f.titleEn : f.title) || '')}${(en ? f.titleEn : f.title) ? ' — ' : ''}${en ? `-${f.pct}% starts in` : `خصم ${f.pct}% بيبدأ بعد`}</b> <b data-flash-start>${cdText(Date.parse(f.startsAt) - nowSrv())}</b> — ${f.holdBefore ? (en ? 'sale items unlock at zero — add them to your cart now!' : 'قطع العرض هتتفتح للشراء أول ما العداد يخلص — حطها في السلة من دلوقتي!') : (en ? 'get ready!' : 'جهّز سلتك!')}</a>`;
   }
   return '';
 }
@@ -1161,7 +1161,7 @@ function productCard(p) {
   <a class="card ${out ? 'card-out' : ''}" href="${productUrl(p)}">
     <div class="card-img-wrap">
       ${productImage(p)}
-      ${p.flash ? `<span class="discount-tag flash-tag">⚡ -${p.flash.pct}%</span>` : discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
+      ${p.flashSoon ? `<span class="discount-tag flash-tag soon">⏳ -${p.flashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flash ? `<span class="discount-tag flash-tag">⚡ -${p.flash.pct}%</span>` : discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
       ${isNewArrival(p) ? `<span class="new-ribbon">${t('new_arrival')}</span>` : ''}
       ${productMedia(p).some((m) => m.type === 'video') ? `<span class="video-tag">▶ ${LANG === 'en' ? 'Video' : 'فيديو'}</span>` : ''}
     </div>

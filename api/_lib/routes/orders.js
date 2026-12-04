@@ -10,7 +10,7 @@ import { generateFromOrder } from './maintenance.js';
 import { markRecovered } from './carts.js';
 import { applyToNewOrder, onOrderStatus } from './cashback.js';
 import { pushAdmins } from '../push.js';
-import { flashConfig, flashLive, flashEligible, flashPrice, FLASH_GRACE_MS } from '../flash.js';
+import { flashConfig, flashLive, flashEligible, flashPrice, flashPctFor, flashHold, FLASH_GRACE_MS } from '../flash.js';
 import { normalizePoints, spendPoints, earnPoints, reversePointsForOrder, loyaltyConfig, redeemable, promoActive, welcomeEligible, welcomeAmount } from '../points.js';
 import { sendOrderConfirm, sendStatusUpdate } from '../email.js';
 import { cors, requireAdmin, rateLimit, validPhone, calcDeposit, shippingFee } from '../util.js';
@@ -80,6 +80,11 @@ export default async function handler(req, res) {
         const product = products.find((p) => p.id === item.id);
         if (!product) return res.status(400).json({ error: 'منتج غير موجود في الطلب' });
         const qty = item.qty;
+        // ⛔ القطعة دي هتنزل في المهرجان — البيع واقف لحد ما يبدأ
+        if (fcfg && flashHold(fcfg) && flashEligible(product, fcfg)) {
+          const mins = Math.max(1, Math.ceil((Date.parse(fcfg.startsAt) - Date.now()) / 6e4));
+          return res.status(409).json({ error: `«${product.name}» هتنزل لـ ${flashPrice(product.price, fcfg)} ج.م (خصم ${flashPctFor(product.price, fcfg)}%) بعد ${mins} دقيقة — سيبها في السلة وأكّد طلبك أول ما المهرجان يبدأ ⚡`, flashHold: true, startsAt: fcfg.startsAt });
+        }
         if (!(Number(product.price) > 0)) {
           return res.status(400).json({ error: `"${product.name}" سعره بيتحدد عند الطلب — كلّمنا واتساب` });
         }

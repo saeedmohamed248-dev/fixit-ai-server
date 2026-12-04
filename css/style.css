@@ -2488,3 +2488,4 @@ body.fest-neon .px-flash { background: linear-gradient(135deg, #6d28d9, #db2777)
 .sh-pct, .fb-pct, .flash-tag, [data-flash-cd], [data-flash-start], .fl-cd b { direction: ltr; unicode-bidi: isolate; display: inline-block; }
 .st-perms input[type=checkbox], .st-perms input[type=radio] { width: auto !important; flex: none; margin: 0; } .st-perms label { flex-direction: row !important; justify-content: flex-start; }
 .price-inline { width: 104px; padding: 6px 8px !important; font-weight: 700; text-align: center; border: 1px solid var(--line); border-radius: 8px; transition: background .3s; } .price-inline:focus { border-color: var(--accent); } .price-inline.saved { background: #dcfce7; border-color: #16a34a; }
+.flash-tag.soon { background: #101828 !important; animation: none; } .px-flash.soon { background: #101828; color: #fff; }
