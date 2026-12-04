@@ -367,6 +367,7 @@ function featureOn(s, key) {
 }
 
 function applySettings(s) {
+  if (s && 'flash' in s) { window.FLASH = s.flash; applyFestMode(); }
   if (s && s.loyalty) window.LOYALTY = s.loyalty; // ⭐ إعدادات النقاط والترحيب (للعرض)
   if (!s || typeof s !== 'object') return;
   window.SETTINGS = s;
@@ -404,6 +405,7 @@ fetch(API + '/settings')
   .then((r) => r.json())
   .then((s) => {
     localStorage.setItem('site_settings', JSON.stringify(s));
+    if (s && s.serverNow) window.CLOCK_SKEW = s.serverNow - Date.now(); // ⏱️ فرق ساعة الجهاز عن السيرفر
     applySettings(s);
     if (window._layoutRendered) renderLayout(window._active || '');
   })
@@ -638,6 +640,71 @@ function earnBox(value, where) {
   }
   return pts ? `<div class="earn-box"><div class="eb-ic">⭐</div><div class="eb-body">${en ? `You'll earn <b>${pts} points</b> (${money(pts)}) on this ${where || 'item'}` : `هتكسب <b>${pts} نقطة</b> (${money(pts)}) على ${where || 'القطعة دي'}`}</div></div>` : '';
 }
+/* ==================== ⚡ الفلاش سيل: وضع المهرجان على كل الموقع ==================== */
+function nowSrv() { return Date.now() + (window.CLOCK_SKEW || 0); }
+function flashLiveNow() {
+  const f = window.FLASH;
+  if (!f || !f.active || isWholesale()) return false;
+  const s = Date.parse(f.startsAt || 0) || 0, e = Date.parse(f.endsAt || 0) || 0;
+  const n = nowSrv();
+  return n >= s && (!e || n <= e);
+}
+function flashUpcoming() {
+  const f = window.FLASH;
+  return Boolean(f && f.active && !isWholesale() && Date.parse(f.startsAt || 0) > nowSrv());
+}
+function cdText(ms) {
+  ms = Math.max(0, ms);
+  const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4), s = Math.floor(ms % 6e4 / 1e3);
+  const p2 = (x) => String(x).padStart(2, '0');
+  return (h ? p2(h) + ':' : '') + p2(m) + ':' + p2(s);
+}
+function flashScopeText() {
+  const f = window.FLASH || {}; const en = LANG === 'en'; const parts = [];
+  if (f.conditions && f.conditions.length === 1) parts.push(f.conditions[0] === 'used' ? (en ? 'used imports' : 'المستعمل الوارد') : (en ? 'new parts' : 'القطع الجديدة'));
+  if (f.categories && f.categories.length) parts.push(f.categories.join(en ? ', ' : '، '));
+  if (f.brands && f.brands.length) parts.push(f.brands.join(' / '));
+  return parts.length ? parts.join(' · ') : (en ? 'everything' : 'كل القطع');
+}
+function flashBarHtml() {
+  if (flashLiveNow()) {
+    const f = window.FLASH, en = LANG === 'en';
+    return `<a class="flash-bar fb-${f.theme || 'fire'}" href="/sale.html">
+      <span class="fb-bolt">⚡</span>
+      <b>${esc((en ? f.titleEn : f.title) || (en ? 'FLASH SALE' : 'مهرجان الخصومات'))}</b>
+      <span class="fb-pct">-${f.pct}%</span>
+      <span class="fb-scope">${en ? 'on' : 'على'} ${esc(flashScopeText())}</span>
+      ${f.endsAt ? `<span class="fb-cd">${en ? 'ends in' : 'بيخلص بعد'} <b data-flash-cd>${cdText(Date.parse(f.endsAt) - nowSrv())}</b></span>` : ''}
+      <span class="fb-go">${en ? 'Shop now' : 'الحق دلوقتي'} ←</span></a>`;
+  }
+  if (flashUpcoming()) {
+    const f = window.FLASH, en = LANG === 'en';
+    return `<a class="flash-bar fb-soon" href="/sale.html">⏳ <b>${en ? `-${f.pct}% flash sale starts in` : `خصم ${f.pct}% بيبدأ بعد`}</b> <b data-flash-start>${cdText(Date.parse(f.startsAt) - nowSrv())}</b> — ${en ? 'get ready!' : 'جهّز سلتك!'}</a>`;
+  }
+  return '';
+}
+var _festState = null, _flashTimer = null; // var (مش let): applySettings بتنادي قبل السطر ده
+function applyFestMode() {
+  const live = flashLiveNow();
+  const state = live ? 'live' : flashUpcoming() ? 'soon' : 'off';
+  if (document.body) {
+    document.body.classList.toggle('fest', live);
+    ['fire', 'gold', 'neon'].forEach((th) => document.body.classList.toggle('fest-' + th, live && (window.FLASH.theme || 'fire') === th));
+  }
+  // لما الحالة تتغيّر (بدأ / خلص) نعيد تحميل الصفحة علشان الأسعار تتحدّث من السيرفر
+  if (_festState && _festState !== state && (_festState === 'live' || state === 'live')) { setTimeout(() => location.reload(), 1500); }
+  _festState = state;
+  if (!_flashTimer && state !== 'off') {
+    _flashTimer = setInterval(() => {
+      const f = window.FLASH; if (!f) return;
+      document.querySelectorAll('[data-flash-cd]').forEach((el) => { el.textContent = cdText(Date.parse(f.endsAt) - nowSrv()); });
+      document.querySelectorAll('[data-flash-start]').forEach((el) => { el.textContent = cdText(Date.parse(f.startsAt) - nowSrv()); });
+      applyFestMode();
+    }, 1000);
+  }
+}
+document.addEventListener('DOMContentLoaded', () => applyFestMode());
+
 function posMapText(m) { return Object.entries(m).filter(([, q]) => q > 0).map(([k, q]) => posLabel(k) + (q > 1 ? ' ×' + q : '')).join(' + '); }
 // سطر صغير تحت القطعة في السلة: البارت نمبر والمكان اللي العميل اختارهم
 function choiceLine(p) {
@@ -1094,7 +1161,7 @@ function productCard(p) {
   <a class="card ${out ? 'card-out' : ''}" href="${productUrl(p)}">
     <div class="card-img-wrap">
       ${productImage(p)}
-      ${discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
+      ${p.flash ? `<span class="discount-tag flash-tag">⚡ -${p.flash.pct}%</span>` : discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
       ${isNewArrival(p) ? `<span class="new-ribbon">${t('new_arrival')}</span>` : ''}
       ${productMedia(p).some((m) => m.type === 'video') ? `<span class="video-tag">▶ ${LANG === 'en' ? 'Video' : 'فيديو'}</span>` : ''}
     </div>
@@ -1283,7 +1350,7 @@ function renderLayout(active = '') {
     </div>` : '';
   const header = document.getElementById('site-header');
   if (header) {
-    header.innerHTML = `
+    header.innerHTML = `${flashBarHtml()}
     <div class="topbar"><div class="container tb-inner">
       <span class="tb-msg">${isWholesale() ? '' : uiIc('truck')}${topbarMsg}</span>
       <span class="tb-links">
@@ -1340,6 +1407,7 @@ function renderLayout(active = '') {
           <a href="/track.html" class="${active === 'track' ? 'active' : ''}">${t('nav_track')}</a>
           ` : `
           <a href="/index.html" class="${active === 'home' ? 'active' : ''}">${t('nav_home')}</a>
+          <a href="/sale.html" class="nav-sale ${active === 'sale' ? 'active' : ''}">${flashLiveNow() ? '⚡ ' + (LANG === 'en' ? `Flash sale ${FLASH.pct}%` : `خصم ${FLASH.pct}%`) : '🏷️ ' + (LANG === 'en' ? 'Deals' : 'العروض')}</a>
           <a href="/shop.html" class="${active === 'shop' ? 'active' : ''}">${t('nav_shop')}</a>
           <a href="/shop.html?brand=BMW" class="nav-prio">BMW</a>
           <a href="/shop.html?brand=MINI" class="nav-prio">MINI</a>

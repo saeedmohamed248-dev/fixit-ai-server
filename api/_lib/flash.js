@@ -1,0 +1,50 @@
+// ⚡ الفلاش سيل: خصم مؤقت على كل الموقع أو جزء منه — بيتطبّق على السيرفر
+// (في عرض المنتجات وفي حساب الطلب) علشان محدش يقدر يتلاعب بالسعر من المتصفح.
+// الإعدادات محفوظة في settings.flash ومتحكم فيها من لوحة التحكم.
+export const FLASH_GRACE_MS = 2 * 60 * 1000; // دقيقتين سماح للي كان في نص الدفع لما العداد خلص
+
+export function flashConfig(settings = {}) {
+  const f = (settings && settings.flash) || {};
+  const pct = Math.min(90, Math.max(1, Number(f.pct) || 0));
+  return {
+    active: Boolean(f.active) && pct > 0,
+    pct,
+    title: String(f.title || '').slice(0, 80),
+    titleEn: String(f.titleEn || '').slice(0, 80),
+    startsAt: f.startsAt || '',
+    endsAt: f.endsAt || '',
+    conditions: Array.isArray(f.conditions) ? f.conditions.filter((c) => ['new', 'used'].includes(c)) : [],
+    categories: Array.isArray(f.categories) ? f.categories.map(String).slice(0, 30) : [],
+    brands: Array.isArray(f.brands) ? f.brands.map(String).slice(0, 5) : [],
+    excludeIds: Array.isArray(f.excludeIds) ? f.excludeIds.map(String).slice(0, 500) : [],
+    minPrice: Math.max(0, Number(f.minPrice) || 0),
+    theme: ['fire', 'gold', 'neon'].includes(f.theme) ? f.theme : 'fire',
+  };
+}
+
+export function flashLive(cfg, now = Date.now(), grace = 0) {
+  if (!cfg.active) return false;
+  const s = Date.parse(cfg.startsAt || 0) || 0;
+  const e = Date.parse(cfg.endsAt || 0) || 0;
+  return now >= s && (!e || now <= e + grace);
+}
+
+export function flashEligible(p, cfg) {
+  if (!p || !(Number(p.price) > 0)) return false;
+  if (cfg.excludeIds.includes(p.id)) return false;
+  if (cfg.conditions.length && !cfg.conditions.includes(p.condition === 'used' ? 'used' : 'new')) return false;
+  if (cfg.categories.length && !cfg.categories.includes(p.category)) return false;
+  if (cfg.brands.length && !cfg.brands.includes(p.brand)) return false;
+  if (cfg.minPrice && Number(p.price) < cfg.minPrice) return false;
+  return true;
+}
+
+export function flashPrice(price, cfg) {
+  return Math.max(1, Math.round(Number(price) * (1 - cfg.pct / 100)));
+}
+
+// نسخة من المنتج بسعر الفلاش (السعر الأصلي بيروح في oldPrice علشان يظهر مشطوب)
+export function withFlash(p, cfg, now = Date.now()) {
+  if (!flashLive(cfg, now) || !flashEligible(p, cfg)) return p;
+  return { ...p, oldPrice: Math.max(Number(p.oldPrice) || 0, Number(p.price)), price: flashPrice(p.price, cfg), flash: { pct: cfg.pct, endsAt: cfg.endsAt } };
+}

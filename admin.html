@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261204b">
+  <link rel="stylesheet" href="/css/style.css?v=20261204c">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -103,9 +103,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261204b"></script>
-  <script src="/js/i18n.js?v=20261204b"></script>
-  <script src="/js/app.js?v=20261204b"></script>
+  <script src="/js/config.js?v=20261204c"></script>
+  <script src="/js/i18n.js?v=20261204c"></script>
+  <script src="/js/app.js?v=20261204c"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -133,6 +133,7 @@
       { tab: 'products', ic: '🔧', label: 'المنتجات والمخزون' },
       { tab: 'missing', ic: '🛒', label: 'قائمة الشراء' },
       { tab: 'customers', ic: '👥', label: 'العملاء' },
+      { tab: 'flash', ic: '⚡', label: 'الفلاش سيل (مهرجان الخصومات)' },
       { tab: 'coupons', ic: '🎟️', label: 'خصومات وهدايا' },
       { tab: 'cashback', ic: '💰', label: 'كاش باك وحسابات العملاء' },
       { sep: '⚙️ النظام' },
@@ -142,7 +143,7 @@
       { tab: 'staff', ic: '👤', label: 'الموظفين والصلاحيات' },
     ];
     // 👥 كل قسم محتاج صلاحية إيه (المالك بيشوف كله)
-    const TAB_PERM = { analytics: 'analytics', orders: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
+    const TAB_PERM = { flash: 'marketing', analytics: 'analytics', orders: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
     let ME = { owner: true, perms: [] };
     const can = (tab) => ME.owner || (TAB_PERM[tab] ? ME.perms.includes(TAB_PERM[tab]) : true);
     const NAV_LABEL = Object.fromEntries(NAV.filter((n) => n.tab).map((n) => [n.tab, n.label]));
@@ -323,7 +324,7 @@
     }
 
     function showTab(tab) {
-      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, orders: loadOrders, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
+      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, orders: loadOrders, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
       fns[tab]?.();
     }
 
@@ -353,6 +354,124 @@
       const delta = (a, b) => { if (!b) return a ? '<span class="kp-up">جديد</span>' : '<span class="kp-flat">—</span>'; const d = Math.round((a - b) / b * 100); return d > 0 ? `<span class="kp-up">▲ ${d}%</span>` : d < 0 ? `<span class="kp-down">▼ ${Math.abs(d)}%</span>` : '<span class="kp-flat">0%</span>'; };
       return `<div class="kp-wrap"><div class="kp-head">📊 آخر 7 أيام <small>مقارنة بالأسبوع اللي قبله</small></div>
         <div class="kp-grid">${cells.map(([i, l, a, b, f]) => `<div class="kp"><small>${i} ${l}</small><b>${f(a)}</b>${delta(a, b)}</div>`).join('')}</div></div>`;
+    }
+
+    /* ==================== ⚡ الفلاش سيل — زرار يحوّل الموقع كله لمهرجان خصومات ==================== */
+    let flashTick = null;
+    async function loadFlash() {
+      const box = document.getElementById('tab-content');
+      box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
+      let st, prods;
+      try { [st, prods] = await Promise.all([api('/settings'), api('/products?all=1')]); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      const skew = (st.serverNow || Date.now()) - Date.now();
+      const now = () => Date.now() + skew;
+      let f = st.flash || {};
+      const cats = [...new Set(prods.map((p) => p.category).filter(Boolean))].sort();
+      const live = () => f.active && now() >= (Date.parse(f.startsAt || 0) || 0) && (!f.endsAt || now() <= Date.parse(f.endsAt));
+      const soon = () => f.active && Date.parse(f.startsAt || 0) > now();
+      const cd = (ms) => { ms = Math.max(0, ms); const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4), x = Math.floor(ms % 6e4 / 1e3); return `${h ? h + ':' : ''}${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}`; };
+      const toLocalInput = (iso) => { if (!iso) return ''; const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+      const eligible = (cfg) => prods.filter((p) => p.stock > 0 && Number(p.price) > 0
+        && (!cfg.conditions.length || cfg.conditions.includes(p.condition === 'used' ? 'used' : 'new'))
+        && (!cfg.categories.length || cfg.categories.includes(p.category))
+        && (!cfg.brands.length || cfg.brands.includes(p.brand))
+        && (!cfg.minPrice || Number(p.price) >= cfg.minPrice));
+      const read = () => ({
+        title: document.getElementById('fl-title').value.trim(), titleEn: document.getElementById('fl-titleEn').value.trim(),
+        pct: Number(document.getElementById('fl-pct').value) || 0,
+        conditions: [...box.querySelectorAll('[data-fl-cond]:checked')].map((c) => c.value),
+        categories: [...box.querySelectorAll('[data-fl-cat]:checked')].map((c) => c.value),
+        brands: [...box.querySelectorAll('[data-fl-brand]:checked')].map((c) => c.value),
+        minPrice: Number(document.getElementById('fl-min').value) || 0,
+        theme: (box.querySelector('[name=fl-theme]:checked') || {}).value || 'fire',
+      });
+      const preview = () => {
+        const cfg = read(); const el = eligible(cfg);
+        document.getElementById('fl-preview').innerHTML = `🎯 العرض هيطبّق على <b>${el.length}</b> قطعة متاحة من ${prods.filter((p) => p.stock > 0).length}
+          ${el.length ? `<div class="fl-samples">${el.slice(0, 6).map((p) => `<span>${esc(p.name)}: <s>${money(p.price)}</s> ← <b>${money(Math.round(p.price * (1 - cfg.pct / 100)))}</b></span>`).join('')}</div>` : ''}
+          ${cfg.pct >= 40 ? `<div class="note" style="margin-top:8px;">⚠️ خصم ${cfg.pct}% كبير — اتأكد إن السعر بعد الخصم لسه فوق تكلفتك</div>` : ''}`;
+      };
+      const save = async (payload, msg) => {
+        try { st = await api('/settings', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ flash: payload }) }); f = st.flash; toast(msg); draw(); }
+        catch (e) { toast('⚠️ ' + e.message); }
+      };
+      const scopeTxt = () => [(f.conditions || []).map((c) => c === 'used' ? 'المستعمل الوارد' : 'الجديد').join(' و'), (f.categories || []).join('، '), (f.brands || []).join('/')].filter(Boolean).join(' · ') || 'كل القطع';
+      function draw() {
+        clearInterval(flashTick);
+        const isLive = live(), isSoon = soon();
+        box.innerHTML = `
+          <div class="fl-status ${isLive ? 'on' : isSoon ? 'soon' : ''}">
+            ${isLive ? `<div><b>⚡ المهرجان شغّال — خصم ${f.pct}%</b><br><small>${esc(f.title || '')} · على ${esc(scopeTxt())}</small></div>
+              <div class="fl-cd">باقي <b id="fl-cd">${f.endsAt ? cd(Date.parse(f.endsAt) - now()) : '∞'}</b></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-outline" data-ext="30">+30 دقيقة</button><button class="btn btn-sm btn-outline" data-ext="60">+ساعة</button><button class="btn btn-sm btn-danger" id="fl-stop">⏹ إيقاف دلوقتي</button></div>`
+            : isSoon ? `<div><b>⏳ متجدول — خصم ${f.pct}%</b><br><small>بيبدأ ${new Date(f.startsAt).toLocaleString('ar-EG')}</small></div><div class="fl-cd">بعد <b id="fl-cd">${cd(Date.parse(f.startsAt) - now())}</b></div><button class="btn btn-sm btn-danger" id="fl-stop">إلغاء</button>`
+            : '<div><b>الموقع في الوضع العادي</b><br><small>جهّز العرض تحت ودوس «شغّل» — الموقع كله هيتحوّل لمهرجان خصومات في ثواني</small></div>'}
+          </div>
+          ${isLive ? '<div class="order-card" id="fl-stats" style="margin-bottom:14px;"></div>' : ''}
+          <div class="order-card">
+            <h3 style="margin-bottom:10px;">⚙️ تفاصيل العرض</h3>
+            <div class="form-grid">
+              <div><label>اسم العرض (بيظهر للعميل)</label><input id="fl-title" value="${esc(f.title || 'مهرجان الساعة الذهبية')}"></div>
+              <div><label>بالإنجليزي</label><input id="fl-titleEn" dir="ltr" value="${esc(f.titleEn || 'Golden Hour Sale')}"></div>
+              <div><label>نسبة الخصم %</label><input id="fl-pct" type="number" min="1" max="90" value="${f.pct || 50}"></div>
+              <div><label>أقل سعر قطعة يدخل العرض (ج.م) — 0 = كله</label><input id="fl-min" type="number" min="0" value="${f.minPrice || 0}"></div>
+              <div class="full"><label>نوع القطع (سيب الاتنين فاضيين = كله)</label><div class="st-perms">
+                <label><input type="checkbox" data-fl-cond value="new" ${(f.conditions || []).includes('new') ? 'checked' : ''}> 🆕 جديد</label>
+                <label><input type="checkbox" data-fl-cond value="used" ${(f.conditions || []).includes('used') ? 'checked' : ''}> 🚢 مستعمل وارد (استيراد)</label></div></div>
+              <div class="full"><label>الماركة (فاضي = كله)</label><div class="st-perms">${['BMW', 'MINI'].map((b) => `<label><input type="checkbox" data-fl-brand value="${b}" ${(f.brands || []).includes(b) ? 'checked' : ''}> ${b}</label>`).join('')}</div></div>
+              <div class="full"><label>الفئات (فاضي = كل الفئات)</label><div class="st-perms">${cats.map((c) => `<label><input type="checkbox" data-fl-cat value="${esc(c)}" ${(f.categories || []).includes(c) ? 'checked' : ''}> ${esc(c)}</label>`).join('')}</div></div>
+              <div class="full"><label>شكل المهرجان</label><div class="st-perms">
+                ${[['fire', '🔥 نار (أحمر وبرتقالي)'], ['gold', '🏆 ذهبي (أسود ودهبي)'], ['neon', '💜 نيون (بنفسجي)']].map(([k, l]) => `<label><input type="radio" name="fl-theme" value="${k}" ${(f.theme || 'fire') === k ? 'checked' : ''}> ${l}</label>`).join('')}</div></div>
+            </div>
+            <div id="fl-preview" class="fl-preview"></div>
+          </div>
+          <div class="order-card">
+            <h3 style="margin-bottom:10px;">⚡ تشغيل</h3>
+            <div class="fl-durs">${[[30, '30 دقيقة'], [60, 'ساعة'], [120, 'ساعتين'], [180, '3 ساعات'], [1440, 'يوم كامل']].map(([m, l]) => `<button class="btn ${m === 60 ? '' : 'btn-outline'}" data-go="${m}" data-lbl="${l}">⚡ شغّل ${l}</button>`).join('')}</div>
+            <details style="margin-top:12px;"><summary>📅 جدولة لوقت معيّن</summary>
+              <div class="form-grid" style="margin-top:8px;">
+                <div><label>يبدأ</label><input id="fl-start" type="datetime-local" value="${toLocalInput(f.startsAt)}"></div>
+                <div><label>يخلص</label><input id="fl-end" type="datetime-local" value="${toLocalInput(f.endsAt)}"></div>
+                <div><label>&nbsp;</label><button class="btn btn-sm" id="fl-sched">📅 حفظ الجدول</button></div>
+              </div></details>
+            <p class="muted" style="font-size:13px;margin-top:10px;">الخصم بيتحسب على السيرفر — مش بيغيّر أسعارك المحفوظة. أول ما الوقت يخلص الأسعار بترجع لوحدها، واللي كان في نص الدفع ليه دقيقتين سماح.</p>
+          </div>`;
+        box.querySelectorAll('input').forEach((i) => i.addEventListener('input', preview));
+        box.querySelectorAll('input[type=checkbox],input[type=radio]').forEach((i) => i.addEventListener('change', preview));
+        preview();
+        box.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
+          const cfg = read(); if (!cfg.pct) return toast('اكتب نسبة الخصم');
+          const n = now();
+          if (!confirm(`هتشغّل خصم ${cfg.pct}% على ${eligible(cfg).length} قطعة لمدة ${b.dataset.lbl} — الموقع كله هيتحوّل لمهرجان. تمام؟`)) return;
+          save({ ...cfg, active: true, startsAt: new Date(n - 5000).toISOString(), endsAt: new Date(n + Number(b.dataset.go) * 6e4).toISOString() }, '⚡ المهرجان اشتغل!');
+        });
+        document.getElementById('fl-sched').onclick = () => {
+          const s1 = document.getElementById('fl-start').value, e1 = document.getElementById('fl-end').value;
+          if (!s1 || !e1 || new Date(e1) <= new Date(s1)) return toast('اختار بداية ونهاية صح');
+          save({ ...read(), active: true, startsAt: new Date(s1).toISOString(), endsAt: new Date(e1).toISOString() }, '📅 اتجدول');
+        };
+        const stop = document.getElementById('fl-stop');
+        if (stop) stop.onclick = () => { if (confirm('توقف العرض؟ الأسعار هترجع عادي في ثواني')) save({ ...f, active: false }, '⏹ اتوقف'); };
+        box.querySelectorAll('[data-ext]').forEach((b) => b.onclick = () => save({ ...f, endsAt: new Date(Math.max(Date.parse(f.endsAt) || now(), now()) + Number(b.dataset.ext) * 6e4).toISOString() }, '✓ اتمدّ'));
+        if (isLive || isSoon) flashTick = setInterval(() => {
+          const el = document.getElementById('fl-cd'); if (!el) { clearInterval(flashTick); return; }
+          const target = isLive ? Date.parse(f.endsAt) : Date.parse(f.startsAt);
+          el.textContent = cd(target - now());
+          if (target - now() <= 0) { clearInterval(flashTick); setTimeout(draw, 1500); }
+        }, 1000);
+        // 📈 نتيجة العرض لحظة بلحظة
+        if (isLive && can('orders')) api('/orders', { headers: authHeaders() }).then((os) => {
+          const from = Date.parse(f.startsAt);
+          const inF = os.filter((o) => Date.parse(o.createdAt) >= from && o.status !== 'cancelled');
+          const flashItems = inF.flatMap((o) => o.items || []).filter((i) => i.flash);
+          const el = document.getElementById('fl-stats'); if (!el) return;
+          el.innerHTML = `<h3 style="margin-bottom:8px;">📈 نتيجة المهرجان لحد دلوقتي</h3><div class="kp-grid">
+            <div class="kp"><small>🛒 طلبات</small><b>${inF.length}</b></div>
+            <div class="kp"><small>💰 مبيعات</small><b>${money(inF.reduce((s2, o) => s2 + (Number(o.total) || 0), 0))}</b></div>
+            <div class="kp"><small>⚡ قطع بسعر المهرجان</small><b>${flashItems.reduce((s2, i) => s2 + (i.qty || 1), 0)}</b></div></div>`;
+        }).catch(() => {});
+      }
+      draw();
     }
 
     /* ==================== 👤 الموظفين والصلاحيات (للمالك) ==================== */
