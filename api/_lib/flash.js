@@ -18,6 +18,20 @@ export function flashConfig(settings = {}) {
     brands: Array.isArray(f.brands) ? f.brands.map(String).slice(0, 5) : [],
     excludeIds: Array.isArray(f.excludeIds) ? f.excludeIds.map(String).slice(0, 500) : [],
     minPrice: Math.max(0, Number(f.minPrice) || 0),
+    maxOff: Math.max(0, Number(f.maxOff) || 0), // 💰 أقصى خصم بالجنيه على القطعة الواحدة (0 = من غير حد)
+    // ⛔ وقف بيع قطع العرض من لحظة الإعلان لحد ما المهرجان يبدأ (علشان محدش يشتري بالسعر الكامل وهو مستني)
+    holdBefore: Boolean(f.holdBefore),
+    // 🚀 أدوات البيع السريع (كل واحدة بتتقفل وتتفتح من لوحة التحكم)
+    boost: {
+      buyNow: f.boost ? f.boost.buyNow !== false : true,        // زرار «اشتري دلوقتي»
+      reserveMin: Math.min(60, Math.max(0, Number(f.boost && f.boost.reserveMin != null ? f.boost.reserveMin : 15))), // حجز القطعة في السلة (دقايق، 0 = مقفول)
+      proof: f.boost ? f.boost.proof !== false : true,          // بيتفرجوا دلوقتي + اتباع كام
+      ticker: f.boost ? f.boost.ticker !== false : true,        // «حد لسه طلب...»
+      notify: f.boost ? f.boost.notify !== false : true,        // «فكّرني أول ما يبدأ»
+      freeShip: Boolean(f.boost && f.boost.freeShip),            // شحن مجاني وقت المهرجان
+      exitIntent: f.boost ? f.boost.exitIntent !== false : true, // تنبيه قبل ما يمشي
+    },
+    notifiedAt: f.notifiedAt || '',
     theme: ['fire', 'gold', 'neon'].includes(f.theme) ? f.theme : 'fire',
   };
 }
@@ -40,11 +54,22 @@ export function flashEligible(p, cfg) {
 }
 
 export function flashPrice(price, cfg) {
-  return Math.max(1, Math.round(Number(price) * (1 - cfg.pct / 100)));
+  let off = Number(price) * cfg.pct / 100;
+  if (cfg.maxOff > 0) off = Math.min(off, cfg.maxOff);
+  return Math.max(1, Math.round(Number(price) - off));
+}
+// النسبة الفعلية بعد الحد الأقصى (علشان العلامة على الكارت تقول الحقيقة)
+export function flashPctFor(price, cfg) {
+  return Math.round((1 - flashPrice(price, cfg) / Number(price)) * 100);
+}
+
+export function flashHold(cfg, now = Date.now()) {
+  return cfg.active && cfg.holdBefore && now < (Date.parse(cfg.startsAt || 0) || 0);
 }
 
 // نسخة من المنتج بسعر الفلاش (السعر الأصلي بيروح في oldPrice علشان يظهر مشطوب)
 export function withFlash(p, cfg, now = Date.now()) {
+  if (flashHold(cfg, now) && flashEligible(p, cfg)) return { ...p, flashSoon: { pct: flashPctFor(p.price, cfg), startsAt: cfg.startsAt } };
   if (!flashLive(cfg, now) || !flashEligible(p, cfg)) return p;
-  return { ...p, oldPrice: Math.max(Number(p.oldPrice) || 0, Number(p.price)), price: flashPrice(p.price, cfg), flash: { pct: cfg.pct, endsAt: cfg.endsAt } };
+  return { ...p, oldPrice: Math.max(Number(p.oldPrice) || 0, Number(p.price)), price: flashPrice(p.price, cfg), flash: { pct: flashPctFor(p.price, cfg), endsAt: cfg.endsAt } };
 }

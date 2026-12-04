@@ -5,6 +5,7 @@ import { getSettings, saveSettings, logActivity } from '../db.js';
 import { cors, requireAdmin } from '../util.js';
 import { loyaltyConfig } from '../points.js';
 import { flashConfig, flashLive } from '../flash.js';
+import { pushCustomers } from '../push.js';
 
 // المفاتيح المسموح تعديلها من اللوحة
 const KEYS = [
@@ -20,6 +21,12 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const s = await getSettings();
       const fl = flashConfig(s);
+      // 🔔 أول زيارة بعد بداية المهرجان → إشعار لكل اللي داسوا «فكّرني» (مرة واحدة)
+      if (flashLive(fl) && fl.boost.notify && (!fl.notifiedAt || Date.parse(fl.notifiedAt) < Date.parse(fl.startsAt))) {
+        s.flash = { ...(s.flash || {}), notifiedAt: new Date().toISOString() };
+        try { await saveSettings(s); } catch {}
+        await pushCustomers({ title: `⚡ ${fl.title || 'المهرجان'} بدأ — خصم ${fl.pct}%`, body: fl.endsAt ? 'العرض لفترة محدودة — الحق القطع قبل ما تخلص' : 'الحق القطع قبل ما تخلص', url: '/sale.html' }).catch(() => {});
+      }
       // وقت السيرفر علشان العداد التنازلي عند العميل يبقى مظبوط حتى لو ساعة موبايله غلط
       return res.status(200).json({ ...s, loyalty: loyaltyConfig(s), flash: fl, flashLive: flashLive(fl), serverNow: Date.now() });
     }

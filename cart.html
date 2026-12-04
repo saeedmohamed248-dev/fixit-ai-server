@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261204c">
+  <link rel="stylesheet" href="/css/style.css?v=20261205b">
 </head>
 <body>
   <div id="site-header"></div>
@@ -24,9 +24,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261204c"></script>
-  <script src="/js/i18n.js?v=20261204c"></script>
-  <script src="/js/app.js?v=20261204c"></script>
+  <script src="/js/config.js?v=20261205b"></script>
+  <script src="/js/i18n.js?v=20261205b"></script>
+  <script src="/js/app.js?v=20261205b"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -485,7 +485,7 @@
       const cashbackDiscount = useCashback ? cbUsable : 0;
       const total = netBeforeCb - cashbackDiscount;
       const user = currentUser();
-      const freeShip = SITE.freeShippingOver && total >= SITE.freeShippingOver;
+      const freeShip = (SITE.freeShippingOver && total >= SITE.freeShippingOver) || (flashLiveNow() && boostOn('freeShip'));
       // 🚚 شحن ثابت حسب المحافظة (نفس حسبة السيرفر)
       const govSel = formDraft['c-city'] || '';
       const govFee = (SITE.shippingRates || {})[govSel];
@@ -527,6 +527,10 @@
           ${pointsDiscount ? `<div class="row" style="color: var(--green);"><span>${t('points_row')} ⭐</span><b>- ${money(pointsDiscount)}</b></div>` : ''}
           ${welDisc ? `<div class="row" style="color: var(--green);"><span>🎁 ${LANG === 'en' ? `Welcome ${myWelcome.pct}% off` : `خصم الترحيب ${myWelcome.pct}%`}</span><b>- ${money(welDisc)}</b></div>` : ''}
           ${!userToken() && !isWholesale() ? earnBox(subtotal - discount, LANG === 'en' ? 'this order' : 'الطلب ده') : myWelcomeNeedsEmail ? `<div class="pts-cart-note">🎁 ${LANG === 'en' ? 'Add your email in your account to get a first-order discount' : 'ضيف إيميلك في حسابك وخد خصم على أول طلب'} — <a href="/account.html">${LANG === 'en' ? 'add it' : 'ضيفه'}</a></div>` : ''}
+          ${(() => { const h = fxHolds(); const mine = items.filter((x) => h[x.id]); if (!mine.length || !flashLiveNow()) return ''; const until = Math.min(...mine.map((x) => h[x.id]));
+            return `<div class="fx-hold">🔒 ${LANG === 'en' ? 'Your sale items are reserved for' : 'قطع المهرجان محجوزة ليك لمدة'} <b data-hold-until="${until}">${cdText(until - Date.now())}</b> — ${LANG === 'en' ? 'complete your order before it ends' : 'كمّل طلبك قبل ما الحجز يخلص'}</div>`; })()}
+          ${FLASH && flashLiveNow() && boostOn('freeShip') ? `<div class="fx-hold" style="background:#ecfdf3;color:#067647;">🚚 ${LANG === 'en' ? 'Free shipping on every order during the sale' : 'شحن مجاني على أي طلب وقت المهرجان'}</div>` : ''}
+          ${items.some((x) => x.flashSoon) ? `<div class="px-flash soon" style="margin:8px 0;">⏳ ${LANG === 'en' ? 'Some items drop in price when the sale starts in' : 'فيه قطع في سلتك هتنزل بخصم بعد'} <b data-flash-start>${cdText(Date.parse(items.find((x) => x.flashSoon).flashSoon.startsAt) - nowSrv())}</b> — ${LANG === 'en' ? 'keep them here and check out at zero' : 'سيبها هنا وأكّد طلبك أول ما العداد يخلص'}</div>` : ''}
           ${refDisc ? `<div class="row" style="color: var(--green);"><span>🤝 ${LANG === 'en' ? 'Friend invite discount' : 'خصم دعوة صاحبك'}</span><b>- ${money(refDisc)}</b></div>`
             : myRef ? `<div class="pts-cart-note">🤝 ${LANG === 'en' ? `Your invite gives you ${money(myRef.refDiscount)} off orders from ${money(myRef.refMin)}` : `عندك خصم دعوة ${money(myRef.refDiscount)} على طلب من ${money(myRef.refMin)} — زوّد ${money(myRef.refMin - (subtotal - discount))}`}</div>` : ''}
           ${creditDiscount ? `<div class="row" style="color: var(--green);"><span>${t('credit_row')} 💳</span><b>- ${money(creditDiscount)}</b></div>` : ''}
@@ -724,6 +728,7 @@
               notes: document.getElementById('c-notes').value.trim(),
               payment: document.querySelector('input[name="pay"]:checked').value,
               coupon: appliedCoupon ? appliedCoupon.code : '',
+              sid: fxSid(),
               usePoints: usePoints ? ptsCap(Object.entries(getCart()).reduce((s, [id, q]) => { const p = allProducts.find((x) => x.id === id); return s + (p ? p.price * q : 0); }, 0) - (appliedCoupon ? appliedCoupon.discount : 0)) : 0,
               useCredit: useCredit,
               useCashback: useCashback,
@@ -814,7 +819,10 @@
       } catch (e) { toast('⚠️ ' + e.message); }
     }
 
-    load();
+    load().then?.(() => {
+      // ⚡ جاي من «اشتري دلوقتي»: ننزل على بيانات الطلب على طول
+      if (location.hash === '#checkout') setTimeout(() => { const el = document.getElementById('c-name') || document.getElementById('c-phone'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (!el.value) el.focus(); } }, 300);
+    });
   </script>
 </body>
 </html>

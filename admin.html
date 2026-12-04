@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261204c">
+  <link rel="stylesheet" href="/css/style.css?v=20261205b">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -103,9 +103,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261204c"></script>
-  <script src="/js/i18n.js?v=20261204c"></script>
-  <script src="/js/app.js?v=20261204c"></script>
+  <script src="/js/config.js?v=20261205b"></script>
+  <script src="/js/i18n.js?v=20261205b"></script>
+  <script src="/js/app.js?v=20261205b"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -383,12 +383,17 @@
         categories: [...box.querySelectorAll('[data-fl-cat]:checked')].map((c) => c.value),
         brands: [...box.querySelectorAll('[data-fl-brand]:checked')].map((c) => c.value),
         minPrice: Number(document.getElementById('fl-min').value) || 0,
+        maxOff: Number(document.getElementById('fl-maxoff').value) || 0,
         theme: (box.querySelector('[name=fl-theme]:checked') || {}).value || 'fire',
+        boost: {
+          ...Object.fromEntries([...box.querySelectorAll('[data-bst]')].map((c) => [c.dataset.bst, c.checked])),
+          reserveMin: Number((box.querySelector('[data-bst-min]') || {}).value || 0),
+        },
       });
       const preview = () => {
         const cfg = read(); const el = eligible(cfg);
         document.getElementById('fl-preview').innerHTML = `🎯 العرض هيطبّق على <b>${el.length}</b> قطعة متاحة من ${prods.filter((p) => p.stock > 0).length}
-          ${el.length ? `<div class="fl-samples">${el.slice(0, 6).map((p) => `<span>${esc(p.name)}: <s>${money(p.price)}</s> ← <b>${money(Math.round(p.price * (1 - cfg.pct / 100)))}</b></span>`).join('')}</div>` : ''}
+          ${el.length ? `<div class="fl-samples">${el.slice(0, 6).map((p) => { const off = Math.min(p.price * cfg.pct / 100, cfg.maxOff || Infinity); return `<span>${esc(p.name)}: <s>${money(p.price)}</s> ← <b>${money(Math.round(p.price - off))}</b>${cfg.maxOff && p.price * cfg.pct / 100 > cfg.maxOff ? ` <small>(الخصم وقف عند ${money(cfg.maxOff)})</small>` : ''}</span>`; }).join('')}</div>` : ''}
           ${cfg.pct >= 40 ? `<div class="note" style="margin-top:8px;">⚠️ خصم ${cfg.pct}% كبير — اتأكد إن السعر بعد الخصم لسه فوق تكلفتك</div>` : ''}`;
       };
       const save = async (payload, msg) => {
@@ -401,10 +406,10 @@
         const isLive = live(), isSoon = soon();
         box.innerHTML = `
           <div class="fl-status ${isLive ? 'on' : isSoon ? 'soon' : ''}">
-            ${isLive ? `<div><b>⚡ المهرجان شغّال — خصم ${f.pct}%</b><br><small>${esc(f.title || '')} · على ${esc(scopeTxt())}</small></div>
+            ${isLive ? `<div><b>⚡ المهرجان شغّال — خصم ${f.pct}%${f.maxOff ? ` (بحد أقصى ${money(f.maxOff)} للقطعة)` : ''}</b><br><small>${esc(f.title || '')} · على ${esc(scopeTxt())}</small></div>
               <div class="fl-cd">باقي <b id="fl-cd">${f.endsAt ? cd(Date.parse(f.endsAt) - now()) : '∞'}</b></div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-outline" data-ext="30">+30 دقيقة</button><button class="btn btn-sm btn-outline" data-ext="60">+ساعة</button><button class="btn btn-sm btn-danger" id="fl-stop">⏹ إيقاف دلوقتي</button></div>`
-            : isSoon ? `<div><b>⏳ متجدول — خصم ${f.pct}%</b><br><small>بيبدأ ${new Date(f.startsAt).toLocaleString('ar-EG')}</small></div><div class="fl-cd">بعد <b id="fl-cd">${cd(Date.parse(f.startsAt) - now())}</b></div><button class="btn btn-sm btn-danger" id="fl-stop">إلغاء</button>`
+            : isSoon ? `<div><b>⏳ العداد شغّال — خصم ${f.pct}%</b><br><small>بيبدأ ${new Date(f.startsAt).toLocaleString('ar-EG')}${f.holdBefore ? ' · ⛔ بيع قطع العرض واقف لحد ما يبدأ' : ''}</small></div><div class="fl-cd">بعد <b id="fl-cd">${cd(Date.parse(f.startsAt) - now())}</b></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm" id="fl-now">⚡ ابدأه دلوقتي</button><button class="btn btn-sm btn-danger" id="fl-stop">إلغاء</button></div>`
             : '<div><b>الموقع في الوضع العادي</b><br><small>جهّز العرض تحت ودوس «شغّل» — الموقع كله هيتحوّل لمهرجان خصومات في ثواني</small></div>'}
           </div>
           ${isLive ? '<div class="order-card" id="fl-stats" style="margin-bottom:14px;"></div>' : ''}
@@ -415,6 +420,7 @@
               <div><label>بالإنجليزي</label><input id="fl-titleEn" dir="ltr" value="${esc(f.titleEn || 'Golden Hour Sale')}"></div>
               <div><label>نسبة الخصم %</label><input id="fl-pct" type="number" min="1" max="90" value="${f.pct || 50}"></div>
               <div><label>أقل سعر قطعة يدخل العرض (ج.م) — 0 = كله</label><input id="fl-min" type="number" min="0" value="${f.minPrice || 0}"></div>
+              <div><label>💰 أقصى خصم على القطعة الواحدة (ج.م) — 0 = من غير حد</label><input id="fl-maxoff" type="number" min="0" step="50" value="${f.maxOff || 0}" placeholder="مثال: 1000"></div>
               <div class="full"><label>نوع القطع (سيب الاتنين فاضيين = كله)</label><div class="st-perms">
                 <label><input type="checkbox" data-fl-cond value="new" ${(f.conditions || []).includes('new') ? 'checked' : ''}> 🆕 جديد</label>
                 <label><input type="checkbox" data-fl-cond value="used" ${(f.conditions || []).includes('used') ? 'checked' : ''}> 🚢 مستعمل وارد (استيراد)</label></div></div>
@@ -426,7 +432,31 @@
             <div id="fl-preview" class="fl-preview"></div>
           </div>
           <div class="order-card">
+            <h3 style="margin-bottom:4px;">🚀 أدوات البيع السريع</h3>
+            <p class="muted" style="font-size:13px;margin-bottom:10px;">بتشتغل وقت المهرجان بس، وكلها بأرقام حقيقية من الموقع. اقفل أي واحدة مش عايزها.</p>
+            <div class="bst-list">
+              ${[['buyNow', '⚡ زرار «اشتري دلوقتي»', 'على الكارت وفي صفحة المنتج — بيوديه على الدفع على طول وبياناته مكتوبة لو مسجّل'],
+                ['proof', '👀 «بيتفرجوا دلوقتي» و«اتباع منها كام»', 'في صفحة المنتج، من الزيارات والطلبات الحقيقية'],
+                ['ticker', '🛒 «حد من مدينة نصر لسه طلب...»', 'إشعار صغير تحت الشاشة من طلبات المهرجان الحقيقية — من غير أسماء ولا أرقام'],
+                ['notify', '🔔 «فكّرني أول ما يبدأ»', 'وقت العداد قبل المهرجان — إشعار على الموبايل أول ما يبدأ (أو واتساب للآيفون)'],
+                ['freeShip', '🚚 شحن مجاني على كل الطلبات وقت المهرجان', 'السيرفر بيلغي مصاريف الشحن للطلبات اللي تتعمل وقت المهرجان'],
+                ['exitIntent', '⏰ تنبيه قبل ما يمشي', 'لو حاول يقفل الصفحة وفي سلته حاجة: «المهرجان بيخلص بعد ... كمّل طلبك»']]
+                .map(([k, l, d]) => `<label class="bst"><input type="checkbox" data-bst="${k}" ${(f.boost || {})[k] !== false && (k !== 'freeShip' || (f.boost || {}).freeShip) ? 'checked' : ''}><span><b>${l}</b><small>${d}</small></span></label>`).join('')}
+              <label class="bst"><span style="flex:none;">🔒</span><span><b>حجز القطعة في السلة</b><small>أول ما يحطها في السلة بتتحجز باسمه وبيظهرله عداد — ومحدش تاني يقدر يشتريها في الوقت ده</small></span>
+                <select data-bst-min style="width:auto;">${[0, 10, 15, 20, 30].map((m) => `<option value="${m}" ${Number((f.boost || {}).reserveMin ?? 15) === m ? 'selected' : ''}>${m ? m + ' دقيقة' : 'مقفول'}</option>`).join('')}</select></label>
+            </div>
+            ${isLive || isSoon ? '<button class="btn btn-sm" id="bst-save" style="margin-top:10px;">💾 طبّق على المهرجان الشغّال</button>' : ''}
+          </div>
+          <div class="order-card">
             <h3 style="margin-bottom:10px;">⚡ تشغيل</h3>
+            <div class="form-grid" style="margin-bottom:10px;">
+              <div><label>يبدأ إمتى؟</label><select id="fl-after">
+                <option value="0">دلوقتي على طول</option>
+                <option value="15">بعد ربع ساعة</option><option value="30">بعد نص ساعة</option>
+                <option value="60">بعد ساعة</option><option value="120">بعد ساعتين</option><option value="180">بعد 3 ساعات</option>
+              </select></div>
+              <div class="full"><label style="margin:0;"><input type="checkbox" id="fl-hold" ${f.holdBefore !== false ? 'checked' : ''}> ⛔ وقف بيع قطع العرض لحد ما يبدأ — العميل يشوف العداد ويحطها في السلة، ومحدش يشتري بالسعر الكامل وهو مستني</label></div>
+            </div>
             <div class="fl-durs">${[[30, '30 دقيقة'], [60, 'ساعة'], [120, 'ساعتين'], [180, '3 ساعات'], [1440, 'يوم كامل']].map(([m, l]) => `<button class="btn ${m === 60 ? '' : 'btn-outline'}" data-go="${m}" data-lbl="${l}">⚡ شغّل ${l}</button>`).join('')}</div>
             <details style="margin-top:12px;"><summary>📅 جدولة لوقت معيّن</summary>
               <div class="form-grid" style="margin-top:8px;">
@@ -442,14 +472,22 @@
         box.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
           const cfg = read(); if (!cfg.pct) return toast('اكتب نسبة الخصم');
           const n = now();
-          if (!confirm(`هتشغّل خصم ${cfg.pct}% على ${eligible(cfg).length} قطعة لمدة ${b.dataset.lbl} — الموقع كله هيتحوّل لمهرجان. تمام؟`)) return;
-          save({ ...cfg, active: true, startsAt: new Date(n - 5000).toISOString(), endsAt: new Date(n + Number(b.dataset.go) * 6e4).toISOString() }, '⚡ المهرجان اشتغل!');
+          const after = Number(document.getElementById('fl-after').value) || 0;
+          const hold = document.getElementById('fl-hold').checked;
+          const start = after ? n + after * 6e4 : n - 5000;
+          const when = after ? `يبدأ بعد ${document.getElementById('fl-after').selectedOptions[0].text.replace('بعد ', '')}${hold ? ' (والبيع على قطع العرض واقف لحد ما يبدأ)' : ''}` : 'يبدأ دلوقتي';
+          if (!confirm(`خصم ${cfg.pct}% على ${eligible(cfg).length} قطعة لمدة ${b.dataset.lbl} — ${when}. تمام؟`)) return;
+          save({ ...cfg, holdBefore: hold, active: true, startsAt: new Date(start).toISOString(), endsAt: new Date(start + Number(b.dataset.go) * 6e4).toISOString() }, after ? '⏳ العداد اشتغل — المهرجان جاي!' : '⚡ المهرجان اشتغل!');
         });
         document.getElementById('fl-sched').onclick = () => {
           const s1 = document.getElementById('fl-start').value, e1 = document.getElementById('fl-end').value;
           if (!s1 || !e1 || new Date(e1) <= new Date(s1)) return toast('اختار بداية ونهاية صح');
-          save({ ...read(), active: true, startsAt: new Date(s1).toISOString(), endsAt: new Date(e1).toISOString() }, '📅 اتجدول');
+          save({ ...read(), holdBefore: document.getElementById('fl-hold').checked, active: true, startsAt: new Date(s1).toISOString(), endsAt: new Date(e1).toISOString() }, '📅 اتجدول');
         };
+        const bs = document.getElementById('bst-save');
+        if (bs) bs.onclick = () => save({ ...f, boost: read().boost }, '✓ اتطبّق');
+        const nowBtn = document.getElementById('fl-now');
+        if (nowBtn) nowBtn.onclick = () => { const dur = Date.parse(f.endsAt) - Date.parse(f.startsAt); const n = now(); save({ ...f, startsAt: new Date(n - 5000).toISOString(), endsAt: new Date(n + dur).toISOString() }, '⚡ المهرجان اشتغل!'); };
         const stop = document.getElementById('fl-stop');
         if (stop) stop.onclick = () => { if (confirm('توقف العرض؟ الأسعار هترجع عادي في ثواني')) save({ ...f, active: false }, '⏹ اتوقف'); };
         box.querySelectorAll('[data-ext]').forEach((b) => b.onclick = () => save({ ...f, endsAt: new Date(Math.max(Date.parse(f.endsAt) || now(), now()) + Number(b.dataset.ext) * 6e4).toISOString() }, '✓ اتمدّ'));
@@ -1341,14 +1379,15 @@
           <option value="uae">🇦🇪 فرع الإمارات (${products.filter(wsInUaeBranch).length})</option>
           <option value="eg">🇪🇬 فرع مصر (${products.filter(wsInEgyptBranch).length})</option>
         </select>
-        <span style="color: var(--muted); font-size: 13px; align-self: center;">💡 عدّل المخزون مباشرة بأزرار + و −</span>
+        <span style="color: var(--muted); font-size: 13px; align-self: center;">💡 عدّل السعر من الخانة، والمخزون بأزرار + و −</span>
       </div>
       <div class="table-wrap"><table class="table">
         <tr><th>المنتج</th><th>SKU</th><th>السعر</th><th>المخزون</th><th>مبيعات</th><th>تقييم</th><th></th></tr>
         ${products.map((p, idx) => `<tr data-prow="${idx}">
           <td>${esc(p.name)}<br><small style="color: var(--muted);">${esc(p.brand)} • ${p.condition === 'used' ? 'مستعمل' : 'جديد'} • ${wsInUaeBranch(p) && wsInEgyptBranch(p) ? '🇦🇪🇪🇬 الفرعين' : wsInUaeBranch(p) ? '🇦🇪 الإمارات' : '🇪🇬 مصر'}</small></td>
           <td dir="ltr">${esc(p.sku)}</td>
-          <td>${money(p.price)}</td>
+          <td><input class="price-inline" type="number" inputmode="numeric" min="0" step="50" data-price="${idx}" value="${Number(p.price) || 0}" title="عدّل السعر واضغط Enter أو اطلع برّه الخانة">
+            ${Number(p.oldPrice) > Number(p.price) ? `<br><small class="muted" style="text-decoration:line-through;">${money(p.oldPrice)}</small>` : ''}</td>
           <td style="white-space: nowrap;">
             <button class="stock-btn" data-stock="${idx}" data-delta="-1">−</button>
             <b data-stock-val style="display: inline-block; min-width: 30px; text-align: center; ${p.stock <= 0 ? 'color: var(--red);' : p.stock <= 2 ? 'color: var(--amber);' : ''}">${p.stock}</b>
@@ -1405,6 +1444,25 @@
             loadProducts();
           } catch (e) { toast('⚠️ ' + e.message); }
         }));
+      // 💰 تعديل السعر من الجدول مباشرة (Enter أو الخروج من الخانة = حفظ)
+      box.querySelectorAll('[data-price]').forEach((inp) => {
+        const save = async () => {
+          const p = products[Number(inp.dataset.price)];
+          const v = Math.round(Number(inp.value));
+          if (!(v > 0)) { inp.value = p.price; return toast('⚠️ السعر لازم يكون أكبر من صفر'); }
+          if (v === Number(p.price)) return;
+          if (Math.abs(v - p.price) / p.price >= 0.5 && !confirm(`السعر هيتغيّر من ${money(p.price)} لـ ${money(v)} — متأكد؟`)) { inp.value = p.price; return; }
+          inp.disabled = true;
+          try {
+            await api('/products', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: p.id, price: v }) });
+            p.price = v; inp.classList.add('saved'); setTimeout(() => inp.classList.remove('saved'), 1200);
+            toast(`✓ ${p.name}: ${money(v)}`);
+          } catch (e) { inp.value = p.price; toast('⚠️ ' + e.message); }
+          inp.disabled = false;
+        };
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } if (e.key === 'Escape') { inp.value = products[Number(inp.dataset.price)].price; inp.blur(); } });
+        inp.addEventListener('change', save);
+      });
       box.querySelectorAll('[data-stock]').forEach((b) =>
         b.addEventListener('click', async () => {
           const p = products[Number(b.dataset.stock)];

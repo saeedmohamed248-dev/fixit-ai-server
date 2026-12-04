@@ -61,3 +61,25 @@ export async function pushAdmins(event) {
     return 0;
   }
 }
+
+// 🔔 إشعار لكل العملاء اللي داسوا «فكّرني» (مثلاً: المهرجان بدأ)
+export async function pushCustomers(event) {
+  try {
+    const subs = await getKV('cust_push', []);
+    if (!subs.length) return 0;
+    await setKV('cust_push_event', { ...event, id: 'ce' + Date.now(), at: new Date().toISOString() });
+    const k = await vapidKeys();
+    const dead = new Set();
+    // على دفعات علشان مانضربش الشبكة مرة واحدة
+    for (let i = 0; i < subs.length; i += 50) {
+      await Promise.all(subs.slice(i, i + 50).map(async (s) => {
+        try {
+          const r = await fetch(s.endpoint, { method: 'POST', headers: { TTL: '1800', Urgency: 'high', 'Content-Length': '0', Authorization: `vapid t=${vapidJwt(s.endpoint, k)}, k=${k.publicKey}` }, signal: AbortSignal.timeout(6000) });
+          if (r.status === 404 || r.status === 410) dead.add(s.endpoint);
+        } catch {}
+      }));
+    }
+    if (dead.size) await setKV('cust_push', subs.filter((s) => !dead.has(s.endpoint)));
+    return subs.length - dead.size;
+  } catch (e) { console.warn('cust push failed', e.message); return 0; }
+}

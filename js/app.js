@@ -577,6 +577,11 @@ function addToCart(id, qty = 1) {
   setCart(cart);
   toast(t('toast_added'), { href: '/cart.html', label: LANG === 'en' ? 'Checkout →' : 'كمّل الطلب ←' });
   trackEvent('add_cart', { pid: id });
+  // 🔒 وقت المهرجان: نحجز القطعة باسم العميل كام دقيقة
+  if (flashLiveNow() && FLASH.boost && FLASH.boost.reserveMin) {
+    api('/flash', { method: 'POST', body: JSON.stringify({ action: 'reserve', id, qty: cart[id], sid: fxSid() }) })
+      .then((r) => { if (r && r.until) { const h = fxHolds(); h[id] = r.until; try { localStorage.setItem('fx_holds', JSON.stringify(h)); } catch {} } }).catch(() => {});
+  }
 }
 function removeFromCart(id) {
   const cart = getCart();
@@ -672,14 +677,14 @@ function flashBarHtml() {
     return `<a class="flash-bar fb-${f.theme || 'fire'}" href="/sale.html">
       <span class="fb-bolt">⚡</span>
       <b>${esc((en ? f.titleEn : f.title) || (en ? 'FLASH SALE' : 'مهرجان الخصومات'))}</b>
-      <span class="fb-pct">-${f.pct}%</span>
+      <span class="fb-pct">-${f.pct}%</span>${f.maxOff ? `<span class="fb-scope">${en ? `up to ${money(f.maxOff)} off per item` : `لحد ${money(f.maxOff)} خصم للقطعة`}</span>` : ''}
       <span class="fb-scope">${en ? 'on' : 'على'} ${esc(flashScopeText())}</span>
       ${f.endsAt ? `<span class="fb-cd">${en ? 'ends in' : 'بيخلص بعد'} <b data-flash-cd>${cdText(Date.parse(f.endsAt) - nowSrv())}</b></span>` : ''}
       <span class="fb-go">${en ? 'Shop now' : 'الحق دلوقتي'} ←</span></a>`;
   }
   if (flashUpcoming()) {
     const f = window.FLASH, en = LANG === 'en';
-    return `<a class="flash-bar fb-soon" href="/sale.html">⏳ <b>${en ? `-${f.pct}% flash sale starts in` : `خصم ${f.pct}% بيبدأ بعد`}</b> <b data-flash-start>${cdText(Date.parse(f.startsAt) - nowSrv())}</b> — ${en ? 'get ready!' : 'جهّز سلتك!'}</a>`;
+    return `<a class="flash-bar fb-soon" href="/sale.html">⏳ <b>${esc((en ? f.titleEn : f.title) || '')}${(en ? f.titleEn : f.title) ? ' — ' : ''}${en ? `-${f.pct}% starts in` : `خصم ${f.pct}% بيبدأ بعد`}</b> <b data-flash-start>${cdText(Date.parse(f.startsAt) - nowSrv())}</b> — ${f.holdBefore ? (en ? 'sale items unlock at zero — add them to your cart now!' : 'قطع العرض هتتفتح للشراء أول ما العداد يخلص — حطها في السلة من دلوقتي!') : (en ? 'get ready!' : 'جهّز سلتك!')}</a>${notifyMeBtn('fb-notify')}`;
   }
   return '';
 }
@@ -699,11 +704,99 @@ function applyFestMode() {
       const f = window.FLASH; if (!f) return;
       document.querySelectorAll('[data-flash-cd]').forEach((el) => { el.textContent = cdText(Date.parse(f.endsAt) - nowSrv()); });
       document.querySelectorAll('[data-flash-start]').forEach((el) => { el.textContent = cdText(Date.parse(f.startsAt) - nowSrv()); });
+      document.querySelectorAll('[data-hold-until]').forEach((el) => { const ms = Number(el.dataset.holdUntil) - Date.now(); el.textContent = ms > 0 ? cdText(ms) : (LANG === 'en' ? 'expired' : 'خلص'); });
       applyFestMode();
     }, 1000);
   }
 }
 document.addEventListener('DOMContentLoaded', () => applyFestMode());
+
+/* ==================== 🚀 أدوات البيع السريع وقت المهرجان ==================== */
+function fxSid() {
+  let s = ''; try { s = localStorage.getItem('fx_sid'); } catch {}
+  if (!s) { s = 'sx' + Math.random().toString(36).slice(2, 12); try { localStorage.setItem('fx_sid', s); } catch {} }
+  return s;
+}
+function fxHolds() { try { const h = JSON.parse(localStorage.getItem('fx_holds')) || {}; const n = Date.now(); Object.keys(h).forEach((k) => { if (h[k] < n) delete h[k]; }); return h; } catch { return {}; } }
+function boostOn(k) { return Boolean(window.FLASH && FLASH.boost && FLASH.boost[k]); }
+
+// ⚡ اشتري دلوقتي: يحط القطعة ويروح للدفع على طول
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-buynow]');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  addToCart(b.dataset.buynow, 1);
+  setTimeout(() => { location.href = '/cart.html#checkout'; }, 250);
+}, true);
+
+// 🔔 فكّرني أول ما يبدأ
+function notifyMeBtn(cls) {
+  if (!flashUpcoming() || !boostOn('notify')) return '';
+  let on = false; try { on = localStorage.getItem('fx_notify') === FLASH.startsAt; } catch {}
+  return on ? `<span class="${cls || ''} notify-on">🔔 ${LANG === 'en' ? "We'll notify you" : 'هنفكّرك أول ما يبدأ'}</span>`
+    : `<button type="button" class="${cls || ''} notify-me" onclick="event.preventDefault();event.stopPropagation();notifyMe(this)">🔔 ${LANG === 'en' ? 'Remind me' : 'فكّرني أول ما يبدأ'}</button>`;
+}
+async function notifyMe(btn) {
+  const en = LANG === 'en';
+  const ios = /iPhone|iPad/.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const waFallback = () => window.open(waLink(en ? `Remind me when the ${FLASH.pct}% flash sale starts` : `فكّروني أول ما مهرجان الخصم ${FLASH.pct}% يبدأ 🔔`), '_blank');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || (ios && !standalone)) return waFallback();
+  try {
+    if ((await Notification.requestPermission()) !== 'granted') return waFallback();
+    const reg = await navigator.serviceWorker.register('/push-sw.js'); await navigator.serviceWorker.ready;
+    const { publicKey } = await api('/staff?vapid=1');
+    const p = '='.repeat((4 - publicKey.length % 4) % 4); const raw = atob((publicKey + p).replace(/-/g, '+').replace(/_/g, '/'));
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from([...raw].map((c) => c.charCodeAt(0))) });
+    await api('/flash', { method: 'POST', body: JSON.stringify({ action: 'notifySub', sub: sub.toJSON() }) });
+    try { localStorage.setItem('fx_notify', FLASH.startsAt); } catch {}
+    if (btn) btn.outerHTML = `<span class="notify-on">🔔 ${en ? "We'll notify you" : 'هنفكّرك أول ما يبدأ'}</span>`;
+    toast(en ? "✓ We'll notify you the moment it starts" : '✓ هيجيلك إشعار أول ما المهرجان يبدأ');
+  } catch { waFallback(); }
+}
+
+// 🛒 «حد لسه طلب...» — من طلبات المهرجان الحقيقية بس (من غير أسماء)
+var _tickT = null;
+function startFlashTicker() {
+  if (_tickT || !flashLiveNow() || !boostOn('ticker') || isWholesale() || /admin/.test(location.pathname)) return;
+  let seen = {}; try { seen = JSON.parse(sessionStorage.getItem('fx_seen')) || {}; } catch {}
+  const show = (o) => {
+    const mins = Math.max(1, Math.round((nowSrv() - Date.parse(o.at)) / 6e4));
+    const el = document.createElement('div'); el.className = 'fx-ticker';
+    el.innerHTML = `<span>🛒</span><div><b>${LANG === 'en' ? 'Someone' : 'حد'}${o.city ? (LANG === 'en' ? ' in ' : ' من ') + esc(o.city) : ''} ${LANG === 'en' ? 'just ordered' : 'لسه طلب'}</b><br><small>${esc(o.item)}${o.more ? ' +' + o.more : ''} · ${LANG === 'en' ? mins + ' min ago' : 'من ' + mins + ' دقيقة'}</small></div>`;
+    document.body.appendChild(el); setTimeout(() => el.classList.add('in'), 30);
+    setTimeout(() => { el.classList.remove('in'); setTimeout(() => el.remove(), 400); }, 6000);
+  };
+  const tick = async () => {
+    if (!flashLiveNow()) return;
+    try {
+      const list = await api('/flash?ticker=1');
+      const fresh = list.find((o) => !seen[o.id] && nowSrv() - Date.parse(o.at) < 60 * 6e4);
+      if (fresh) { seen[fresh.id] = 1; try { sessionStorage.setItem('fx_seen', JSON.stringify(seen)); } catch {} show(fresh); }
+    } catch {}
+  };
+  setTimeout(tick, 8000); _tickT = setInterval(tick, 30000);
+}
+
+// ⏰ قبل ما يمشي وفي سلته حاجة وقت المهرجان
+function setupExitIntent() {
+  if (!flashLiveNow() || !boostOn('exitIntent') || isWholesale() || /admin/.test(location.pathname)) return;
+  try { if (sessionStorage.getItem('fx_exit')) return; } catch {}
+  const fire = () => {
+    if (!flashLiveNow() || !Object.keys(getCart()).length || /cart\.html/.test(location.pathname) && document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    try { if (sessionStorage.getItem('fx_exit')) return; sessionStorage.setItem('fx_exit', '1'); } catch {}
+    const ov = document.createElement('div'); ov.className = 'fx-exit';
+    ov.innerHTML = `<div class="fx-exit-box"><div style="font-size:40px;">⏰</div><h3>${LANG === 'en' ? 'Wait! The sale ends in' : 'استنى! المهرجان بيخلص بعد'} <b data-flash-cd>${cdText(Date.parse(FLASH.endsAt) - nowSrv())}</b></h3>
+      <p>${LANG === 'en' ? 'Your cart is still waiting at the sale price.' : 'سلتك لسه مستنياك بسعر المهرجان — بعد العداد الأسعار بترجع.'}</p>
+      <a class="btn" href="/cart.html#checkout">${LANG === 'en' ? 'Complete my order' : 'كمّل طلبي دلوقتي'} ←</a><button type="button" class="fx-exit-x">${LANG === 'en' ? 'Later' : 'بعدين'}</button></div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener('click', (e) => { if (e.target === ov || e.target.classList.contains('fx-exit-x')) ov.remove(); });
+  };
+  document.addEventListener('mouseout', (e) => { if (!e.relatedTarget && e.clientY <= 0) fire(); });
+  // موبايل: لو خرج من الصفحة ورجع بعد شوية
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 20000) fire(); });
+}
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => { startFlashTicker(); setupExitIntent(); }, 1500));
 
 function posMapText(m) { return Object.entries(m).filter(([, q]) => q > 0).map(([k, q]) => posLabel(k) + (q > 1 ? ' ×' + q : '')).join(' + '); }
 // سطر صغير تحت القطعة في السلة: البارت نمبر والمكان اللي العميل اختارهم
@@ -1161,7 +1254,8 @@ function productCard(p) {
   <a class="card ${out ? 'card-out' : ''}" href="${productUrl(p)}">
     <div class="card-img-wrap">
       ${productImage(p)}
-      ${p.flash ? `<span class="discount-tag flash-tag">⚡ -${p.flash.pct}%</span>` : discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
+      ${p.flash && flashLiveNow() && FLASH.boost && FLASH.boost.buyNow && !(p.positions && p.positions.length) && !(p.partNumbers && p.partNumbers.length > 1) && p.stock > 0 ? `<span class="buy-now" role="button" data-buynow="${esc(p.id)}">⚡ ${LANG === 'en' ? 'Buy now' : 'اشتري دلوقتي'}</span>` : ''}
+      ${p.flashSoon ? `<span class="discount-tag flash-tag soon">⏳ -${p.flashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flash ? `<span class="discount-tag flash-tag">⚡ -${p.flash.pct}%</span>` : discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
       ${isNewArrival(p) ? `<span class="new-ribbon">${t('new_arrival')}</span>` : ''}
       ${productMedia(p).some((m) => m.type === 'video') ? `<span class="video-tag">▶ ${LANG === 'en' ? 'Video' : 'فيديو'}</span>` : ''}
     </div>
