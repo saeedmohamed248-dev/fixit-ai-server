@@ -2408,3 +2408,15 @@ main > .h2-sec:last-of-type { padding-bottom: 10px; }
 .cu-tabs button.on { background: #101828; color: #fff; border-color: #101828; }
 .cu-tl > div { display: flex; gap: 10px; border-bottom: 1px dashed var(--line); padding: 6px 0; font-size: 14px; }
 .cu-tl small { min-width: 90px; color: var(--muted); }
+
+/* ====== 🎁 سجّل واكسب ====== */
+.earn-box { display: flex; gap: 10px; align-items: flex-start; background: linear-gradient(135deg, #fffaeb, #fff); border: 1px solid #fedf89; border-radius: 14px; padding: 12px 14px; margin: 10px 0; font-size: 14px; }
+.earn-box.guest { background: linear-gradient(135deg, #101828, #1d2939); color: #fff; border: 0; }
+.earn-box .eb-ic { font-size: 26px; line-height: 1; }
+.earn-box .eb-body { flex: 1; display: grid; gap: 6px; }
+.earn-box ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 2px; }
+.earn-box.guest b { color: #fec84b; }
+.earn-box .btn { justify-self: start; }
+.earn-box small { opacity: .75; font-size: 12px; }
+.earn-box a:not(.btn) { color: var(--accent-dark); }
+.eb-hint { display: block; margin-top: 4px; color: #b54708; font-size: 12.5px; }

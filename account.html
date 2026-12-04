@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202i">
+  <link rel="stylesheet" href="/css/style.css?v=20261204a">
 </head>
 <body>
   <div id="site-header"></div>
@@ -24,9 +24,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261202i"></script>
-  <script src="/js/i18n.js?v=20261202i"></script>
-  <script src="/js/app.js?v=20261202i"></script>
+  <script src="/js/config.js?v=20261204a"></script>
+  <script src="/js/i18n.js?v=20261204a"></script>
+  <script src="/js/app.js?v=20261204a"></script>
   <script>
     renderLayout('account');
     document.title = t('title_account');
@@ -47,7 +47,7 @@
           ${mode === 'register' && !isWholesale() ? `<div><label>${t('name_label')}</label><input id="a-name"></div>` : ''}
           <div><label>${t('phone').replace(' *', '')}</label><input id="a-phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" style="text-align: start;" placeholder="${isWholesale() ? '2010xxxxxxxx' : '01xxxxxxxxx'}">
             ${isWholesale() ? `<small class="muted" style="display:block;margin-top:4px;">${t('ws_phone_hint')}</small>` : ''}</div>
-          ${mode === 'register' && !isWholesale() ? `<div><label>${t('email_label')}</label><input id="a-email" type="email" dir="ltr"></div>` : ''}
+          ${mode === 'register' && !isWholesale() ? `<div><label>${t('email_label')}</label><input id="a-email" type="email" dir="ltr">${(window.LOYALTY || {}).welcomePct ? `<small class="eb-hint">🎁 ${LANG === 'en' ? `Add your email and get <b>${LOYALTY.welcomePct}% off</b> your first order (up to ${money(LOYALTY.welcomeMax)})` : `ضيف إيميلك وخد <b>خصم ${LOYALTY.welcomePct}%</b> على أول طلب (لحد ${money(LOYALTY.welcomeMax)})`}</small>` : ''}</div>` : ''}
           <div><label>${t('password')}</label><input id="a-pass" type="password"></div>
           ${mode === 'register' && isWholesale() ? `<div><label>${t('ws_kind')}</label><select id="a-kind">
             <option value="trader">${t('ws_kind_trader')}</option>
@@ -137,6 +137,7 @@
           .map(([k, i, l]) => `<button type="button" data-tab="${k}">${i} <span>${l}</span></button>`).join('')}
       </nav>
       <section class="acc-panel" data-panel="home">
+        <div id="welcome-note"></div>
         <div class="cd-stats" id="cd-stats"></div>
         <div class="cd-quick">
           <button type="button" class="cd-q" data-go="bills" data-open="service">🔧<b>${LANG === 'en' ? 'Log a service' : 'سجّل صيانة'}</b><small>${LANG === 'en' ? 'what, when, how much' : 'اتصلّح إيه وبكام'}</small></button>
@@ -771,6 +772,11 @@
       }
 
       window.openCarEntry = openEntry;
+      // 🎁 خصم الترحيب: يفكّره بيه، أو يطلب منه يضيف إيميله
+      const wn = document.getElementById('welcome-note'); const lw = me.loyalty || {};
+      if (wn && lw.welcome) wn.innerHTML = `<div class="earn-box"><div class="eb-ic">🎁</div><div class="eb-body">${L(`عندك <b>خصم ${lw.welcome.pct}%</b> على أول طلب (لحد ${moneyEGP(lw.welcome.max)}) — بيتطبّق لوحده في السلة`, `You have <b>${lw.welcome.pct}% off</b> your first order (up to ${moneyEGP(lw.welcome.max)}) — applied automatically`)} <a href="/shop.html">${L('تسوّق دلوقتي', 'Shop now')} ←</a></div></div>`;
+      else if (wn && lw.welcomeNeedsEmail) wn.innerHTML = `<div class="earn-box guest"><div class="eb-ic">🎁</div><div class="eb-body">${L('ضيف إيميلك وخد <b>خصم على أول طلب</b>', 'Add your email to unlock a <b>first-order discount</b>')} — <a href="#" id="wn-email">${L('ضيفه دلوقتي', 'Add it now')}</a></div></div>`;
+      document.getElementById('wn-email')?.addEventListener('click', (e) => { e.preventDefault(); const dt = document.querySelector('details'); if (dt) { dt.open = true; document.getElementById('p-email')?.focus(); } });
       // 🤝 ادعو صاحبك
       const rb = document.getElementById('ref-box'); const ly = me.loyalty || {};
       if (rb && ly.refCode) {

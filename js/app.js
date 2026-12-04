@@ -367,6 +367,7 @@ function featureOn(s, key) {
 }
 
 function applySettings(s) {
+  if (s && s.loyalty) window.LOYALTY = s.loyalty; // ⭐ إعدادات النقاط والترحيب (للعرض)
   if (!s || typeof s !== 'object') return;
   window.SETTINGS = s;
   if (s.metaPixel) initPixel(s.metaPixel);
@@ -613,6 +614,29 @@ function sideStock(p, k) {
   const ps = p && p.positionStock;
   if (!ps || typeof ps !== 'object' || !Object.keys(ps).length) return null;
   return Math.max(0, Number(ps[k]) || 0);
+}
+// 🎁 صندوق «سجّل واكسب» — بيظهر للزائر قبل ما يشتري، وللعميل يوريه هيكسب كام
+function earnBox(value, where) {
+  const ly = window.LOYALTY || { earnPct: 2, welcomePct: 10, welcomeMax: 200 };
+  if (isWholesale() || !value || value <= 0) return '';
+  const pts = Math.floor(value * (ly.earnPct || 0) / 100);
+  const wel = ly.welcomePct ? Math.min(Math.floor(value * ly.welcomePct / 100), ly.welcomeMax || Infinity) : 0;
+  const en = LANG === 'en';
+  const next = encodeURIComponent(location.pathname + location.search);
+  if (!userToken()) {
+    return `<div class="earn-box guest">
+      <div class="eb-ic">🎁</div>
+      <div class="eb-body">
+        <b>${en ? 'Members pay less' : 'الأعضاء بيدفعوا أقل'}</b>
+        <ul>
+          ${wel ? `<li>${en ? `<b>${ly.welcomePct}% off</b> your first order (up to ${money(ly.welcomeMax)}) — save <b>${money(wel)}</b> here` : `<b>خصم ${ly.welcomePct}%</b> على أول طلب (لحد ${money(ly.welcomeMax)}) — يعني توفّر <b>${money(wel)}</b> هنا`}</li>` : ''}
+          ${pts ? `<li>${en ? `Earn <b>${pts} points</b> = ${money(pts)} cash for your next order` : `واكسب <b>${pts} نقطة</b> = ${money(pts)} كاش في طلبك الجاي`}</li>` : ''}
+        </ul>
+        <a class="btn btn-sm" href="/account.html?mode=register&next=${next}">${en ? 'Join free in 30 seconds' : 'سجّل ببلاش في 30 ثانية'} ←</a>
+        <small>${en ? 'Sign up with your email to unlock the welcome discount' : 'سجّل بإيميلك علشان يتفعّل خصم الترحيب'}</small>
+      </div></div>`;
+  }
+  return pts ? `<div class="earn-box"><div class="eb-ic">⭐</div><div class="eb-body">${en ? `You'll earn <b>${pts} points</b> (${money(pts)}) on this ${where || 'item'}` : `هتكسب <b>${pts} نقطة</b> (${money(pts)}) على ${where || 'القطعة دي'}`}</div></div>` : '';
 }
 function posMapText(m) { return Object.entries(m).filter(([, q]) => q > 0).map(([k, q]) => posLabel(k) + (q > 1 ? ' ×' + q : '')).join(' + '); }
 // سطر صغير تحت القطعة في السلة: البارت نمبر والمكان اللي العميل اختارهم

@@ -3,7 +3,7 @@
 export const POINT_DAYS = 60;
 
 // ⚙️ إعدادات برنامج الولاء (بتتغيّر من لوحة التحكم ← الإعدادات)
-export const LOYALTY_DEFAULTS = { earnPct: 2, goldPct: 3, goldSpend: 20000, maxPct: 20, minRedeem: 50, days: 60, promoMult: 1, promoUntil: '', promoCats: [], refDiscount: 100, refMin: 1000, refBonus: 100, receiptPoints: 10, receiptMax: 5 };
+export const LOYALTY_DEFAULTS = { earnPct: 2, goldPct: 3, goldSpend: 20000, maxPct: 20, minRedeem: 50, days: 60, promoMult: 1, promoUntil: '', promoCats: [], refDiscount: 100, refMin: 1000, refBonus: 100, receiptPoints: 10, receiptMax: 5, welcomePct: 10, welcomeMax: 200 };
 export function loyaltyConfig(settings = {}) {
   const l = { ...LOYALTY_DEFAULTS, ...((settings && settings.loyalty) || {}) };
   const n = (v, lo, hi, d) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
@@ -15,6 +15,8 @@ export function loyaltyConfig(settings = {}) {
     // 🤝 ادعو صاحبك + 🧾 نقاط رفع الفواتير
     refDiscount: n(l.refDiscount, 0, 1e5, 100), refMin: n(l.refMin, 0, 1e6, 1000), refBonus: n(l.refBonus, 0, 1e5, 100),
     receiptPoints: n(l.receiptPoints, 0, 1000, 10), receiptMax: n(l.receiptMax, 0, 100, 5),
+    // 🎁 ترحيب: خصم % على أول طلب لو مسجّل بإيميل، بحد أقصى
+    welcomePct: n(l.welcomePct, 0, 50, 10), welcomeMax: n(l.welcomeMax, 0, 1e5, 200),
   };
 }
 export function promoActive(cfg, now = Date.now()) {
@@ -130,4 +132,13 @@ export function repairLegacyPoints(user, orders) {
 export function refCodeFor(user) {
   if (!user.refCode) user.refCode = 'FX' + String(user.id || '').replace(/\D/g, '').slice(-6).replace(/^0+/, '') + Math.random().toString(36).slice(2, 4).toUpperCase();
   return user.refCode;
+}
+
+// 🎁 هل العميل يستحق خصم الترحيب؟ (قطاعي + إيميل + مفيش طلب سابق غير ملغي)
+export function welcomeEligible(user, orders, cfg) {
+  if (!user || user.account === 'wholesale' || !cfg.welcomePct || !/^\S+@\S+\.\S+$/.test(user.email || '')) return false;
+  return !(orders || []).some((o) => o.userId === user.id && o.status !== 'cancelled');
+}
+export function welcomeAmount(value, cfg) {
+  return Math.max(0, Math.min(Math.floor(value * cfg.welcomePct / 100), cfg.welcomeMax || Infinity));
 }
