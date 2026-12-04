@@ -9,6 +9,7 @@ import { findCoupon, calcDiscount, markCouponUsed } from './coupons.js';
 import { generateFromOrder } from './maintenance.js';
 import { markRecovered } from './carts.js';
 import { applyToNewOrder, onOrderStatus } from './cashback.js';
+import { pushAdmins } from '../push.js';
 import { flashConfig, flashLive, flashEligible, flashPrice, FLASH_GRACE_MS } from '../flash.js';
 import { normalizePoints, spendPoints, earnPoints, reversePointsForOrder, loyaltyConfig, redeemable, promoActive, welcomeEligible, welcomeAmount } from '../points.js';
 import { sendOrderConfirm, sendStatusUpdate } from '../email.js';
@@ -282,6 +283,8 @@ export default async function handler(req, res) {
       // 📧 إيميل تأكيد الطلب (لو الإيميل متاح)
       try { await sendOrderConfirm(order, order.email); } catch {}
 
+      // 🔔 إشعار Push لموبايل الأدمن (حتى لو اللوحة مقفولة) — من غير ما نأخّر رد العميل كتير
+      try { await pushAdmins({ kind: 'order', perm: 'orders', title: `🛒 طلب جديد ${order.number} — ${order.total} ج.م`, body: `${order.customer.name} — ${orderItems.map((i) => i.name).join('، ')}`.slice(0, 140), url: '/admin.html#orders' }); } catch {}
       await logActivity('order', `🛒 طلب جديد ${order.number} من ${order.customer.name} بقيمة ${order.total} ج.م (${orderItems.length} قطعة)` +
         (order.payment === 'deposit' ? ` — عربون ${order.deposit} والباقي ${order.balanceDue} عند الاستلام` : ''));
 

@@ -514,6 +514,43 @@
     }
 
     /* ==================== 🔔 تنبيه الطلبات الجديدة + تطبيق الأدمن ==================== */
+    // 🔔 Push حقيقي: بيوصل حتى والموبايل مقفول واللوحة مش مفتوحة
+    async function setupPush() {
+      const bar = document.querySelector('.sh-topbar-actions');
+      if (!bar || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+      let reg;
+      try { reg = await navigator.serviceWorker.register('/admin-sw.js', { scope: '/admin' }); await navigator.serviceWorker.ready; } catch { return; }
+      // التوكن بيتحفظ للـ Service Worker علشان يسأل السيرفر عن تفاصيل الطلب
+      try { const c = await caches.open('fixit-admin'); await c.put('/__adm_token', new Response(token())); } catch {}
+      const b64ToU8 = (b) => { const p = '='.repeat((4 - b.length % 4) % 4); const r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map((c) => c.charCodeAt(0))); };
+      const existing = await reg.pushManager.getSubscription().catch(() => null);
+      const device = (navigator.userAgent.match(/iPhone|iPad|Android|Mac|Windows|Linux/) || ['جهاز'])[0];
+      if (existing && Notification.permission === 'granted') {
+        // نجدّد التسجيل (علشان صلاحيات الموظف تبقى محدّثة)
+        api('/staff', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ action: 'pushSub', sub: existing.toJSON(), device }) }).catch(() => {});
+        if (!document.getElementById('notif-test')) {
+          bar.insertAdjacentHTML('afterbegin', '<button class="btn btn-sm btn-outline" id="notif-test" title="ابعت إشعار تجربة للأجهزة المفعّلة">🔔 الإشعارات شغّالة</button>');
+          document.getElementById('notif-test').onclick = async () => { try { const r = await api('/staff', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ action: 'pushTest' }) }); toast(`📨 اتبعت لـ ${r.sent} جهاز`); } catch (e) { toast('⚠️ ' + e.message); } };
+        }
+        return;
+      }
+      if (Notification.permission === 'denied') return;
+      if (document.getElementById('notif-on')) return;
+      const isIOS = /iPhone|iPad/.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+      bar.insertAdjacentHTML('afterbegin', '<button class="btn btn-sm" id="notif-on">🔔 فعّل إشعارات الطلبات</button>');
+      document.getElementById('notif-on').onclick = async () => {
+        if (isIOS && !standalone) { alert('على الآيفون: دوس زرار المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»، وافتح «FixIt أدمن» من الشاشة الرئيسية، وبعدين فعّل الإشعارات من هناك.'); return; }
+        try {
+          if ((await Notification.requestPermission()) !== 'granted') return toast('⚠️ لازم توافق على الإشعارات');
+          const { publicKey } = await api('/staff?vapid=1');
+          const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(publicKey) });
+          await api('/staff', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ action: 'pushSub', sub: sub.toJSON(), device }) });
+          document.getElementById('notif-on').remove();
+          toast('✓ هيجيلك إشعار مع كل طلب جديد — حتى والموبايل مقفول');
+          setupPush();
+        } catch (e) { toast('⚠️ ' + e.message); }
+      };
+    }
     let pulseTimer = null, lastOrderIds = null;
     function startAdminPulse() {
       if (pulseTimer || !can('orders')) return;
@@ -540,14 +577,7 @@
         } catch {}
       };
       pulseTimer = setInterval(tick, 60000);
-      // زرار تفعيل الإشعارات (مرة واحدة)
-      if ('Notification' in window && Notification.permission === 'default') {
-        const bar = document.querySelector('.sh-topbar-actions');
-        if (bar && !document.getElementById('notif-on')) {
-          bar.insertAdjacentHTML('afterbegin', '<button class="btn btn-sm" id="notif-on">🔔 فعّل تنبيه الطلبات</button>');
-          document.getElementById('notif-on').onclick = async () => { const r = await Notification.requestPermission(); if (r !== 'default') document.getElementById('notif-on').remove(); if (r === 'granted') toast('✓ هيجيلك تنبيه مع كل طلب جديد'); };
-        }
-      }
+      setupPush();
     }
 
     /* ==================== 📊 نظرة عامة ==================== */
