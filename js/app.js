@@ -651,10 +651,16 @@ function earnBox(value, where) {
           ${pts ? `<li>${en ? `Earn <b>${pts} points</b> = ${money(pts)} cash for your next order` : `واكسب <b>${pts} نقطة</b> = ${money(pts)} كاش في طلبك الجاي`}</li>` : ''}
         </ul>
         <a class="btn btn-sm" href="/account.html?mode=register&next=${next}">${en ? 'Join free in 30 seconds' : 'سجّل ببلاش في 30 ثانية'} ←</a>
-        <small>${en ? 'Sign up with your email to unlock the welcome discount' : 'سجّل بإيميلك علشان يتفعّل خصم الترحيب'}</small>
+        <small>${en ? 'Sign up with your email to unlock the welcome discount' : 'سجّل بإيميلك علشان يتفعّل خصم الترحيب'}${ly.emailBonus ? (en ? ` + <b>${ly.emailBonus} bonus points</b> (${money(ly.emailBonus)})` : ` + <b>${ly.emailBonus} نقطة هدية</b> (= ${money(ly.emailBonus)})`) : ''}</small>
       </div></div>`;
   }
-  return pts ? `<div class="earn-box slim"><div class="eb-ic">⭐</div><div class="eb-body"><span>${en ? `You'll earn <b>${pts} points</b> (${money(pts)}) on this ${where || 'item'}` : `هتكسب <b>${pts} نقطة</b> (${money(pts)}) على ${where || 'القطعة دي'}`}</span></div></div>` : '';
+  const cu = currentUser() || {};
+  const emailAsk = ly.emailBonus && !cu.email && cu.account !== 'wholesale' && !cu.emailBonusAt
+    ? `<div class="earn-box email-ask"><div class="eb-ic">📧</div><div class="eb-body">
+        <b>${en ? `Add your email & get <b>${ly.emailBonus} points</b> = ${money(ly.emailBonus)} free` : `ضيف إيميلك وخد <b>${ly.emailBonus} نقطة</b> = ${money(ly.emailBonus)} هدية`}</b>
+        <form class="ea-form" onsubmit="return saveEmailBonus(event)"><input type="email" required placeholder="name@gmail.com" dir="ltr"><button class="btn btn-sm">${en ? 'Get points' : 'خد النقاط'}</button></form>
+        <small class="ea-msg"></small></div></div>` : '';
+  return emailAsk + (pts ? `<div class="earn-box slim"><div class="eb-ic">⭐</div><div class="eb-body"><span>${en ? `You'll earn <b>${pts} points</b> (${money(pts)}) on this ${where || 'item'}` : `هتكسب <b>${pts} نقطة</b> (${money(pts)}) على ${where || 'القطعة دي'}`}</span></div></div>` : '');
 }
 /* ==================== ⚡ الفلاش سيل: وضع المهرجان على كل الموقع ==================== */
 function nowSrv() { return Date.now() + (window.CLOCK_SKEW || 0); }
@@ -1703,4 +1709,23 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initNativeApp);
 } else {
   initNativeApp();
+}
+
+/* ---------- 📧 هدية الإيميل من صفحة المنتج ---------- */
+async function saveEmailBonus(e) {
+  e.preventDefault();
+  const f = e.target, box = f.closest('.earn-box'), msg = box.querySelector('.ea-msg'), btn = f.querySelector('button');
+  const email = f.querySelector('input').value.trim();
+  btn.disabled = true; msg.textContent = '';
+  try {
+    const r = await fetch('/api/auth', { method: 'PUT', headers: { 'Content-Type': 'application/json', ...userHeaders() }, body: JSON.stringify({ email }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'حصل خطأ');
+    const u = currentUser() || {}; u.email = email; if (d.emailBonus) u.emailBonusAt = new Date().toISOString();
+    localStorage.setItem('user', JSON.stringify(u));
+    box.querySelector('.eb-body').innerHTML = d.emailBonus
+      ? `<b>🎉 ${LANG === 'en' ? `Done! ${d.emailBonus} points added to your balance` : `تمام! اتضافلك ${d.emailBonus} نقطة في رصيدك`}</b>`
+      : `<b>✅ ${LANG === 'en' ? 'Email saved' : 'الإيميل اتحفظ'}</b>`;
+  } catch (err) { msg.textContent = err.message; btn.disabled = false; }
+  return false;
 }

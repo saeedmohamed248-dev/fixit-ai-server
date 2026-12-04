@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205e">
+  <link rel="stylesheet" href="/css/style.css?v=20261205f">
 </head>
 <body>
   <div id="site-header"></div>
@@ -24,9 +24,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261205e"></script>
-  <script src="/js/i18n.js?v=20261205e"></script>
-  <script src="/js/app.js?v=20261205e"></script>
+  <script src="/js/config.js?v=20261205f"></script>
+  <script src="/js/i18n.js?v=20261205f"></script>
+  <script src="/js/app.js?v=20261205f"></script>
   <script>
     renderLayout('account');
     document.title = t('title_account');
@@ -196,7 +196,7 @@
           const fd = (d) => new Date(d).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long' });
           const nx = me.pointsNextExpiry;
           const days = nx ? Math.max(0, Math.ceil((Date.parse(nx.date) - Date.now()) / 864e5)) : 0;
-          const SRC = { order: L('من طلب', 'From order'), refund: L('رجعت من طلب ملغي', 'Refunded'), legacy: L('رصيد سابق', 'Previous balance') };
+          const SRC = { order: L('من طلب', 'From order'), refund: L('رجعت من طلب ملغي', 'Refunded'), legacy: L('رصيد سابق', 'Previous balance'), email: L('📧 هدية تسجيل الإيميل', 'Email bonus'), review: L('📸 تقييم بصورة', 'Photo review'), receipt: L('🧾 فاتورة', 'Receipt'), referral: L('🤝 دعوة صديق', 'Referral'), admin: L('من الإدارة', 'By admin') };
           pb.className = 'pts-card'; pb.style.display = '';
           pb.innerHTML = `
             <div class="pts-top">

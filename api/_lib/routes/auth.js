@@ -1,4 +1,4 @@
-import { pointsSummary, normalizePoints, loyaltyConfig, promoActive, repairLegacyPoints, refCodeFor, welcomeEligible } from '../points.js';
+import { pointsSummary, normalizePoints, loyaltyConfig, promoActive, repairLegacyPoints, refCodeFor, welcomeEligible, grantEmailBonus } from '../points.js';
 import { getSettings, getOrders } from '../db.js';
 // حسابات العملاء
 // POST /api/auth  { action: "register", name, phone, password, email? }
@@ -20,7 +20,7 @@ function countryFromPhone(p) {
   if (/^964/.test(d)) return 'العراق';
   return '';
 }
-const publicUser = (u) => ({ id: u.id, name: u.name, phone: u.phone, email: u.email || '', ...pointsSummary(u), credit: u.credit || 0, account: u.account || 'retail', company: u.company || '', country: u.country || '', kind: u.kind || '', createdAt: u.createdAt || '' });
+const publicUser = (u) => ({ id: u.id, name: u.name, phone: u.phone, email: u.email || '', ...pointsSummary(u), credit: u.credit || 0, account: u.account || 'retail', company: u.company || '', country: u.country || '', kind: u.kind || '', createdAt: u.createdAt || '', emailBonusAt: u.emailBonusAt || '' });
 
 export default async function handler(req, res) {
   if (cors(req, res)) return;
@@ -64,6 +64,8 @@ export default async function handler(req, res) {
           pass: hashPassword(password),
           createdAt: new Date().toISOString(),
         };
+        // 📧 هدية تسجيل الإيميل
+        try { grantEmailBonus(user, users, loyaltyConfig(await getSettings())); } catch {}
         // 🤝 جاي بدعوة من عميل تاني (قطاعي بس، ومش بيدعي نفسه)
         if (!isWholesale && ref) {
           const inviter = users.find((u) => u.refCode && u.refCode === String(ref).toUpperCase().trim());
@@ -132,6 +134,7 @@ export default async function handler(req, res) {
       return res.status(200).json({
         ...publicUser(user), ...pointsSummary(user, Date.now(), cfg.days),
         loyalty: { earnPct: gold ? Math.max(cfg.earnPct, cfg.goldPct) : cfg.earnPct, basePct: cfg.earnPct, goldPct: cfg.goldPct, gold, goldSpend: cfg.goldSpend, spentYear,
+          emailBonus: user.account !== 'wholesale' && !user.emailBonusAt ? cfg.emailBonus : 0, needsEmail: !user.email,
           maxPct: cfg.maxPct, minRedeem: cfg.minRedeem, days: cfg.days, receiptPoints: cfg.receiptPoints,
           refCode: user.refCode || '', refDiscount: cfg.refDiscount, refMin: cfg.refMin, refBonus: cfg.refBonus,
           refAvailable: Boolean(user.referredBy && !user.refUsed && cfg.refDiscount > 0),
@@ -161,11 +164,17 @@ export default async function handler(req, res) {
         if (!b.name.trim()) return res.status(400).json({ error: 'الاسم مطلوب' });
         user.name = b.name.trim().slice(0, 80);
       }
-      if (typeof b.email === 'string') user.email = b.email.trim().slice(0, 120);
+      let emailBonus = 0;
+      if (typeof b.email === 'string') {
+        const em = b.email.trim().slice(0, 120);
+        if (em && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(em)) return res.status(400).json({ error: 'الإيميل مش مظبوط' });
+        user.email = em;
+        try { emailBonus = grantEmailBonus(user, users, loyaltyConfig(await getSettings())); } catch {}
+      }
       if (typeof b.company === 'string') user.company = b.company.trim().slice(0, 120);
       if (typeof b.country === 'string') user.country = b.country.trim().slice(0, 60);
       await saveUsers(users);
-      return res.status(200).json(publicUser(user));
+      return res.status(200).json({ ...publicUser(user), emailBonus });
     }
 
     return res.status(405).json({ error: 'Method not allowed' });

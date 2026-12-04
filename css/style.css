@@ -2527,3 +2527,7 @@ body.fest-neon .buy-now { background: #db2777; } body.fest-gold .buy-now { backg
 .verified-badge.buyer { background: #ecfdf3; color: #067647; }
 .lead-wants { margin-top: 10px; background: #f9fafb; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; display: grid; gap: 8px; } .lead-wants ul { margin: 4px 0 0; padding-inline-start: 18px; }
 .earn-box.slim { align-items: center; padding: 10px 14px; } .earn-box.slim .eb-ic { font-size: 20px; } .px-add, .px-buynow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.earn-box.email-ask{background:#eef6ff;border-color:#9cc7f5}
+.earn-box.email-ask .ea-form{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.earn-box.email-ask input{flex:1;min-width:150px;padding:7px 9px;border:1px solid #bcd;border-radius:8px}
+.earn-box.email-ask .ea-msg{color:#c00}

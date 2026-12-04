@@ -3,7 +3,7 @@
 export const POINT_DAYS = 60;
 
 // ⚙️ إعدادات برنامج الولاء (بتتغيّر من لوحة التحكم ← الإعدادات)
-export const LOYALTY_DEFAULTS = { earnPct: 2, goldPct: 3, goldSpend: 20000, maxPct: 20, minRedeem: 50, days: 60, promoMult: 1, promoUntil: '', promoCats: [], refDiscount: 100, refMin: 1000, refBonus: 100, receiptPoints: 10, receiptMax: 5, welcomePct: 10, welcomeMax: 200, reviewPoints: 20 };
+export const LOYALTY_DEFAULTS = { earnPct: 2, goldPct: 3, goldSpend: 20000, maxPct: 20, minRedeem: 50, days: 60, promoMult: 1, promoUntil: '', promoCats: [], refDiscount: 100, refMin: 1000, refBonus: 100, receiptPoints: 10, receiptMax: 5, welcomePct: 10, welcomeMax: 200, reviewPoints: 20, emailBonus: 50 };
 export function loyaltyConfig(settings = {}) {
   const l = { ...LOYALTY_DEFAULTS, ...((settings && settings.loyalty) || {}) };
   const n = (v, lo, hi, d) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
@@ -19,6 +19,8 @@ export function loyaltyConfig(settings = {}) {
     welcomePct: n(l.welcomePct, 0, 50, 10), welcomeMax: n(l.welcomeMax, 0, 1e5, 200),
     // ⭐ نقاط على تقييم بصورة من عميل اشترى القطعة فعلاً
     reviewPoints: n(l.reviewPoints, 0, 1000, 20),
+    // 📧 نقاط هدية لما العميل يسجّل إيميله (مرة واحدة)
+    emailBonus: n(l.emailBonus, 0, 1000, 50),
   };
 }
 export function promoActive(cfg, now = Date.now()) {
@@ -143,4 +145,15 @@ export function welcomeEligible(user, orders, cfg) {
 }
 export function welcomeAmount(value, cfg) {
   return Math.max(0, Math.min(Math.floor(value * cfg.welcomePct / 100), cfg.welcomeMax || Infinity));
+}
+
+// 📧 هدية الإيميل: مرة واحدة لكل حساب قطاعي، وبس لو الإيميل شكله صحيح ومش مستخدم في حساب تاني
+export function grantEmailBonus(user, users, cfg) {
+  if (!user || user.account === 'wholesale' || user.emailBonusAt || !cfg.emailBonus) return 0;
+  const em = String(user.email || '').toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(em)) return 0;
+  if ((users || []).some((u) => u.id !== user.id && String(u.email || '').toLowerCase() === em && u.emailBonusAt)) return 0;
+  earnPoints(user, cfg.emailBonus, { source: 'email', note: 'تسجيل الإيميل' }, Date.now(), cfg.days);
+  user.emailBonusAt = new Date().toISOString();
+  return cfg.emailBonus;
 }
