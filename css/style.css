@@ -2531,3 +2531,7 @@ body.fest-neon .buy-now { background: #db2777; } body.fest-gold .buy-now { backg
 .earn-box.email-ask .ea-form{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 .earn-box.email-ask input{flex:1;min-width:150px;padding:7px 9px;border:1px solid #bcd;border-radius:8px}
 .earn-box.email-ask .ea-msg{color:#c00}
+.live-bar{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:8px auto;padding:7px 14px;max-width:max-content;background:#f0fbf3;border:1px solid #bfe6c8;border-radius:999px;font-size:14px;color:#1b5e2a}
+.live-bar b{font-size:15px}
+.lb-dot{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 #22c55e88;animation:lbp 1.6s infinite}
+@keyframes lbp{70%{box-shadow:0 0 0 8px #22c55e00}100%{box-shadow:0 0 0 0 #22c55e00}}

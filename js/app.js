@@ -1729,3 +1729,20 @@ async function saveEmailBonus(e) {
   } catch (err) { msg.textContent = err.message; btn.disabled = false; }
   return false;
 }
+/* ---------- 👀 عدّاد الزوار الحي في الرئيسية (بيتحدّث كل 30 ثانية) ---------- */
+(function liveBar() {
+  const el = document.getElementById('live-bar');
+  if (!el) return;
+  const en = typeof LANG !== 'undefined' && LANG === 'en';
+  async function tick() {
+    try {
+      const d = await (await fetch('/api/track?live=1')).json();
+      const live = Math.max(1, d.live || 0), today = Math.max(live, d.today || 0);
+      el.innerHTML = en
+        ? `<span class="lb-dot"></span><b>${live}</b> shopping now · <b>${today}</b> visited today`
+        : `<span class="lb-dot"></span>فيه <b>${live}</b> بيتسوّقوا دلوقتي · و<b>${today}</b> زاروا الموقع النهارده`;
+      el.hidden = false;
+    } catch {}
+  }
+  tick(); setInterval(tick, 30000);
+})();
