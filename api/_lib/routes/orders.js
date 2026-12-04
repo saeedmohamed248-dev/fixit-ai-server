@@ -9,7 +9,7 @@ import { findCoupon, calcDiscount, markCouponUsed } from './coupons.js';
 import { generateFromOrder } from './maintenance.js';
 import { markRecovered } from './carts.js';
 import { applyToNewOrder, onOrderStatus } from './cashback.js';
-import { normalizePoints, spendPoints, earnPoints, reversePointsForOrder, loyaltyConfig, redeemable, promoActive } from '../points.js';
+import { normalizePoints, spendPoints, earnPoints, reversePointsForOrder, loyaltyConfig, redeemable, promoActive, welcomeEligible, welcomeAmount } from '../points.js';
 import { sendOrderConfirm, sendStatusUpdate } from '../email.js';
 import { cors, requireAdmin, rateLimit, validPhone, calcDeposit, shippingFee } from '../util.js';
 
@@ -145,7 +145,13 @@ export default async function handler(req, res) {
         refDiscount = Math.max(0, Math.min(loyalty.refDiscount, subtotal - discount - pointsUsed));
         referrerId = user.referredBy;
       }
-      const netBeforeCredit = subtotal - discount - pointsUsed - refDiscount;
+      // 🎁 خصم الترحيب لأول طلب (لو مسجّل بإيميل) — بياخد الأكبر بينه وبين خصم الدعوة، مش الاتنين
+      let welcomeDiscount = 0;
+      if (user && welcomeEligible(user, await getOrders(), loyalty)) {
+        const w = Math.min(welcomeAmount(subtotal - discount, loyalty), subtotal - discount - pointsUsed);
+        if (w > refDiscount) { welcomeDiscount = w; refDiscount = 0; referrerId = null; }
+      }
+      const netBeforeCredit = subtotal - discount - pointsUsed - refDiscount - welcomeDiscount;
       if (user && body.useCredit && (user.credit || 0) > 0) {
         if (netBeforeCredit > user.credit) {
           creditUsed = user.credit; // يستخدم كل الرصيد ويدفع الفرق
@@ -183,6 +189,7 @@ export default async function handler(req, res) {
         coupon: couponCode,
         pointsUsed,
         refDiscount: refDiscount || undefined,
+        welcomeDiscount: welcomeDiscount || undefined,
         referrerId: referrerId || undefined,
         creditUsed,
         total: netBeforeCredit - creditUsed,

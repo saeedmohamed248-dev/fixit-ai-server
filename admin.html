@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261202i">
+  <link rel="stylesheet" href="/css/style.css?v=20261204a">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -100,9 +100,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261202i"></script>
-  <script src="/js/i18n.js?v=20261202i"></script>
-  <script src="/js/app.js?v=20261202i"></script>
+  <script src="/js/config.js?v=20261204a"></script>
+  <script src="/js/i18n.js?v=20261204a"></script>
+  <script src="/js/app.js?v=20261204a"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -2548,6 +2548,8 @@
                 <div><label>النقاط تغطي لحد % من الطلب</label><input id="ly-maxPct" type="number" min="1" max="100" value="${s.loyalty?.maxPct ?? 20}"></div>
                 <div><label>🔥 نقاط مضاعفة × (1 = مفيش عرض)</label><input id="ly-promoMult" type="number" min="1" max="10" step="0.5" value="${s.loyalty?.promoMult ?? 1}"></div>
                 <div><label>🔥 العرض لحد يوم</label><input id="ly-promoUntil" type="date" value="${s.loyalty?.promoUntil || ''}"></div>
+                <div><label>🎁 خصم الترحيب لأول طلب % (للمسجّل بإيميل — 0 = إيقاف)</label><input id="ly-welcomePct" type="number" min="0" max="50" value="${s.loyalty?.welcomePct ?? 10}"></div>
+                <div><label>🎁 أقصى خصم ترحيب (ج.م)</label><input id="ly-welcomeMax" type="number" min="0" value="${s.loyalty?.welcomeMax ?? 200}"></div>
                 <div><label>🤝 خصم الدعوة لأول طلب (ج.م)</label><input id="ly-refDiscount" type="number" min="0" value="${s.loyalty?.refDiscount ?? 100}"></div>
                 <div><label>🤝 أقل طلب لخصم الدعوة (ج.م)</label><input id="ly-refMin" type="number" min="0" value="${s.loyalty?.refMin ?? 1000}"></div>
                 <div><label>🤝 نقاط لصاحب الدعوة (لما الطلب يتسلّم)</label><input id="ly-refBonus" type="number" min="0" value="${s.loyalty?.refBonus ?? 100}"></div>
@@ -2667,6 +2669,7 @@
               refDiscount: +document.getElementById('ly-refDiscount').value, refMin: +document.getElementById('ly-refMin').value,
               refBonus: +document.getElementById('ly-refBonus').value, receiptPoints: +document.getElementById('ly-receiptPoints').value,
               receiptMax: +document.getElementById('ly-receiptMax').value,
+              welcomePct: +document.getElementById('ly-welcomePct').value, welcomeMax: +document.getElementById('ly-welcomeMax').value,
             };
             body.freeShipOff = !document.getElementById('s-freeShipOn').checked;
             body.depositOff = !document.getElementById('s-depositOn').checked;

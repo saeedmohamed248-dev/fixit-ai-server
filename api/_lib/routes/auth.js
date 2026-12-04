@@ -1,4 +1,4 @@
-import { pointsSummary, normalizePoints, loyaltyConfig, promoActive, repairLegacyPoints, refCodeFor } from '../points.js';
+import { pointsSummary, normalizePoints, loyaltyConfig, promoActive, repairLegacyPoints, refCodeFor, welcomeEligible } from '../points.js';
 import { getSettings, getOrders } from '../db.js';
 // حسابات العملاء
 // POST /api/auth  { action: "register", name, phone, password, email? }
@@ -135,6 +135,8 @@ export default async function handler(req, res) {
           maxPct: cfg.maxPct, minRedeem: cfg.minRedeem, days: cfg.days, receiptPoints: cfg.receiptPoints,
           refCode: user.refCode || '', refDiscount: cfg.refDiscount, refMin: cfg.refMin, refBonus: cfg.refBonus,
           refAvailable: Boolean(user.referredBy && !user.refUsed && cfg.refDiscount > 0),
+          welcome: welcomeEligible(user, allOrders, cfg) ? { pct: cfg.welcomePct, max: cfg.welcomeMax } : null,
+          welcomeNeedsEmail: user.account !== 'wholesale' && cfg.welcomePct > 0 && !user.email && !allOrders.some((o) => o.userId === user.id && o.status !== 'cancelled'),
           invited: users.filter((x) => x.referredBy === user.id).length, promo: promoActive(cfg) ? { mult: cfg.promoMult, until: cfg.promoUntil, cats: cfg.promoCats } : null },
       });
     }
