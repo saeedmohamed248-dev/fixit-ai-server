@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205a">
+  <link rel="stylesheet" href="/css/style.css?v=20261205b">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -103,9 +103,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261205a"></script>
-  <script src="/js/i18n.js?v=20261205a"></script>
-  <script src="/js/app.js?v=20261205a"></script>
+  <script src="/js/config.js?v=20261205b"></script>
+  <script src="/js/i18n.js?v=20261205b"></script>
+  <script src="/js/app.js?v=20261205b"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -385,6 +385,10 @@
         minPrice: Number(document.getElementById('fl-min').value) || 0,
         maxOff: Number(document.getElementById('fl-maxoff').value) || 0,
         theme: (box.querySelector('[name=fl-theme]:checked') || {}).value || 'fire',
+        boost: {
+          ...Object.fromEntries([...box.querySelectorAll('[data-bst]')].map((c) => [c.dataset.bst, c.checked])),
+          reserveMin: Number((box.querySelector('[data-bst-min]') || {}).value || 0),
+        },
       });
       const preview = () => {
         const cfg = read(); const el = eligible(cfg);
@@ -428,6 +432,22 @@
             <div id="fl-preview" class="fl-preview"></div>
           </div>
           <div class="order-card">
+            <h3 style="margin-bottom:4px;">🚀 أدوات البيع السريع</h3>
+            <p class="muted" style="font-size:13px;margin-bottom:10px;">بتشتغل وقت المهرجان بس، وكلها بأرقام حقيقية من الموقع. اقفل أي واحدة مش عايزها.</p>
+            <div class="bst-list">
+              ${[['buyNow', '⚡ زرار «اشتري دلوقتي»', 'على الكارت وفي صفحة المنتج — بيوديه على الدفع على طول وبياناته مكتوبة لو مسجّل'],
+                ['proof', '👀 «بيتفرجوا دلوقتي» و«اتباع منها كام»', 'في صفحة المنتج، من الزيارات والطلبات الحقيقية'],
+                ['ticker', '🛒 «حد من مدينة نصر لسه طلب...»', 'إشعار صغير تحت الشاشة من طلبات المهرجان الحقيقية — من غير أسماء ولا أرقام'],
+                ['notify', '🔔 «فكّرني أول ما يبدأ»', 'وقت العداد قبل المهرجان — إشعار على الموبايل أول ما يبدأ (أو واتساب للآيفون)'],
+                ['freeShip', '🚚 شحن مجاني على كل الطلبات وقت المهرجان', 'السيرفر بيلغي مصاريف الشحن للطلبات اللي تتعمل وقت المهرجان'],
+                ['exitIntent', '⏰ تنبيه قبل ما يمشي', 'لو حاول يقفل الصفحة وفي سلته حاجة: «المهرجان بيخلص بعد ... كمّل طلبك»']]
+                .map(([k, l, d]) => `<label class="bst"><input type="checkbox" data-bst="${k}" ${(f.boost || {})[k] !== false && (k !== 'freeShip' || (f.boost || {}).freeShip) ? 'checked' : ''}><span><b>${l}</b><small>${d}</small></span></label>`).join('')}
+              <label class="bst"><span style="flex:none;">🔒</span><span><b>حجز القطعة في السلة</b><small>أول ما يحطها في السلة بتتحجز باسمه وبيظهرله عداد — ومحدش تاني يقدر يشتريها في الوقت ده</small></span>
+                <select data-bst-min style="width:auto;">${[0, 10, 15, 20, 30].map((m) => `<option value="${m}" ${Number((f.boost || {}).reserveMin ?? 15) === m ? 'selected' : ''}>${m ? m + ' دقيقة' : 'مقفول'}</option>`).join('')}</select></label>
+            </div>
+            ${isLive || isSoon ? '<button class="btn btn-sm" id="bst-save" style="margin-top:10px;">💾 طبّق على المهرجان الشغّال</button>' : ''}
+          </div>
+          <div class="order-card">
             <h3 style="margin-bottom:10px;">⚡ تشغيل</h3>
             <div class="form-grid" style="margin-bottom:10px;">
               <div><label>يبدأ إمتى؟</label><select id="fl-after">
@@ -464,6 +484,8 @@
           if (!s1 || !e1 || new Date(e1) <= new Date(s1)) return toast('اختار بداية ونهاية صح');
           save({ ...read(), holdBefore: document.getElementById('fl-hold').checked, active: true, startsAt: new Date(s1).toISOString(), endsAt: new Date(e1).toISOString() }, '📅 اتجدول');
         };
+        const bs = document.getElementById('bst-save');
+        if (bs) bs.onclick = () => save({ ...f, boost: read().boost }, '✓ اتطبّق');
         const nowBtn = document.getElementById('fl-now');
         if (nowBtn) nowBtn.onclick = () => { const dur = Date.parse(f.endsAt) - Date.parse(f.startsAt); const n = now(); save({ ...f, startsAt: new Date(n - 5000).toISOString(), endsAt: new Date(n + dur).toISOString() }, '⚡ المهرجان اشتغل!'); };
         const stop = document.getElementById('fl-stop');

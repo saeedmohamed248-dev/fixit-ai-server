@@ -10,6 +10,7 @@ import { generateFromOrder } from './maintenance.js';
 import { markRecovered } from './carts.js';
 import { applyToNewOrder, onOrderStatus } from './cashback.js';
 import { pushAdmins } from '../push.js';
+import { heldByOthers, releaseHolds } from './flash.js';
 import { flashConfig, flashLive, flashEligible, flashPrice, flashPctFor, flashHold, FLASH_GRACE_MS } from '../flash.js';
 import { normalizePoints, spendPoints, earnPoints, reversePointsForOrder, loyaltyConfig, redeemable, promoActive, welcomeEligible, welcomeAmount } from '../points.js';
 import { sendOrderConfirm, sendStatusUpdate } from '../email.js';
@@ -90,6 +91,13 @@ export default async function handler(req, res) {
         }
         if (product.stock < qty) {
           return res.status(400).json({ error: `الكمية المتاحة من "${product.name}" هي ${product.stock} فقط` });
+        }
+        // 🔒 وقت المهرجان: فيه قطع محجوزة لعملاء تانيين لسه في السلة
+        if (flashOn && fcfg.boost.reserveMin) {
+          const held = await heldByOthers(product.id, String(body.sid || ''));
+          if (product.stock - held < qty) {
+            return res.status(409).json({ error: `«${product.name}» محجوزة دلوقتي في سلة عميل تاني — لو ما كمّلش هترجع خلال دقايق، جرّب تاني` });
+          }
         }
         // ↔️ مخزون لكل جهة (يمين/شمال...): لازم توزيع الجهات يساوي الكمية ومايزيدش عن مخزون كل جهة
         if (hasSideStock(product)) {
@@ -233,7 +241,9 @@ export default async function handler(req, res) {
       // 🚚 الشحن الثابت حسب المحافظة — بيتحسب هنا (مش من المتصفح) وبيتضاف على الإجمالي
       {
         const fee = shippingFee(customer.city, order.total, st);
-        if (fee !== null) { order.shipping = fee; order.total += fee; }
+        // 🚚 شحن مجاني وقت المهرجان (لو متفعّل من لوحة التحكم)
+        if (flashOn && fcfg.boost.freeShip) order.shipping = 0, order.freeShipFlash = true;
+        else if (fee !== null) { order.shipping = fee; order.total += fee; }
       }
       // 🔀 العربون متوقف مؤقتاً من الأدمن → نحوّل الطلب للدفع عند الاستلام
       if (order.payment === 'deposit') {
@@ -288,6 +298,7 @@ export default async function handler(req, res) {
       // 📧 إيميل تأكيد الطلب (لو الإيميل متاح)
       try { await sendOrderConfirm(order, order.email); } catch {}
 
+      try { await releaseHolds(String(body.sid || ''), null); } catch {}
       // 🔔 إشعار Push لموبايل الأدمن (حتى لو اللوحة مقفولة) — من غير ما نأخّر رد العميل كتير
       try { await pushAdmins({ kind: 'order', perm: 'orders', title: `🛒 طلب جديد ${order.number} — ${order.total} ج.م`, body: `${order.customer.name} — ${orderItems.map((i) => i.name).join('، ')}`.slice(0, 140), url: '/admin.html#orders' }); } catch {}
       await logActivity('order', `🛒 طلب جديد ${order.number} من ${order.customer.name} بقيمة ${order.total} ج.م (${orderItems.length} قطعة)` +

@@ -21,6 +21,17 @@ export function flashConfig(settings = {}) {
     maxOff: Math.max(0, Number(f.maxOff) || 0), // 💰 أقصى خصم بالجنيه على القطعة الواحدة (0 = من غير حد)
     // ⛔ وقف بيع قطع العرض من لحظة الإعلان لحد ما المهرجان يبدأ (علشان محدش يشتري بالسعر الكامل وهو مستني)
     holdBefore: Boolean(f.holdBefore),
+    // 🚀 أدوات البيع السريع (كل واحدة بتتقفل وتتفتح من لوحة التحكم)
+    boost: {
+      buyNow: f.boost ? f.boost.buyNow !== false : true,        // زرار «اشتري دلوقتي»
+      reserveMin: Math.min(60, Math.max(0, Number(f.boost && f.boost.reserveMin != null ? f.boost.reserveMin : 15))), // حجز القطعة في السلة (دقايق، 0 = مقفول)
+      proof: f.boost ? f.boost.proof !== false : true,          // بيتفرجوا دلوقتي + اتباع كام
+      ticker: f.boost ? f.boost.ticker !== false : true,        // «حد لسه طلب...»
+      notify: f.boost ? f.boost.notify !== false : true,        // «فكّرني أول ما يبدأ»
+      freeShip: Boolean(f.boost && f.boost.freeShip),            // شحن مجاني وقت المهرجان
+      exitIntent: f.boost ? f.boost.exitIntent !== false : true, // تنبيه قبل ما يمشي
+    },
+    notifiedAt: f.notifiedAt || '',
     theme: ['fire', 'gold', 'neon'].includes(f.theme) ? f.theme : 'fire',
   };
 }
