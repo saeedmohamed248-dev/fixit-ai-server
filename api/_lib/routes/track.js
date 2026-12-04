@@ -348,6 +348,16 @@ export default async function handler(req, res) {
       await record(req, req.body || {});
       return res.status(200).json({ ok: true });
     }
+    // 👀 عدّاد عام للرئيسية: متصلين الآن + زوار اليوم (أرقام حقيقية، كاش 30 ثانية)
+    if (req.method === 'GET' && req.query && req.query.live) {
+      const now = Date.now();
+      if (!globalThis.__liveC || now - globalThis.__liveC.t > 30000) {
+        const [, live, today] = await exec([['ZREMRANGEBYSCORE', 'an:live', 0, now - LIVE_WINDOW], ['ZCARD', 'an:live'], ['PFCOUNT', `an:u:${cairoDate()}`]]);
+        globalThis.__liveC = { t: now, live: Number(live) || 0, today: Number(today) || 0 };
+      }
+      res.setHeader('Cache-Control', 'public, s-maxage=30');
+      return res.status(200).json({ live: globalThis.__liveC.live, today: globalThis.__liveC.today });
+    }
     if (req.method === 'GET') {
       if (!requireAdmin(req, res)) return;
       if (req.query && req.query.session) {
