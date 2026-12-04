@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205c">
+  <link rel="stylesheet" href="/css/style.css?v=20261205d">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -103,9 +103,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261205c"></script>
-  <script src="/js/i18n.js?v=20261205c"></script>
-  <script src="/js/app.js?v=20261205c"></script>
+  <script src="/js/config.js?v=20261205d"></script>
+  <script src="/js/i18n.js?v=20261205d"></script>
+  <script src="/js/app.js?v=20261205d"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -827,7 +827,7 @@
         const modeLabel = (m) => m === 'quote' ? '📋 مقايسة' : m === 'manual' ? '✍️ مكتوب يدوي' : '🧾 فاتورة';
         // 🧭 خطوات رحلة العميل في الحاسبة
         const STG = { registered: ['1', 'سجّل بياناته'], typing: ['2', 'بيكتب القطع'], left: ['⏸', 'خرج من الصفحة'], edit: ['↩', 'رجع يعدّل'], analyzed: ['3', 'شاف النتيجة'],
-          invoice: ['4', 'شاف الفاتورة والتوفير'], share: ['📸', 'شارك توفيره'], whatsapp: ['💬', 'بعت واتساب'], cart: ['🛒', 'حط في السلة'], order: ['✅', 'عمل طلب'] };
+          photo: ['📸', 'رفع صورة'], invoice: ['4', 'شاف الفاتورة والتوفير'], share: ['📸', 'شارك توفيره'], whatsapp: ['💬', 'بعت واتساب'], cart: ['🛒', 'حط في السلة'], order: ['✅', 'عمل طلب'] };
         const RANK = { registered: 1, typing: 2, left: 0, edit: 0, analyzed: 3, invoice: 4, share: 5, whatsapp: 5, cart: 6, order: 7 };
         const furthest = (l) => (l.steps || []).reduce((b, x) => ((RANK[x.s] || 0) > (RANK[b] || 0) ? x.s : b), l.partial ? 'registered' : 'analyzed');
         const stopMsg = (l) => {
@@ -859,6 +859,17 @@
               ${l.lastInfo?.total ? ` · <b>الإجمالي ${money(l.lastInfo.total)}</b>${l.lastInfo.save ? ` · <span style="color:#067647;font-weight:800;">وفّر ${money(l.lastInfo.save)}</span>` : ''}` : ''}</div>` : ''}
           </div>`;
         };
+        // 📋 العميل عايز إيه بالظبط: اللي كتبه، اللي في الفاتورة، اللي لقيناه عندنا، والصور
+        const wantsHtml = (l) => {
+          const rows = [];
+          const typed = (Array.isArray(l.manualItems) && l.manualItems.length ? l.manualItems : l.draftItems) || [];
+          if (typed.length) rows.push(`<div><b>✍️ كتب:</b><ul>${typed.map((i) => `<li>${esc(i.name || '—')}${i.code ? ` <span dir="ltr" class="muted">(${esc(i.code)})</span>` : ''}${(i.qty || 1) > 1 ? ` ×${i.qty}` : ''}${(i.unit_price || i.price) ? ` — سعره عنده ${money(i.unit_price || i.price)}` : ''}</li>`).join('')}</ul></div>`);
+          if (l.confident?.length) rows.push(`<div><b>✅ لقيناه عندنا:</b><ul>${l.confident.map((c) => `<li>${esc(c.name || c.line || '')}${(c.qty || 1) > 1 ? ` ×${c.qty}` : ''} ← <b>${esc((c.product && c.product.name) || '')}</b>${c.product ? ` <span class="muted">(${money(c.product.price)}${c.theirUnit ? ` بدل ${money(c.theirUnit)} عنده` : ''})</span>` : ''}</li>`).join('')}</ul></div>`);
+          if (l.orderNo) { const o = (ordersCache || []).find((x) => x.number === l.orderNo); rows.push(`<div><b>🛒 طلب ${esc(l.orderNo)}:</b> ${o ? `${o.items.map((i) => esc(i.name) + (i.qty > 1 ? ' ×' + i.qty : '')).join('، ')} — <b>${money(o.total)}</b> <button class="btn btn-sm btn-outline" data-lord="${esc(o.id)}">فتح الطلب</button>` : '<span class="muted">افتح قسم الطلبات</span>'}</div>`); }
+          if (l.partial && l.imageUrls?.length) rows.push(`<div><b>📸 الصورة اللي رفعها:</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">${l.imageUrls.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" style="width:90px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line);"></a>`).join('')}</div></div>`);
+          if (!rows.length) return l.partial ? '<div class="muted" style="font-size:12.5px;margin-top:8px;">لسه ماكتبش ولا رفع حاجة — كلّمه واسأله محتاج إيه</div>' : '';
+          return `<div class="lead-wants">${rows.join('')}</div>`;
+        };
         const seg = window._leadSeg || 'all';
         const segOf = (l) => { const f = furthest(l); return f === 'order' ? 'done' : ['cart', 'whatsapp', 'invoice', 'share', 'analyzed'].includes(f) ? 'hot' : 'stuck'; };
         const counts = { all: leads.length, stuck: leads.filter((l) => segOf(l) === 'stuck').length, hot: leads.filter((l) => segOf(l) === 'hot').length, done: leads.filter((l) => segOf(l) === 'done').length };
@@ -888,6 +899,7 @@
                   <button class="btn btn-sm btn-danger" data-ldel="${esc(l.id)}">حذف</button>
                 </div>
               </div>
+              ${wantsHtml(l)}
               ${journey(l)}
               ${l.partial ? '' : `
               ${l.needsStaff ? '<div style="margin-top:8px;background:#fff7ed;color:#9a3412;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;">⚠️ فيه قطع محتاجة مراجعة والتواصل مع العميل</div>' : ''}
@@ -908,6 +920,7 @@
             </div>`).join('') || '<div class="empty-state">مفيش حد في القسم ده</div>'}
           </div>`;
         box.querySelectorAll('[data-seg]').forEach((b) => b.addEventListener('click', () => { window._leadSeg = b.dataset.seg; loadLeads(); }));
+        box.querySelectorAll('[data-lord]').forEach((b) => b.addEventListener('click', () => openOrder(b.dataset.lord)));
         // "تمّت المتابعة" — يحدّث الحالة ويقلّل عدّاد الإشعار
         box.querySelectorAll('[data-done]').forEach((b) => b.addEventListener('click', async () => {
           b.disabled = true;

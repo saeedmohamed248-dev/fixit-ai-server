@@ -14,7 +14,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205c">
+  <link rel="stylesheet" href="/css/style.css?v=20261205d">
   <style>
     .sav-hero { text-align: center; padding: 8px 0 4px; }
     .sav-hero h1 { font-size: clamp(24px, 5vw, 40px); margin-bottom: 8px; }
@@ -260,9 +260,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261205c"></script>
-  <script src="/js/i18n.js?v=20261205c"></script>
-  <script src="/js/app.js?v=20261205c"></script>
+  <script src="/js/config.js?v=20261205d"></script>
+  <script src="/js/i18n.js?v=20261205d"></script>
+  <script src="/js/app.js?v=20261205d"></script>
   <script>
     renderLayout('savings');
     document.title = t('sav_title') + ' | ' + (SITE.name || 'FixIt');
@@ -430,6 +430,8 @@
         const d = await compress(f); if (d) images.push(d);
       }
       images = images.slice(0, 4); renderPreviews(); syncBtn();
+      // 📸 نحفظ الصورة عندنا أول ما يرفعها — علشان لو خرج قبل التحليل نعرف كان عايز إيه ونكلّمه
+      if (images.length && customer.phone) savTrack('photo', { images: images.slice(0, 3) });
     }
     $('file').addEventListener('change', (e) => addFiles(e.target.files));
     const drop = $('drop');
