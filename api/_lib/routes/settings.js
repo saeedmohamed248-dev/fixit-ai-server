@@ -4,6 +4,7 @@
 import { getSettings, saveSettings, logActivity } from '../db.js';
 import { cors, requireAdmin } from '../util.js';
 import { loyaltyConfig } from '../points.js';
+import { flashConfig, flashLive } from '../flash.js';
 
 // المفاتيح المسموح تعديلها من اللوحة
 const KEYS = [
@@ -18,13 +19,24 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const s = await getSettings();
-      return res.status(200).json({ ...s, loyalty: loyaltyConfig(s) });
+      const fl = flashConfig(s);
+      // وقت السيرفر علشان العداد التنازلي عند العميل يبقى مظبوط حتى لو ساعة موبايله غلط
+      return res.status(200).json({ ...s, loyalty: loyaltyConfig(s), flash: fl, flashLive: flashLive(fl), serverNow: Date.now() });
     }
 
     if (req.method === 'PUT') {
-      if (!requireAdmin(req, res)) return;
-      const current = await getSettings();
       const body = req.body || {};
+      // ⚡ الفلاش سيل بيتحكم فيه موظف التسويق كمان (مش لازم صلاحية الإعدادات)
+      const onlyFlash = Object.keys(body).length === 1 && 'flash' in body;
+      if (!requireAdmin(req, res, onlyFlash ? 'marketing' : undefined)) return;
+      const current = await getSettings();
+      if ('flash' in body) {
+        current.flash = flashConfig({ flash: body.flash });
+        await saveSettings(current);
+        const f = current.flash;
+        await logActivity('settings', f.active ? `⚡ فلاش سيل ${f.pct}% «${f.title || ''}» لحد ${f.endsAt ? new Date(f.endsAt).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' }) : '—'}${req.adminWho && !req.adminWho.owner ? ' — بواسطة ' + req.adminWho.name : ''}` : '⏹ إيقاف الفلاش سيل');
+        if (onlyFlash) return res.status(200).json({ ...current, flashLive: flashLive(current.flash), serverNow: Date.now() });
+      }
       for (const key of KEYS) {
         if (key in body) current[key] = body[key];
       }

@@ -33,10 +33,11 @@ import guide from './_lib/routes/guide.js';
 import cashback from './_lib/routes/cashback.js';
 import carts from './_lib/routes/carts.js';
 import mycar from './_lib/routes/mycar.js';
+import staff from './_lib/routes/staff.js';
 
 const ROUTES = {
   products, orders, sync, diagnose, auth, reviews, coupons,
-  settings, activity, requests, sitemap, questions, notify, pay, maintenance, containers, estimate, leadtime, track, describe, alerts, savings, feed, car, bmw: car, mini: car, item, p: item, category, parts: category, oem, guide, cashback, carts, mycar,
+  settings, activity, requests, sitemap, questions, notify, pay, maintenance, containers, estimate, leadtime, track, describe, alerts, savings, feed, car, bmw: car, mini: car, item, p: item, category, parts: category, oem, guide, cashback, carts, mycar, staff,
 };
 
 export default async function handler(req, res) {

@@ -170,3 +170,23 @@ export async function kvPipeline(cmds) {
   if (!r.ok) throw new Error(`KV pipeline failed: ${r.status} ${(await r.text().catch(() => '')).slice(0, 200)}`);
   return (await r.json()).map((x) => x.result);
 }
+
+// 👥 حسابات الموظفين (لوحة التحكم)
+export async function getStaff() {
+  if (hasPersistence) return (await kvGet('staff')) || [];
+  return memory.staff || [];
+}
+export async function saveStaff(list) {
+  if (hasPersistence) await kvSet('staff', list);
+  else memory.staff = list;
+}
+
+// 🔔 إشعارات Push للوحة التحكم: مفاتيح VAPID (بتتعمل لوحدها أول مرة) + اشتراكات الأجهزة
+export async function getKV(key, fallback) {
+  if (hasPersistence) { const v = await kvGet(key); return v == null ? fallback : v; }
+  return memory['kv_' + key] ?? fallback;
+}
+export async function setKV(key, value) {
+  if (hasPersistence) await kvSet(key, value);
+  else memory['kv_' + key] = value;
+}

@@ -4,7 +4,8 @@
 // POST   /api/products            → إضافة منتج (إدارة)
 // PUT    /api/products            → تعديل منتج (إدارة)
 // DELETE /api/products?id=p1      → حذف منتج (إدارة)
-import { getProducts, saveProducts, logActivity } from '../db.js';
+import { flashConfig, withFlash } from '../flash.js';
+import { getSettings, getProducts, saveProducts, logActivity } from '../db.js';
 import { cors, requireAdmin, productCategory, productBrand, productSupplier, searchScore, carCodes, PRIORITY_MAKES } from '../util.js';
 
 // نضمن حقول العرض المشتقّة (فئة + نوع عربية + مورّد) للمنتجات الجاية من موس تك
@@ -26,17 +27,22 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET') {
       const { id, q, brand, category, condition, model, sort, all } = req.query;
+      // ⚡ الفلاش سيل: السعر المخفّض بيتحسب هنا (مش بيتحفظ) — والإدارة (?all=1) بتشوف السعر الأصلي
+      let fcfg = null;
+      try { fcfg = flashConfig(await getSettings()); } catch {}
+      const fx = (p) => (fcfg && !all ? withFlash(p, fcfg) : p);
 
       if (id) {
         const product = products.find((p) => p.id === id);
         if (!product) return res.status(404).json({ error: 'المنتج غير موجود' });
         // نضمن الحقول المشتقّة (منتجات موس تك بتوصل من غير فئة ونوع عربية صحيح)
-        return res.status(200).json(withDerived(product));
+        if (fcfg && fcfg.active) res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json(fx(withDerived(product)));
       }
 
       // 🗂️ نضمن فئة + نوع عربية (BMW/MINI) + مورّد لكل منتج قبل الفلترة عشان
       //    الفلاتر والتنظيم يشتغلوا حتى على المنتجات اللي اتزامنت من موس تك.
-      let list = products.map(withDerived);
+      let list = products.map(withDerived).map(fx);
       // 📦 ?oos=1&q=... → القطع اللي في كتالوجنا وبتطابق البحث بس مخزونها خلص.
       //    الواجهة بتعرضها جوه خانة "اطلبها" (اسم + آخر سعر) بدل "مفيش نتايج" — عشان العميل
       //    يعرف إننا بنتعامل في القطعة دي ويسيب طلبه، مش يمشي. مابتظهرش ككروت شرا.
@@ -58,6 +64,8 @@ export default async function handler(req, res) {
       else if (brand) list = list.filter((p) => p.brand === brand);
       if (category) list = list.filter((p) => p.category === category);
       if (condition) list = list.filter((p) => p.condition === condition);
+      // 🏷️ ?sale=1 → المنتجات اللي عليها خصم بس (فلاش أو سعر قديم مشطوب)
+      if (req.query.sale) list = list.filter((p) => p.flash || Number(p.oldPrice) > Number(p.price));
       if (model) { const M = String(model).toUpperCase(); list = list.filter((p) => p.fits.includes(M)); }
       if (q) {
         // 🔎 بحث ذكي: يوحّد الحروف العربي ويفهم الجمع/المرادفات، ويرتّب الأقرب الأول
@@ -76,7 +84,8 @@ export default async function handler(req, res) {
 
       // ⚡ القائمة العامة بتتكاش على Vercel Edge دقيقة (وبتتقدّم قديمة لحد 5 دقايق وهي بتتحدّث في الخلفية)
       //    بدل ما كل زيارة تستنى السيرفر + Redis. لوحة التحكم (?all=1) مش بتتكاش.
-      if (!all) res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+      // وقت الفلاش سيل الكاش بيبقى قصير جداً علشان البداية والنهاية تظهر في ثواني
+      if (!all) res.setHeader('Cache-Control', fcfg && fcfg.active ? 'public, max-age=0, s-maxage=10, stale-while-revalidate=15' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
       return res.status(200).json(list);
     }
 

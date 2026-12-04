@@ -4,9 +4,9 @@
 // POST   /api/maintenance          → إضافة موعد يدوي (إدارة)
 // PUT    /api/maintenance          → تعديل/تعليم كمنفّذ (إدارة)
 // DELETE /api/maintenance?id=       → حذف (إدارة)
-import { getMaintenance, saveMaintenance, getUsers, logActivity } from '../db.js';
+import { getMaintenance, saveMaintenance, getUsers, saveUsers, getOrders, saveOrders, getAbandonedCarts, saveAbandonedCarts, logActivity } from '../db.js';
 import { getUser } from '../auth.js';
-import { sendMaintenanceReminder } from '../email.js';
+import { sendMaintenanceReminder, sendAbandonedCart, sendPointsExpiring, sendReviewRequest, emailEnabled } from '../email.js';
 import { cors, requireAdmin } from '../util.js';
 
 // العمر الافتراضي للقطع (بالشهور) حسب الفئة — تُستخدم لتوليد التذكير تلقائياً
@@ -75,7 +75,8 @@ export default async function handler(req, res) {
         }
       }
       if (sent) await saveMaintenance(list);
-      return res.status(200).json({ ok: true, sent });
+      const auto = await runAutoEmails(users).catch((e) => ({ error: e.message }));
+      return res.status(200).json({ ok: true, sent, auto });
     }
 
     if (req.method === 'GET' && req.query.mine) {
@@ -142,4 +143,56 @@ export default async function handler(req, res) {
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }
+}
+
+// ✉️ إيميلات أوتوماتيك يومية (زي Shopify Flow): سلة متروكة، نقاط هتنتهي، طلب تقييم
+// كل إيميل بيتبعت مرة واحدة بس (بنعلّم عليه)، ولعملاء عندهم إيميل
+async function runAutoEmails(users) {
+  if (!emailEnabled()) return { skipped: 'RESEND_API_KEY مش مضبوط' };
+  const out = { carts: 0, points: 0, reviews: 0 };
+  const now = Date.now(), H = 36e5, D = 864e5;
+  const normPh = (p) => String(p || '').replace(/[^\d]/g, '').replace(/^20(?=1\d{9}$)/, '0');
+  const byPhone = (ph) => users.find((u) => u.email && normPh(u.phone) === normPh(ph));
+  let usersDirty = false;
+
+  // 🛒 سلات متروكة من ساعتين لحد 3 أيام
+  const carts = await getAbandonedCarts().catch(() => []);
+  let cartsDirty = false;
+  for (const c of carts) {
+    if (c.status !== 'new' || c.emailed || c.br === 'ae') continue;
+    const age = now - Date.parse(c.updatedAt);
+    if (age < 2 * H || age > 3 * D) continue;
+    const u = byPhone(c.phone);
+    if (!u) continue;
+    await sendAbandonedCart(c, u.email); c.emailed = new Date().toISOString(); cartsDirty = true; out.carts++;
+  }
+  if (cartsDirty) await saveAbandonedCarts(carts);
+
+  // ⏰ نقاط هتنتهي خلال 7 أيام (إيميل واحد لكل ميعاد انتهاء)
+  for (const u of users) {
+    if (!u.email || u.account === 'wholesale' || !Array.isArray(u.pointLots)) continue;
+    const live = u.pointLots.filter((l) => l.remaining > 0 && Date.parse(l.expiresAt) > now && Date.parse(l.expiresAt) - now <= 7 * D);
+    if (!live.length) continue;
+    const day = live.map((l) => l.expiresAt.slice(0, 10)).sort()[0];
+    if (u.ptsMailedFor === day) continue;
+    const amount = live.filter((l) => l.expiresAt.slice(0, 10) === day).reduce((s, l) => s + l.remaining, 0);
+    if (amount < 10) continue;
+    await sendPointsExpiring(u, amount, day + 'T12:00:00'); u.ptsMailedFor = day; usersDirty = true; out.points++;
+  }
+  if (usersDirty) await saveUsers(users);
+
+  // ⭐ طلب تقييم بعد التسليم بـ 3 لـ 10 أيام
+  const orders = await getOrders();
+  let ordersDirty = false;
+  for (const o of orders) {
+    if (o.status !== 'delivered' || o.reviewMailed || o.reviewAskedAt) continue;
+    const at = Date.parse(o.deliveredAt || o.updatedAt || o.createdAt);
+    if (now - at < 3 * D || now - at > 10 * D) continue;
+    const u = users.find((x) => x.id === o.userId);
+    const email = (o.customer && o.customer.email) || (u && u.email);
+    if (!email) continue;
+    await sendReviewRequest(o, email); o.reviewMailed = new Date().toISOString(); ordersDirty = true; out.reviews++;
+  }
+  if (ordersDirty) await saveOrders(orders);
+  return out;
 }

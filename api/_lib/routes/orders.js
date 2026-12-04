@@ -9,6 +9,8 @@ import { findCoupon, calcDiscount, markCouponUsed } from './coupons.js';
 import { generateFromOrder } from './maintenance.js';
 import { markRecovered } from './carts.js';
 import { applyToNewOrder, onOrderStatus } from './cashback.js';
+import { pushAdmins } from '../push.js';
+import { flashConfig, flashLive, flashEligible, flashPrice, FLASH_GRACE_MS } from '../flash.js';
 import { normalizePoints, spendPoints, earnPoints, reversePointsForOrder, loyaltyConfig, redeemable, promoActive, welcomeEligible, welcomeAmount } from '../points.js';
 import { sendOrderConfirm, sendStatusUpdate } from '../email.js';
 import { cors, requireAdmin, rateLimit, validPhone, calcDeposit, shippingFee } from '../util.js';
@@ -58,6 +60,11 @@ export default async function handler(req, res) {
       }
 
       const products = await getProducts();
+      // ⚡ سعر الفلاش سيل (بدقيقتين سماح للي كان بيدفع لما العداد خلص) — قطاعي بس
+      let fcfg = null;
+      try { fcfg = flashConfig(await getSettings()); } catch {}
+      const flashOn = fcfg && body.mode !== 'wholesale' && flashLive(fcfg, Date.now(), FLASH_GRACE_MS);
+      const flashFor = (product) => (flashOn && flashEligible(product, fcfg) ? flashPrice(product.price, fcfg) : Number(product.price));
       const orderItems = [];
 
       // السعر يُحسب من قاعدة البيانات وليس من المتصفح
@@ -91,7 +98,7 @@ export default async function handler(req, res) {
         }
         orderItems.push({
           id: product.id, sku: product.sku, name: product.name,
-          condition: product.condition, category: product.category, price: product.price, qty,
+          condition: product.condition, category: product.category, price: flashFor(product), qty, flash: flashFor(product) !== Number(product.price) ? fcfg.pct : undefined,
           // 🔢 البارت نمبر اللي العميل اختاره (لو القطعة ليها أكتر من رقم)
           partNumber: String(item.partNumber || '').trim().slice(0, 40),
           // 🛡️ الضمان وقت البيع (لمحفظة الضمانات عند العميل)
@@ -276,6 +283,8 @@ export default async function handler(req, res) {
       // 📧 إيميل تأكيد الطلب (لو الإيميل متاح)
       try { await sendOrderConfirm(order, order.email); } catch {}
 
+      // 🔔 إشعار Push لموبايل الأدمن (حتى لو اللوحة مقفولة) — من غير ما نأخّر رد العميل كتير
+      try { await pushAdmins({ kind: 'order', perm: 'orders', title: `🛒 طلب جديد ${order.number} — ${order.total} ج.م`, body: `${order.customer.name} — ${orderItems.map((i) => i.name).join('، ')}`.slice(0, 140), url: '/admin.html#orders' }); } catch {}
       await logActivity('order', `🛒 طلب جديد ${order.number} من ${order.customer.name} بقيمة ${order.total} ج.م (${orderItems.length} قطعة)` +
         (order.payment === 'deposit' ? ` — عربون ${order.deposit} والباقي ${order.balanceDue} عند الاستلام` : ''));
 

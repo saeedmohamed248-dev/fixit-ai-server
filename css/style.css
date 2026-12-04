@@ -2420,3 +2420,69 @@ main > .h2-sec:last-of-type { padding-bottom: 10px; }
 .earn-box small { opacity: .75; font-size: 12px; }
 .earn-box a:not(.btn) { color: var(--accent-dark); }
 .eb-hint { display: block; margin-top: 4px; color: #b54708; font-size: 12.5px; }
+
+/* ====== 📊 أرقام الأداء + 👤 الموظفين + الدخول ====== */
+.kp-wrap { background: var(--card, #fff); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; }
+.kp-head { font-weight: 800; margin-bottom: 8px; } .kp-head small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.kp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.kp { display: grid; gap: 2px; border-inline-start: 3px solid var(--line); padding-inline-start: 10px; }
+.kp small { color: var(--muted); font-size: 12px; } .kp b { font-size: 19px; }
+.kp-up { color: #067647; font-size: 12px; font-weight: 700; } .kp-down { color: #b42318; font-size: 12px; font-weight: 700; } .kp-flat { color: var(--muted); font-size: 12px; }
+.st-perms { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.st-perms label { display: flex; gap: 6px; align-items: center; margin: 0; font-weight: 400; }
+.lg-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.lg-tabs button { flex: 1; border: 1px solid var(--line); background: none; border-radius: 10px; padding: 8px; font: inherit; cursor: pointer; }
+.lg-tabs button.on { background: #101828; color: #fff; border-color: #101828; }
+.login-box input { margin-bottom: 8px; }
+/* ====== ⚡ الفلاش سيل: وضع المهرجان ====== */
+.flash-bar { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px; color: #fff; text-decoration: none; font-size: 14px; text-align: center; background: linear-gradient(90deg, #dc2626, #f97316, #dc2626); background-size: 200% 100%; animation: fbMove 4s linear infinite; position: relative; z-index: 30; }
+.flash-bar.fb-gold { background: linear-gradient(90deg, #111, #3b2f0b, #111); background-size: 200% 100%; color: #fde68a; }
+.flash-bar.fb-neon { background: linear-gradient(90deg, #6d28d9, #db2777, #6d28d9); background-size: 200% 100%; }
+.flash-bar.fb-soon { background: #101828; animation: none; }
+.fb-bolt { font-size: 18px; animation: fbPulse 1s ease-in-out infinite; }
+.fb-pct { background: #fff; color: #dc2626; font-weight: 900; border-radius: 8px; padding: 1px 8px; font-size: 16px; }
+.fb-gold .fb-pct { background: #fde68a; color: #111; } .fb-neon .fb-pct { color: #6d28d9; }
+.fb-cd b, [data-flash-cd] { font-variant-numeric: tabular-nums; font-family: 'JetBrains Mono', monospace; letter-spacing: .5px; }
+.fb-cd b { background: rgba(0,0,0,.25); border-radius: 6px; padding: 1px 6px; }
+.fb-go { text-decoration: underline; font-weight: 700; }
+@keyframes fbMove { to { background-position: -200% 0; } }
+@keyframes fbPulse { 50% { transform: scale(1.25); } }
+@media (max-width: 640px) { .flash-bar { font-size: 12.5px; gap: 6px; } .fb-scope, .fb-go { display: none; } }
+/* الموقع كله في وضع المهرجان */
+body.fest .header { box-shadow: 0 2px 0 #f97316; }
+body.fest-gold .header { box-shadow: 0 2px 0 #eab308; } body.fest-neon .header { box-shadow: 0 2px 0 #db2777; }
+body.fest .nav-sale { color: #dc2626 !important; font-weight: 900; animation: fbPulse 1.6s ease-in-out infinite; display: inline-block; }
+body.fest-neon .nav-sale { color: #db2777 !important; } body.fest-gold .nav-sale { color: #b45309 !important; }
+.flash-tag { background: linear-gradient(135deg, #dc2626, #f97316) !important; color: #fff !important; font-weight: 900; animation: fbPulse 1.8s ease-in-out infinite; }
+body.fest-neon .flash-tag { background: linear-gradient(135deg, #6d28d9, #db2777) !important; }
+body.fest-gold .flash-tag { background: #111 !important; color: #fde68a !important; }
+body.fest .card:has(.flash-tag) { outline: 2px solid #f9731655; }
+.nav-sale { color: #dc2626 !important; font-weight: 700; }
+.px-flash { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; background: linear-gradient(135deg, #dc2626, #f97316); color: #fff; border-radius: 12px; padding: 10px 12px; margin: 8px 0 12px; font-weight: 700; }
+body.fest-neon .px-flash { background: linear-gradient(135deg, #6d28d9, #db2777); } body.fest-gold .px-flash { background: #111; color: #fde68a; }
+.px-flash b { background: rgba(0,0,0,.25); border-radius: 6px; padding: 1px 8px; font-size: 18px; }
+.pxf-left { background: #fff; color: #dc2626; border-radius: 999px; padding: 1px 10px; font-size: 13px; }
+/* صفحة العروض */
+.sale-hero { background: #101828; color: #fff; padding: 34px 0 28px; text-align: center; }
+.sale-hero h1 { margin: 6px 0; font-size: clamp(26px, 5vw, 44px); }
+.sale-hero.live { background: linear-gradient(135deg, #dc2626, #f97316); }
+.sale-hero.live.fb-gold { background: radial-gradient(circle at 50% 0, #3b2f0b, #0b0b0b); color: #fde68a; }
+.sale-hero.live.fb-neon { background: linear-gradient(135deg, #6d28d9, #db2777); }
+.sh-kicker { font-weight: 800; letter-spacing: 1px; opacity: .9; }
+.sh-pct { font-size: clamp(54px, 12vw, 110px); font-weight: 900; line-height: 1; text-shadow: 0 6px 30px rgba(0,0,0,.25); }
+.sh-scope { font-size: 18px; margin-top: 4px; }
+.sh-cd { margin-top: 14px; font-size: 16px; display: flex; gap: 10px; justify-content: center; align-items: center; }
+.sh-cd b { font-family: 'JetBrains Mono', monospace; font-size: clamp(28px, 6vw, 46px); background: rgba(0,0,0,.25); border-radius: 12px; padding: 4px 14px; }
+.sh-note { opacity: .85; margin-top: 10px; font-size: 14px; }
+.sale-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+.sale-filters button { border: 1px solid var(--line); background: var(--card, #fff); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+.sale-filters button.on { background: #101828; color: #fff; border-color: #101828; }
+.sf-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+/* لوحة التحكم */
+.fl-status { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; background: #f2f4f7; }
+.fl-status.on { background: linear-gradient(135deg, #dc2626, #f97316); color: #fff; } .fl-status.soon { background: #101828; color: #fff; }
+.fl-cd b { font-family: 'JetBrains Mono', monospace; font-size: 26px; }
+.fl-durs { display: flex; gap: 8px; flex-wrap: wrap; }
+.fl-preview { margin-top: 12px; background: #f9fafb; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+.fl-samples { display: grid; gap: 2px; margin-top: 6px; font-size: 13px; } .fl-samples s { color: var(--muted); }
+.sh-pct, .fb-pct, .flash-tag, [data-flash-cd], [data-flash-start], .fl-cd b { direction: ltr; unicode-bidi: isolate; display: inline-block; }

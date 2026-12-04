@@ -1,0 +1,14 @@
+{
+  "name": "FixIt — لوحة التحكم",
+  "short_name": "FixIt أدمن",
+  "start_url": "/admin.html#dashboard",
+  "scope": "/admin",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#08090c",
+  "theme_color": "#08090c",
+  "icons": [
+    { "src": "/assets/fixit-logo-square.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
