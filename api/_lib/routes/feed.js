@@ -1,6 +1,7 @@
 // 📣 كتالوج المنتجات لفيسبوك/انستجرام (Meta Commerce Manager → Data feed)
 // GET /api/feed → CSV بقطع فرع مصر المتاحة اللي ليها صورة وسعر (بالجنيه)
-import { getProducts } from '../db.js';
+import { getProducts, getSettings } from '../db.js';
+import { flashConfig, flashLive, flashEligible, withFlash } from '../flash.js';
 import { productBrand, carCodes } from '../util.js';
 import { fixMediaUrl } from './sync.js';
 
@@ -19,16 +20,30 @@ export default async function handler(req, res) {
     const host = 'https://' + (req.headers.host || 'fixitauto.parts');
     const list = (await getProducts()).filter((p) =>
       Number(p.stock) > 0 && Number(p.price) > 0 && inEgypt(p) && (p.image || (p.images && p.images[0])));
-    const head = ['id', 'title', 'description', 'availability', 'condition', 'price', 'link', 'image_link', 'brand', 'google_product_category'];
+    // ⚡ لو فيه مهرجان شغّال، سعره بيروح في sale_price بمواعيده (جوجل وفيسبوك بيعرضوه مشطوب)
+    let fcfg = null, st = null;
+    try { st = await getSettings(); fcfg = flashConfig(st); } catch {}
+    const iso = (d) => new Date(d).toISOString().replace(/\.\d{3}Z$/, '+0000');
+    const head = ['id', 'title', 'description', 'availability', 'condition', 'price', 'sale_price', 'sale_price_effective_date', 'link', 'image_link', 'additional_image_link',
+      'brand', 'mpn', 'identifier_exists', 'google_product_category', 'product_type'];
     const rows = list.map((p) => {
       const fits = carCodes(p);
       const title = (p.name || p.nameEn || p.sku || '').slice(0, 150);
       const desc = [p.description || p.descriptionEn || title, fits.length ? 'مناسبة لـ ' + fits.join(' / ') : '', p.oem ? 'OEM ' + p.oem : '']
         .filter(Boolean).join(' — ').slice(0, 4900);
+      const imgs = [p.image, ...(p.images || [])].filter(Boolean).map(fixMediaUrl).filter((u, i, a) => a.indexOf(u) === i && !/\/video\/upload\//.test(u));
+      // السعر الأصلي + سعر العرض (سعر قديم مشطوب أو مهرجان)
+      let price = Number(p.price), sale = '', saleDates = '';
+      if (Number(p.oldPrice) > price) { sale = price.toFixed(2) + ' EGP'; price = Number(p.oldPrice); }
+      const f = fcfg && flashLive(fcfg) && flashEligible(p, fcfg) ? withFlash(p, fcfg) : null;
+      if (f && f.flash) { sale = Number(f.price).toFixed(2) + ' EGP'; saleDates = fcfg.endsAt ? iso(fcfg.startsAt) + '/' + iso(fcfg.endsAt) : ''; price = Math.max(price, Number(p.price)); }
       return [
         p.id, title, desc, 'in stock', p.condition === 'used' ? 'used' : 'new',
-        Number(p.price).toFixed(2) + ' EGP', `${host}/p/${encodeURIComponent(p.id)}`,
-        fixMediaUrl(p.image || p.images[0]), productBrand(p) || 'BMW', 'Vehicles & Parts > Vehicle Parts & Accessories',
+        price.toFixed(2) + ' EGP', sale, saleDates, `${host}/p/${encodeURIComponent(p.id)}`,
+        imgs[0] || '', imgs.slice(1, 10).join(','), productBrand(p) || 'BMW',
+        // قطع الغيار مالهاش باركود GTIN — رقم OEM هو رقم القطعة عند المصنّع
+        p.oem || p.sku || '', p.oem ? 'yes' : 'no',
+        'Vehicles & Parts > Vehicle Parts & Accessories', [productBrand(p) || 'BMW', p.category].filter(Boolean).join(' > '),
       ].map(cell).join(',');
     });
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');

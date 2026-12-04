@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205b">
+  <link rel="stylesheet" href="/css/style.css?v=20261205d">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -103,9 +103,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261205b"></script>
-  <script src="/js/i18n.js?v=20261205b"></script>
-  <script src="/js/app.js?v=20261205b"></script>
+  <script src="/js/config.js?v=20261205d"></script>
+  <script src="/js/i18n.js?v=20261205d"></script>
+  <script src="/js/app.js?v=20261205d"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -827,7 +827,7 @@
         const modeLabel = (m) => m === 'quote' ? '📋 مقايسة' : m === 'manual' ? '✍️ مكتوب يدوي' : '🧾 فاتورة';
         // 🧭 خطوات رحلة العميل في الحاسبة
         const STG = { registered: ['1', 'سجّل بياناته'], typing: ['2', 'بيكتب القطع'], left: ['⏸', 'خرج من الصفحة'], edit: ['↩', 'رجع يعدّل'], analyzed: ['3', 'شاف النتيجة'],
-          invoice: ['4', 'شاف الفاتورة والتوفير'], share: ['📸', 'شارك توفيره'], whatsapp: ['💬', 'بعت واتساب'], cart: ['🛒', 'حط في السلة'], order: ['✅', 'عمل طلب'] };
+          photo: ['📸', 'رفع صورة'], invoice: ['4', 'شاف الفاتورة والتوفير'], share: ['📸', 'شارك توفيره'], whatsapp: ['💬', 'بعت واتساب'], cart: ['🛒', 'حط في السلة'], order: ['✅', 'عمل طلب'] };
         const RANK = { registered: 1, typing: 2, left: 0, edit: 0, analyzed: 3, invoice: 4, share: 5, whatsapp: 5, cart: 6, order: 7 };
         const furthest = (l) => (l.steps || []).reduce((b, x) => ((RANK[x.s] || 0) > (RANK[b] || 0) ? x.s : b), l.partial ? 'registered' : 'analyzed');
         const stopMsg = (l) => {
@@ -859,6 +859,17 @@
               ${l.lastInfo?.total ? ` · <b>الإجمالي ${money(l.lastInfo.total)}</b>${l.lastInfo.save ? ` · <span style="color:#067647;font-weight:800;">وفّر ${money(l.lastInfo.save)}</span>` : ''}` : ''}</div>` : ''}
           </div>`;
         };
+        // 📋 العميل عايز إيه بالظبط: اللي كتبه، اللي في الفاتورة، اللي لقيناه عندنا، والصور
+        const wantsHtml = (l) => {
+          const rows = [];
+          const typed = (Array.isArray(l.manualItems) && l.manualItems.length ? l.manualItems : l.draftItems) || [];
+          if (typed.length) rows.push(`<div><b>✍️ كتب:</b><ul>${typed.map((i) => `<li>${esc(i.name || '—')}${i.code ? ` <span dir="ltr" class="muted">(${esc(i.code)})</span>` : ''}${(i.qty || 1) > 1 ? ` ×${i.qty}` : ''}${(i.unit_price || i.price) ? ` — سعره عنده ${money(i.unit_price || i.price)}` : ''}</li>`).join('')}</ul></div>`);
+          if (l.confident?.length) rows.push(`<div><b>✅ لقيناه عندنا:</b><ul>${l.confident.map((c) => `<li>${esc(c.name || c.line || '')}${(c.qty || 1) > 1 ? ` ×${c.qty}` : ''} ← <b>${esc((c.product && c.product.name) || '')}</b>${c.product ? ` <span class="muted">(${money(c.product.price)}${c.theirUnit ? ` بدل ${money(c.theirUnit)} عنده` : ''})</span>` : ''}</li>`).join('')}</ul></div>`);
+          if (l.orderNo) { const o = (ordersCache || []).find((x) => x.number === l.orderNo); rows.push(`<div><b>🛒 طلب ${esc(l.orderNo)}:</b> ${o ? `${o.items.map((i) => esc(i.name) + (i.qty > 1 ? ' ×' + i.qty : '')).join('، ')} — <b>${money(o.total)}</b> <button class="btn btn-sm btn-outline" data-lord="${esc(o.id)}">فتح الطلب</button>` : '<span class="muted">افتح قسم الطلبات</span>'}</div>`); }
+          if (l.partial && l.imageUrls?.length) rows.push(`<div><b>📸 الصورة اللي رفعها:</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">${l.imageUrls.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" style="width:90px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line);"></a>`).join('')}</div></div>`);
+          if (!rows.length) return l.partial ? '<div class="muted" style="font-size:12.5px;margin-top:8px;">لسه ماكتبش ولا رفع حاجة — كلّمه واسأله محتاج إيه</div>' : '';
+          return `<div class="lead-wants">${rows.join('')}</div>`;
+        };
         const seg = window._leadSeg || 'all';
         const segOf = (l) => { const f = furthest(l); return f === 'order' ? 'done' : ['cart', 'whatsapp', 'invoice', 'share', 'analyzed'].includes(f) ? 'hot' : 'stuck'; };
         const counts = { all: leads.length, stuck: leads.filter((l) => segOf(l) === 'stuck').length, hot: leads.filter((l) => segOf(l) === 'hot').length, done: leads.filter((l) => segOf(l) === 'done').length };
@@ -888,6 +899,7 @@
                   <button class="btn btn-sm btn-danger" data-ldel="${esc(l.id)}">حذف</button>
                 </div>
               </div>
+              ${wantsHtml(l)}
               ${journey(l)}
               ${l.partial ? '' : `
               ${l.needsStaff ? '<div style="margin-top:8px;background:#fff7ed;color:#9a3412;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;">⚠️ فيه قطع محتاجة مراجعة والتواصل مع العميل</div>' : ''}
@@ -908,6 +920,7 @@
             </div>`).join('') || '<div class="empty-state">مفيش حد في القسم ده</div>'}
           </div>`;
         box.querySelectorAll('[data-seg]').forEach((b) => b.addEventListener('click', () => { window._leadSeg = b.dataset.seg; loadLeads(); }));
+        box.querySelectorAll('[data-lord]').forEach((b) => b.addEventListener('click', () => openOrder(b.dataset.lord)));
         // "تمّت المتابعة" — يحدّث الحالة ويقلّل عدّاد الإشعار
         box.querySelectorAll('[data-done]').forEach((b) => b.addEventListener('click', async () => {
           b.disabled = true;
@@ -1369,6 +1382,7 @@
       box.innerHTML = `
       <div style="margin-bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items:center;">
         <button class="btn btn-sm" id="add-product">+ إضافة منتج</button>
+        <button class="btn btn-sm btn-outline" id="photo-mode" title="صوّر القطع اللي من غير صور واحدة ورا التانية">📸 وضع التصوير (${products.filter((p) => p.stock > 0 && !firstImage(p)).length})</button>
         <input id="pr-search" autocomplete="off" placeholder="🔍 اسم / SKU / OEM / موديل..." style="max-width:260px;">
         <select id="pr-filter" style="width:auto;" autocomplete="off">
           <option value="">كل المنتجات (${products.length})</option>
@@ -1402,6 +1416,7 @@
         </tr>`).join('')}
       </table></div>`;
       document.getElementById('add-product').addEventListener('click', () => openModal(null));
+      document.getElementById('photo-mode').addEventListener('click', openPhotoMode);
       const applyProdFilter = () => {
         const term = document.getElementById('pr-search').value.trim().toLowerCase();
         const f = document.getElementById('pr-filter').value;
@@ -1480,6 +1495,56 @@
           } catch (e) { toast('⚠️ ' + e.message); }
           b.disabled = false;
         }));
+    }
+
+    /* ==================== 📸 وضع التصوير: صوّر القطع اللي من غير صور واحدة ورا التانية ==================== */
+    function openPhotoMode() {
+      // الأغلى الأول (أكتر قطع بتفرق في المبيعات)، والمتاحة بس
+      const queue = products.filter((p) => p.stock > 0 && !firstImage(p)).sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+      if (!queue.length) return toast('✅ كل القطع المتاحة ليها صور');
+      let i = 0, done = 0;
+      const ov = document.createElement('div'); ov.className = 'modal-overlay open pm-ov';
+      ov.innerHTML = '<div class="modal pm-modal" id="pm-body"></div>';
+      document.body.appendChild(ov);
+      const body = ov.querySelector('#pm-body');
+      const close = () => { ov.remove(); loadProducts(); };
+      const draw = (msg = '') => {
+        const p = queue[i];
+        if (!p) { body.innerHTML = `<div style="text-align:center;padding:20px;"><div style="font-size:48px;">🎉</div><h3>خلصت! صوّرت ${done} قطعة</h3><button class="btn" id="pm-x">قفل</button></div>`; body.querySelector('#pm-x').onclick = close; return; }
+        body.innerHTML = `
+          <div class="pm-top"><b>📸 وضع التصوير</b><span class="muted">${i + 1} من ${queue.length} · اتصوّر ${done}</span><button class="btn btn-sm btn-outline" id="pm-x">قفل ✕</button></div>
+          <div class="pm-bar"><span style="width:${Math.round(i / queue.length * 100)}%"></span></div>
+          <div class="pm-item"><h3>${esc(p.name)}</h3><div class="muted" dir="ltr">${esc(p.sku || '')}${p.oem ? ' · OEM ' + esc(p.oem) : ''}</div><div><b>${money(p.price)}</b> · مخزون ${p.stock}</div></div>
+          <label class="pm-shot">📷<b>صوّر القطعة</b><small>صورة أو أكتر — خلفية سادة ونور كويس</small><input type="file" id="pm-file" accept="image/*" capture="environment" multiple hidden></label>
+          <div class="pm-tips">💡 صوّرها من 3 زوايا: الوش، الضهر، ورقم القطعة/الملصق — العميل بيشتري المستعمل لما يشوف حالته الحقيقية</div>
+          <div id="pm-status" class="upload-status">${msg}</div>
+          <div class="pm-actions"><button class="btn btn-outline btn-sm" id="pm-prev" ${i ? '' : 'disabled'}>→ اللي قبلها</button><button class="btn btn-outline btn-sm" id="pm-skip">تخطّى ←</button></div>`;
+        body.querySelector('#pm-x').onclick = close;
+        body.querySelector('#pm-skip').onclick = () => { i++; draw(); };
+        body.querySelector('#pm-prev').onclick = () => { i = Math.max(0, i - 1); draw(); };
+        body.querySelector('#pm-file').onchange = async (e) => {
+          const files = [...e.target.files].slice(0, 6); e.target.value = '';
+          if (!files.length) return;
+          const st = body.querySelector('#pm-status');
+          const urls = [];
+          for (const [k, f] of files.entries()) {
+            try {
+              const r = await uploadToCloudinary(f, (pct) => { st.textContent = `⏳ صورة ${k + 1} من ${files.length} — ${pct}%`; });
+              // ✨ تحسين تلقائي للإضاءة والألوان من Cloudinary (من غير ما نغيّر الأصل)
+              urls.push(r.url.replace('/image/upload/', '/image/upload/e_improve,e_auto_contrast/'));
+            } catch (err) { st.textContent = '⚠️ ' + err.message; }
+          }
+          if (!urls.length) return;
+          st.textContent = '💾 بنحفظ...';
+          try {
+            const media = urls.map((url) => ({ type: 'image', url }));
+            await api('/products', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: p.id, image: urls[0], images: urls.slice(1), media }) });
+            p.image = urls[0]; p.images = urls.slice(1); p.media = media; done++; i++;
+            draw(`✓ اتحفظت ${urls.length} صورة لـ «${esc(p.name)}»`);
+          } catch (err) { st.textContent = '⚠️ ' + err.message; }
+        };
+      };
+      draw();
     }
 
     const FIELDS = ['name', 'nameEn', 'sku', 'oem', 'brand', 'condition', 'originBranch', 'category', 'models', 'price', 'oldPrice', 'wholesalePrice', 'customsPct', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'deliveryNote', 'deliveryNoteEn', 'warranty', 'warrantyEn', 'stock', 'description', 'descriptionEn', 'bundle', 'partNumbers'];
@@ -2894,6 +2959,7 @@
                 <div><label>النقاط تغطي لحد % من الطلب</label><input id="ly-maxPct" type="number" min="1" max="100" value="${s.loyalty?.maxPct ?? 20}"></div>
                 <div><label>🔥 نقاط مضاعفة × (1 = مفيش عرض)</label><input id="ly-promoMult" type="number" min="1" max="10" step="0.5" value="${s.loyalty?.promoMult ?? 1}"></div>
                 <div><label>🔥 العرض لحد يوم</label><input id="ly-promoUntil" type="date" value="${s.loyalty?.promoUntil || ''}"></div>
+                <div><label>📸 نقاط على تقييم بصورة (لعميل اشترى القطعة)</label><input id="ly-reviewPoints" type="number" min="0" value="${s.loyalty?.reviewPoints ?? 20}"></div>
                 <div><label>🎁 خصم الترحيب لأول طلب % (للمسجّل بإيميل — 0 = إيقاف)</label><input id="ly-welcomePct" type="number" min="0" max="50" value="${s.loyalty?.welcomePct ?? 10}"></div>
                 <div><label>🎁 أقصى خصم ترحيب (ج.م)</label><input id="ly-welcomeMax" type="number" min="0" value="${s.loyalty?.welcomeMax ?? 200}"></div>
                 <div><label>🤝 خصم الدعوة لأول طلب (ج.م)</label><input id="ly-refDiscount" type="number" min="0" value="${s.loyalty?.refDiscount ?? 100}"></div>
@@ -2923,7 +2989,9 @@
             <h4 style="margin-bottom: 6px;">📣 فيسبوك وانستجرام (Meta)</h4>
             <p style="color: var(--muted); font-size: 13px; margin-bottom: 10px;">حط رقم الـ Pixel عشان فيسبوك يعرف مين زار ومين ضاف للسلة ومين اشترى — الإعلانات تبقى أذكى وتقدر تعمل Retargeting. (من Events Manager ← Data sources ← Pixel ID)</p>
             <div class="form-grid">
-              <div><label>Meta Pixel ID</label><input id="s-metaPixel" dir="ltr" inputmode="numeric" placeholder="مثلاً 1234567890123456" value="${esc(s.metaPixel || '')}"></div>
+              <div><label>Meta Pixel ID</label><input id="s-metaPixel" dir="ltr" inputmode="numeric" placeholder="مثلاً 1234567890123456" value="${esc(s.metaPixel || '')}">
+                <small style="display:block;margin-top:4px;">${s.capi ? '✅ Conversions API شغّال — المشتريات بتتبعت لفيسبوك من السيرفر كمان' : '⚪ Conversions API مش متفعّل — ضيف <code>META_CAPI_TOKEN</code> في Vercel علشان المشتريات تتسجّل حتى من الآيفون'}</small></div>
+              <div class="full"><label>🛍️ روابط كتالوج المنتجات (Google Merchant Center / Meta Commerce)</label><input readonly dir="ltr" value="${location.origin}/api/feed" onclick="this.select()"><small style="display:block;margin-top:4px;">حط الرابط ده في Google Merchant Center ← Products ← Add products ← Scheduled fetch (كل يوم)، وفي Meta Commerce Manager ← Data sources ← Data feed</small></div>
               <div><label>Google Analytics 4 (Measurement ID)</label><input id="s-gaId" dir="ltr" placeholder="مثلاً G-XXXXXXXXXX" value="${esc(s.gaId || '')}"></div>
               <div><label>رابط كتالوج المنتجات (Data feed)</label>
                 <div style="display:flex;gap:6px;"><input readonly dir="ltr" id="feed-url" value="${location.origin}/api/feed"><button type="button" class="btn btn-outline btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('feed-url').value);toast('✅ اتنسخ')">نسخ</button></div>
@@ -3015,6 +3083,7 @@
               refDiscount: +document.getElementById('ly-refDiscount').value, refMin: +document.getElementById('ly-refMin').value,
               refBonus: +document.getElementById('ly-refBonus').value, receiptPoints: +document.getElementById('ly-receiptPoints').value,
               receiptMax: +document.getElementById('ly-receiptMax').value,
+              reviewPoints: +document.getElementById('ly-reviewPoints').value,
               welcomePct: +document.getElementById('ly-welcomePct').value, welcomeMax: +document.getElementById('ly-welcomeMax').value,
             };
             body.freeShipOff = !document.getElementById('s-freeShipOn').checked;

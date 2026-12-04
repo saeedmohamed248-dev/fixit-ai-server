@@ -3,7 +3,7 @@
 export const POINT_DAYS = 60;
 
 // ⚙️ إعدادات برنامج الولاء (بتتغيّر من لوحة التحكم ← الإعدادات)
-export const LOYALTY_DEFAULTS = { earnPct: 2, goldPct: 3, goldSpend: 20000, maxPct: 20, minRedeem: 50, days: 60, promoMult: 1, promoUntil: '', promoCats: [], refDiscount: 100, refMin: 1000, refBonus: 100, receiptPoints: 10, receiptMax: 5, welcomePct: 10, welcomeMax: 200 };
+export const LOYALTY_DEFAULTS = { earnPct: 2, goldPct: 3, goldSpend: 20000, maxPct: 20, minRedeem: 50, days: 60, promoMult: 1, promoUntil: '', promoCats: [], refDiscount: 100, refMin: 1000, refBonus: 100, receiptPoints: 10, receiptMax: 5, welcomePct: 10, welcomeMax: 200, reviewPoints: 20 };
 export function loyaltyConfig(settings = {}) {
   const l = { ...LOYALTY_DEFAULTS, ...((settings && settings.loyalty) || {}) };
   const n = (v, lo, hi, d) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
@@ -17,6 +17,8 @@ export function loyaltyConfig(settings = {}) {
     receiptPoints: n(l.receiptPoints, 0, 1000, 10), receiptMax: n(l.receiptMax, 0, 100, 5),
     // 🎁 ترحيب: خصم % على أول طلب لو مسجّل بإيميل، بحد أقصى
     welcomePct: n(l.welcomePct, 0, 50, 10), welcomeMax: n(l.welcomeMax, 0, 1e5, 200),
+    // ⭐ نقاط على تقييم بصورة من عميل اشترى القطعة فعلاً
+    reviewPoints: n(l.reviewPoints, 0, 1000, 20),
   };
 }
 export function promoActive(cfg, now = Date.now()) {

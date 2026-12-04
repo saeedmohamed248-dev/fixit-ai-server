@@ -6,6 +6,7 @@ import { cors, requireAdmin } from '../util.js';
 import { loyaltyConfig } from '../points.js';
 import { flashConfig, flashLive } from '../flash.js';
 import { pushCustomers } from '../push.js';
+import { capiEnabled } from '../meta.js';
 
 // المفاتيح المسموح تعديلها من اللوحة
 const KEYS = [
@@ -28,7 +29,7 @@ export default async function handler(req, res) {
         await pushCustomers({ title: `⚡ ${fl.title || 'المهرجان'} بدأ — خصم ${fl.pct}%`, body: fl.endsAt ? 'العرض لفترة محدودة — الحق القطع قبل ما تخلص' : 'الحق القطع قبل ما تخلص', url: '/sale.html' }).catch(() => {});
       }
       // وقت السيرفر علشان العداد التنازلي عند العميل يبقى مظبوط حتى لو ساعة موبايله غلط
-      return res.status(200).json({ ...s, loyalty: loyaltyConfig(s), flash: fl, flashLive: flashLive(fl), serverNow: Date.now() });
+      return res.status(200).json({ ...s, loyalty: loyaltyConfig(s), flash: fl, flashLive: flashLive(fl), serverNow: Date.now(), capi: capiEnabled(s.metaPixel) });
     }
 
     if (req.method === 'PUT') {

@@ -238,8 +238,15 @@ export default async function handler(req, res) {
       lead.phone = phone;
       lead.car = String(c.car || lead.car || '').trim().slice(0, 80);
       if (b.mode) lead.mode = ['quote', 'manual', 'invoice'].includes(b.mode) ? b.mode : lead.mode;
-      if (Array.isArray(b.draft)) lead.draftItems = b.draft.slice(0, 30).map((i) => ({ name: String(i.name || '').slice(0, 120), code: String(i.code || '').slice(0, 40), qty: Math.max(1, Number(i.qty) || 1), price: Math.max(0, Number(i.price) || 0) })).filter((i) => i.name || i.code);
+      // مانمسحش اللي كتبه قبل كده لو المسودة الجديدة فاضية
+      if (Array.isArray(b.draft) && b.draft.some((i) => i && (i.name || i.code))) lead.draftItems = b.draft.slice(0, 30).map((i) => ({ name: String(i.name || '').slice(0, 120), code: String(i.code || '').slice(0, 40), qty: Math.max(1, Number(i.qty) || 1), price: Math.max(0, Number(i.price) || 0) })).filter((i) => i.name || i.code);
       if (Array.isArray(b.picks)) lead.picks = b.picks.slice(0, 30).map((x) => ({ line: String(x.line || '').slice(0, 120), name: String(x.name || '').slice(0, 160), price: Number(x.price) || 0, theirs: Number(x.theirs) || 0, qty: Math.max(1, Number(x.qty) || 1) }));
+      if (b.orderNo) lead.orderNo = String(b.orderNo).replace(/[^\w-]/g, '').slice(0, 30);
+      // 📸 صورة الفاتورة/المقايسة اللي رفعها (حتى لو ماحلّلش)
+      if (stage === 'photo' && Array.isArray(b.images) && !(lead.imageUrls || []).length) {
+        const imgs = b.images.filter((d) => typeof d === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(d) && d.length < 2.5e6).slice(0, 3);
+        lead.imageUrls = (await Promise.all(imgs.map((d) => uploadImage(d).catch(() => null)))).filter(Boolean);
+      }
       if (b.info && typeof b.info === 'object') lead.lastInfo = { total: Number(b.info.total) || 0, save: Number(b.info.save) || 0 };
       lead.steps = Array.isArray(lead.steps) ? lead.steps : [];
       const last = lead.steps[lead.steps.length - 1];
