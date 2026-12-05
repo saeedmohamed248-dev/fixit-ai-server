@@ -1466,6 +1466,7 @@ function renderLayout(active = '') {
           <button type="button" class="${isWholesale() ? 'on' : ''}" onclick="setMode('wholesale')">${LANG === 'en' ? 'UAE Trade' : 'جملة الإمارات'}</button>
         </span>
         ${curSwitch}
+        ${appBtn('top')}
         <button type="button" class="tb-lang" onclick="setLang('${otherLang}')">${uiIc('globe')}${otherLang === 'en' ? 'English' : 'عربي'}</button>
       </span>
     </div></div>
@@ -1594,6 +1595,7 @@ function renderLayout(active = '') {
           <span>${LANG === 'en' ? 'Daily 12 PM – 11 PM · Closed Sunday' : 'يوميًا من 12 الظهر لـ 11 بالليل · الأحد إجازة'}</span>
         </div>
       </div>`}
+      ${appBtn('promo') ? `<div class="container" style="margin-top:18px;">${appBtn('promo')}</div>` : ''}
       <div class="footer-bottom">© ${new Date().getFullYear()} ${isWholesale() ? (LANG === 'en' ? esc(wsConf().brandEn || 'FixIt Trade') : esc(wsConf().brandAr || 'فيكس إت تريد')) : esc(SITE.name)} — ${t('footer_rights')} · <a href="/privacy.html" style="color:inherit;text-decoration:underline;">${LANG === 'en' ? 'Privacy Policy' : 'سياسة الخصوصية'}</a></div>
     </footer>
     <a class="wa-float" target="_blank" rel="noopener" href="${waLink(t('wa_part'))}" title="WhatsApp" aria-label="WhatsApp">${uiIc('wa')}</a>
@@ -1725,6 +1727,19 @@ if (document.readyState === 'loading') {
   tick(); setInterval(tick, 30000);
 })();
 
+/* ---------- 📱 زرار «حمّل التطبيق» — بيتحط في أماكن كتير وبيختفي لوحده جوه التطبيق ---------- */
+function appBtn(kind) {
+  if (window.Capacitor || isWholesale()) return '';
+  const en = LANG === 'en';
+  if (kind === 'top') return `<a class="tb-app app-dl" href="javascript:void(0)" onclick="fixitInstall()">📱 ${en ? 'Get the app' : 'حمّل التطبيق'}</a>`;
+  return `<div class="app-promo app-dl">
+    <img src="/assets/app-icon-192.png" alt="" width="56" height="56" loading="lazy">
+    <div><b>${en ? 'Get the FixIt app' : 'حمّل تطبيق FixIt'}</b>
+      <small>${en ? 'Faster ordering · Track orders · First to know about sales' : 'اطلب أسرع · تابع طلبك · اعرف العروض قبل أي حد'}</small></div>
+    <button type="button" class="btn btn-sm" onclick="fixitInstall()">${en ? 'Install free' : 'نزّله ببلاش'}</button>
+  </div>`;
+}
+
 /* ---------- 📱 تطبيق FixIt للعملاء (PWA) لحد ما التطبيق ينزل على المتاجر ---------- */
 (function fixitPwa() {
   if (window.Capacitor || location.pathname.startsWith('/admin')) return;
@@ -1744,9 +1759,11 @@ if (document.readyState === 'loading') {
     } catch {}
   };
   try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/push-sw.js').catch(() => {}); } catch {}
+  window.fixitInstall = () => {};
 
   // ✅ فاتح من التطبيق: نسجّل فتحة (مرة كل 6 ساعات بالكتير علشان مانكترش الطلبات)
   if (standalone) {
+    document.documentElement.classList.add('is-app');
     const last = Number(LS('pwa_ping') || 0);
     if (!LS('pwa_installed')) { LS('pwa_installed', '1'); ping('install'); }
     if (Date.now() - last > 6 * 3600e3) { LS('pwa_ping', String(Date.now())); ping('open'); }
@@ -1781,6 +1798,23 @@ if (document.readyState === 'loading') {
       ping(r && r.outcome === 'accepted' ? 'accepted' : 'declined');
       deferred = null; hide();
     } else if (ios) iosSheet();
+    else otherSheet();
+  }
+  function otherSheet() {
+    const d = document.createElement('div');
+    d.className = 'pwa-sheet';
+    d.innerHTML = `<div class="pwa-card">
+      <img src="/assets/app-icon-180.png" alt="" width="64" height="64">
+      <h3>${en ? 'Install the FixIt app' : 'نزّل تطبيق FixIt'}</h3>
+      <ol>
+        ${android ? `<li>${en ? 'Open the browser menu <b>⋮</b> (top corner)' : 'افتح قايمة المتصفح <b>⋮</b> اللي فوق'}</li>
+        <li>${en ? 'Tap <b>Install app</b> or <b>Add to Home screen</b>' : 'اختار <b>تثبيت التطبيق</b> أو <b>إضافة للشاشة الرئيسية</b>'}</li>`
+        : `<li>${en ? 'Open <b>fixitauto.parts</b> on your phone' : 'افتح <b>fixitauto.parts</b> من موبايلك'}</li>
+        <li>${en ? 'Tap <b>Install</b> on the banner at the bottom' : 'دوس <b>نزّله</b> من الشريط اللي هيظهر تحت'}</li>`}
+      </ol>
+      <button class="btn" data-x>${en ? 'Got it' : 'تمام'}</button></div>`;
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); });
+    document.body.appendChild(d);
   }
   window.fixitInstall = install;
   function maybeShow() {
@@ -1804,4 +1838,6 @@ if (document.readyState === 'loading') {
     if (views >= 2) setTimeout(show, 3000); else setTimeout(show, 25000);
   }
   if (ios) maybeShow();
+  // 🔗 لينك ?app=1 (من واتساب/إعلان): نفتح خطوات التثبيت على طول
+  if (/[?&]app=1/.test(location.search)) setTimeout(() => { if (deferred || ios) install(); else if (android) otherSheet(); }, 1500);
 })();

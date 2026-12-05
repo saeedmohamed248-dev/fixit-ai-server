@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205m">
+  <link rel="stylesheet" href="/css/style.css?v=20261205n">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -103,9 +103,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261205m"></script>
-  <script src="/js/i18n.js?v=20261205m"></script>
-  <script src="/js/app.js?v=20261205m"></script>
+  <script src="/js/config.js?v=20261205n"></script>
+  <script src="/js/i18n.js?v=20261205n"></script>
+  <script src="/js/app.js?v=20261205n"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -117,6 +117,7 @@
     const NAV = [
       { tab: 'dashboard', ic: '🏠', label: 'نظرة عامة' },
       { tab: 'analytics', ic: '📈', label: 'التحليلات والزيارات' },
+      { tab: 'pwa', ic: '📱', label: 'تطبيق العملاء' },
       { sep: '🇪🇬 متجر مصر (قطاعي)' },
       { tab: 'orders', ic: '📦', label: 'الطلبات' },
       { tab: 'carts', ic: '🛒', label: 'سلات متروكة' },
@@ -143,7 +144,7 @@
       { tab: 'staff', ic: '👤', label: 'الموظفين والصلاحيات' },
     ];
     // 👥 كل قسم محتاج صلاحية إيه (المالك بيشوف كله)
-    const TAB_PERM = { flash: 'marketing', analytics: 'analytics', orders: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
+    const TAB_PERM = { flash: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
     let ME = { owner: true, perms: [] };
     const can = (tab) => ME.owner || (TAB_PERM[tab] ? ME.perms.includes(TAB_PERM[tab]) : true);
     const NAV_LABEL = Object.fromEntries(NAV.filter((n) => n.tab).map((n) => [n.tab, n.label]));
@@ -324,7 +325,7 @@
     }
 
     function showTab(tab) {
-      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, orders: loadOrders, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
+      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
       fns[tab]?.();
     }
 
@@ -2728,6 +2729,28 @@ ${items}
         <p class="muted" style="font-size:13px;">${BR_LBL[m.br || 'eg']} · ${m.dev === 'mobile' ? '📱 موبايل' : '💻 كمبيوتر'} ${m.cty ? '· ' + flag(m.cty) + ' ' + esc(m.cty) : ''} · المصدر: ${esc(SRC_LABELS[m.src] || m.src || '—')} · ${new Date(Number(m.start)).toLocaleString('ar-EG')}</p>
         <div class="jr-list">${rows || '<p class="muted">مفيش خطوات</p>'}</div>
         <p class="muted" style="font-size:12px;margin-top:10px;">🔒 بيانات مجهولة — مفيش اسم ولا رقم ولا IP، بس معرّف عشوائي للزيارة.</p>`;
+    }
+
+    // 📱 صفحة مستقلة لتطبيق العملاء في القايمة الجانبية
+    function loadPwaTab() {
+      const box = document.getElementById('tab-content');
+      const ranges = [[7, '7 أيام'], [30, '30 يوم'], [90, '90 يوم'], [365, 'سنة']];
+      if (![7, 30, 90, 365].includes(anDays)) anDays = 30;
+      box.innerHTML = `
+        <div class="an-ranges" style="margin-bottom:12px;">${ranges.map(([d, l]) => `<button class="btn btn-sm ${d === anDays ? 'btn-primary' : 'btn-outline'}" data-pw-days="${d}">${l}</button>`).join('')}</div>
+        <div id="an-pwa" class="admin-card" style="margin-bottom:16px;"><div class="spinner">جاري التحميل...</div></div>
+        <div class="admin-card">
+          <h3 style="margin-bottom:8px;">🔗 لينك التطبيق للعملاء</h3>
+          <p class="muted" style="margin-bottom:8px;">ابعته على واتساب أو حطه في الإعلانات — بيفتح الموقع ويطلّع للعميل زرار التثبيت.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="pw-link" readonly dir="ltr" value="https://fixitauto.parts/?app=1" style="flex:1;min-width:200px;">
+            <button class="btn btn-sm" id="pw-copy">📋 انسخ</button>
+            <a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('نزّل تطبيق FixIt لقطع غيار BMW و MINI 📱\nاطلب أسرع واعرف العروض قبل أي حد:\nhttps://fixitauto.parts/?app=1')}">💬 ابعته واتساب</a>
+          </div>
+        </div>`;
+      box.querySelectorAll('[data-pw-days]').forEach((b) => b.onclick = () => { anDays = Number(b.dataset.pwDays); loadPwaTab(); });
+      document.getElementById('pw-copy').onclick = () => { navigator.clipboard?.writeText(document.getElementById('pw-link').value); toast('اتنسخ ✓'); };
+      loadPwaStats();
     }
 
     // 📱 تطبيق العملاء (PWA): مين نزّله، مين بيفتحه، ومين غالباً مسحه
