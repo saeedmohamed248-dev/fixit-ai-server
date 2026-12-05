@@ -1722,3 +1722,84 @@ if (document.readyState === 'loading') {
   }
   tick(); setInterval(tick, 30000);
 })();
+
+/* ---------- 📱 تطبيق FixIt للعملاء (PWA) لحد ما التطبيق ينزل على المتاجر ---------- */
+(function fixitPwa() {
+  if (window.Capacitor || location.pathname.startsWith('/admin')) return;
+  const en = typeof LANG !== 'undefined' && LANG === 'en';
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(ua);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const os = ios ? 'ios' : android ? 'android' : /Windows/.test(ua) ? 'windows' : /Mac/.test(ua) ? 'mac' : 'other';
+  const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
+  const ping = (act) => {
+    try {
+      if (LS('admin_token')) return;
+      const u = (typeof currentUser === 'function' && currentUser()) || {};
+      fetch(API + '/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ t: 'pwa', act, vid: anonId(), os, uid: u.id || '', uname: u.name || '' }) }).catch(() => {});
+    } catch {}
+  };
+  try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/push-sw.js').catch(() => {}); } catch {}
+
+  // ✅ فاتح من التطبيق: نسجّل فتحة (مرة كل 6 ساعات بالكتير علشان مانكترش الطلبات)
+  if (standalone) {
+    const last = Number(LS('pwa_ping') || 0);
+    if (!LS('pwa_installed')) { LS('pwa_installed', '1'); ping('install'); }
+    if (Date.now() - last > 6 * 3600e3) { LS('pwa_ping', String(Date.now())); ping('open'); }
+    return;
+  }
+  window.addEventListener('appinstalled', () => { LS('pwa_installed', '1'); ping('install'); hide(); });
+
+  let deferred = null, bar = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; maybeShow(); });
+  function hide() { if (bar) bar.remove(); bar = null; }
+  function iosSheet() {
+    const d = document.createElement('div');
+    d.className = 'pwa-sheet';
+    d.innerHTML = `<div class="pwa-card">
+      <img src="/assets/app-icon-180.png" alt="" width="64" height="64">
+      <h3>${en ? 'Install the FixIt app' : 'نزّل تطبيق FixIt على موبايلك'}</h3>
+      <ol>
+        <li>${en ? 'Tap the <b>≡</b> or <b>⋯</b> button in Safari’s address bar (or the Share button)' : 'دوس على زرار <b>≡</b> أو <b>⋯</b> اللي في شريط العنوان تحت في Safari (أو زرار المشاركة)'}</li>
+        <li>${en ? 'Tap <b>Share</b>, then <b>Add to Home Screen</b>' : 'اختار <b>مشاركة</b> وبعدين <b>إضافة إلى الشاشة الرئيسية</b>'}</li>
+        <li>${en ? 'Tap <b>Add</b> — done!' : 'دوس <b>إضافة</b> — وخلاص 🎉'}</li>
+      </ol>
+      <button class="btn" data-x>${en ? 'Got it' : 'تمام'}</button></div>`;
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); });
+    document.body.appendChild(d);
+    ping('ios_help');
+  }
+  async function install() {
+    ping('click');
+    if (deferred) {
+      deferred.prompt();
+      const r = await deferred.userChoice.catch(() => ({}));
+      ping(r && r.outcome === 'accepted' ? 'accepted' : 'declined');
+      deferred = null; hide();
+    } else if (ios) iosSheet();
+  }
+  window.fixitInstall = install;
+  function maybeShow() {
+    if (bar || !(deferred || ios) || !(ios || android)) return;
+    if (Number(LS('pwa_dismiss') || 0) > Date.now()) return;
+    // نستنى العميل يتفرّج شوية (صفحة تانية أو 25 ثانية) قبل ما نعرض
+    const views = Number(sessionStorage.getItem('pwa_v') || 0) + 1;
+    try { sessionStorage.setItem('pwa_v', String(views)); } catch {}
+    const show = () => {
+      if (bar || !document.body) return;
+      bar = document.createElement('div');
+      bar.className = 'pwa-bar';
+      bar.innerHTML = `<img src="/assets/app-icon-192.png" alt="" width="40" height="40">
+        <div><b>${en ? 'FixIt app' : 'تطبيق FixIt'}</b><small>${en ? 'Faster ordering + sale alerts' : 'اطلب أسرع + اعرف العروض أول بأول'}</small></div>
+        <button class="btn btn-sm" data-i>${en ? 'Install' : 'نزّله'}</button><button class="pwa-x" data-x aria-label="close">✕</button>`;
+      bar.querySelector('[data-i]').onclick = install;
+      bar.querySelector('[data-x]').onclick = () => { LS('pwa_dismiss', String(Date.now() + 14 * 864e5)); ping('dismiss'); hide(); };
+      document.body.appendChild(bar);
+      ping('shown');
+    };
+    if (views >= 2) setTimeout(show, 3000); else setTimeout(show, 25000);
+  }
+  if (ios) maybeShow();
+})();

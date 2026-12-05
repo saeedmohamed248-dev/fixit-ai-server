@@ -23,3 +23,15 @@ self.addEventListener('notificationclick', (e) => {
     if (c) { await c.focus(); c.navigate(url); } else await self.clients.openWindow(url);
   })());
 });
+
+// 📱 تطبيق العملاء (PWA): لازم يكون فيه fetch handler علشان المتصفح يعرض «تثبيت التطبيق».
+// مابنخزّنش صفحات (الأسعار والمخزون بيتغيّروا) — بس لو النت قاطع بنعرض رسالة بدل صفحة الديناصور.
+self.addEventListener('fetch', (e) => {
+  if (e.request.mode !== 'navigate') return;
+  e.respondWith(fetch(e.request).catch(() => new Response(
+    '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FixIt</title>' +
+    '<body style="font-family:system-ui;text-align:center;padding:60px 20px;background:#f4f5f7;color:#101828">' +
+    '<img src="/assets/app-icon-192.png" width="96" style="border-radius:22px"><h2>مفيش إنترنت دلوقتي</h2>' +
+    '<p>اتأكد من النت وجرّب تاني.</p><button onclick="location.reload()" style="padding:12px 24px;border:0;border-radius:10px;background:#2b4bd4;color:#fff;font-size:16px">جرّب تاني</button></body></html>',
+    { headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
+});

@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205j">
+  <link rel="stylesheet" href="/css/style.css?v=20261205k">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -103,9 +103,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261205j"></script>
-  <script src="/js/i18n.js?v=20261205j"></script>
-  <script src="/js/app.js?v=20261205j"></script>
+  <script src="/js/config.js?v=20261205k"></script>
+  <script src="/js/i18n.js?v=20261205k"></script>
+  <script src="/js/app.js?v=20261205k"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -2730,6 +2730,38 @@ ${items}
         <p class="muted" style="font-size:12px;margin-top:10px;">🔒 بيانات مجهولة — مفيش اسم ولا رقم ولا IP، بس معرّف عشوائي للزيارة.</p>`;
     }
 
+    // 📱 تطبيق العملاء (PWA): مين نزّله، مين بيفتحه، ومين غالباً مسحه
+    async function loadPwaStats() {
+      const el = document.getElementById('an-pwa');
+      if (!el) return;
+      let r;
+      try { r = await api('/track?pwa=1&days=' + anDays, { headers: authHeaders() }); }
+      catch (e) { el.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      const f = r.funnel || {};
+      const ago = (t) => { if (!t) return '—'; const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `من ${m} دقيقة` : m < 1440 ? `من ${Math.round(m / 60)} ساعة` : `من ${Math.round(m / 1440)} يوم`; };
+      const OS = { ios: '🍎 آيفون', android: '🤖 أندرويد', windows: '🪟 ويندوز', mac: '💻 ماك', other: '❔ تاني' };
+      el.innerHTML = `
+        <h3 style="margin-bottom:10px;">📱 تطبيق العملاء</h3>
+        <div class="stats-grid" style="margin-bottom:14px;">
+          <div class="stat-card"><div class="label">📥 نزّلوه (إجمالي)</div><div class="value">${nf(r.total)}</div><div class="an-sub">${nf(r.newInRange)} جديد في الفترة دي</div></div>
+          <div class="stat-card"><div class="label">✅ بيستخدموه (آخر 7 أيام)</div><div class="value" style="color:#16a34a;">${nf(r.active7)}</div><div class="an-sub">${nf(r.active30)} في آخر 30 يوم</div></div>
+          <div class="stat-card"><div class="label">🗑️ غالباً مسحوه</div><div class="value" style="color:var(--red);">${nf(r.gone)}</div><div class="an-sub">ماتفتحش من 30 يوم+</div></div>
+          <div class="stat-card"><div class="label">👤 عملاء مسجّلين فيه</div><div class="value">${nf(r.customers)}</div></div>
+        </div>
+        <div class="an-sub" style="margin-bottom:10px;">
+          في الفترة: البانر ظهر <b>${nf(f.shown || 0)}</b> مرة · ضغطوا «نزّله» <b>${nf(f.click || 0)}</b> · وافقوا <b>${nf(f.accepted || 0)}</b> · رفضوا <b>${nf(f.declined || 0)}</b> · قفلوا البانر <b>${nf(f.dismiss || 0)}</b> · شافوا خطوات الآيفون <b>${nf(f.ios_help || 0)}</b> · فتحات التطبيق <b>${nf(f.open || 0)}</b>
+          <br>${Object.entries(r.byOs || {}).map(([k, v]) => `${OS[k] || k}: <b>${v}</b>`).join(' · ')}
+        </div>
+        ${r.list.length ? `<div class="table-wrap"><table class="table" style="font-size:13px;">
+          <tr><th>الجهاز</th><th>العميل</th><th>نزّله</th><th>آخر فتحة</th><th>فتحات</th><th>الحالة</th></tr>
+          ${r.list.map((d) => { const gone = Date.now() - d.last >= 30 * 864e5; return `<tr>
+            <td>${OS[d.os] || d.os || '—'}</td><td>${d.name ? esc(d.name) : '<span class="muted">زائر</span>'}</td>
+            <td>${d.first ? new Date(d.first).toLocaleDateString('ar-EG') : '—'}</td><td>${ago(d.last)}</td><td>${nf(d.opens || 0)}</td>
+            <td>${gone ? '<span class="status-pill st-cancelled">غالباً اتمسح</span>' : Date.now() - d.last < 7 * 864e5 ? '<span class="status-pill st-delivered">نشط</span>' : '<span class="status-pill st-new">هادي</span>'}</td></tr>`; }).join('')}
+        </table></div>` : '<div class="note">لسه محدش نزّل التطبيق — البانر بيظهر للزوار على الموبايل بعد ما يتفرّجوا شوية.</div>'}
+        <small class="muted" style="display:block;margin-top:8px;">ℹ️ الموبايلات مابتبلّغش المواقع لما حد يمسح التطبيق — فـ«غالباً اتمسح» معناها نزّله ومافتحوش من 30 يوم.</small>`;
+    }
+
     async function loadAnalytics() {
       const box = document.getElementById('tab-content');
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
@@ -2765,6 +2797,7 @@ ${items}
         <div class="stat-card"><div class="label">🎯 معدل التحويل</div><div class="value">${t.conversion}%</div>${anDelta(t.conversion, p.conversion)}<div class="an-sub">طلبات ÷ جلسات</div></div>
         <div class="stat-card"><div class="label">💬 نقرات واتساب</div><div class="value" style="color:#16a34a;">${nf(a.events.whatsapp)}</div></div>
       </div>
+      <div id="an-pwa" class="admin-card" style="margin-bottom:22px;"><div class="spinner">📱 جاري تحميل أرقام التطبيق...</div></div>
 
       ${insights.length ? `<div class="admin-card an-insights"><h3 style="margin-bottom:10px;">💡 ملاحظات ذكية</h3><ul>${insights.map((x) => `<li>${x}</li>`).join('')}</ul></div>` : ''}
 
@@ -2819,6 +2852,7 @@ ${items}
       loadJourneys(Math.min(anDays, 30));
 
       box.querySelectorAll('[data-an-days]').forEach((b) => b.addEventListener('click', () => { anDays = Number(b.dataset.anDays); loadAnalytics(); }));
+      loadPwaStats();
       document.getElementById('an-csv').addEventListener('click', () => anCSV(a));
       box.querySelector('[data-goto-req]')?.addEventListener('click', (e) => { e.preventDefault(); container.querySelector('.sh-nav-item[data-tab="requests"]')?.click(); });
       document.getElementById('an-reset').addEventListener('click', async () => {
