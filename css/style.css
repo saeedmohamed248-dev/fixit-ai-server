@@ -2678,3 +2678,4 @@ html, body { overflow-x: clip; }
 .var-opt.on{border-color:var(--accent,#2b4bd4);background:#eef2ff;box-shadow:0 0 0 2px #2b4bd433}
 .var-opt:disabled{opacity:.45;cursor:not-allowed;text-decoration:line-through}
 .var-chip{display:inline-block;font-size:12px;background:#eef2ff;color:#2b4bd4;border-radius:999px;padding:2px 8px;margin-inline-start:4px;font-weight:600}
+.cash-line{margin-top:4px;font-size:12.5px;font-weight:700;color:#b45309;background:#fff7e6;border:1px solid #f5c26b;border-radius:8px;padding:2px 7px;display:inline-block}

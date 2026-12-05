@@ -1255,7 +1255,7 @@ function wsCard(p) {
   <a class="card ws-card ${out ? 'card-out' : ''}" href="${productUrl(p)}">
     <div class="card-img-wrap ws-media">
       ${media}
-      ${isNewArrival(p) ? `<span class="new-ribbon">${t('new_arrival')}</span>` : ''}
+      ${isNewArrival(p) && !p.cashFest && !p.flash ? `<span class="new-ribbon">${t('new_arrival')}</span>` : ''}
       ${p.stock > 0 && p.stock <= 2 ? `<span class="ws-low">⏳ ${t('low_left', { n: p.stock })}</span>` : ''}
     </div>
     <div class="card-body ws-body">
@@ -1296,7 +1296,7 @@ function productCard(p) {
       ${productImage(p)}
       ${p.flash && flashLiveNow() && FLASH.boost && FLASH.boost.buyNow && !(p.positions && p.positions.length) && !(p.partNumbers && p.partNumbers.length > 1) && !(p.variants && p.variants.length) && p.stock > 0 ? `<span class="buy-now" role="button" data-buynow="${esc(p.id)}">⚡ ${LANG === 'en' ? 'Buy now' : 'اشتري دلوقتي'}</span>` : ''}
       ${p.cashFest ? `<span class="discount-tag flash-tag cash-tag">💰 ${p.cashFest.pct}% ${LANG === 'en' ? 'cashback' : 'كاش باك'}</span>` : p.cashSoon ? `<span class="discount-tag flash-tag soon">💰 ${p.cashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flashSoon ? `<span class="discount-tag flash-tag soon">⏳ -${p.flashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flash ? `<span class="discount-tag flash-tag">⚡ -${p.flash.pct}%</span>` : discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
-      ${isNewArrival(p) ? `<span class="new-ribbon">${t('new_arrival')}</span>` : ''}
+      ${isNewArrival(p) && !p.cashFest && !p.flash ? `<span class="new-ribbon">${t('new_arrival')}</span>` : ''}
       ${productMedia(p).some((m) => m.type === 'video') ? `<span class="video-tag">▶ ${LANG === 'en' ? 'Video' : 'فيديو'}</span>` : ''}
     </div>
     <div class="card-body">
@@ -1317,6 +1317,7 @@ function productCard(p) {
       <div class="card-footer">
         <div class="card-price">
           ${priceBlock(p)}
+          ${p.cashFest ? `<div class="cash-line">💰 ${LANG === 'en' ? `+${money(Math.round(p.price * p.cashFest.pct / 100))} credit back` : `+ ${money(Math.round(p.price * p.cashFest.pct / 100))} رصيد كاش باك`}</div>` : ''}
         </div>
         ${out
           ? `<span class="stock-out">${t('out_stock')}</span>`
