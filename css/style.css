@@ -2679,3 +2679,16 @@ html, body { overflow-x: clip; }
 .var-opt:disabled{opacity:.45;cursor:not-allowed;text-decoration:line-through}
 .var-chip{display:inline-block;font-size:12px;background:#eef2ff;color:#2b4bd4;border-radius:999px;padding:2px 8px;margin-inline-start:4px;font-weight:600}
 .cash-line{margin-top:4px;font-size:12.5px;font-weight:700;color:#b45309;background:#fff7e6;border:1px solid #f5c26b;border-radius:8px;padding:2px 7px;display:inline-block}
+/* 💰 الكاش باك الجبار: أزرق/لبني — البرتقالي للخصم بس */
+.flash-bar.fb-cash{background:linear-gradient(90deg,#1d4ed8,#0ea5e9,#1d4ed8);background-size:200% 100%;color:#fff}
+.fb-cash .fb-pct{background:#fff;color:#1d4ed8}
+.sale-hero.live.fb-cash{background:linear-gradient(135deg,#1d4ed8,#0ea5e9)}
+.sale-hero.soon.fb-cash{background:linear-gradient(135deg,#e0f2fe,#dbeafe)}
+body.fest-cash .header{box-shadow:0 2px 0 #0ea5e9}
+body.fest-cash .nav-sale{color:#0369a1!important;font-weight:900;animation:fbPulse 1.6s ease-in-out infinite;display:inline-block}
+body.fest-cash .card:has(.cash-tag){outline:2px solid #0ea5e955}
+.cash-tag{background:linear-gradient(135deg,#0ea5e9,#1d4ed8)!important;color:#fff!important}
+.cash-line{color:#0369a1!important;background:#e0f2fe!important;border-color:#7dd3fc!important}
+.px-flash.cash{background:linear-gradient(135deg,#e0f2fe,#dbeafe)!important;border-color:#38bdf8!important;color:#075985!important}
+.cbw-fest{background:linear-gradient(135deg,#0ea5e9,#1d4ed8)!important}
+body.fest-cash .card:has(.flash-tag){outline:2px solid #0ea5e955}

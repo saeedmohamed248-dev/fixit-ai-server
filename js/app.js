@@ -690,7 +690,7 @@ function cashFestLine(en) {
 function flashBarHtml() {
   if (flashLiveNow() && isCashFest()) {
     const f = window.FLASH, en = LANG === 'en';
-    return `<a class="flash-bar fb-${f.theme || 'gold'}" href="/sale.html">
+    return `<a class="flash-bar fb-cash" href="/sale.html">
       <span class="fb-bolt">💰</span>
       <b>${esc((en ? f.titleEn : f.title) || (en ? 'MEGA CASHBACK' : 'الكاش باك الجبار'))}</b>
       <span class="fb-pct">${f.pct}%</span>
@@ -700,7 +700,7 @@ function flashBarHtml() {
   }
   if (flashUpcoming() && isCashFest()) {
     const f = window.FLASH, en = LANG === 'en';
-    return `<a class="flash-bar fb-soon" href="/sale.html">💰 <b>${esc((en ? f.titleEn : f.title) || (en ? 'Mega cashback' : 'الكاش باك الجبار'))} — ${en ? `${f.pct}% cashback starts in` : `كاش باك ${f.pct}% بيبدأ بعد`}</b> <b data-flash-start>${cdText(Date.parse(f.startsAt) - nowSrv())}</b> — ${en ? 'get your cart ready!' : 'جهّز سلتك!'}</a>${notifyMeBtn('fb-notify')}`;
+    return `<a class="flash-bar fb-soon fb-cash" href="/sale.html">💰 <b>${esc((en ? f.titleEn : f.title) || (en ? 'Mega cashback' : 'الكاش باك الجبار'))} — ${en ? `${f.pct}% cashback starts in` : `كاش باك ${f.pct}% بيبدأ بعد`}</b> <b data-flash-start>${cdText(Date.parse(f.startsAt) - nowSrv())}</b> — ${en ? 'get your cart ready!' : 'جهّز سلتك!'}</a>${notifyMeBtn('fb-notify')}`;
   }
   if (flashLiveNow()) {
     const f = window.FLASH, en = LANG === 'en';
@@ -724,7 +724,10 @@ function applyFestMode() {
   const state = live ? 'live' : flashUpcoming() ? 'soon' : 'off';
   if (document.body) {
     document.body.classList.toggle('fest', live);
-    ['fire', 'gold', 'neon'].forEach((th) => document.body.classList.toggle('fest-' + th, live && (window.FLASH.theme || 'fire') === th));
+    // 💰 الكاش باك ليه لونه (أزرق/لبني) — البرتقالي للخصم بس
+    const cash = live && isCashFest();
+    document.body.classList.toggle('fest-cash', cash);
+    ['fire', 'gold', 'neon'].forEach((th) => document.body.classList.toggle('fest-' + th, live && !cash && (window.FLASH.theme || 'fire') === th));
   }
   // لما الحالة تتغيّر (بدأ / خلص) نعيد تحميل الصفحة علشان الأسعار تتحدّث من السيرفر
   if (_festState && _festState !== state && (_festState === 'live' || state === 'live')) { setTimeout(() => location.reload(), 1500); }
