@@ -2277,7 +2277,7 @@ ${items}
               <div><label>حد أدنى للطلب (اختياري)</label><input id="cp-min" type="number" min="0"></div>
               <div><label>عدد مرات الاستخدام (0 = مفتوح)</label><input id="cp-uses" type="number" min="0" value="0"></div>
               <div><label>ينطبق على</label>
-                <select id="cp-scope"><option value="all">كل المنتجات</option><option value="some">منتجات معينة بس</option></select></div>
+                <select id="cp-scope"><option value="all">كل المنتجات</option><option value="used">📦 الاستيراد (المستعمل الوارد) بس</option><option value="new">✨ الجديد بس</option><option value="some">منتجات معينة بس</option></select></div>
             </div>
             <div id="cp-pick" style="display:none;margin-bottom:10px;">
               <input id="cp-psearch" placeholder="🔍 دوّر باسم المنتج أو SKU وضيفه..." autocomplete="off">
@@ -2302,6 +2302,8 @@ ${items}
                 <select id="g-type"><option value="percent">خصم %</option><option value="fixed">مبلغ ثابت</option></select></div>
               <div><label>القيمة</label><input id="g-value" type="number" min="1" value="10"></div>
             </div>
+            <div><label>ينطبق على</label>
+              <select id="g-scope"><option value="all">كل المنتجات</option><option value="used">📦 الاستيراد (المستعمل الوارد) بس</option><option value="new">✨ الجديد بس</option></select></div>
             <button class="btn btn-green btn-sm" id="g-send">🎁 إنشاء وإرسال واتساب</button>
           </div>
         </div>
@@ -2312,7 +2314,7 @@ ${items}
             <td dir="ltr"><b>${esc(c.code)}</b></td>
             <td>${c.gift ? '🎁 هدية لـ ' + esc(c.giftFor) : '🎟️ عام'}</td>
             <td>${c.type === 'percent' ? c.value + '%' : money(c.value)}</td>
-            <td>${c.minTotal ? money(c.minTotal) : '—'}${(c.productIds || []).length ? `<br><small title="${esc((c.productNames || []).join('، '))}" style="color:var(--accent);">🎯 على ${c.productIds.length} منتج</small>` : ''}</td>
+            <td>${c.minTotal ? money(c.minTotal) : '—'}${c.condition ? `<br><small style="color:var(--accent);">${c.condition === 'used' ? '📦 الاستيراد بس' : '✨ الجديد بس'}</small>` : ''}${(c.productIds || []).length ? `<br><small title="${esc((c.productNames || []).join('، '))}" style="color:var(--accent);">🎯 على ${c.productIds.length} منتج</small>` : ''}</td>
             <td>${c.usedCount || 0}${c.maxUses ? ' / ' + c.maxUses : ''}</td>
             <td><button class="btn btn-sm btn-danger" data-cp-del="${esc(c.code)}">حذف</button></td>
           </tr>`).join('')}
@@ -2358,6 +2360,7 @@ ${items}
                 value: Number(document.getElementById('cp-value').value),
                 minTotal: Number(document.getElementById('cp-min').value) || 0,
                 maxUses: Number(document.getElementById('cp-uses').value) || 0,
+                condition: ['used', 'new'].includes(document.getElementById('cp-scope').value) ? document.getElementById('cp-scope').value : '',
                 productIds: document.getElementById('cp-scope').value === 'some' ? [...picked.keys()] : [],
                 productNames: document.getElementById('cp-scope').value === 'some' ? [...picked.values()] : [],
               }),
@@ -2377,9 +2380,10 @@ ${items}
           try {
             await api('/coupons', {
               method: 'POST', headers: authHeaders(),
-              body: JSON.stringify({ code, type, value, minTotal: 0, gift: true, giftFor: name }),
+              body: JSON.stringify({ code, type, value, minTotal: 0, gift: true, giftFor: name, condition: document.getElementById('g-scope').value === 'all' ? '' : document.getElementById('g-scope').value }),
             });
-            const valueLabel = type === 'percent' ? value + '%' : value + ' جنيه';
+            const gs = document.getElementById('g-scope').value;
+            const valueLabel = (type === 'percent' ? value + '%' : value + ' جنيه') + (gs === 'used' ? ' على قطع الاستيراد (المستعمل الوارد)' : gs === 'new' ? ' على القطع الجديدة' : '');
             const msg = `أهلاً ${name} 🧡\nعندك هدية من ${SITE.name}! 🎁\nكود خصم ${valueLabel} خاص بيك: ${code}\nاستخدمه في طلبك الجاي من الموقع 🚗`;
             window.open(`https://wa.me/2${phone.replace(/^0/, '0')}?text=${encodeURIComponent(msg)}`, '_blank');
             toast('🎁 الهدية اتعملت — كمل الإرسال في واتساب');
