@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205x">
+  <link rel="stylesheet" href="/css/style.css?v=20261206a">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -104,9 +104,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261205x"></script>
-  <script src="/js/i18n.js?v=20261205x"></script>
-  <script src="/js/app.js?v=20261205x"></script>
+  <script src="/js/config.js?v=20261206a"></script>
+  <script src="/js/i18n.js?v=20261206a"></script>
+  <script src="/js/app.js?v=20261206a"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -1647,7 +1647,7 @@ ${items}
       <div class="table-wrap"><table class="table prod-table">
         <tr><th>المنتج</th><th>SKU</th><th>السعر</th><th>المخزون</th><th>مبيعات</th><th>تقييم</th><th></th></tr>
         ${products.map((p, idx) => `<tr data-prow="${idx}">
-          <td>${esc(p.name)}<br><small style="color: var(--muted);">${esc(p.brand)} • ${p.condition === 'used' ? 'مستعمل' : 'جديد'} • ${wsInUaeBranch(p) && wsInEgyptBranch(p) ? '🇦🇪🇪🇬 الفرعين' : wsInUaeBranch(p) ? '🇦🇪 الإمارات' : '🇪🇬 مصر'}</small></td>
+          <td><a class="ap-link" href="/product.html?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener" title="شوف القطعة زي ما العميل بيشوفها">${firstImage(p) ? `<img class="ap-thumb" src="${esc(firstImage(p))}" alt="" loading="lazy">` : '<span class="ap-thumb ap-noimg">📷</span>'}<span>${esc(p.name)} <small style="color:var(--accent);">↗</small></span></a><small style="color: var(--muted);">${esc(p.brand)} • ${p.condition === 'used' ? 'مستعمل' : 'جديد'} • ${wsInUaeBranch(p) && wsInEgyptBranch(p) ? '🇦🇪🇪🇬 الفرعين' : wsInUaeBranch(p) ? '🇦🇪 الإمارات' : '🇪🇬 مصر'}</small></td>
           <td dir="ltr">${esc(p.sku)}</td>
           <td><input class="price-inline" type="number" inputmode="numeric" min="0" step="50" data-price="${idx}" value="${Number(p.price) || 0}" title="عدّل السعر واضغط Enter أو اطلع برّه الخانة">
             ${Number(p.oldPrice) > Number(p.price) ? `<br><small class="muted" style="text-decoration:line-through;">${money(p.oldPrice)}</small>` : ''}</td>
