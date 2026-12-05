@@ -377,6 +377,7 @@
       const toLocalInput = (iso) => { if (!iso) return ''; const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
       const eligible = (cfg) => prods.filter((p) => p.stock > 0 && Number(p.price) > 0
         && (!cfg.conditions.length || cfg.conditions.includes(p.condition === 'used' ? 'used' : 'new'))
+        && (!cfg.market || (cfg.market === 'uae' ? wsInUaeBranch(p) : (wsInEgyptBranch(p) || !wsInUaeBranch(p))))
         && (!cfg.categories.length || cfg.categories.includes(p.category))
         && (!cfg.brands.length || cfg.brands.includes(p.brand))
         && (!cfg.minPrice || Number(p.price) >= cfg.minPrice));
@@ -388,6 +389,7 @@
         cashSplit: Number(document.getElementById('fl-csplit').value) || 2,
         cashOrderPct: Number(document.getElementById('fl-corder').value) || 50,
         conditions: [...box.querySelectorAll('[data-fl-cond]:checked')].map((c) => c.value),
+        market: document.getElementById('fl-market').value,
         categories: [...box.querySelectorAll('[data-fl-cat]:checked')].map((c) => c.value),
         brands: [...box.querySelectorAll('[data-fl-brand]:checked')].map((c) => c.value),
         minPrice: Number(document.getElementById('fl-min').value) || 0,
@@ -445,6 +447,7 @@
               <div class="full"><label>نوع القطع (سيب الاتنين فاضيين = كله)</label><div class="st-perms">
                 <label><input type="checkbox" data-fl-cond value="new" ${(f.conditions || []).includes('new') ? 'checked' : ''}> 🆕 جديد</label>
                 <label><input type="checkbox" data-fl-cond value="used" ${(f.conditions || []).includes('used') ? 'checked' : ''}> 🚢 مستعمل وارد (استيراد)</label></div></div>
+              <div><label>🏬 الفرع</label><select id="fl-market"><option value="" ${!f.market ? 'selected' : ''}>مصر والإمارات</option><option value="eg" ${f.market === 'eg' ? 'selected' : ''}>🇪🇬 فرع مصر بس</option><option value="uae" ${f.market === 'uae' ? 'selected' : ''}>🇦🇪 فرع الإمارات بس</option></select></div>
               <div class="full"><label>الماركة (فاضي = كله)</label><div class="st-perms">${['BMW', 'MINI'].map((b) => `<label><input type="checkbox" data-fl-brand value="${b}" ${(f.brands || []).includes(b) ? 'checked' : ''}> ${b}</label>`).join('')}</div></div>
               <div class="full"><label>الفئات (فاضي = كل الفئات)</label><div class="st-perms">${cats.map((c) => `<label><input type="checkbox" data-fl-cat value="${esc(c)}" ${(f.categories || []).includes(c) ? 'checked' : ''}> ${esc(c)}</label>`).join('')}</div></div>
               <div class="full"><label>شكل المهرجان</label><div class="st-perms">
@@ -502,6 +505,7 @@
         box.querySelectorAll('#fl-mode [data-mode]').forEach((b) => b.onclick = () => { box.querySelectorAll('#fl-mode [data-mode]').forEach((x) => x.classList.toggle('on', x === b)); if (b.dataset.mode === 'cashback' && !document.getElementById('fl-title').dataset.touched) { document.getElementById('fl-title').value = 'الكاش باك الجبار'; document.getElementById('fl-titleEn').value = 'Mega Cashback'; document.getElementById('fl-pct').value = 50; } modeUi(); preview(); });
         document.getElementById('fl-title').addEventListener('input', (e) => { e.target.dataset.touched = '1'; });
         ['fl-pct', 'fl-csplit', 'fl-corder'].forEach((id) => document.getElementById(id).addEventListener('input', modeUi));
+        document.getElementById('fl-market').addEventListener('change', preview);
         modeUi();
         preview();
         box.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
@@ -2240,6 +2244,8 @@ ${items}
             <div><label>نوع الكاش باك</label><select id="cb-type"><option value="fixed">مبلغ ثابت (ج.م)</option><option value="percent">نسبة % من سعر القطع</option></select></div>
             <div><label>القيمة</label><input id="cb-value" type="number" min="0" placeholder="1000"></div>
             <div><label>يتحسب</label><select id="cb-per"><option value="item">لكل قطعة (× الكمية)</option><option value="order">مرة واحدة للطلب</option></select></div>
+            <div><label>📦 الحالة</label><select id="cb-cond"><option value="">الجديد والاستيراد</option><option value="new">✨ الجديد بس</option><option value="used">📦 الاستيراد (المستعمل الوارد) بس</option></select></div>
+            <div><label>🏬 الفرع</label><select id="cb-market"><option value="">مصر والإمارات</option><option value="eg">🇪🇬 فرع مصر بس</option><option value="uae">🇦🇪 فرع الإمارات بس</option></select></div>
             <div><label>أقل سعر للقطعة عشان تاخد كاش باك (ج.م)</label><input id="cb-min" type="number" min="0" placeholder="6000"></div>
             <div><label>أقصى كاش باك للطلب الواحد (0 = مفتوح)</label><input id="cb-max" type="number" min="0" value="0"></div>
             <div><label>شرط الاستخدام: الفاتورة الجاية ≥ كام ضعف الكاش باك؟</label><input id="cb-mult" type="number" min="1" step="0.5" value="2"></div>
@@ -2280,7 +2286,10 @@ ${items}
         const q = $('cb-q').value.trim().toLowerCase();
         const min = Number($('cb-min').value) || 0;
         $('cb-sel').textContent = sel.length ? `✅ مختار ${sel.length} قطعة` : 'كل القطع (اللي سعرها فوق الحد الأدنى)';
-        const list = withPrice.filter((p) => !q || (p.name + ' ' + (p.sku || '') + ' ' + (p.oem || '')).toLowerCase().includes(q))
+        const cond = $('cb-cond').value, mk = $('cb-market').value;
+        const list = withPrice.filter((p) => (!q || (p.name + ' ' + (p.sku || '') + ' ' + (p.oem || '')).toLowerCase().includes(q))
+            && (!cond || (cond === 'used' ? p.condition === 'used' : p.condition !== 'used'))
+            && (!mk || (mk === 'uae' ? wsInUaeBranch(p) : (wsInEgyptBranch(p) || !wsInUaeBranch(p)))))
           .sort((a, b) => sel.includes(b.id) - sel.includes(a.id) || b.price - a.price).slice(0, 150);
         $('cb-prods').innerHTML = list.map((p) => `<label style="display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-size:13px;${p.price < min ? 'opacity:.45;' : ''}">
             <input type="checkbox" data-pid="${esc(p.id)}" ${sel.includes(p.id) ? 'checked' : ''} style="width:auto;">
@@ -2300,6 +2309,7 @@ ${items}
           ${Number($('cb-days').value) ? `الرصيد بيخلص بعد ${$('cb-days').value} يوم من الاستلام.` : ''}` : 'اكتب القيمة عشان تشوف مثال.';
       };
       ['cb-q', 'cb-min'].forEach((id) => $(id).addEventListener('input', drawProds));
+      ['cb-cond', 'cb-market'].forEach((id) => $(id).addEventListener('change', drawProds));
       ['cb-value', 'cb-mult', 'cb-days', 'cb-type'].forEach((id) => $(id).addEventListener('input', drawExample));
       $('cb-type').addEventListener('change', () => { $('cb-per').disabled = $('cb-type').value === 'percent'; drawExample(); });
       const fill = (c) => {
@@ -2308,6 +2318,7 @@ ${items}
         $('cb-type').value = c ? c.amountType : 'fixed'; $('cb-value').value = c ? c.value : ''; $('cb-per').value = c ? c.per : 'item';
         $('cb-min').value = c ? c.minPrice || '' : ''; $('cb-max').value = c ? c.maxPerOrder || 0 : 0;
         $('cb-mult').value = c ? c.multiplier : 2; $('cb-days').value = c ? c.validDays : 60;
+        $('cb-cond').value = c ? c.condition || '' : ''; $('cb-market').value = c ? c.market || '' : '';
         $('cb-form-title').textContent = c ? '✏️ تعديل: ' + c.name : '➕ عرض جديد';
         $('cb-reset').style.display = c ? '' : 'none'; drawProds();
       };
@@ -2331,6 +2342,7 @@ ${items}
           await saveCampaign({ ...prev, id: editId || undefined, name: $('cb-name').value, start: $('cb-start').value, end: $('cb-end').value,
             amountType: $('cb-type').value, value: $('cb-value').value, per: $('cb-per').value, minPrice: $('cb-min').value,
             maxPerOrder: $('cb-max').value, multiplier: $('cb-mult').value, validDays: $('cb-days').value, productIds: sel,
+            condition: $('cb-cond').value, market: $('cb-market').value,
             active: editId ? prev.active : true });
           toast('✅ العرض اتحفظ'); loadCashback();
         } catch (e) { toast('⚠️ ' + e.message); }
