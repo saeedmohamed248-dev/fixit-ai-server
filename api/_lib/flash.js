@@ -18,6 +18,7 @@ export function flashConfig(settings = {}) {
     titleEn: String(f.titleEn || '').slice(0, 80),
     startsAt: f.startsAt || '',
     endsAt: f.endsAt || '',
+    market: ['eg', 'uae'].includes(f.market) ? f.market : '', // 🏬 فرع مصر بس / الإمارات بس
     conditions: Array.isArray(f.conditions) ? f.conditions.filter((c) => ['new', 'used'].includes(c)) : [],
     categories: Array.isArray(f.categories) ? f.categories.map(String).slice(0, 30) : [],
     brands: Array.isArray(f.brands) ? f.brands.map(String).slice(0, 5) : [],
@@ -50,10 +51,25 @@ export function flashLive(cfg, now = Date.now(), grace = 0) {
   return now >= s && (!e || now <= e + grace);
 }
 
+// 🏬 فرع القطعة (نفس قاعدة الموقع): الإمارات لو ليها رصيد في فرع إماراتي
+const UAE_RE = /إمارات|امارات|uae|dubai|دبي|الشارقة|sharjah/i;
+const brTxt = (b) => [b && b.name, b && b.location].filter(Boolean).join(' | ');
+export function inUaeBranch(p) {
+  const st = (p.branches || []).filter((b) => Number(b.stock) > 0);
+  if (st.length) return st.some((b) => UAE_RE.test(brTxt(b)));
+  return UAE_RE.test([p.originBranch, p.originLocation, ...(p.branches || []).map(brTxt)].filter(Boolean).join(' | '));
+}
+export function inEgyptBranch(p) {
+  const st = (p.branches || []).filter((b) => Number(b.stock) > 0);
+  if (st.length) return st.some((b) => !UAE_RE.test(brTxt(b)));
+  return !inUaeBranch(p);
+}
 export function flashEligible(p, cfg) {
   if (!p || !(Number(p.price) > 0)) return false;
   if (cfg.excludeIds.includes(p.id)) return false;
   if (cfg.conditions.length && !cfg.conditions.includes(p.condition === 'used' ? 'used' : 'new')) return false;
+  if (cfg.market === 'uae' && !inUaeBranch(p)) return false;
+  if (cfg.market === 'eg' && !inEgyptBranch(p)) return false;
   if (cfg.categories.length && !cfg.categories.includes(p.category)) return false;
   if (cfg.brands.length && !cfg.brands.includes(p.brand)) return false;
   if (cfg.minPrice && Number(p.price) < cfg.minPrice) return false;

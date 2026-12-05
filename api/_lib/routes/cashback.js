@@ -15,7 +15,7 @@ import { getProducts, getOrders, getUsers, logActivity } from '../db.js';
 import { getUser } from '../auth.js';
 import { cors, requireAdmin, validPhone } from '../util.js';
 import * as db from '../db.js';
-import { flashConfig, flashLive, flashEligible, FLASH_GRACE_MS } from '../flash.js';
+import { flashConfig, flashLive, flashEligible, FLASH_GRACE_MS, inUaeBranch as inUae, inEgyptBranch as inEgypt } from '../flash.js';
 
 // 💰 مهرجان الكاش باك (من صفحة الفلاش سيل): كل طلب وقت المهرجان ياخد pct% من اللي دفعه رصيد
 async function festEarn(items, paid) {
@@ -60,13 +60,24 @@ function inWindow(c, at = Date.now()) {
   return true;
 }
 
+// العرض على الجديد/الاستيراد بس، وعلى فرع مصر/الإمارات بس
+function scopeOk(c, p) {
+  if (!p) return !c.condition && !c.market;
+  if (c.condition === 'used' && p.condition !== 'used') return false;
+  if (c.condition === 'new' && p.condition === 'used') return false;
+  if (c.market === 'uae' && !inUae(p)) return false;
+  if (c.market === 'eg' && !inEgypt(p)) return false;
+  return true;
+}
+
 // كام كاش باك هيكسب الطلب ده (أفضل عرض واحد — من غير تجميع عروض)
-export function computeEarn(items, campaigns, at = Date.now()) {
+export function computeEarn(items, campaigns, at = Date.now(), products = null) {
   let best = null;
   for (const c of campaigns) {
     if (!inWindow(c, at)) continue;
     const ids = Array.isArray(c.productIds) ? c.productIds : [];
-    const q = items.filter((i) => (!ids.length || ids.includes(i.id)) && Number(i.price) >= (Number(c.minPrice) || 0));
+    const q = items.filter((i) => (!ids.length || ids.includes(i.id)) && Number(i.price) >= (Number(c.minPrice) || 0)
+      && ((!c.condition && !c.market) || scopeOk(c, (products && products.find((x) => x.id === i.id)) || (c.market ? null : i))));
     if (!q.length) continue;
     const qSub = q.reduce((s, i) => s + i.price * i.qty, 0);
     const qQty = q.reduce((s, i) => s + i.qty, 0);
@@ -141,7 +152,7 @@ export async function applyToNewOrder(order, { redeem, phone }) {
         orderNumber: order.number, at: new Date().toISOString(), take: plan.take });
     }
   }
-  const earn = computeEarn(order.items, campaigns) || await festEarn(order.items, order.total);
+  const earn = computeEarn(order.items, campaigns, Date.now(), await getProducts()) || await festEarn(order.items, order.total);
   if (earn) {
     const c = earn.campaign;
     ledger.push({ id: 'cl' + Date.now() + Math.random().toString(36).slice(2, 5), kind: 'lot', source: 'order', status: 'pending',
@@ -189,7 +200,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET' && q.offers) {
       const list = (await getCampaigns()).filter((c) => inWindow(c)).map((c) => ({
-        id: c.id, name: c.name, start: c.start, end: c.end, productIds: c.productIds || [], minPrice: c.minPrice,
+        id: c.id, name: c.name, start: c.start, end: c.end, productIds: c.productIds || [], minPrice: c.minPrice, condition: c.condition || '', market: c.market || '',
         amountType: c.amountType, value: c.value, per: c.per, maxPerOrder: c.maxPerOrder, multiplier: c.multiplier, validDays: c.validDays,
       }));
       return res.status(200).json(list);
@@ -214,7 +225,7 @@ export default async function handler(req, res) {
         const p = products.find((x) => x.id === i.id);
         return p ? { id: p.id, price: Number(p.price) || 0, qty: Math.max(1, Math.floor(Number(i.qty)) || 1) } : null;
       }).filter(Boolean);
-      const earn = computeEarn(items, await getCampaigns()) || await festEarn(items, Number(body.net) || null);
+      const earn = computeEarn(items, await getCampaigns(), Date.now(), products) || await festEarn(items, Number(body.net) || null);
       const out = { earn: earn ? earn.amount : 0, campaign: earn ? earn.campaign.name : '',
         multiplier: earn ? Number(earn.campaign.multiplier) || 1 : 0, validDays: earn ? Number(earn.campaign.validDays) || 0 : 0,
         split: earn ? Number(earn.campaign.split) || 1 : 1 };
@@ -265,6 +276,8 @@ export default async function handler(req, res) {
         end: /^\d{4}-\d{2}-\d{2}$/.test(c.end || '') ? c.end : '',
         productIds: (Array.isArray(c.productIds) ? c.productIds : []).map(String).slice(0, 500),
         minPrice: Math.max(0, Number(c.minPrice) || 0),
+        condition: ['new', 'used'].includes(c.condition) ? c.condition : '',
+        market: ['eg', 'uae'].includes(c.market) ? c.market : '',
         amountType: c.amountType === 'percent' ? 'percent' : 'fixed',
         value,
         per: c.per === 'order' ? 'order' : 'item',
