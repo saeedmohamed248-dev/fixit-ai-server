@@ -634,9 +634,12 @@
       const hasImg = (p) => (p.images || []).length || p.image;
       // 🇪🇬/🇦🇪 الفصل بين منتجات مصر والإمارات (بنفس قاعدة فروع المخزون)
       let mk = (() => { try { return localStorage.getItem('photos_mk') || 'eg'; } catch { return 'eg'; } })();
+      let cd = (() => { try { return localStorage.getItem('photos_cd') || 'all'; } catch { return 'all'; } })();
       let inS, noImg, noDesc, noCost, base;
       const compute = () => {
         base = mk === 'eg' ? all.filter((p) => wsInEgyptBranch(p) || !wsInUaeBranch(p)) : mk === 'uae' ? all.filter(wsInUaeBranch) : all;
+        // ✨/📦 الجديد لوحده والاستيراد (المستعمل الوارد) لوحده
+        if (cd === 'new') base = base.filter((p) => p.condition !== 'used'); else if (cd === 'used') base = base.filter((p) => p.condition === 'used');
         inS = base.filter((p) => p.stock > 0);
         noImg = inS.filter((p) => !hasImg(p)).sort((a, b) => (b.views || 0) - (a.views || 0) || b.price - a.price);
         noDesc = inS.filter((p) => (p.description || '').trim().length < 40);
@@ -646,8 +649,11 @@
       let shown = 60;
       const draw = () => {
         box.innerHTML = `
-        <div style="display:flex;gap:6px;margin-bottom:12px;">
-          ${[['eg', '🇪🇬 منتجات مصر'], ['uae', '🇦🇪 منتجات الإمارات'], ['all', 'الكل']].map(([k, l]) => `<button class="btn btn-sm ${mk === k ? '' : 'btn-outline'}" data-mk="${k}">${l}</button>`).join('')}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          ${[['eg', '🇪🇬 منتجات مصر'], ['uae', '🇦🇪 منتجات الإمارات'], ['all', 'كل الأسواق']].map(([k, l]) => `<button class="btn btn-sm ${mk === k ? '' : 'btn-outline'}" data-mk="${k}">${l}</button>`).join('')}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+          ${[['all', 'الجديد والاستيراد'], ['new', '✨ الجديد بس'], ['used', '📦 الاستيراد (المستعمل الوارد) بس']].map(([k, l]) => `<button class="btn btn-sm ${cd === k ? '' : 'btn-outline'}" data-cd="${k}">${l}</button>`).join('')}
         </div>
         <div class="stats-grid" style="margin-bottom:14px;">
           <div class="stat-card"><div class="label">📸 متوفرة من غير صور</div><div class="value" style="color:var(--red);">${noImg.length}</div><div class="an-sub">من ${inS.length} قطعة متوفرة</div></div>
@@ -688,6 +694,7 @@
           ${noImg.length > shown ? `<button class="btn btn-sm btn-outline" id="ph-more" style="margin-top:8px;">عرض أكتر (${noImg.length - shown})</button>` : ''}
         </div>`;
         const $ = (x) => document.getElementById(x);
+        box.querySelectorAll('[data-cd]').forEach((b) => b.onclick = () => { cd = b.dataset.cd; try { localStorage.setItem('photos_cd', cd); } catch {} shown = 60; compute(); draw(); });
         box.querySelectorAll('[data-mk]').forEach((b) => b.onclick = () => { mk = b.dataset.mk; try { localStorage.setItem('photos_mk', mk); } catch {} shown = 60; compute(); draw(); });
         if ($('ph-more')) $('ph-more').onclick = () => { shown += 60; draw(); };
         $('ds-prev').onclick = async () => {
