@@ -2651,3 +2651,13 @@ html, body { overflow-x: clip; }
 .product-img-box.no-photo{position:relative}
 .ask-photo{position:absolute;inset-inline:14px;bottom:14px;display:flex;flex-direction:column;align-items:center;gap:2px;background:#25d366;color:#fff;text-decoration:none;border-radius:14px;padding:12px;box-shadow:0 8px 20px #25d36655;font-size:16px}
 .ask-photo small{opacity:.9;font-size:12.5px}
+.cash-tag{background:linear-gradient(135deg,#f59e0b,#d97706)!important;color:#fff}
+.px-flash.cash{background:linear-gradient(135deg,#fff7e6,#fff1cc);border-color:#f59e0b;color:#7c4a03}
+.sh-ex{font-size:clamp(15px,2.4vw,19px);font-weight:700;margin:8px 0;opacity:.95}
+.cb-reg{display:flex;align-items:center;gap:10px;background:#101828;color:#fff;border-radius:14px;padding:12px 14px;margin:8px 0 14px;text-decoration:none}
+.cb-reg>span:first-child{font-size:26px}.cb-reg small{display:block;opacity:.8;font-size:12.5px;line-height:1.5}
+.cb-reg-go{margin-inline-start:auto;background:#fff;color:#101828;border-radius:10px;padding:6px 12px;font-weight:700;white-space:nowrap}
+.cbw-lots{margin-top:10px;display:grid;gap:8px}.cbw-lot{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.cbw-lot small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.cbw-bar{height:6px;background:#eef0f4;border-radius:9px;margin-top:6px;overflow:hidden}.cbw-bar span{display:block;height:100%;background:#16a34a}
+.cbw-fest{display:block;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border-radius:12px;padding:10px 12px;margin-top:10px;text-decoration:none}

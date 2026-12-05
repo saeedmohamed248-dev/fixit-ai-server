@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205v">
+  <link rel="stylesheet" href="/css/style.css?v=20261205x">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,9 +29,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261205v"></script>
-  <script src="/js/i18n.js?v=20261205v"></script>
-  <script src="/js/app.js?v=20261205v"></script>
+  <script src="/js/config.js?v=20261205x"></script>
+  <script src="/js/i18n.js?v=20261205x"></script>
+  <script src="/js/app.js?v=20261205x"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -588,8 +588,14 @@
           <div class="cb-earn">🎁 ${LANG === 'en'
             ? `This order earns you <b>${money(cbInfo.earn)}</b> cashback to spend on your next order${cbInfo.validDays ? ` (valid ${cbInfo.validDays} days after delivery)` : ''}. ${!user ? 'Log in so it is saved to your account.' : ''}`
             : `الطلب ده هيكسبك <b>${money(cbInfo.earn)}</b> كاش باك تشتري بيهم المرة الجاية${cbInfo.validDays ? ` (صالح ${cbInfo.validDays} يوم من الاستلام)` : ''}. ${!user ? 'سجّل دخول عشان يتسجل على حسابك.' : ''}`}
-            <small>${LANG === 'en' ? `Activated on delivery · next order must be at least ${cbInfo.multiplier}× the cashback used` : `بيتفعّل بعد استلام الطلب · الفاتورة الجاية لازم تكون ${cbInfo.multiplier} أضعاف الكاش باك المستخدم`}</small>
-          </div>` : ''}
+            <small>${LANG === 'en'
+              ? `Activated on delivery · use up to ${Math.round(100 / cbInfo.multiplier)}% of each order${cbInfo.split > 1 ? ` · spent over ${cbInfo.split} orders (up to ${money(Math.ceil(cbInfo.earn / cbInfo.split))} each)` : ''}`
+              : `بيتفعّل بعد استلام الطلب · تصرف منه لحد ${Math.round(100 / cbInfo.multiplier)}% من قيمة الطلب${cbInfo.split > 1 ? ` · على ${cbInfo.split} طلبات (لحد ${money(Math.ceil(cbInfo.earn / cbInfo.split))} في كل طلب)` : ''}`}</small>
+          </div>
+          ${!user ? `<a class="cb-reg" href="/account.html?mode=register&next=${encodeURIComponent('/cart.html')}">
+            <span>🎁</span><span><b>${LANG === 'en' ? `Create your account to keep your ${money(cbInfo.earn)} cashback` : `سجّل حسابك علشان الـ ${money(cbInfo.earn)} كاش باك يتحفظلك`}</b>
+            <small>${LANG === 'en' ? 'Takes 30 seconds — your cart stays as it is' : '٣٠ ثانية بس — وسلتك هتفضل زي ما هي، وتتابع رصيدك وتصرفه من حسابك'}</small></span>
+            <span class="cb-reg-go">${LANG === 'en' ? 'Sign up' : 'سجّل'} ←</span></a>` : ''}` : ''}
 
           <h3 class="cx-h">${LANG === 'en' ? 'Your details' : 'بياناتك'}</h3>
           ${!user ? `<div class="note" style="margin: 0;">${t('have_account')}</div>` : ''}

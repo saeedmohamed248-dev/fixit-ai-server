@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205v">
+  <link rel="stylesheet" href="/css/style.css?v=20261205x">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -68,9 +68,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261205v"></script>
-  <script src="/js/i18n.js?v=20261205v"></script>
-  <script src="/js/app.js?v=20261205v"></script>
+  <script src="/js/config.js?v=20261205x"></script>
+  <script src="/js/i18n.js?v=20261205x"></script>
+  <script src="/js/app.js?v=20261205x"></script>
   <script>
     window.SKIP_AUTOVIEW = true; // نسجّل زيارة المنتج بنفسنا مع رقم القطعة
     renderLayout('shop');
@@ -166,6 +166,9 @@
               ${!isWholesale() && dispOld(p) > p.price ? `<span class="px-save">${LANG === 'en' ? 'Save' : 'وفّر'} ${money(dispOld(p) - p.price)}</span>` : ''}
               ${isWholesale() && !wsLocked() ? `<span class="badge badge-brand" style="margin-inline-start:8px;">${t('ws_badge')}</span>` : ''}
             </div>
+            ${p.cashFest ? `<div class="px-flash cash"><span>💰 ${LANG === 'en' ? `Get ${money(Math.round(p.price * p.cashFest.pct / 100))} back as credit (${p.cashFest.pct}%)` : `هتاخد <b>${money(Math.round(p.price * p.cashFest.pct / 100))}</b> رصيد كاش باك (${p.cashFest.pct}%)`}</span>
+              <span>${LANG === 'en' ? 'ends in' : 'العرض بيخلص بعد'} <b data-flash-cd>${cdText(Date.parse(p.cashFest.endsAt) - nowSrv())}</b></span></div>` : ''}
+            ${p.cashSoon ? `<div class="px-flash soon"><span>💰 ${LANG === 'en' ? `${p.cashSoon.pct}% cashback starts in` : `كاش باك ${p.cashSoon.pct}% بيبدأ بعد`} <b data-flash-start>${cdText(Date.parse(p.cashSoon.startsAt) - nowSrv())}</b></span></div>` : ''}
             ${p.flashSoon ? `<div class="px-flash soon"><span>⏳ ${LANG === 'en' ? `Drops to ${money(Math.round(p.price * (1 - p.flashSoon.pct / 100)))} (-${p.flashSoon.pct}%) in` : `هتنزل لـ ${money(Math.round(p.price * (1 - p.flashSoon.pct / 100)))} (خصم ${p.flashSoon.pct}%) بعد`} <b data-flash-start>${cdText(Date.parse(p.flashSoon.startsAt) - nowSrv())}</b></span>
               <span class="pxf-left">${LANG === 'en' ? 'Sale on hold until then' : 'البيع واقف لحد ما يبدأ'}</span>${notifyMeBtn('pxf-notify')}</div>` : ''}
             ${p.flash && p.flash.endsAt ? `<div class="px-flash"><span>⚡ ${LANG === 'en' ? `Flash price — ${p.flash.pct}% off` : `سعر المهرجان — خصم ${p.flash.pct}%`}</span>

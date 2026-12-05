@@ -68,7 +68,7 @@ export default async function handler(req, res) {
       if (category) list = list.filter((p) => p.category === category);
       if (condition) list = list.filter((p) => p.condition === condition);
       // 🏷️ ?sale=1 → المنتجات اللي عليها خصم بس (فلاش أو سعر قديم مشطوب)
-      if (req.query.sale) list = list.filter((p) => p.flash || Number(p.oldPrice) > Number(p.price));
+      if (req.query.sale) list = list.filter((p) => p.flash || p.cashFest || Number(p.oldPrice) > Number(p.price));
       if (model) { const M = String(model).toUpperCase(); list = list.filter((p) => p.fits.includes(M)); }
       if (q) {
         // 🔎 بحث ذكي: يوحّد الحروف العربي ويفهم الجمع/المرادفات، ويرتّب الأقرب الأول

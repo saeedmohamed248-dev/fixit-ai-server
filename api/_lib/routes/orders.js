@@ -74,7 +74,7 @@ export default async function handler(req, res) {
       // ⚡ سعر الفلاش سيل (بدقيقتين سماح للي كان بيدفع لما العداد خلص) — قطاعي بس
       let fcfg = null;
       try { fcfg = flashConfig(await getSettings()); } catch {}
-      const flashOn = fcfg && body.mode !== 'wholesale' && flashLive(fcfg, Date.now(), FLASH_GRACE_MS);
+      const flashOn = fcfg && fcfg.mode !== 'cashback' && body.mode !== 'wholesale' && flashLive(fcfg, Date.now(), FLASH_GRACE_MS);
       const flashFor = (product) => (flashOn && flashEligible(product, fcfg) ? flashPrice(product.price, fcfg, product.cost) : Number(product.price));
       const orderItems = [];
 

@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205v">
+  <link rel="stylesheet" href="/css/style.css?v=20261205x">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -104,9 +104,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261205v"></script>
-  <script src="/js/i18n.js?v=20261205v"></script>
-  <script src="/js/app.js?v=20261205v"></script>
+  <script src="/js/config.js?v=20261205x"></script>
+  <script src="/js/i18n.js?v=20261205x"></script>
+  <script src="/js/app.js?v=20261205x"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -383,6 +383,10 @@
       const read = () => ({
         title: document.getElementById('fl-title').value.trim(), titleEn: document.getElementById('fl-titleEn').value.trim(),
         pct: Number(document.getElementById('fl-pct').value) || 0,
+        mode: (document.querySelector('#fl-mode .on') || {}).dataset?.mode || 'discount',
+        cashDays: Number(document.getElementById('fl-cdays').value) || 90,
+        cashSplit: Number(document.getElementById('fl-csplit').value) || 2,
+        cashOrderPct: Number(document.getElementById('fl-corder').value) || 50,
         conditions: [...box.querySelectorAll('[data-fl-cond]:checked')].map((c) => c.value),
         categories: [...box.querySelectorAll('[data-fl-cat]:checked')].map((c) => c.value),
         brands: [...box.querySelectorAll('[data-fl-brand]:checked')].map((c) => c.value),
@@ -420,6 +424,17 @@
           ${isLive ? '<div class="order-card" id="fl-stats" style="margin-bottom:14px;"></div>' : ''}
           <div class="order-card">
             <h3 style="margin-bottom:10px;">⚙️ تفاصيل العرض</h3>
+            <label>نوع المهرجان</label>
+            <div class="care-pick" id="fl-mode" style="margin-bottom:10px;">
+              <button type="button" data-mode="discount" class="${f.mode !== 'cashback' ? 'on' : ''}"><b>⚡ خصم على السعر</b><small>السعر بينزل وقت العرض</small></button>
+              <button type="button" data-mode="cashback" class="${f.mode === 'cashback' ? 'on' : ''}"><b>💰 الكاش باك الجبار</b><small>السعر زي ما هو — والعميل ياخد % من طلبه رصيد</small></button>
+            </div>
+            <div id="fl-cash" class="form-grid" style="${f.mode === 'cashback' ? '' : 'display:none;'}background:#fff7e6;border:1px solid #f5c26b;border-radius:12px;padding:10px;margin-bottom:10px;">
+              <div><label>🗓️ صلاحية الرصيد (أيام)</label><input id="fl-cdays" type="number" min="1" max="365" value="${f.cashDays || 90}"></div>
+              <div><label>🪙 الرصيد بيتصرف على كام مرة</label><input id="fl-csplit" type="number" min="1" max="10" value="${f.cashSplit || 2}"></div>
+              <div><label>📏 أقصى صرف من الرصيد = % من قيمة الطلب</label><input id="fl-corder" type="number" min="10" max="100" value="${f.cashOrderPct || 50}"></div>
+              <div class="muted" style="font-size:13px;align-self:center;" id="fl-cash-ex"></div>
+            </div>
             <div class="form-grid">
               <div><label>اسم العرض (بيظهر للعميل)</label><input id="fl-title" value="${esc(f.title || 'مهرجان الساعة الذهبية')}"></div>
               <div><label>بالإنجليزي</label><input id="fl-titleEn" dir="ltr" value="${esc(f.titleEn || 'Golden Hour Sale')}"></div>
@@ -474,6 +489,20 @@
           </div>`;
         box.querySelectorAll('input').forEach((i) => i.addEventListener('input', preview));
         box.querySelectorAll('input[type=checkbox],input[type=radio]').forEach((i) => i.addEventListener('change', preview));
+        // 💰 تبديل نوع المهرجان (خصم / كاش باك)
+        const pctLbl = document.getElementById('fl-pct').previousElementSibling;
+        const modeUi = () => {
+          const cash = (document.querySelector('#fl-mode .on') || {}).dataset?.mode === 'cashback';
+          document.getElementById('fl-cash').style.display = cash ? '' : 'none';
+          pctLbl.textContent = cash ? 'نسبة الكاش باك % (من قيمة الطلب)' : 'نسبة الخصم %';
+          const pc = Number(document.getElementById('fl-pct').value) || 0, sp = Number(document.getElementById('fl-csplit').value) || 2, op = Number(document.getElementById('fl-corder').value) || 50;
+          const cr = Math.round(1000 * pc / 100);
+          document.getElementById('fl-cash-ex').innerHTML = `مثال: اشتري بـ 1,000 ← رصيد <b>${cr}</b> · يصرف لحد <b>${Math.ceil(cr / sp)}</b> في كل طلب (ومايزيدش عن ${op}% من الطلب)`;
+        };
+        box.querySelectorAll('#fl-mode [data-mode]').forEach((b) => b.onclick = () => { box.querySelectorAll('#fl-mode [data-mode]').forEach((x) => x.classList.toggle('on', x === b)); if (b.dataset.mode === 'cashback' && !document.getElementById('fl-title').dataset.touched) { document.getElementById('fl-title').value = 'الكاش باك الجبار'; document.getElementById('fl-titleEn').value = 'Mega Cashback'; document.getElementById('fl-pct').value = 50; } modeUi(); preview(); });
+        document.getElementById('fl-title').addEventListener('input', (e) => { e.target.dataset.touched = '1'; });
+        ['fl-pct', 'fl-csplit', 'fl-corder'].forEach((id) => document.getElementById(id).addEventListener('input', modeUi));
+        modeUi();
         preview();
         box.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
           const cfg = read(); if (!cfg.pct) return toast('اكتب نسبة الخصم');
@@ -482,7 +511,7 @@
           const hold = document.getElementById('fl-hold').checked;
           const start = after ? n + after * 6e4 : n - 5000;
           const when = after ? `يبدأ بعد ${document.getElementById('fl-after').selectedOptions[0].text.replace('بعد ', '')}${hold ? ' (والبيع على قطع العرض واقف لحد ما يبدأ)' : ''}` : 'يبدأ دلوقتي';
-          if (!confirm(`خصم ${cfg.pct}% على ${eligible(cfg).length} قطعة لمدة ${b.dataset.lbl} — ${when}. تمام؟`)) return;
+          if (!confirm(`${cfg.mode === 'cashback' ? 'كاش باك' : 'خصم'} ${cfg.pct}% على ${eligible(cfg).length} قطعة لمدة ${b.dataset.lbl} — ${when}. تمام؟`)) return;
           save({ ...cfg, holdBefore: hold, active: true, startsAt: new Date(start).toISOString(), endsAt: new Date(start + Number(b.dataset.go) * 6e4).toISOString() }, after ? '⏳ العداد اشتغل — المهرجان جاي!' : '⚡ المهرجان اشتغل!');
         });
         document.getElementById('fl-sched').onclick = () => {

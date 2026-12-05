@@ -15,6 +15,23 @@ import { getProducts, getOrders, getUsers, logActivity } from '../db.js';
 import { getUser } from '../auth.js';
 import { cors, requireAdmin, validPhone } from '../util.js';
 import * as db from '../db.js';
+import { flashConfig, flashLive, flashEligible, FLASH_GRACE_MS } from '../flash.js';
+
+// 💰 مهرجان الكاش باك (من صفحة الفلاش سيل): كل طلب وقت المهرجان ياخد pct% من اللي دفعه رصيد
+async function festEarn(items, paid) {
+  try {
+    const cfg = flashConfig(await db.getSettings());
+    if (!cfg.active || cfg.mode !== 'cashback' || !flashLive(cfg, Date.now(), FLASH_GRACE_MS)) return null;
+    const products = await getProducts();
+    const sub = items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 1), 0);
+    const elig = items.reduce((s, i) => { const p = products.find((x) => x.id === i.id) || i; return s + (flashEligible(p, cfg) ? (Number(i.price) || 0) * (Number(i.qty) || 1) : 0); }, 0);
+    if (!elig || !sub) return null;
+    const base = paid != null ? Math.min(elig, elig * (Number(paid) / sub)) : elig; // على اللي اتدفع فعلاً بعد أي خصم
+    const amount = Math.round(base * cfg.pct / 100);
+    if (amount <= 0) return null;
+    return { amount, campaign: { id: 'fest', name: cfg.title || 'مهرجان الكاش باك', multiplier: 100 / cfg.cashOrderPct, validDays: cfg.cashDays, split: cfg.cashSplit } };
+  } catch { return null; }
+}
 
 const DAY = 86400000;
 const round = (n) => Math.round(Number(n) || 0);
@@ -82,10 +99,12 @@ export function redeemPlan(ledger, phone, net) {
     const m = Math.max(maxMult, Number(l.multiplier) || 1);
     const cap = Math.floor(net / m) - used; // أقصى إضافة مع المضاعف ده
     if (cap <= 0) break;
-    const amt = Math.min(l.remaining, cap);
+    // 🪙 رصيد بيتصرف على كام مرة: أقصى صرف من الدفعة دي في الطلب الواحد = قيمتها ÷ عدد المرات
+    const perUse = Number(l.split) > 1 ? Math.ceil(Number(l.amount) / Number(l.split)) : Infinity;
+    const amt = Math.min(l.remaining, cap, perUse);
     take.push({ id: l.id, amt });
     used += amt; maxMult = m;
-    if (amt < l.remaining) break;
+    if (amt < l.remaining && amt < perUse) break;
   }
   // أقل مضاعف مطلوب لاستخدام كل الرصيد
   const fullMult = lots.reduce((m, l) => Math.max(m, Number(l.multiplier) || 1), 1);
@@ -122,13 +141,13 @@ export async function applyToNewOrder(order, { redeem, phone }) {
         orderNumber: order.number, at: new Date().toISOString(), take: plan.take });
     }
   }
-  const earn = computeEarn(order.items, campaigns);
+  const earn = computeEarn(order.items, campaigns) || await festEarn(order.items, order.total);
   if (earn) {
     const c = earn.campaign;
     ledger.push({ id: 'cl' + Date.now() + Math.random().toString(36).slice(2, 5), kind: 'lot', source: 'order', status: 'pending',
       phone: p, name: order.customer.name, amount: earn.amount, remaining: earn.amount,
       campaignId: c.id, campaignName: c.name, orderNumber: order.number,
-      multiplier: Number(c.multiplier) || 1, validDays: Number(c.validDays) || 0, at: new Date().toISOString() });
+      multiplier: Number(c.multiplier) || 1, validDays: Number(c.validDays) || 0, split: Number(c.split) || 1, at: new Date().toISOString() });
   }
   await saveLedger(ledger);
   return { cashbackUsed, cashbackEarned: earn ? earn.amount : 0, cashbackCampaign: earn ? earn.campaign.name : '' };
@@ -195,9 +214,10 @@ export default async function handler(req, res) {
         const p = products.find((x) => x.id === i.id);
         return p ? { id: p.id, price: Number(p.price) || 0, qty: Math.max(1, Math.floor(Number(i.qty)) || 1) } : null;
       }).filter(Boolean);
-      const earn = computeEarn(items, await getCampaigns());
+      const earn = computeEarn(items, await getCampaigns()) || await festEarn(items, Number(body.net) || null);
       const out = { earn: earn ? earn.amount : 0, campaign: earn ? earn.campaign.name : '',
-        multiplier: earn ? Number(earn.campaign.multiplier) || 1 : 0, validDays: earn ? Number(earn.campaign.validDays) || 0 : 0 };
+        multiplier: earn ? Number(earn.campaign.multiplier) || 1 : 0, validDays: earn ? Number(earn.campaign.validDays) || 0 : 0,
+        split: earn ? Number(earn.campaign.split) || 1 : 1 };
       const s = getUser(req);
       if (s) {
         const u = (await getUsers()).find((x) => x.id === s.uid);
