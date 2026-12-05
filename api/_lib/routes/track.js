@@ -56,6 +56,7 @@ function memExec(cmds) {
     switch (op) {
       case 'HINCRBY': { const h = mem.get(key) || new Map(); mem.set(key, h); h.set(a[0], (Number(h.get(a[0])) || 0) + Number(a[1])); return h.get(a[0]); }
       case 'HSET': { const h = mem.get(key) || new Map(); mem.set(key, h); for (let i = 0; i < a.length; i += 2) h.set(a[i], a[i + 1]); return 1; }
+      case 'HGET': { const h = mem.get(key); return h && h.has(a[0]) ? String(h.get(a[0])) : null; }
       case 'HGETALL': { const h = mem.get(key); return h ? [...h].flat().map(String) : []; }
       case 'PFADD': { const s = mem.get(key) || new Set(); mem.set(key, s); const had = s.has(a[0]); s.add(a[0]); return had ? 0 : 1; }
       case 'PFCOUNT': { const u = new Set(); [key, ...a].forEach((k) => (mem.get(k) || []).forEach((v) => u.add(v))); return u.size; }
@@ -76,6 +77,53 @@ const exec = (cmds) => (hasPersistence ? kvPipeline(cmds) : Promise.resolve(memE
 const toObj = (flat) => { const o = {}; for (let i = 0; i < (flat || []).length; i += 2) o[flat[i]] = Number(flat[i + 1]) || flat[i + 1]; return o; };
 
 /* ---------- تسجيل ---------- */
+/* ---------- 📱 تطبيق العملاء (PWA): تثبيت / فتح / بانر ---------- */
+// كل جهاز ليه سجل واحد في an:pwa (hash): أول تثبيت، آخر فتحة، عدد الفتحات، النظام، العميل لو مسجّل.
+// المتصفحات مابتبلّغش بالمسح — فـ«غالباً اتمسح» = متثبّت وماتفتحش من 30 يوم.
+const PWA_ACTS = ['install', 'open', 'shown', 'click', 'accepted', 'declined', 'dismiss', 'ios_help'];
+async function recordPwa(req, b) {
+  const ua = String(req.headers['user-agent'] || '');
+  if (!ua || BOT_RE.test(ua)) return;
+  const vid = clean(b.vid, 40), act = clean(b.act, 12);
+  if (!/^[a-z0-9-]{8,40}$/i.test(vid) || !PWA_ACTS.includes(act)) return;
+  const { date } = cairoParts();
+  const cmds = [['HINCRBY', `an:d:${date}`, 'pwa:' + act, 1]];
+  if (act === 'install' || act === 'open') {
+    const [raw] = await exec([['HGET', 'an:pwa', vid]]);
+    let d = {}; try { d = JSON.parse(raw || '{}') || {}; } catch {}
+    const now = Date.now();
+    d.first = d.first || now; d.last = now;
+    d.opens = (Number(d.opens) || 0) + (act === 'open' ? 1 : 0);
+    d.os = clean(b.os, 10) || d.os || '';
+    if (b.uid) { d.uid = clean(b.uid, 30); d.name = clean(b.uname, 60); }
+    if (act === 'install') d.installedAt = d.installedAt || now;
+    cmds.push(['HSET', 'an:pwa', vid, JSON.stringify(d)]);
+  }
+  await exec(cmds);
+}
+async function pwaReport(days) {
+  const [all] = await exec([['HGETALL', 'an:pwa']]);
+  const obj = toObj(all);
+  const now = Date.now(), DAY = 864e5;
+  const devs = Object.entries(obj).map(([vid, v]) => { let d = {}; try { d = JSON.parse(v); } catch {} return { vid: vid.slice(0, 8), ...d }; })
+    .sort((a, b) => (b.last || 0) - (a.last || 0));
+  const funnel = {};
+  const dl = lastDays(days);
+  const rows = await exec(dl.map((d) => ['HGETALL', `an:d:${d}`]));
+  rows.forEach((r) => { const o = toObj(r); PWA_ACTS.forEach((k) => { funnel[k] = (funnel[k] || 0) + (Number(o['pwa:' + k]) || 0); }); });
+  return {
+    total: devs.length,
+    active7: devs.filter((d) => now - d.last < 7 * DAY).length,
+    active30: devs.filter((d) => now - d.last < 30 * DAY).length,
+    gone: devs.filter((d) => now - d.last >= 30 * DAY).length,
+    newInRange: devs.filter((d) => now - (d.first || 0) < days * DAY).length,
+    byOs: devs.reduce((m, d) => { m[d.os || 'other'] = (m[d.os || 'other'] || 0) + 1; return m; }, {}),
+    customers: devs.filter((d) => d.uid).length,
+    funnel,
+    list: devs.slice(0, 200),
+  };
+}
+
 async function record(req, b) {
   const ua = String(req.headers['user-agent'] || '');
   if (!ua || BOT_RE.test(ua)) return;
@@ -345,7 +393,8 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'POST') {
       if (!rateLimit(req, res, 'track', 150)) return;
-      await record(req, req.body || {});
+      const body = req.body || {};
+      if (body.t === 'pwa') await recordPwa(req, body); else await record(req, body);
       return res.status(200).json({ ok: true });
     }
     // 👀 عدّاد عام للرئيسية: متصلين الآن + زوار اليوم (أرقام حقيقية، كاش 30 ثانية)
@@ -360,6 +409,9 @@ export default async function handler(req, res) {
     }
     if (req.method === 'GET') {
       if (!requireAdmin(req, res)) return;
+      if (req.query && req.query.pwa) {
+        return res.status(200).json(await pwaReport(Math.min(365, Math.max(1, Number(req.query.days) || 30))));
+      }
       if (req.query && req.query.session) {
         const sid = clean(req.query.session, 24);
         const [steps, meta] = await exec([['LRANGE', `an:s:${sid}`, 0, -1], ['HGETALL', `an:sm:${sid}`]]);

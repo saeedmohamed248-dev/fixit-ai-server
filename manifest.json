@@ -1,12 +1,24 @@
 {
+  "id": "/?app=fixit",
   "name": "FixIt — قطع غيار BMW & MINI",
   "short_name": "FixIt",
   "description": "قطع غيار BMW وميني كوبر — جديد ومستعمل وارد بضمان",
-  "start_url": "/",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#f4f5f7",
   "theme_color": "#101828",
   "icons": [
-    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "/assets/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "العروض", "url": "/sale.html?source=pwa", "icons": [{ "src": "/assets/app-icon-192.png", "sizes": "192x192" }] },
+    { "name": "السلة", "url": "/cart.html?source=pwa", "icons": [{ "src": "/assets/app-icon-192.png", "sizes": "192x192" }] },
+    { "name": "حسابي", "url": "/account.html?source=pwa", "icons": [{ "src": "/assets/app-icon-192.png", "sizes": "192x192" }] }
   ]
 }

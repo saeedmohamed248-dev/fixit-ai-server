@@ -2547,3 +2547,14 @@ body.fest-neon .buy-now { background: #db2777; } body.fest-gold .buy-now { backg
   .prod-table .price-inline { width: 110px; }
   .prod-table .stock-btn { min-width: 38px; min-height: 38px; }
 }
+/* 📱 بانر تطبيق العملاء */
+.pwa-bar{position:fixed;inset-inline:10px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9998;display:flex;align-items:center;gap:10px;background:#101828;color:#fff;padding:10px 12px;border-radius:16px;box-shadow:0 10px 30px #0004;animation:pwaUp .35s ease}
+.pwa-bar img{border-radius:10px}
+.pwa-bar div{flex:1;line-height:1.3}.pwa-bar small{display:block;opacity:.75;font-size:12px}
+.pwa-bar .btn{background:#fff;color:#101828;white-space:nowrap}
+.pwa-x{background:none;border:0;color:#fff;opacity:.6;font-size:18px;padding:4px 6px;cursor:pointer}
+@keyframes pwaUp{from{transform:translateY(120%);opacity:0}to{transform:none;opacity:1}}
+.pwa-sheet{position:fixed;inset:0;z-index:9999;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+.pwa-card{background:#fff;color:#101828;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));text-align:center}
+.pwa-card img{border-radius:16px}.pwa-card ol{text-align:start;line-height:1.9;padding-inline-start:20px;margin:12px 0 16px}
+.pwa-card .btn{width:100%}
