@@ -10,6 +10,15 @@ import { generateFromOrder } from './maintenance.js';
 import { markRecovered } from './carts.js';
 import { applyToNewOrder, onOrderStatus } from './cashback.js';
 import { pushAdmins } from '../push.js';
+import { pushOrderStatus } from '../autopush.js';
+
+// 📣 مصدر الطلب (أول إعلان/لينك جاب العميل) — علشان تقرير «أنهي إعلان بيجيب فلوس»
+function cleanAttr(a) {
+  if (!a || typeof a !== 'object') return undefined;
+  const c = (v, n) => String(v || '').replace(/[^\w\u0600-\u06FF .:/-]/g, '').trim().slice(0, n);
+  const out = { src: c(a.src, 30).toLowerCase(), camp: c(a.camp, 80), med: c(a.med, 30).toLowerCase(), at: c(a.at, 30) };
+  return out.src ? out : undefined;
+}
 import { sendCapi } from '../meta.js';
 import { heldByOthers, releaseHolds } from './flash.js';
 import { flashConfig, flashLive, flashEligible, flashPrice, flashPctFor, flashHold, FLASH_GRACE_MS } from '../flash.js';
@@ -66,7 +75,7 @@ export default async function handler(req, res) {
       let fcfg = null;
       try { fcfg = flashConfig(await getSettings()); } catch {}
       const flashOn = fcfg && body.mode !== 'wholesale' && flashLive(fcfg, Date.now(), FLASH_GRACE_MS);
-      const flashFor = (product) => (flashOn && flashEligible(product, fcfg) ? flashPrice(product.price, fcfg) : Number(product.price));
+      const flashFor = (product) => (flashOn && flashEligible(product, fcfg) ? flashPrice(product.price, fcfg, product.cost) : Number(product.price));
       const orderItems = [];
 
       // السعر يُحسب من قاعدة البيانات وليس من المتصفح
@@ -85,7 +94,7 @@ export default async function handler(req, res) {
         // ⛔ القطعة دي هتنزل في المهرجان — البيع واقف لحد ما يبدأ
         if (fcfg && flashHold(fcfg) && flashEligible(product, fcfg)) {
           const mins = Math.max(1, Math.ceil((Date.parse(fcfg.startsAt) - Date.now()) / 6e4));
-          return res.status(409).json({ error: `«${product.name}» هتنزل لـ ${flashPrice(product.price, fcfg)} ج.م (خصم ${flashPctFor(product.price, fcfg)}%) بعد ${mins} دقيقة — سيبها في السلة وأكّد طلبك أول ما المهرجان يبدأ ⚡`, flashHold: true, startsAt: fcfg.startsAt });
+          return res.status(409).json({ error: `«${product.name}» هتنزل لـ ${flashPrice(product.price, fcfg, product.cost)} ج.م (خصم ${flashPctFor(product.price, fcfg, product.cost)}%) بعد ${mins} دقيقة — سيبها في السلة وأكّد طلبك أول ما المهرجان يبدأ ⚡`, flashHold: true, startsAt: fcfg.startsAt });
         }
         if (!(Number(product.price) > 0)) {
           return res.status(400).json({ error: `"${product.name}" سعره بيتحدد عند الطلب — كلّمنا واتساب` });
@@ -215,6 +224,8 @@ export default async function handler(req, res) {
         creditUsed,
         total: netBeforeCredit - creditUsed,
         source: 'website',
+        vid: /^[a-z0-9-]{8,40}$/i.test(String(body.vid || '')) ? String(body.vid) : undefined,
+        attr: cleanAttr(body.attr),
       };
 
       // 💚 «وفّرت مع فيكس إت»: السعر اللي العميل اتقاله برّه (من حاسبة التوفير) — نحسب الفرق ونخزّنه على الطلب
@@ -445,14 +456,17 @@ export default async function handler(req, res) {
       if (status === 'cancelled' && order.refDiscount && order.userId) {
         try { const users = await getUsers(); const u = users.find((x) => x.id === order.userId); if (u && u.refUsed === order.number) { delete u.refUsed; await saveUsers(users); } } catch {}
       }
+      const prevStatus = order.status;
       order.status = status;
       if (status === 'delivered' && !order.deliveredAt) order.deliveredAt = new Date().toISOString();
+      const statusChanged = prevStatus !== status;
       try { await onOrderStatus(order, status); } catch {}
       if (typeof req.body.adminNote === 'string') order.adminNote = req.body.adminNote;
       await saveOrders(orders);
       await logActivity('status', `📦 الطلب ${order.number} اتغيرت حالته إلى "${STATUS_AR[status]}"`);
-      // 📧 إيميل تحديث الحالة
+      // 📧 إيميل تحديث الحالة + 🔔 إشعار للعميل على موبايله
       try { await sendStatusUpdate(order, order.email); } catch {}
+      if (statusChanged) try { await pushOrderStatus(order, status); } catch {}
       return res.status(200).json(order);
     }
 

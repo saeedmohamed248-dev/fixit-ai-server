@@ -10,19 +10,11 @@ import { getKV, setKV, kvPipeline, hasPersistence } from '../db.js';
 import { verifyToken } from '../auth.js';
 import { cors, rateLimit, requireAdmin, adminIdentity } from '../util.js';
 import { vapidKeys, vapidJwt } from '../push.js';
+import { autoMsg, AUTO_KINDS, pexec } from '../autopush.js';
 
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 const hash = (ep) => crypto.createHash('sha256').update(String(ep)).digest('base64url').slice(0, 22);
-const mem = new Map();
-const exec = (cmds) => (hasPersistence ? kvPipeline(cmds) : Promise.resolve(cmds.map(([op, key, f, v]) => {
-  const h = mem.get(key) || new Map(); mem.set(key, h);
-  if (op === 'HSET') { h.set(f, v); return 1; }
-  if (op === 'HGET') return h.has(f) ? h.get(f) : null;
-  if (op === 'HINCRBY') { h.set(f, (Number(h.get(f)) || 0) + Number(v)); return h.get(f); }
-  if (op === 'HGETALL') return [...h].flat().map(String);
-  if (op === 'EXPIRE') return 1;
-  return null;
-})));
+const exec = pexec;
 const toObj = (flat) => { const o = {}; for (let i = 0; i < (flat || []).length; i += 2) o[flat[i]] = Number(flat[i + 1]) || 0; return o; };
 const subsKey = 'cust_push';
 
@@ -88,6 +80,12 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && b.action === 'inbox') {
       const [cid] = await exec([['HGET', 'push:pending', hash(b.ep || '')]]);
       if (!cid) return res.status(200).json(null);
+      if (String(cid).startsWith('pa')) {
+        const m = await autoMsg(cid);
+        if (!m) return res.status(200).json(null);
+        await exec([['HINCRBY', 'push:auto', m.kind + ':delivered', 1]]);
+        return res.status(200).json({ id: m.id, title: m.title, body: m.body, url: m.url + (m.url.includes('?') ? '&' : '?') + 'utm_source=push&utm_campaign=auto_' + m.kind });
+      }
       const camps = await getKV('push_campaigns', []);
       const c = camps.find((x) => x.id === cid);
       if (!c) return res.status(200).json(null);
@@ -96,6 +94,7 @@ export default async function handler(req, res) {
     }
     if (req.method === 'POST' && b.action === 'click') {
       if (/^pc\d+$/.test(String(b.cid || ''))) await exec([['HINCRBY', 'push:c:' + b.cid, 'clicks', 1]]);
+      else if (/^pa\w+$/.test(String(b.cid || ''))) { const m = await autoMsg(b.cid); if (m) await exec([['HINCRBY', 'push:auto', m.kind + ':clicks', 1]]); }
       return res.status(200).json({ ok: true });
     }
 
@@ -119,7 +118,21 @@ export default async function handler(req, res) {
         people: subs.filter((s) => s.uid).map((s) => ({ uid: s.uid, name: s.uname, os: s.os })).filter((p, i, a) => a.findIndex((x) => x.uid === p.uid) === i).slice(0, 500),
         devices: subs.slice(-200).reverse().map((s) => ({ id: hash(s.endpoint), name: s.uname || '', os: s.os || '', app: Boolean(s.standalone), at: s.at })),
         campaigns: camps.map((c, i) => ({ ...c, stats: toObj(stats[i]) })),
+        auto: await (async () => {
+          const [flat] = await exec([['HGETALL', 'push:auto']]);
+          const o = toObj(flat);
+          const st = (await import('../db.js')).getSettings;
+          let cfg = {}; try { cfg = (await st()).autoPush || {}; } catch {}
+          return Object.entries(AUTO_KINDS).map(([k, label]) => ({ kind: k, label, on: cfg[k] !== false, sent: o[k + ':sent'] || 0, delivered: o[k + ':delivered'] || 0, clicks: o[k + ':clicks'] || 0 }));
+        })(),
       });
+    }
+    if (req.method === 'POST' && b.action === 'autoToggle') {
+      const { getSettings, saveSettings } = await import('../db.js');
+      const st = await getSettings();
+      st.autoPush = { ...(st.autoPush || {}), [clean(b.kind, 12)]: Boolean(b.on) };
+      await saveSettings(st);
+      return res.status(200).json({ ok: true, autoPush: st.autoPush });
     }
     if (req.method === 'POST' && b.action === 'send') {
       const title = clean(b.title, 70), body = clean(b.body, 200);

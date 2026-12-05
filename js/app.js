@@ -1892,3 +1892,24 @@ async function enablePush(btn) {
     document.body.appendChild(d);
   }, 4000);
 })();
+
+/* ---------- 📣 مصدر العميل (أول إعلان/لينك جابه) — بيتبعت مع الطلب لتقرير الإعلانات ---------- */
+function getAttr() {
+  try { const a = JSON.parse(localStorage.getItem('fx_attr') || 'null'); if (a && Date.now() - Date.parse(a.at) < 30 * 864e5) return a; } catch {}
+  return null;
+}
+(function captureAttr() {
+  try {
+    const q = new URLSearchParams(location.search);
+    let a = null;
+    if (q.get('utm_source')) a = { src: q.get('utm_source'), camp: q.get('utm_campaign') || '', med: q.get('utm_medium') || '' };
+    else if (q.get('fbclid')) a = { src: 'facebook', camp: q.get('utm_campaign') || '', med: 'paid' };
+    else if (q.get('gclid')) a = { src: 'google', camp: q.get('utm_campaign') || '', med: 'paid' };
+    else if (!getAttr() && document.referrer && !document.referrer.includes(location.hostname)) {
+      const h = new URL(document.referrer).hostname.replace(/^www\.|^m\.|^l\.|^lm\./, '');
+      a = { src: /google\./.test(h) ? 'google' : /facebook|fb\./.test(h) ? 'facebook' : /instagram/.test(h) ? 'instagram' : /tiktok/.test(h) ? 'tiktok' : h.slice(0, 30), camp: '', med: 'organic' };
+    }
+    // آخر إعلان دوس عليه بيكسب (Last click) — بس الدخول العادي مش بيمسح مصدر الإعلان
+    if (a) localStorage.setItem('fx_attr', JSON.stringify({ ...a, at: new Date().toISOString() }));
+  } catch {}
+})();
