@@ -847,6 +847,15 @@ function setPartChoice(id, partNumber) {
   if (partNumber) pc[id] = String(partNumber); else delete pc[id];
   try { localStorage.setItem('cartPart', JSON.stringify(pc)); } catch {}
 }
+/* 🎨 اللون/الاختيار اللي العميل اختاره لكل قطعة في السلة */
+function getVarChoices() { try { return JSON.parse(localStorage.getItem('cartVar')) || {}; } catch { return {}; } }
+function setVarChoice(id, name) {
+  const v = getVarChoices();
+  if (name) v[id] = String(name); else delete v[id];
+  try { localStorage.setItem('cartVar', JSON.stringify(v)); } catch {}
+}
+// سعر القطعة حسب الاختيار (لو الاختيار ليه سعر مختلف)
+function variantOf(p) { const n = getVarChoices()[p.id]; return (p.variants || []).find((v) => v.name === n) || null; }
 function cartCount() {
   return Object.values(getCart()).reduce((a, b) => a + b, 0);
 }
@@ -1285,7 +1294,7 @@ function productCard(p) {
   <a class="card ${out ? 'card-out' : ''}" href="${productUrl(p)}">
     <div class="card-img-wrap">
       ${productImage(p)}
-      ${p.flash && flashLiveNow() && FLASH.boost && FLASH.boost.buyNow && !(p.positions && p.positions.length) && !(p.partNumbers && p.partNumbers.length > 1) && p.stock > 0 ? `<span class="buy-now" role="button" data-buynow="${esc(p.id)}">⚡ ${LANG === 'en' ? 'Buy now' : 'اشتري دلوقتي'}</span>` : ''}
+      ${p.flash && flashLiveNow() && FLASH.boost && FLASH.boost.buyNow && !(p.positions && p.positions.length) && !(p.partNumbers && p.partNumbers.length > 1) && !(p.variants && p.variants.length) && p.stock > 0 ? `<span class="buy-now" role="button" data-buynow="${esc(p.id)}">⚡ ${LANG === 'en' ? 'Buy now' : 'اشتري دلوقتي'}</span>` : ''}
       ${p.cashFest ? `<span class="discount-tag flash-tag cash-tag">💰 ${p.cashFest.pct}% ${LANG === 'en' ? 'cashback' : 'كاش باك'}</span>` : p.cashSoon ? `<span class="discount-tag flash-tag soon">💰 ${p.cashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flashSoon ? `<span class="discount-tag flash-tag soon">⏳ -${p.flashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flash ? `<span class="discount-tag flash-tag">⚡ -${p.flash.pct}%</span>` : discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
       ${isNewArrival(p) ? `<span class="new-ribbon">${t('new_arrival')}</span>` : ''}
       ${productMedia(p).some((m) => m.type === 'video') ? `<span class="video-tag">▶ ${LANG === 'en' ? 'Video' : 'فيديو'}</span>` : ''}

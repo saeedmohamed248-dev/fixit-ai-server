@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261206a">
+  <link rel="stylesheet" href="/css/style.css?v=20261206b">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -85,6 +85,11 @@
         </div>
         <div class="full"><label>الوصف (عربي)</label><textarea id="m-description" rows="3"></textarea></div>
         <div class="full"><label>الوصف بالإنجليزي</label><textarea id="m-descriptionEn" dir="ltr" rows="3"></textarea></div>
+        <div class="full var-ed"><label>🎨 ألوان / اختيارات للقطعة (العميل يختار واحد — ولكل اختيار سعره ومخزونه لو مختلف)</label>
+          <input id="m-varLabel" placeholder="اسم الاختيار اللي يظهر للعميل — مثال: اللون" style="margin-bottom:6px;">
+          <div id="m-variants"></div>
+          <button type="button" class="btn btn-sm btn-outline" id="m-var-add">➕ ضيف لون / اختيار</button>
+          <small class="muted" style="display:block;margin-top:4px;">السعر فاضي = نفس سعر القطعة · المخزون فاضي = من مخزون القطعة العام</small></div>
         <div class="full"><label>🔢 أرقام بارت للقطعة (لو ليها أكتر من رقم — العميل هيختار رقمه) — مفصولة بفاصلة</label><input id="m-partNumbers" dir="ltr" placeholder="مثال: 11657600890, 11657636794"></div>
         <div class="full"><label>↔️ أماكن التركيب المتاحة + كمية كل جهة (مثلاً يمين 2 · شمال 5) — العميل يختار جهة أو أكتر. لو كتبت كميات، المخزون الكلي = مجموعهم. سيبها فاضية لو القطعة مالهاش جهة</label>
           <div class="pos-admin" id="m-positions">
@@ -104,9 +109,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261206a"></script>
-  <script src="/js/i18n.js?v=20261206a"></script>
-  <script src="/js/app.js?v=20261206a"></script>
+  <script src="/js/config.js?v=20261206b"></script>
+  <script src="/js/i18n.js?v=20261206b"></script>
+  <script src="/js/app.js?v=20261206b"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -1797,6 +1802,20 @@ ${items}
     }
 
     const FIELDS = ['name', 'nameEn', 'sku', 'oem', 'brand', 'condition', 'originBranch', 'category', 'models', 'price', 'oldPrice', 'cost', 'wholesalePrice', 'customsPct', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'deliveryNote', 'deliveryNoteEn', 'warranty', 'warrantyEn', 'stock', 'description', 'descriptionEn', 'bundle', 'partNumbers'];
+    // 🎨 محرر الألوان/الاختيارات
+    function drawVariants(list) {
+      const box = document.getElementById('m-variants');
+      const row = (v = {}) => `<div class="var-row">
+        <input data-v="name" placeholder="مثال: أسود" value="${esc(v.name || '')}">
+        <input data-v="price" type="number" min="0" placeholder="السعر" value="${v.price || ''}">
+        <input data-v="stock" type="number" min="0" placeholder="المخزون" value="${v.stock === '' || v.stock == null ? '' : v.stock}">
+        <input data-v="image" dir="ltr" placeholder="لينك صورة (اختياري)" value="${esc(v.image || '')}">
+        <button type="button" class="btn btn-sm btn-outline" data-v-del title="امسح">🗑️</button></div>`;
+      box.innerHTML = list.map(row).join('');
+      const bind = () => box.querySelectorAll('[data-v-del]').forEach((b) => b.onclick = () => b.closest('.var-row').remove());
+      bind();
+      document.getElementById('m-var-add').onclick = () => { box.insertAdjacentHTML('beforeend', row()); bind(); box.lastElementChild.querySelector('[data-v=name]').focus(); };
+    }
     function openModal(p) {
       editingId = p ? p.id : null;
       document.getElementById('modal-title').textContent = p ? 'تعديل منتج' : 'إضافة منتج';
@@ -1807,6 +1826,8 @@ ${items}
         else el.value = p ? (p[f] ?? '') : (f === 'stock' ? 1 : '');
       });
       if (!p) { document.getElementById('m-brand').value = 'BMW'; document.getElementById('m-condition').value = 'new'; }
+      document.getElementById('m-varLabel').value = (p && p.variantLabel) || '';
+      drawVariants((p && p.variants) || []);
       // الفرع: لو جاي من موس تك باسم فرع مختلف، نضيفه كاختيار عشان مايتمسحش عند الحفظ
       const brSel = document.getElementById('m-originBranch');
       brSel.querySelectorAll('[data-extra]').forEach((o) => o.remove());
@@ -2174,6 +2195,8 @@ ${items}
       if (mediaBusy) return toast('⏳ استنى لحد ما الرفع يخلص');
       Object.assign(body, mediaToFields(mediaList));
       body.positions = [...document.querySelectorAll('#m-positions input[type=checkbox]:checked')].map((c) => c.value);
+      body.variantLabel = document.getElementById('m-varLabel').value.trim();
+      body.variants = [...document.querySelectorAll('#m-variants .var-row')].map((r) => ({ name: r.querySelector('[data-v=name]').value.trim(), price: r.querySelector('[data-v=price]').value, stock: r.querySelector('[data-v=stock]').value, image: r.querySelector('[data-v=image]').value.trim() })).filter((v) => v.name);
       body.positionStock = {};
       document.querySelectorAll('#m-positions .ps-qty').forEach((n) => { if (n.value !== '' && body.positions.includes(n.dataset.ps)) body.positionStock[n.dataset.ps] = Number(n.value); });
       if (Object.keys(body.positionStock).length) body.stock = Object.values(body.positionStock).reduce((a, b) => a + b, 0);

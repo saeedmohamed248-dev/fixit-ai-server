@@ -2667,3 +2667,14 @@ html, body { overflow-x: clip; }
 .ap-thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none;background:#f2f4f7;border:1px solid var(--line)}
 .ap-noimg{display:grid;place-items:center;font-size:20px;opacity:.6}
 @media (max-width:760px){.ap-thumb{width:64px;height:64px}}
+.var-row{display:grid;grid-template-columns:1.2fr .8fr .7fr 1.4fr auto;gap:6px;margin-bottom:6px}
+@media (max-width:760px){.var-row{grid-template-columns:1fr 1fr;}.var-row [data-v=image]{grid-column:1/-1}}
+/* 🎨 اختيار اللون/النوع */
+.var-pick{margin:10px 0}.var-pick>label{display:block;font-weight:700;margin-bottom:6px}
+.var-opts{display:flex;flex-wrap:wrap;gap:8px}
+.var-opt{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;cursor:pointer;font:inherit;min-height:44px}
+.var-opt img{width:36px;height:36px;border-radius:8px;object-fit:cover}
+.var-opt small{display:block;color:var(--muted);font-size:12px}
+.var-opt.on{border-color:var(--accent,#2b4bd4);background:#eef2ff;box-shadow:0 0 0 2px #2b4bd433}
+.var-opt:disabled{opacity:.45;cursor:not-allowed;text-decoration:line-through}
+.var-chip{display:inline-block;font-size:12px;background:#eef2ff;color:#2b4bd4;border-radius:999px;padding:2px 8px;margin-inline-start:4px;font-weight:600}

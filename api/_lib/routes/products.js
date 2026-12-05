@@ -132,6 +132,7 @@ export default async function handler(req, res) {
         positions: cleanPositions(body.positions),
         positionStock: cleanPosStock(body.positionStock, body.positions),
         partNumbers: cleanBundle(body.partNumbers),
+        variants: cleanVariants(body.variants), variantLabel: String(body.variantLabel || '').slice(0, 30),
         description: body.description || '',
         // 🏬 توزيع الفروع + الفرع الافتراضي للشحن (بيتملّي من مزامنة موس تك)
         branches: Array.isArray(body.branches) ? body.branches : [],
@@ -164,6 +165,8 @@ export default async function handler(req, res) {
       // لو فيه مخزون لكل جهة، المخزون الكلي = مجموعهم
       if (updated.positionStock && Object.keys(updated.positionStock).length) updated.stock = Object.values(updated.positionStock).reduce((a, b) => a + b, 0);
       if ('partNumbers' in body) updated.partNumbers = cleanBundle(body.partNumbers);
+      if ('variants' in body) updated.variants = cleanVariants(body.variants);
+      if ('variantLabel' in body) updated.variantLabel = String(body.variantLabel || '').slice(0, 30);
       updated.price = Number(updated.price) || 0;
       updated.oldPrice = Number(updated.oldPrice) || 0;
       updated.wholesalePrice = Number(updated.wholesalePrice) || 0;
@@ -296,4 +299,16 @@ export function autoDescription(p) {
     '🚚 توصيل في نفس اليوم للقاهرة والجيزة، وشحن لكل المحافظات.',
   ];
   return lines.filter(Boolean).join('\n');
+}
+
+// 🎨 اختيارات القطعة (ألوان/أنواع): [{ name, price (0 = نفس السعر), stock ('' = من مخزون القطعة), image }]
+function cleanVariants(v) {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set();
+  return v.map((x) => ({
+    name: String((x && x.name) || '').trim().slice(0, 40),
+    price: Math.max(0, Number(x && x.price) || 0),
+    stock: x && x.stock !== '' && x.stock != null ? Math.max(0, Math.floor(Number(x.stock) || 0)) : '',
+    image: /^https:\/\//.test(String((x && x.image) || '')) ? String(x.image).slice(0, 400) : '',
+  })).filter((x) => x.name && !seen.has(x.name) && seen.add(x.name)).slice(0, 20);
 }

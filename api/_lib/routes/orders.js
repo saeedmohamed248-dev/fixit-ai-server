@@ -85,11 +85,16 @@ export default async function handler(req, res) {
         const id = String(item && item.id || '');
         const qty = Math.min(999, Math.max(1, Math.floor(Number(item.qty)) || 1));
         const prev = merged.get(id);
-        merged.set(id, { id, qty: (prev ? prev.qty : 0) + qty, partNumber: (prev && prev.partNumber) || item.partNumber, positions: (prev && prev.positions) || item.positions || (item.position ? { [item.position]: qty } : null) });
+        merged.set(id, { id, qty: (prev ? prev.qty : 0) + qty, variant: (prev && prev.variant) || String(item.variant || '').slice(0, 60), partNumber: (prev && prev.partNumber) || item.partNumber, positions: (prev && prev.positions) || item.positions || (item.position ? { [item.position]: qty } : null) });
       }
       for (const item of merged.values()) {
-        const product = products.find((p) => p.id === item.id);
-        if (!product) return res.status(400).json({ error: 'منتج غير موجود في الطلب' });
+        const product0 = products.find((p) => p.id === item.id);
+        if (!product0) return res.status(400).json({ error: 'منتج غير موجود في الطلب' });
+        // 🎨 اختيارات القطعة (لون/نوع): لو ليها اختيارات لازم العميل يختار، والسعر/المخزون بتوع الاختيار
+        const vars = Array.isArray(product0.variants) ? product0.variants : [];
+        const vSel = vars.length ? vars.find((v) => v.name === item.variant) : null;
+        if (vars.length && !vSel) return res.status(400).json({ error: `اختار ${product0.variantLabel || 'اللون/النوع'} لـ "${product0.name}" من صفحة المنتج` });
+        const product = vSel ? { ...product0, price: Number(vSel.price) > 0 ? Number(vSel.price) : product0.price, stock: vSel.stock != null && vSel.stock !== '' ? Math.min(Number(vSel.stock) || 0, product0.stock) : product0.stock } : product0;
         const qty = item.qty;
         // ⛔ القطعة دي هتنزل في المهرجان — البيع واقف لحد ما يبدأ
         if (fcfg && flashHold(fcfg) && flashEligible(product, fcfg)) {
@@ -120,7 +125,7 @@ export default async function handler(req, res) {
           }
         }
         orderItems.push({
-          id: product.id, sku: product.sku, name: product.name,
+          id: product.id, sku: product.sku, name: product.name + (vSel ? ` — ${vSel.name}` : ''), variant: vSel ? vSel.name : undefined,
           condition: product.condition, category: product.category, price: flashFor(product), qty, flash: flashFor(product) !== Number(product.price) ? Math.round((1 - flashFor(product) / Number(product.price)) * 100) : undefined,
           // 🔢 البارت نمبر اللي العميل اختاره (لو القطعة ليها أكتر من رقم)
           partNumber: String(item.partNumber || '').trim().slice(0, 40),
@@ -193,6 +198,10 @@ export default async function handler(req, res) {
         const product = products.find((p) => p.id === item.id);
         product.stock -= item.qty;
         product.sold = (product.sold || 0) + item.qty;
+        if (item.variant && Array.isArray(product.variants)) {
+          const v = product.variants.find((x) => x.name === item.variant);
+          if (v && v.stock != null && v.stock !== '') v.stock = Math.max(0, (Number(v.stock) || 0) - item.qty);
+        }
         if (hasSideStock(product) && item.positions) {
           for (const [k, q] of Object.entries(item.positions)) product.positionStock[k] = Math.max(0, (Number(product.positionStock[k]) || 0) - q);
         }
