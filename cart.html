@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261206a">
+  <link rel="stylesheet" href="/css/style.css?v=20261206b">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,14 +29,16 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261206a"></script>
-  <script src="/js/i18n.js?v=20261206a"></script>
-  <script src="/js/app.js?v=20261206a"></script>
+  <script src="/js/config.js?v=20261206b"></script>
+  <script src="/js/i18n.js?v=20261206b"></script>
+  <script src="/js/app.js?v=20261206b"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
     const container = document.getElementById('cart-container');
     let products = [];
+    // 🎨 القطعة باللون/الاختيار اللي العميل اختاره (والسعر بتاعه لو مختلف)
+    const withVar = (p) => { const v = variantOf(p); return v ? { ...p, price: Number(v.price) > 0 ? Number(v.price) : p.price, oldPrice: Number(v.price) > 0 ? 0 : p.oldPrice, _var: v.name } : p; };
     let allProducts = [];
     let appliedCoupon = null; // { code, discount }
     let usePoints = false;
@@ -180,7 +182,7 @@
         if (moved.length) cartNotice += (cartNotice ? '<br>' : '') + (LANG === 'en'
           ? `ℹ️ ${moved.length} item(s) belong to the ${isWholesale() ? 'Retail (Egypt)' : 'Wholesale (UAE)'} store and were kept in that cart: ${moved.map(esc).join('، ')}. <a href="#" onclick="setMode('${isWholesale() ? 'retail' : 'wholesale'}');return false;" style="color:var(--accent-dark);">Switch</a>`
           : `ℹ️ ${moved.length} قطعة تبع ${isWholesale() ? 'القطاعي (مصر)' : 'الجملة (الإمارات)'} — اتحفظت في سلة الفرع ده ومتمسحتش: ${moved.map(esc).join('، ')}. <a href="#" onclick="setMode('${isWholesale() ? 'retail' : 'wholesale'}');return false;" style="color:var(--accent-dark);">روح لها</a>`);
-        products = allProducts.filter((p) => c[p.id]);
+        products = allProducts.filter((p) => c[p.id]).map(withVar);
         if (!products.length) {
           container.innerHTML = `${cartNotice ? `<div class="note">${cartNotice}</div>` : ''}<div class="empty-state"><span class="icon">🛒</span>
             ${t('cart_empty')}<br><br><a class="btn" href="/shop.html">${t('browse')}</a></div>`;
@@ -207,7 +209,7 @@
         <div class="cart-item">
           <a class="thumb" href="${productUrl(p)}">${productImage(p, 'thumb-img')}</a>
           <div>
-            <h4><a href="${productUrl(p)}">${esc(pname(p))}</a></h4>
+            <h4><a href="${productUrl(p)}">${esc(pname(p))}</a>${p._var ? ` <span class="var-chip">🎨 ${esc(p._var)}</span>` : ''}</h4>
             <div class="price" style="font-size: 15px;">${money(p.price)}</div>
           </div>
           <button class="btn-icon add-together" data-add="${esc(p.id)}">＋</button>
@@ -283,7 +285,7 @@
           <div class="cart-item">
             <a class="thumb" href="${productUrl(p)}">${productImage(p, 'thumb-img')}</a>
             <div>
-              <h4><a href="${productUrl(p)}">${esc(pname(p))}</a></h4>
+              <h4><a href="${productUrl(p)}">${esc(pname(p))}</a>${p._var ? ` <span class="var-chip">🎨 ${esc(p._var)}</span>` : ''}</h4>
               ${choiceLine(p)}
               <div class="sub">${conditionBadge(p)} <span class="sku">${esc(p.sku)}</span> ${off > 0 ? `<span class="badge badge-new">−${off}%</span>` : ''}</div>
               ${deliveryBadge(p, 'cart-delivery')}
@@ -509,7 +511,7 @@
           <div class="cart-item">
             <a class="thumb" href="${productUrl(p)}">${productImage(p, 'thumb-img')}</a>
             <div>
-              <h4><a href="${productUrl(p)}">${esc(pname(p))}</a></h4>
+              <h4><a href="${productUrl(p)}">${esc(pname(p))}</a>${p._var ? ` <span class="var-chip">🎨 ${esc(p._var)}</span>` : ''}</h4>
               <div class="sub">${conditionBadge(p)} ${esc(p.sku)}</div>
               ${choiceLine(p)}
               <div class="price" style="font-size: 15px;">${money(p.price)}</div>
@@ -705,7 +707,7 @@
       container.querySelectorAll('[data-add]').forEach((btn) =>
         btn.addEventListener('click', () => {
           addToCart(btn.dataset.add, 1);
-          products = allProducts.filter((p) => Object.keys(getCart()).includes(p.id));
+          products = allProducts.filter((p) => Object.keys(getCart()).includes(p.id)).map(withVar);
           render();
         }));
 
@@ -766,7 +768,7 @@
               useCredit: useCredit,
               useCashback: useCashback,
               compare: (() => { try { return JSON.parse(localStorage.getItem('sav_compare') || '{}'); } catch { return {}; } })(),
-              items: Object.entries(c).map(([id, qty]) => ({ id, qty, partNumber: getPartChoices()[id] || '', positions: getPosMap(id) })),
+              items: Object.entries(c).map(([id, qty]) => ({ id, qty, partNumber: getPartChoices()[id] || '', positions: getPosMap(id), variant: getVarChoices()[id] || '' })),
             }),
           });
           setCart({});
