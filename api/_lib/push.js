@@ -21,7 +21,7 @@ export async function vapidKeys() {
   return k;
 }
 
-function vapidJwt(endpoint, k) {
+export function vapidJwt(endpoint, k) {
   const aud = new URL(endpoint).origin;
   const header = b64u(JSON.stringify({ typ: 'JWT', alg: 'ES256' }));
   const body = b64u(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:admin@fixitauto.parts' }));

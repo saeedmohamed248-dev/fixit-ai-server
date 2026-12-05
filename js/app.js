@@ -759,6 +759,7 @@ async function notifyMe(btn) {
     const p = '='.repeat((4 - publicKey.length % 4) % 4); const raw = atob((publicKey + p).replace(/-/g, '+').replace(/_/g, '/'));
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from([...raw].map((c) => c.charCodeAt(0))) });
     await api('/flash', { method: 'POST', body: JSON.stringify({ action: 'notifySub', sub: sub.toJSON() }) });
+    try { await pushSync(sub); } catch {}
     try { localStorage.setItem('fx_notify', FLASH.startsAt); } catch {}
     if (btn) btn.outerHTML = `<span class="notify-on">🔔 ${en ? "We'll notify you" : 'هنفكّرك أول ما يبدأ'}</span>`;
     toast(en ? "✓ We'll notify you the moment it starts" : '✓ هيجيلك إشعار أول ما المهرجان يبدأ');
@@ -1840,4 +1841,54 @@ function appBtn(kind) {
   if (ios) maybeShow();
   // 🔗 لينك ?app=1 (من واتساب/إعلان): نفتح خطوات التثبيت على طول
   if (/[?&]app=1/.test(location.search)) setTimeout(() => { if (deferred || ios) install(); else if (android) otherSheet(); }, 1500);
+})();
+
+/* ---------- 🔔 إشعارات العملاء (حملات من لوحة التحكم) ---------- */
+function pushOs() { const u = navigator.userAgent; return /iPhone|iPad|iPod/.test(u) ? 'ios' : /Android/i.test(u) ? 'android' : 'other'; }
+function isStandalone() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+async function pushSync(sub) {
+  await fetch(API + '/push', { method: 'POST', headers: { 'Content-Type': 'application/json', ...userHeaders() },
+    body: JSON.stringify({ action: 'sub', sub: sub.toJSON(), vid: anonId(), os: pushOs(), standalone: isStandalone() }) });
+  try { localStorage.setItem('push_sync', String(Date.now())); } catch {}
+}
+async function enablePush(btn) {
+  const en = LANG === 'en';
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    return toast(en ? 'Install the app first to get notifications' : 'نزّل التطبيق الأول علشان توصلك الإشعارات');
+  }
+  try {
+    if ((await Notification.requestPermission()) !== 'granted') { toast(en ? 'Notifications are blocked — enable them from settings' : 'الإشعارات مقفولة — فعّلها من إعدادات الموبايل'); return; }
+    const reg = await navigator.serviceWorker.register('/push-sw.js'); await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const { publicKey } = await api('/staff?vapid=1');
+      const p = '='.repeat((4 - publicKey.length % 4) % 4); const raw = atob((publicKey + p).replace(/-/g, '+').replace(/_/g, '/'));
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from([...raw].map((c) => c.charCodeAt(0))) });
+    }
+    await pushSync(sub);
+    document.querySelectorAll('.push-ask').forEach((x) => x.remove());
+    toast(en ? '🔔 Done! You\'ll get our offers first' : '🔔 تمام! هتوصلك العروض أول بأول');
+  } catch { toast(en ? 'Could not enable notifications' : 'ماقدرناش نفعّل الإشعارات — جرّب تاني'); }
+}
+(function pushAsk() {
+  if (window.Capacitor || location.pathname.startsWith('/admin') || !('Notification' in window) || !('serviceWorker' in navigator)) return;
+  const en = LANG === 'en';
+  // موافق قبل كده؟ نحدّث الاشتراك مرة في اليوم (علشان نربطه بحساب العميل لو سجّل دخول)
+  if (Notification.permission === 'granted') {
+    let last = 0; try { last = Number(localStorage.getItem('push_sync') || 0); } catch {}
+    if (Date.now() - last > 864e5) navigator.serviceWorker.ready.then((r) => r.pushManager.getSubscription()).then((s) => s && pushSync(s)).catch(() => {});
+    return;
+  }
+  if (Notification.permission === 'denied' || !isStandalone()) return;
+  try { if (Number(localStorage.getItem('push_ask_x') || 0) > Date.now()) return; } catch {}
+  setTimeout(() => {
+    if (!document.body || document.querySelector('.push-ask')) return;
+    const d = document.createElement('div');
+    d.className = 'push-ask';
+    d.innerHTML = `<span>🔔</span><div><b>${en ? 'Turn on notifications' : 'فعّل الإشعارات'}</b><small>${en ? 'Sales, new parts and your order status' : 'العروض والقطع الجديدة وحالة طلبك'}</small></div>
+      <button class="btn btn-sm">${en ? 'Enable' : 'فعّل'}</button><button class="pwa-x" aria-label="close">✕</button>`;
+    d.querySelector('.btn').onclick = () => enablePush();
+    d.querySelector('.pwa-x').onclick = () => { try { localStorage.setItem('push_ask_x', String(Date.now() + 7 * 864e5)); } catch {} d.remove(); };
+    document.body.appendChild(d);
+  }, 4000);
 })();
