@@ -2,8 +2,8 @@
 // بتستخدم نفس اشتراكات العملاء (cust_push). كل رسالة شخصية بتتخزّن 3 أيام والـ SW بيجيبها بـ inbox.
 // إعداداتها في settings.autoPush (تشغيل/إيقاف كل نوع) — والإحصائيات في push:auto.
 import crypto from 'crypto';
-import { getKV, kvPipeline, hasPersistence, getSettings, getUsers, saveUsers, getAbandonedCarts, saveAbandonedCarts } from './db.js';
-import { vapidKeys, vapidJwt } from './push.js';
+import { getKV, kvPipeline, hasPersistence, getSettings, getUsers, saveUsers, getAbandonedCarts, saveAbandonedCarts, getOrders, saveOrders } from './db.js';
+import { vapidKeys, vapidJwt, pushAdmins } from './push.js';
 
 export const AUTO_KINDS = {
   order: 'حالة الطلب',
@@ -74,6 +74,17 @@ export async function runAutoJobs() {
   if (last && Date.now() - Number(last) < 10 * 60e3) return;
   await pexec([['SET', 'autopush:last', String(Date.now())]]);
   const now = Date.now(), H = 36e5, DAY = 864e5;
+  // ⚠️ طلبات «جديد» من أكتر من ساعتين ومحدش أكّدها → إشعار للإدارة (مرة كل 3 ساعات للطلب)
+  try {
+    const orders = await getOrders();
+    const stale = orders.filter((o) => o.status === 'new' && now - Date.parse(o.createdAt) > 2 * H && (!o.staleAlertAt || now - Date.parse(o.staleAlertAt) > 3 * H));
+    if (stale.length) {
+      stale.forEach((o) => { o.staleAlertAt = new Date().toISOString(); });
+      await saveOrders(orders);
+      const allNew = orders.filter((o) => o.status === 'new' && now - Date.parse(o.createdAt) > 2 * H);
+      await pushAdmins({ title: `⚠️ ${allNew.length} طلب مستني تأكيد`, body: `${allNew.slice(0, 3).map((o) => (o.customer && o.customer.name) || o.number).join('، ')}${allNew.length > 3 ? ' وغيرهم' : ''} — كلّمهم قبل ما يلغوا`, url: '/admin.html#orders' });
+    }
+  } catch (e) { console.warn('stale job', e.message); }
   // 🛒 سلة متروكة: بعد ساعة، مرة واحدة، لحد 48 ساعة
   try {
     if (await autoEnabled('cart')) {

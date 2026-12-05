@@ -2646,3 +2646,8 @@ html, body { overflow-x: clip; }
 /* 🏷️ اللوجو الرسمي: على الخلفيات الغامقة بيتقلب أبيض والأزرق يفضل أزرق */
 .logo-brand .fixit-mark{filter:none}
 .footer .fixit-mark,[data-mode="wholesale"] .header .fixit-mark{filter:invert(1) hue-rotate(180deg) brightness(1.1)}
+.stale-alert{display:block;background:#fef2f2;border:2px solid #ef4444;border-radius:16px;padding:14px 16px;margin-bottom:16px;color:#991b1b;text-decoration:none;animation:pwaUp .3s ease}
+.stale-alert b{display:block;font-size:17px}.stale-alert span{font-size:14px}
+.product-img-box.no-photo{position:relative}
+.ask-photo{position:absolute;inset-inline:14px;bottom:14px;display:flex;flex-direction:column;align-items:center;gap:2px;background:#25d366;color:#fff;text-decoration:none;border-radius:14px;padding:12px;box-shadow:0 8px 20px #25d36655;font-size:16px}
+.ask-photo small{opacity:.9;font-size:12.5px}
