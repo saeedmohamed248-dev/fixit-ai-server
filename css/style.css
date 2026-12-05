@@ -2639,3 +2639,7 @@ html, body { overflow-x: clip; }
 .care-opt-h small{display:block;color:var(--muted);font-weight:400;line-height:1.5;margin-top:2px}
 #co-body{margin-top:10px;display:grid;gap:8px}
 #co-body[hidden]{display:none}
+.ds-mo{transition:opacity .35s ease,transform .35s ease}
+.ds-mo.ds-out,.ds-mo.ds-in{opacity:0;transform:scale(.96)}
+/* شريط العدّاد المخفي مايظهرش كفقاعة فاضية */
+.live-bar[hidden]{display:none!important}
