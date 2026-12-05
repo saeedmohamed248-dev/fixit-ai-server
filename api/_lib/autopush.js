@@ -10,6 +10,7 @@ export const AUTO_KINDS = {
   cart: 'سلة متروكة',
   stock: 'القطعة رجعت',
   points: 'نقاط هتخلص',
+  care: 'مندوبك في الورشة',
 };
 const hash = (ep) => crypto.createHash('sha256').update(String(ep)).digest('base64url').slice(0, 22);
 const mem = new Map();

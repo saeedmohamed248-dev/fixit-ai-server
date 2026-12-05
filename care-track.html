@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>متابعة عربيتك في الورشة | FixIt Care</title>
+  <meta name="robots" content="noindex">
+  <meta property="og:image" content="https://fixitauto.parts/assets/fixit-logo-square.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="description" content="ابعت مندوب من FixIt يقعد مكانك في مركز الصيانة اللي بتتعامل معاه: يتابع الشغل، يجيب قطع BMW و MINI، ولو قطعة فيها مشكلة هو اللي يبدّلها — وانت تتابع كل حاجة بالصور من البيت.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#101828">
+  <link rel="stylesheet" href="/css/style.css?v=20261205q">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/assets/app-icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="FixIt">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="section">
+    <div class="container" style="max-width: 760px;" id="ct"><div class="spinner"></div></div>
+  </main>
+  <div id="site-footer"></div>
+  <script src="/js/config.js?v=20261205q"></script>
+  <script src="/js/i18n.js?v=20261205q"></script>
+  <script src="/js/app.js?v=20261205q"></script>
+  <script>
+    renderLayout('care');
+    const qs = new URLSearchParams(location.search);
+    const ID = qs.get('id'), KEY = qs.get('key') || '';
+    const box = document.getElementById('ct');
+    const ORDER = ['new', 'confirmed', 'atCenter', 'inspect', 'approval', 'parts', 'install', 'test', 'done'];
+    const PST = { pending: ['⏳ مستنية موافقتك', 'st-new'], approved: ['✅ وافقت', 'st-confirmed'], rejected: ['❌ رفضت', 'st-cancelled'], bought: ['🛒 اتجابت', 'st-processing'], installed: ['🔧 اتركّبت', 'st-delivered'], returned: ['↩️ اترجعت', 'st-cancelled'] };
+    const when = (t) => new Date(t).toLocaleString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    const gal = (m) => (m && m.length ? `<div class="ct-media">${m.map((x) => x.type === 'video' ? `<video src="${esc(x.url)}" controls playsinline preload="metadata"></video>` : `<a href="${esc(x.url)}" target="_blank" rel="noopener"><img src="${esc(x.url.replace('/upload/', '/upload/w_600,q_auto,f_auto/'))}" loading="lazy" alt=""></a>`).join('')}</div>` : '');
+    async function load() {
+      let j;
+      try { j = await api(`/care?id=${encodeURIComponent(ID)}&key=${encodeURIComponent(KEY)}`, { headers: userHeaders() }); }
+      catch (e) { box.innerHTML = `<div class="empty-state"><span class="icon">🔒</span><h3>الطلب مش موجود</h3><p>اتأكد من اللينك أو سجّل دخول بحسابك.</p><a class="btn" href="/care.html">اطلب مندوب</a></div>`; return; }
+      const idx = Math.max(0, ORDER.indexOf(j.stage));
+      const T = j.totals;
+      const pending = j.parts.filter((p) => p.status === 'pending');
+      box.innerHTML = `
+        <div class="ct-head">
+          <div><small class="muted">${esc(j.number)}</small><h1>🧑‍🔧 ${esc(j.car || 'عربيتك')} في الورشة</h1>
+          <div class="muted">📍 ${esc(j.center)}${j.date ? ' · 🗓️ ' + esc(j.date.replace('T', ' ')) : ''}</div></div>
+          <span class="status-pill ${j.stage === 'done' ? 'st-delivered' : j.stage === 'cancelled' ? 'st-cancelled' : 'st-processing'}">${esc(j.stages[j.stage] || '')}</span>
+        </div>
+        ${j.rep ? `<div class="ct-rep">🧑‍🔧 المندوب: <b>${esc(j.rep)}</b>${j.repPhone ? ` · <a href="tel:${esc(j.repPhone)}" dir="ltr">${esc(j.repPhone)}</a> · <a target="_blank" rel="noopener" href="https://wa.me/${esc(j.repPhone.replace(/\D/g, '').replace(/^01/, '201'))}">واتساب</a>` : ''}</div>` : ''}
+        ${j.stage !== 'cancelled' ? `<div class="ct-bar">${ORDER.map((s, i) => `<span class="${i < idx ? 'done' : i === idx ? 'now' : ''}" title="${esc(j.stages[s])}"></span>`).join('')}</div><div class="ct-bar-l"><span>${esc(j.stages.new)}</span><span>${esc(j.stages.done)}</span></div>` : ''}
+        ${pending.length ? `<div class="ct-approve"><h3>⚠️ محتاجين موافقتك على ${pending.length === 1 ? 'القطعة دي' : pending.length + ' قطع'}</h3>
+          ${pending.map((p) => `<div class="ct-part"><div><b>${esc(p.name)}</b>${p.qty > 1 ? ` × ${p.qty}` : ''}<div class="ct-price">${money(p.price * p.qty)}</div>${p.why ? `<small>${esc(p.why)}</small>` : ''}${gal(p.media)}</div>
+            <div class="ct-btns"><button class="btn btn-green" data-ok="${p.id}">✅ موافق</button><button class="btn btn-outline" data-no="${p.id}">❌ مش موافق</button></div></div>`).join('')}
+        </div>` : ''}
+        <div class="ct-grid">
+          <div class="ct-card"><h3>📸 اللي حصل في عربيتك</h3>
+            <div class="ct-time">${j.updates.slice().reverse().map((x) => `<div class="ct-up ${x.by === 'customer' ? 'me' : ''}"><small>${when(x.at)}${x.by && x.by !== 'customer' ? ' · ' + esc(x.by) : ''}</small><p>${esc(x.text || '')}</p>${gal(x.media)}</div>`).join('')}</div>
+          </div>
+          <div class="ct-card"><h3>🧾 الحساب</h3>
+            ${j.parts.length ? `<table class="table" style="font-size:14px;">${j.parts.map((p) => `<tr><td>${esc(p.name)}${p.qty > 1 ? ' ×' + p.qty : ''}${p.replaced ? `<br><small>🔁 اتبدلت ${p.replaced} مرة على حسابنا</small>` : ''}</td><td>${money(p.price * p.qty)}</td><td><span class="status-pill ${PST[p.status]?.[1] || ''}">${PST[p.status]?.[0] || ''}</span></td></tr>`).join('')}</table>` : '<p class="muted">لسه مفيش قطع — هتظهر هنا بعد الفحص.</p>'}
+            <div class="ct-tot"><span>القطع (اللي وافقت عليها)</span><b>${money(T.partsSum)}</b></div>
+            <div class="ct-tot"><span>أتعاب المندوب${j.pickup ? ' + الاستلام والتوصيل' : ''}</span><b>${money(T.fee)}</b></div>
+            ${T.paid ? `<div class="ct-tot"><span>مدفوع</span><b>- ${money(T.paid)}</b></div>` : ''}
+            <div class="ct-tot big"><span>المطلوب</span><b>${money(T.due)}</b></div>
+            <small class="muted">مصنعية المركز بتتدفع للمركز مباشرة.</small>
+          </div>
+        </div>
+        <p style="text-align:center;margin-top:16px;"><a class="btn btn-outline" target="_blank" rel="noopener" href="${waLink('بخصوص طلب المندوب ' + j.number)}">💬 كلّمنا على واتساب</a></p>`;
+      box.querySelectorAll('[data-ok],[data-no]').forEach((b) => b.onclick = async () => {
+        const ok = Boolean(b.dataset.ok);
+        let note = '';
+        if (!ok) { note = prompt('ليه رافض؟ (اختياري — هيوصل للمندوب)') || ''; }
+        b.disabled = true;
+        try { await api('/care', { method: 'POST', headers: userHeaders(), body: JSON.stringify({ action: 'decide', id: ID, key: KEY, partId: b.dataset.ok || b.dataset.no, ok, note }) }); toast(ok ? '✅ وافقت — المندوب هيجيبها' : 'تمام، القطعة مش هتتشترى'); load(); }
+        catch (e) { toast('⚠️ ' + e.message); b.disabled = false; }
+      });
+    }
+    load();
+    setInterval(() => { if (!document.hidden) load(); }, 60000);
+  </script>
+</body>
+</html>

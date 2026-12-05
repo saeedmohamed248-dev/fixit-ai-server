@@ -1515,6 +1515,7 @@ function renderLayout(active = '') {
           ` : `
           <a href="/index.html" class="${active === 'home' ? 'active' : ''}">${t('nav_home')}</a>
           <a href="/sale.html" class="nav-sale ${active === 'sale' ? 'active' : ''}">${flashLiveNow() ? '⚡ ' + (LANG === 'en' ? `Flash sale ${FLASH.pct}%` : `خصم ${FLASH.pct}%`) : '🏷️ ' + (LANG === 'en' ? 'Deals' : 'العروض')}</a>
+          ${isWholesale() ? '' : `<a href="/care.html" class="${active === 'care' ? 'active' : ''}">🧑‍🔧 ${LANG === 'en' ? 'Workshop rep' : 'مندوبك في الورشة'}</a>`}
           <a href="/shop.html" class="${active === 'shop' ? 'active' : ''}">${t('nav_shop')}</a>
           <a href="/shop.html?brand=BMW" class="nav-prio">BMW</a>
           <a href="/shop.html?brand=MINI" class="nav-prio">MINI</a>
@@ -1913,3 +1914,14 @@ function getAttr() {
     if (a) localStorage.setItem('fx_attr', JSON.stringify({ ...a, at: new Date().toISOString() }));
   } catch {}
 })();
+
+/* ---------- 🧑‍🔧 بلوك «مندوبك في الورشة» — في صفحة القطعة وبعد الطلب ---------- */
+function careBlock(part) {
+  if (isWholesale() || window.Capacitor && false) return '';
+  const q = part ? `?part=${encodeURIComponent(part.id)}&pname=${encodeURIComponent(part.name)}#care-form` : '';
+  return `<a class="care-mini" href="/care.html${q}">
+    <span class="cm-ic">🧑‍🔧</span>
+    <span class="cm-tx"><b>${LANG === 'en' ? 'Send a FixIt rep to your service center' : 'مش فاضي تقعد في الورشة؟ نبعت مندوب مكانك'}</b>
+    <small>${LANG === 'en' ? 'We follow up with your center, install & swap faulty parts — you watch it all in photos' : 'يتابع مع مركزك، يجيب القطع، ولو فيه مشكلة احنا نبدّلها — وانت تتابع بالصور من البيت'}</small></span>
+    <span class="cm-go">${LANG === 'en' ? 'Details' : 'اعرف أكتر'} ←</span></a>`;
+}
