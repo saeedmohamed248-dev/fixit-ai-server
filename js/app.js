@@ -1713,7 +1713,9 @@ if (document.readyState === 'loading') {
   async function tick() {
     try {
       const d = await (await fetch('/api/track?live=1')).json();
-      const live = Math.max(1, d.live || 0), today = Math.max(live, d.today || 0);
+      const live = d.live || 0, today = Math.max(live, d.today || 0);
+      // أقل من 5 بيشتروا → الشريط كله يختفي (رقم صغير بيدّي إحساس إن الموقع فاضي)
+      if (live < 5) { el.hidden = true; return; }
       el.innerHTML = en
         ? `<span class="lb-dot"></span><b>${live}</b> buying now · <b>${today}</b> visitors`
         : `<span class="lb-dot"></span><b>${live}</b> بيشتروا · <b>${today}</b> زائر`;
