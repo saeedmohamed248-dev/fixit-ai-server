@@ -297,8 +297,11 @@
       // 🖼️ موزاييك الهيرو: قطع حقيقية بصورها (من اختيار الأدمن، وإلا الأكثر مبيعاً اللي ليها صور)
       (function mosaic() {
         const withImg = products.filter((p) => firstImage(p) && p.stock > 0);
-        const picked = ((window.SETTINGS || {}).heroProducts || []).map((id) => products.find((p) => p.id === id)).filter((p) => p && firstImage(p));
-        const list = (picked.length >= 4 ? picked : [...withImg].sort((a, b) => (b.sold || 0) - (a.sold || 0))).slice(0, 4);
+        const HR = (window.SETTINGS || {}).heroRotate || {};
+        const picked = ((window.SETTINGS || {}).heroProducts || []).map((id) => products.find((p) => p.id === id)).filter((p) => p && firstImage(p) && p.stock > 0);
+        const usePicked = picked.length >= 4 && (HR.mode === 'picked' || !HR.mode);
+        const base = HR.mode === 'picked' && picked.length >= 4 ? picked : usePicked ? [...picked, ...withImg.filter((p) => !picked.includes(p)).sort((a, b) => (b.sold || 0) - (a.sold || 0))] : [...withImg].sort((a, b) => (b.sold || 0) - (a.sold || 0));
+        const list = base.slice(0, 4);
         const box = document.getElementById('ds-mosaic');
         if (list.length < 4) {
           // مفيش صور كفاية → كارت أرقام بدل الصور
@@ -313,7 +316,8 @@
             <span class="ds-mo-cap"><span>${esc(pname(p))}</span><b>${money(p.price)}</b></span></a>`;
         box.innerHTML = `<div class="ds-mosaic">${list.map(tile).join('')}</div>`;
         // 🔄 القطع بتتغير لوحدها: كل 4 ثواني مربع واحد بيتبدل بقطعة تانية (اللي ليها صور ومتوفرة بس)
-        const pool = withImg.filter((p) => !list.includes(p)).sort(() => Math.random() - 0.5);
+        if (HR.on === false) return;
+        const pool = base.filter((p) => !list.includes(p)).sort(() => Math.random() - 0.5);
         if (!pool.length) return;
         const shown = [...list];
         let k = 0, slot = 0;
@@ -332,7 +336,7 @@
             old.replaceWith(nu);
             requestAnimationFrame(() => requestAnimationFrame(() => nu.classList.remove('ds-in')));
           }, 350);
-        }, 4000);
+        }, Math.min(60, Math.max(2, Number(HR.secs) || 4)) * 1000);
       })();
       // الأكثر مبيعاً
       const best = [...products].sort((a, b) => (b.sold || 0) - (a.sold || 0)).slice(0, 10);
