@@ -682,7 +682,26 @@ function flashScopeText() {
   if (f.brands && f.brands.length) parts.push(f.brands.join(' / '));
   return parts.length ? parts.join(' · ') : (en ? 'everything' : 'كل القطع');
 }
+function isCashFest() { return Boolean(window.FLASH && FLASH.mode === 'cashback'); }
+function cashFestLine(en) {
+  const f = window.FLASH || {};
+  return en ? `Buy anything — get ${f.pct}% back as credit` : `اشتري بأي مبلغ وخد ${f.pct}% منه رصيد كاش باك`;
+}
 function flashBarHtml() {
+  if (flashLiveNow() && isCashFest()) {
+    const f = window.FLASH, en = LANG === 'en';
+    return `<a class="flash-bar fb-${f.theme || 'gold'}" href="/sale.html">
+      <span class="fb-bolt">💰</span>
+      <b>${esc((en ? f.titleEn : f.title) || (en ? 'MEGA CASHBACK' : 'الكاش باك الجبار'))}</b>
+      <span class="fb-pct">${f.pct}%</span>
+      <span class="fb-scope">${esc(cashFestLine(en))}</span>
+      ${f.endsAt ? `<span class="fb-cd">${en ? 'ends in' : 'بيخلص بعد'} <b data-flash-cd>${cdText(Date.parse(f.endsAt) - nowSrv())}</b></span>` : ''}
+      <span class="fb-go">${en ? 'Shop now' : 'الحق دلوقتي'} ←</span></a>`;
+  }
+  if (flashUpcoming() && isCashFest()) {
+    const f = window.FLASH, en = LANG === 'en';
+    return `<a class="flash-bar fb-soon" href="/sale.html">💰 <b>${esc((en ? f.titleEn : f.title) || (en ? 'Mega cashback' : 'الكاش باك الجبار'))} — ${en ? `${f.pct}% cashback starts in` : `كاش باك ${f.pct}% بيبدأ بعد`}</b> <b data-flash-start>${cdText(Date.parse(f.startsAt) - nowSrv())}</b> — ${en ? 'get your cart ready!' : 'جهّز سلتك!'}</a>${notifyMeBtn('fb-notify')}`;
+  }
   if (flashLiveNow()) {
     const f = window.FLASH, en = LANG === 'en';
     return `<a class="flash-bar fb-${f.theme || 'fire'}" href="/sale.html">
@@ -750,7 +769,7 @@ function notifyMeBtn(cls) {
 async function notifyMe(btn) {
   const en = LANG === 'en';
   const ios = /iPhone|iPad/.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  const waFallback = () => window.open(waLink(en ? `Remind me when the ${FLASH.pct}% flash sale starts` : `فكّروني أول ما مهرجان الخصم ${FLASH.pct}% يبدأ 🔔`), '_blank');
+  const waFallback = () => window.open(waLink(isCashFest() ? (en ? `Remind me when the ${FLASH.pct}% cashback starts` : `فكّروني أول ما الكاش باك ${FLASH.pct}% يبدأ 🔔`) : (en ? `Remind me when the ${FLASH.pct}% flash sale starts` : `فكّروني أول ما مهرجان الخصم ${FLASH.pct}% يبدأ 🔔`)), '_blank');
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || (ios && !standalone)) return waFallback();
   try {
     if ((await Notification.requestPermission()) !== 'granted') return waFallback();
@@ -1267,7 +1286,7 @@ function productCard(p) {
     <div class="card-img-wrap">
       ${productImage(p)}
       ${p.flash && flashLiveNow() && FLASH.boost && FLASH.boost.buyNow && !(p.positions && p.positions.length) && !(p.partNumbers && p.partNumbers.length > 1) && p.stock > 0 ? `<span class="buy-now" role="button" data-buynow="${esc(p.id)}">⚡ ${LANG === 'en' ? 'Buy now' : 'اشتري دلوقتي'}</span>` : ''}
-      ${p.flashSoon ? `<span class="discount-tag flash-tag soon">⏳ -${p.flashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flash ? `<span class="discount-tag flash-tag">⚡ -${p.flash.pct}%</span>` : discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
+      ${p.cashFest ? `<span class="discount-tag flash-tag cash-tag">💰 ${p.cashFest.pct}% ${LANG === 'en' ? 'cashback' : 'كاش باك'}</span>` : p.cashSoon ? `<span class="discount-tag flash-tag soon">💰 ${p.cashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flashSoon ? `<span class="discount-tag flash-tag soon">⏳ -${p.flashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flash ? `<span class="discount-tag flash-tag">⚡ -${p.flash.pct}%</span>` : discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
       ${isNewArrival(p) ? `<span class="new-ribbon">${t('new_arrival')}</span>` : ''}
       ${productMedia(p).some((m) => m.type === 'video') ? `<span class="video-tag">▶ ${LANG === 'en' ? 'Video' : 'فيديو'}</span>` : ''}
     </div>
@@ -1504,7 +1523,7 @@ function renderLayout(active = '') {
           <a href="/track.html" class="${active === 'track' ? 'active' : ''}">${t('nav_track')}</a>
           ` : `
           <a href="/index.html" class="${active === 'home' ? 'active' : ''}">${t('nav_home')}</a>
-          <a href="/sale.html" class="nav-sale ${active === 'sale' ? 'active' : ''}">${flashLiveNow() ? '⚡ ' + (LANG === 'en' ? `Flash sale ${FLASH.pct}%` : `خصم ${FLASH.pct}%`) : '🏷️ ' + (LANG === 'en' ? 'Deals' : 'العروض')}</a>
+          <a href="/sale.html" class="nav-sale ${active === 'sale' ? 'active' : ''}">${flashLiveNow() ? (isCashFest() ? '💰 ' + (LANG === 'en' ? `${FLASH.pct}% cashback` : `كاش باك ${FLASH.pct}%`) : '⚡ ' + (LANG === 'en' ? `Flash sale ${FLASH.pct}%` : `خصم ${FLASH.pct}%`)) : '🏷️ ' + (LANG === 'en' ? 'Deals' : 'العروض')}</a>
           ${isWholesale() ? '' : `<a href="/care.html" class="${active === 'care' ? 'active' : ''}">🧑‍🔧 ${LANG === 'en' ? 'Workshop rep' : 'مندوبك في الورشة'}</a>`}
           <a href="/shop.html" class="${active === 'shop' ? 'active' : ''}">${t('nav_shop')}</a>
           <a href="/shop.html?brand=BMW" class="nav-prio">BMW</a>

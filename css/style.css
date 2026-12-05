@@ -2651,3 +2651,6 @@ html, body { overflow-x: clip; }
 .product-img-box.no-photo{position:relative}
 .ask-photo{position:absolute;inset-inline:14px;bottom:14px;display:flex;flex-direction:column;align-items:center;gap:2px;background:#25d366;color:#fff;text-decoration:none;border-radius:14px;padding:12px;box-shadow:0 8px 20px #25d36655;font-size:16px}
 .ask-photo small{opacity:.9;font-size:12.5px}
+.cash-tag{background:linear-gradient(135deg,#f59e0b,#d97706)!important;color:#fff}
+.px-flash.cash{background:linear-gradient(135deg,#fff7e6,#fff1cc);border-color:#f59e0b;color:#7c4a03}
+.sh-ex{font-size:clamp(15px,2.4vw,19px);font-weight:700;margin:8px 0;opacity:.95}

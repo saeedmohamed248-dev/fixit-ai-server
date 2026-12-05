@@ -26,7 +26,7 @@ export default async function handler(req, res) {
       if (flashLive(fl) && fl.boost.notify && (!fl.notifiedAt || Date.parse(fl.notifiedAt) < Date.parse(fl.startsAt))) {
         s.flash = { ...(s.flash || {}), notifiedAt: new Date().toISOString() };
         try { await saveSettings(s); } catch {}
-        await pushCustomers({ title: `⚡ ${fl.title || 'المهرجان'} بدأ — خصم ${fl.pct}%`, body: fl.endsAt ? 'العرض لفترة محدودة — الحق القطع قبل ما تخلص' : 'الحق القطع قبل ما تخلص', url: '/sale.html' }).catch(() => {});
+        await pushCustomers(fl.mode === 'cashback' ? { title: `💰 ${fl.title || 'الكاش باك الجبار'} بدأ — ${fl.pct}% رصيد`, body: `اشتري بأي مبلغ وخد ${fl.pct}% منه رصيد — العرض لفترة محدودة`, url: '/sale.html' } : { title: `⚡ ${fl.title || 'المهرجان'} بدأ — خصم ${fl.pct}%`, body: fl.endsAt ? 'العرض لفترة محدودة — الحق القطع قبل ما تخلص' : 'الحق القطع قبل ما تخلص', url: '/sale.html' }).catch(() => {});
       }
       // وقت السيرفر علشان العداد التنازلي عند العميل يبقى مظبوط حتى لو ساعة موبايله غلط
       return res.status(200).json({ ...s, loyalty: loyaltyConfig(s), flash: fl, flashLive: flashLive(fl), serverNow: Date.now(), capi: capiEnabled(s.metaPixel) });

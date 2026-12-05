@@ -9,6 +9,11 @@ export function flashConfig(settings = {}) {
   return {
     active: Boolean(f.active) && pct > 0,
     pct,
+    // 💰 نوع المهرجان: discount = خصم على السعر · cashback = السعر زي ما هو والعميل ياخد pct% من طلبه رصيد
+    mode: f.mode === 'cashback' ? 'cashback' : 'discount',
+    cashDays: Math.min(365, Math.max(1, Number(f.cashDays) || 90)),       // صلاحية الرصيد بالأيام
+    cashSplit: Math.min(10, Math.max(1, Number(f.cashSplit) || 2)),       // الرصيد بيتصرف على كام مرة
+    cashOrderPct: Math.min(100, Math.max(10, Number(f.cashOrderPct) || 50)), // أقصى صرف = % من قيمة الطلب
     title: String(f.title || '').slice(0, 80),
     titleEn: String(f.titleEn || '').slice(0, 80),
     startsAt: f.startsAt || '',
@@ -73,11 +78,18 @@ export function flashPctFor(price, cfg, cost = 0) {
 }
 
 export function flashHold(cfg, now = Date.now()) {
-  return cfg.active && cfg.holdBefore && now < (Date.parse(cfg.startsAt || 0) || 0);
+  return cfg.active && cfg.mode !== 'cashback' && cfg.holdBefore && now < (Date.parse(cfg.startsAt || 0) || 0);
 }
 
 // نسخة من المنتج بسعر الفلاش (السعر الأصلي بيروح في oldPrice علشان يظهر مشطوب)
 export function withFlash(p, cfg, now = Date.now()) {
+  if (cfg.mode === 'cashback') {
+    // السعر مابيتغيّرش — بس بنعلّم القطعة إنها بتكسب كاش باك
+    if (!flashEligible(p, cfg)) return p;
+    if (flashLive(cfg, now)) return { ...p, cashFest: { pct: cfg.pct, endsAt: cfg.endsAt } };
+    if (cfg.active && now < (Date.parse(cfg.startsAt || 0) || 0)) return { ...p, cashSoon: { pct: cfg.pct, startsAt: cfg.startsAt } };
+    return p;
+  }
   if (flashHold(cfg, now) && flashEligible(p, cfg)) return { ...p, flashSoon: { pct: flashPctFor(p.price, cfg, p.cost), startsAt: cfg.startsAt } };
   if (!flashLive(cfg, now) || !flashEligible(p, cfg)) return p;
   return { ...p, oldPrice: Math.max(Number(p.oldPrice) || 0, Number(p.price)), price: flashPrice(p.price, cfg, p.cost), flash: { pct: flashPctFor(p.price, cfg, p.cost), endsAt: cfg.endsAt } };
