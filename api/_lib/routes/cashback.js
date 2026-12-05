@@ -216,7 +216,8 @@ export default async function handler(req, res) {
       }).filter(Boolean);
       const earn = computeEarn(items, await getCampaigns()) || await festEarn(items, Number(body.net) || null);
       const out = { earn: earn ? earn.amount : 0, campaign: earn ? earn.campaign.name : '',
-        multiplier: earn ? Number(earn.campaign.multiplier) || 1 : 0, validDays: earn ? Number(earn.campaign.validDays) || 0 : 0 };
+        multiplier: earn ? Number(earn.campaign.multiplier) || 1 : 0, validDays: earn ? Number(earn.campaign.validDays) || 0 : 0,
+        split: earn ? Number(earn.campaign.split) || 1 : 1 };
       const s = getUser(req);
       if (s) {
         const u = (await getUsers()).find((x) => x.id === s.uid);
