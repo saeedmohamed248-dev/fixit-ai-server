@@ -9,8 +9,10 @@ import { cors, requireAdmin } from '../util.js';
 // items: [{ id, price, qty }] — لو الكوبون مخصص لمنتجات معينة، الخصم بيتحسب على قيمتها هي بس
 export function eligibleSubtotal(coupon, subtotal, items) {
   const ids = Array.isArray(coupon.productIds) ? coupon.productIds : [];
-  if (!ids.length) return subtotal;
-  return (items || []).filter((i) => ids.includes(i.id)).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
+  // 📦 condition: 'used' = المستعمل الوارد (الاستيراد) بس · 'new' = الجديد بس
+  const cond = coupon.condition === 'used' || coupon.condition === 'new' ? coupon.condition : '';
+  if (!ids.length && !cond) return subtotal;
+  return (items || []).filter((i) => (!ids.length || ids.includes(i.id)) && (!cond || (cond === 'used' ? i.condition === 'used' : i.condition !== 'used'))).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
 }
 export function calcDiscount(coupon, subtotal, items) {
   if (subtotal < (coupon.minTotal || 0)) return 0;
@@ -56,12 +58,15 @@ export default async function handler(req, res) {
         const products = await getProducts();
         items = req.body.items.map((i) => {
           const p = products.find((x) => x.id === i.id);
-          return p ? { id: p.id, price: Number(p.price) || 0, qty: Math.max(1, Math.floor(Number(i.qty)) || 1) } : null;
+          return p ? { id: p.id, condition: p.condition, price: Number(p.price) || 0, qty: Math.max(1, Math.floor(Number(i.qty)) || 1) } : null;
         }).filter(Boolean);
       }
       const sub = items.length ? items.reduce((s, i) => s + i.price * i.qty, 0) : (Number(subtotal) || 0);
       const discount = calcDiscount(coupon, sub, items);
       if (discount === 0) {
+        if (coupon.condition && items.length && eligibleSubtotal(coupon, sub, items) <= 0) {
+          return res.status(400).json({ error: coupon.condition === 'used' ? 'الكوبون ده على القطع المستعملة الوارد (الاستيراد) بس' : 'الكوبون ده على القطع الجديدة بس' });
+        }
         if ((coupon.productIds || []).length && eligibleSubtotal(coupon, sub, items) <= 0) {
           return res.status(400).json({ error: 'الكوبون ده على منتجات معينة مش موجودة في سلتك' });
         }
@@ -91,6 +96,7 @@ export default async function handler(req, res) {
         gift: Boolean(req.body.gift),
         giftFor: req.body.giftFor || '',
         maxUses: Number(req.body.maxUses) || (req.body.gift ? 1 : 0), // الهدية مرة واحدة افتراضياً
+        condition: req.body.condition === 'used' || req.body.condition === 'new' ? req.body.condition : '',
         productIds: Array.isArray(req.body.productIds) ? req.body.productIds.map(String).slice(0, 500) : [],
         productNames: Array.isArray(req.body.productNames) ? req.body.productNames.map((x) => String(x).slice(0, 120)).slice(0, 500) : [],
         usedCount: 0,
