@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205i">
+  <link rel="stylesheet" href="/css/style.css?v=20261205j">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -103,9 +103,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261205i"></script>
-  <script src="/js/i18n.js?v=20261205i"></script>
-  <script src="/js/app.js?v=20261205i"></script>
+  <script src="/js/config.js?v=20261205j"></script>
+  <script src="/js/i18n.js?v=20261205j"></script>
+  <script src="/js/app.js?v=20261205j"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -741,7 +741,7 @@
           return;
         }
         const rowHtml = (o) => `<tr class="order-row" data-open-order="${esc(o.id)}" style="cursor: pointer;">
-            <td><b>${esc(o.number)}</b>${o.coupon ? `<br><small style="color: var(--green);">🎟️ ${esc(o.coupon)}</small>` : ''}</td>
+            <td><input type="checkbox" class="ord-pick" data-pick="${esc(o.id)}" ${waPicked.has(o.id) ? 'checked' : ''} style="width:20px;height:20px;margin-inline-end:6px;vertical-align:middle;"><b>${esc(o.number)}</b>${o.coupon ? `<br><small style="color: var(--green);">🎟️ ${esc(o.coupon)}</small>` : ''}</td>
             <td>${new Date(o.createdAt).toLocaleDateString('ar-EG')}</td>
             <td>${esc(o.customer.name)}<br><small style="color: var(--muted);" dir="ltr">${esc(o.customer.phone)}</small></td>
             <td>${o.items.length} قطعة</td>
@@ -760,7 +760,10 @@
               ${ordersCache.some((o) => o.returnRequest) ? '<option value="__return">↩️ عليها طلب إرجاع</option>' : ''}
             </select>
           </div>
-          <button class="btn btn-outline btn-sm" id="export-csv">⬇️ تصدير Excel (CSV)</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-green btn-sm" id="wa-staff-btn">📤 ابعت للموظفين واتساب</button>
+            <button class="btn btn-outline btn-sm" id="export-csv">⬇️ تصدير Excel (CSV)</button>
+          </div>
         </div>
         <div class="table-wrap"><table class="table">
           <thead><tr><th>رقم الطلب</th><th>التاريخ</th><th>العميل</th><th>القطع</th><th>الدفع</th><th>الإجمالي</th><th>الحالة</th></tr></thead>
@@ -777,6 +780,10 @@
           document.getElementById('orders-tbody').innerHTML = filtered.map(rowHtml).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">مفيش نتائج</td></tr>';
           bindOrderRows(box);
         };
+        document.getElementById('wa-staff-btn').addEventListener('click', () => {
+          const picked = ordersCache.filter((o) => waPicked.has(o.id));
+          openWaStaff(picked.length ? picked : null);
+        });
         document.getElementById('orders-search').addEventListener('input', applyOrderFilter);
         document.getElementById('orders-status').addEventListener('change', applyOrderFilter);
         setNavBadge('orders', ordersCache.filter((o) => o.status === 'new').length);
@@ -1200,7 +1207,90 @@
 
     function bindOrderRows(scope) {
       scope.querySelectorAll('[data-open-order]').forEach((row) =>
-        row.addEventListener('click', () => openOrder(row.dataset.openOrder)));
+        row.addEventListener('click', (e) => { if (e.target.closest('.ord-pick')) return; openOrder(row.dataset.openOrder); }));
+      scope.querySelectorAll('.ord-pick').forEach((cb) => cb.addEventListener('change', () => {
+        cb.checked ? waPicked.add(cb.dataset.pick) : waPicked.delete(cb.dataset.pick);
+        const b = document.getElementById('wa-staff-btn');
+        if (b) b.textContent = waPicked.size ? `📤 ابعت المختار (${waPicked.size}) واتساب` : '📤 ابعت للموظفين واتساب';
+      }));
+    }
+
+    /* ==================== 📤 إرسال الطلبات للموظفين على واتساب ==================== */
+    // أرقام الموظفين بتتحفظ على الجهاز ده (اسم + رقم) — وتقدر تزوّد/تمسح من نفس الشاشة
+    var waPicked = new Set();
+    const waTeam = () => { try { return JSON.parse(localStorage.getItem('wa_team') || '[]'); } catch { return []; } };
+    const saveWaTeam = (l) => localStorage.setItem('wa_team', JSON.stringify(l));
+    const waPhone = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('01') && d.length === 11) d = '2' + d; return d; };
+    function orderForStaff(o, i) {
+      const c = o.customer || {};
+      const items = (o.items || []).map((it) => `   • ${it.name}${it.positions ? ' — ' + posMapText(it.positions) : ''}${it.sku ? ' [SKU ' + it.sku + ']' : ''}${it.partNumber ? ' (' + it.partNumber + ')' : ''} × ${it.qty}`).join('\n');
+      return `${i != null ? (i + 1) + ') ' : ''}🧾 طلب ${o.number} — ${STATUS_AR[o.status] || ''}
+👤 ${c.name || ''} — 📱 ${c.phone || ''}
+📍 ${[c.city, c.address].filter(Boolean).join(' — ')}
+${items}
+💳 ${PAY_AR[o.payment] || ''} — المطلوب: ${money(o.total)}${o.payment === 'deposit' ? ` (عربون ${Number(o.deposit) || 0} · الباقي ${Number(o.balanceDue) || 0})` : ''}${o.paid ? ' ✓ مدفوع' : ''}${o.notes ? `\n📝 ${o.notes}` : ''}`;
+    }
+    function openWaStaff(orders) {
+      const modal = document.getElementById('order-modal');
+      const body = document.getElementById('order-modal-body');
+      const fresh = ordersCache.filter((o) => o.status === 'new');
+      const prep = ordersCache.filter((o) => ['new', 'confirmed', 'processing'].includes(o.status));
+      const draw = () => {
+        const team = waTeam();
+        body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h3>📤 ابعت الطلبات للموظف على واتساب</h3>
+          <button class="btn btn-outline btn-sm" id="ws-close">✕ إغلاق</button>
+        </div>
+        <label style="margin-top:10px;">إيه اللي يتبعت؟</label>
+        <select id="ws-what">
+          ${orders ? `<option value="picked">الطلبات اللي اخترتها (${orders.length})</option>` : ''}
+          <option value="new">كل الطلبات الجديدة (${fresh.length})</option>
+          <option value="prep">كل اللي محتاج يتحضّر — جديد/مؤكد/بيتجهّز (${prep.length})</option>
+          <option value="all">كل الطلبات (${ordersCache.length})</option>
+        </select>
+        <label style="margin-top:10px;">رسالة للموظف (اختياري)</label>
+        <input id="ws-note" value="حضّر الطلبات دي واتصل بكل عميل يأكد معاه 🙏">
+        <label style="margin-top:12px;">ابعت لمين؟</label>
+        <div style="display:grid;gap:8px;">
+          ${team.map((m, k) => `<div style="display:flex;gap:8px;align-items:center;">
+            <button class="btn btn-green btn-sm" style="flex:1;" data-ws-send="${k}">💬 ${esc(m.name)} <small dir="ltr">${esc(m.phone)}</small></button>
+            <button class="btn btn-outline btn-sm" data-ws-del="${k}" title="امسح">🗑️</button></div>`).join('') || '<div class="note">لسه مفيش موظفين — ضيف اسم ورقم تحت</div>'}
+        </div>
+        <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
+          <input id="ws-name" placeholder="اسم الموظف" style="flex:1;min-width:110px;">
+          <input id="ws-phone" placeholder="01xxxxxxxxx" dir="ltr" inputmode="tel" style="flex:1;min-width:130px;">
+          <button class="btn btn-sm" id="ws-add">➕ ضيف</button>
+        </div>
+        <button class="btn btn-outline btn-sm" id="ws-any" style="margin-top:10px;width:100%;">📲 ابعت واختار الرقم من واتساب</button>
+        <small style="color:var(--muted);display:block;margin-top:6px;">الأرقام بتتحفظ على الجهاز ده بس.</small>`;
+        const pickList = () => {
+          const w = document.getElementById('ws-what').value;
+          return w === 'picked' ? orders : w === 'new' ? fresh : w === 'prep' ? prep : ordersCache;
+        };
+        const text = () => {
+          const list = pickList();
+          const note = document.getElementById('ws-note').value.trim();
+          return `${note ? note + '\n\n' : ''}📦 ${list.length} طلب — ${SITE.name}\n\n` + list.map(orderForStaff).join('\n\n────────\n\n');
+        };
+        const send = (phone) => {
+          if (!pickList().length) return toast('مفيش طلبات في الاختيار ده');
+          let t = text();
+          if (t.length > 6000) { t = t.slice(0, 6000) + '\n…(باقي الطلبات في رسالة تانية)'; toast('الطلبات كتير — اتبعت أول جزء، اختار عدد أقل للباقي'); }
+          window.open(`https://wa.me/${phone ? waPhone(phone) : ''}?text=${encodeURIComponent(t)}`, '_blank');
+        };
+        document.getElementById('ws-close').onclick = () => modal.classList.remove('open');
+        document.getElementById('ws-any').onclick = () => send('');
+        body.querySelectorAll('[data-ws-send]').forEach((b) => b.onclick = () => send(waTeam()[+b.dataset.wsSend].phone));
+        body.querySelectorAll('[data-ws-del]').forEach((b) => b.onclick = () => { const l = waTeam(); l.splice(+b.dataset.wsDel, 1); saveWaTeam(l); draw(); });
+        document.getElementById('ws-add').onclick = () => {
+          const name = document.getElementById('ws-name').value.trim(), phone = document.getElementById('ws-phone').value.trim();
+          if (!name || waPhone(phone).length < 10) return toast('اكتب الاسم ورقم صحيح');
+          saveWaTeam([...waTeam(), { name, phone }]); draw();
+        };
+      };
+      draw();
+      modal.classList.add('open');
     }
 
     function openOrder(id) {
@@ -1285,6 +1375,7 @@
            href="https://wa.me/2${esc(o.customer.phone)}?text=${encodeURIComponent('أهلاً ' + o.customer.name + '، بخصوص طلبك رقم ' + o.number + ' من ' + SITE.name)}">
            💬 كلم العميل</a>
         <button class="btn btn-green btn-sm" id="om-notify">📣 إبلاغه بالحالة</button>
+        <button class="btn btn-outline btn-sm" onclick='openWaStaff([ordersCache.find((x) => x.id === ${JSON.stringify(o.id)})])'>📤 ابعته للموظف</button>
         ${o.status === 'delivered' ? `<button class="btn btn-outline btn-sm" id="om-review">⭐ اطلب تقييم${o.reviewAskedAt ? ' (اتطلب ✓)' : ''}</button>` : ''}
         <button class="btn btn-outline btn-sm" id="om-print">🖨️ طباعة فاتورة</button>
       </div>`;
