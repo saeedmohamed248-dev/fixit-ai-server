@@ -2560,3 +2560,15 @@ body.fest-neon .buy-now { background: #db2777; } body.fest-gold .buy-now { backg
 .pwa-card .btn{width:100%}
 /* منع الصفحة إنها تتزق يمين/شمال على الموبايل (clip مش بيبوّظ الـ sticky زي hidden) */
 html, body { overflow-x: clip; }
+/* 📱 أزرار «حمّل التطبيق» */
+.is-app .app-dl{display:none!important}
+.tb-app{font-weight:700}
+.app-promo{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#101828,#24324d);color:#fff;border-radius:16px;padding:14px 16px;margin:14px 0}
+.app-promo img{border-radius:12px;flex:none}
+.app-promo div{flex:1;line-height:1.4}.app-promo small{display:block;opacity:.8;font-size:12.5px}
+.app-promo .btn{background:#fff;color:#101828;white-space:nowrap}
+.push-ask{position:fixed;inset-inline:10px;top:calc(10px + env(safe-area-inset-top));z-index:9998;display:flex;align-items:center;gap:10px;background:#fff;color:#101828;border:1px solid var(--line);padding:10px 12px;border-radius:16px;box-shadow:0 10px 30px #0002;animation:pwaUp .35s ease}
+.push-ask>span{font-size:24px}.push-ask div{flex:1;line-height:1.3}.push-ask small{display:block;color:var(--muted);font-size:12px}
+.push-ask .pwa-x{color:#101828}
+.pu-prev{display:flex;align-items:center;gap:10px;background:#f2f4f7;border-radius:14px;padding:10px 12px;margin-top:10px}
+.pu-prev img{border-radius:9px}.pu-prev div{flex:1;line-height:1.3;min-width:0}.pu-prev small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pu-prev span{font-size:11px;color:var(--muted)}

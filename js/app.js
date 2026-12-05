@@ -759,6 +759,7 @@ async function notifyMe(btn) {
     const p = '='.repeat((4 - publicKey.length % 4) % 4); const raw = atob((publicKey + p).replace(/-/g, '+').replace(/_/g, '/'));
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from([...raw].map((c) => c.charCodeAt(0))) });
     await api('/flash', { method: 'POST', body: JSON.stringify({ action: 'notifySub', sub: sub.toJSON() }) });
+    try { await pushSync(sub); } catch {}
     try { localStorage.setItem('fx_notify', FLASH.startsAt); } catch {}
     if (btn) btn.outerHTML = `<span class="notify-on">🔔 ${en ? "We'll notify you" : 'هنفكّرك أول ما يبدأ'}</span>`;
     toast(en ? "✓ We'll notify you the moment it starts" : '✓ هيجيلك إشعار أول ما المهرجان يبدأ');
@@ -1466,6 +1467,7 @@ function renderLayout(active = '') {
           <button type="button" class="${isWholesale() ? 'on' : ''}" onclick="setMode('wholesale')">${LANG === 'en' ? 'UAE Trade' : 'جملة الإمارات'}</button>
         </span>
         ${curSwitch}
+        ${appBtn('top')}
         <button type="button" class="tb-lang" onclick="setLang('${otherLang}')">${uiIc('globe')}${otherLang === 'en' ? 'English' : 'عربي'}</button>
       </span>
     </div></div>
@@ -1594,6 +1596,7 @@ function renderLayout(active = '') {
           <span>${LANG === 'en' ? 'Daily 12 PM – 11 PM · Closed Sunday' : 'يوميًا من 12 الظهر لـ 11 بالليل · الأحد إجازة'}</span>
         </div>
       </div>`}
+      ${appBtn('promo') ? `<div class="container" style="margin-top:18px;">${appBtn('promo')}</div>` : ''}
       <div class="footer-bottom">© ${new Date().getFullYear()} ${isWholesale() ? (LANG === 'en' ? esc(wsConf().brandEn || 'FixIt Trade') : esc(wsConf().brandAr || 'فيكس إت تريد')) : esc(SITE.name)} — ${t('footer_rights')} · <a href="/privacy.html" style="color:inherit;text-decoration:underline;">${LANG === 'en' ? 'Privacy Policy' : 'سياسة الخصوصية'}</a></div>
     </footer>
     <a class="wa-float" target="_blank" rel="noopener" href="${waLink(t('wa_part'))}" title="WhatsApp" aria-label="WhatsApp">${uiIc('wa')}</a>
@@ -1725,6 +1728,19 @@ if (document.readyState === 'loading') {
   tick(); setInterval(tick, 30000);
 })();
 
+/* ---------- 📱 زرار «حمّل التطبيق» — بيتحط في أماكن كتير وبيختفي لوحده جوه التطبيق ---------- */
+function appBtn(kind) {
+  if (window.Capacitor || isWholesale()) return '';
+  const en = LANG === 'en';
+  if (kind === 'top') return `<a class="tb-app app-dl" href="javascript:void(0)" onclick="fixitInstall()">📱 ${en ? 'Get the app' : 'حمّل التطبيق'}</a>`;
+  return `<div class="app-promo app-dl">
+    <img src="/assets/app-icon-192.png" alt="" width="56" height="56" loading="lazy">
+    <div><b>${en ? 'Get the FixIt app' : 'حمّل تطبيق FixIt'}</b>
+      <small>${en ? 'Faster ordering · Track orders · First to know about sales' : 'اطلب أسرع · تابع طلبك · اعرف العروض قبل أي حد'}</small></div>
+    <button type="button" class="btn btn-sm" onclick="fixitInstall()">${en ? 'Install free' : 'نزّله ببلاش'}</button>
+  </div>`;
+}
+
 /* ---------- 📱 تطبيق FixIt للعملاء (PWA) لحد ما التطبيق ينزل على المتاجر ---------- */
 (function fixitPwa() {
   if (window.Capacitor || location.pathname.startsWith('/admin')) return;
@@ -1744,9 +1760,11 @@ if (document.readyState === 'loading') {
     } catch {}
   };
   try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/push-sw.js').catch(() => {}); } catch {}
+  window.fixitInstall = () => {};
 
   // ✅ فاتح من التطبيق: نسجّل فتحة (مرة كل 6 ساعات بالكتير علشان مانكترش الطلبات)
   if (standalone) {
+    document.documentElement.classList.add('is-app');
     const last = Number(LS('pwa_ping') || 0);
     if (!LS('pwa_installed')) { LS('pwa_installed', '1'); ping('install'); }
     if (Date.now() - last > 6 * 3600e3) { LS('pwa_ping', String(Date.now())); ping('open'); }
@@ -1781,6 +1799,23 @@ if (document.readyState === 'loading') {
       ping(r && r.outcome === 'accepted' ? 'accepted' : 'declined');
       deferred = null; hide();
     } else if (ios) iosSheet();
+    else otherSheet();
+  }
+  function otherSheet() {
+    const d = document.createElement('div');
+    d.className = 'pwa-sheet';
+    d.innerHTML = `<div class="pwa-card">
+      <img src="/assets/app-icon-180.png" alt="" width="64" height="64">
+      <h3>${en ? 'Install the FixIt app' : 'نزّل تطبيق FixIt'}</h3>
+      <ol>
+        ${android ? `<li>${en ? 'Open the browser menu <b>⋮</b> (top corner)' : 'افتح قايمة المتصفح <b>⋮</b> اللي فوق'}</li>
+        <li>${en ? 'Tap <b>Install app</b> or <b>Add to Home screen</b>' : 'اختار <b>تثبيت التطبيق</b> أو <b>إضافة للشاشة الرئيسية</b>'}</li>`
+        : `<li>${en ? 'Open <b>fixitauto.parts</b> on your phone' : 'افتح <b>fixitauto.parts</b> من موبايلك'}</li>
+        <li>${en ? 'Tap <b>Install</b> on the banner at the bottom' : 'دوس <b>نزّله</b> من الشريط اللي هيظهر تحت'}</li>`}
+      </ol>
+      <button class="btn" data-x>${en ? 'Got it' : 'تمام'}</button></div>`;
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); });
+    document.body.appendChild(d);
   }
   window.fixitInstall = install;
   function maybeShow() {
@@ -1804,4 +1839,56 @@ if (document.readyState === 'loading') {
     if (views >= 2) setTimeout(show, 3000); else setTimeout(show, 25000);
   }
   if (ios) maybeShow();
+  // 🔗 لينك ?app=1 (من واتساب/إعلان): نفتح خطوات التثبيت على طول
+  if (/[?&]app=1/.test(location.search)) setTimeout(() => { if (deferred || ios) install(); else if (android) otherSheet(); }, 1500);
+})();
+
+/* ---------- 🔔 إشعارات العملاء (حملات من لوحة التحكم) ---------- */
+function pushOs() { const u = navigator.userAgent; return /iPhone|iPad|iPod/.test(u) ? 'ios' : /Android/i.test(u) ? 'android' : 'other'; }
+function isStandalone() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+async function pushSync(sub) {
+  await fetch(API + '/push', { method: 'POST', headers: { 'Content-Type': 'application/json', ...userHeaders() },
+    body: JSON.stringify({ action: 'sub', sub: sub.toJSON(), vid: anonId(), os: pushOs(), standalone: isStandalone() }) });
+  try { localStorage.setItem('push_sync', String(Date.now())); } catch {}
+}
+async function enablePush(btn) {
+  const en = LANG === 'en';
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    return toast(en ? 'Install the app first to get notifications' : 'نزّل التطبيق الأول علشان توصلك الإشعارات');
+  }
+  try {
+    if ((await Notification.requestPermission()) !== 'granted') { toast(en ? 'Notifications are blocked — enable them from settings' : 'الإشعارات مقفولة — فعّلها من إعدادات الموبايل'); return; }
+    const reg = await navigator.serviceWorker.register('/push-sw.js'); await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const { publicKey } = await api('/staff?vapid=1');
+      const p = '='.repeat((4 - publicKey.length % 4) % 4); const raw = atob((publicKey + p).replace(/-/g, '+').replace(/_/g, '/'));
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from([...raw].map((c) => c.charCodeAt(0))) });
+    }
+    await pushSync(sub);
+    document.querySelectorAll('.push-ask').forEach((x) => x.remove());
+    toast(en ? '🔔 Done! You\'ll get our offers first' : '🔔 تمام! هتوصلك العروض أول بأول');
+  } catch { toast(en ? 'Could not enable notifications' : 'ماقدرناش نفعّل الإشعارات — جرّب تاني'); }
+}
+(function pushAsk() {
+  if (window.Capacitor || location.pathname.startsWith('/admin') || !('Notification' in window) || !('serviceWorker' in navigator)) return;
+  const en = LANG === 'en';
+  // موافق قبل كده؟ نحدّث الاشتراك مرة في اليوم (علشان نربطه بحساب العميل لو سجّل دخول)
+  if (Notification.permission === 'granted') {
+    let last = 0; try { last = Number(localStorage.getItem('push_sync') || 0); } catch {}
+    if (Date.now() - last > 864e5) navigator.serviceWorker.ready.then((r) => r.pushManager.getSubscription()).then((s) => s && pushSync(s)).catch(() => {});
+    return;
+  }
+  if (Notification.permission === 'denied' || !isStandalone()) return;
+  try { if (Number(localStorage.getItem('push_ask_x') || 0) > Date.now()) return; } catch {}
+  setTimeout(() => {
+    if (!document.body || document.querySelector('.push-ask')) return;
+    const d = document.createElement('div');
+    d.className = 'push-ask';
+    d.innerHTML = `<span>🔔</span><div><b>${en ? 'Turn on notifications' : 'فعّل الإشعارات'}</b><small>${en ? 'Sales, new parts and your order status' : 'العروض والقطع الجديدة وحالة طلبك'}</small></div>
+      <button class="btn btn-sm">${en ? 'Enable' : 'فعّل'}</button><button class="pwa-x" aria-label="close">✕</button>`;
+    d.querySelector('.btn').onclick = () => enablePush();
+    d.querySelector('.pwa-x').onclick = () => { try { localStorage.setItem('push_ask_x', String(Date.now() + 7 * 864e5)); } catch {} d.remove(); };
+    document.body.appendChild(d);
+  }, 4000);
 })();

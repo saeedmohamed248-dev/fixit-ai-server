@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205m">
+  <link rel="stylesheet" href="/css/style.css?v=20261205o">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -103,9 +103,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261205m"></script>
-  <script src="/js/i18n.js?v=20261205m"></script>
-  <script src="/js/app.js?v=20261205m"></script>
+  <script src="/js/config.js?v=20261205o"></script>
+  <script src="/js/i18n.js?v=20261205o"></script>
+  <script src="/js/app.js?v=20261205o"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -117,6 +117,7 @@
     const NAV = [
       { tab: 'dashboard', ic: '🏠', label: 'نظرة عامة' },
       { tab: 'analytics', ic: '📈', label: 'التحليلات والزيارات' },
+      { tab: 'pwa', ic: '📱', label: 'التطبيق والإشعارات' },
       { sep: '🇪🇬 متجر مصر (قطاعي)' },
       { tab: 'orders', ic: '📦', label: 'الطلبات' },
       { tab: 'carts', ic: '🛒', label: 'سلات متروكة' },
@@ -143,7 +144,7 @@
       { tab: 'staff', ic: '👤', label: 'الموظفين والصلاحيات' },
     ];
     // 👥 كل قسم محتاج صلاحية إيه (المالك بيشوف كله)
-    const TAB_PERM = { flash: 'marketing', analytics: 'analytics', orders: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
+    const TAB_PERM = { flash: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
     let ME = { owner: true, perms: [] };
     const can = (tab) => ME.owner || (TAB_PERM[tab] ? ME.perms.includes(TAB_PERM[tab]) : true);
     const NAV_LABEL = Object.fromEntries(NAV.filter((n) => n.tab).map((n) => [n.tab, n.label]));
@@ -324,7 +325,7 @@
     }
 
     function showTab(tab) {
-      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, orders: loadOrders, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
+      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
       fns[tab]?.();
     }
 
@@ -2728,6 +2729,100 @@ ${items}
         <p class="muted" style="font-size:13px;">${BR_LBL[m.br || 'eg']} · ${m.dev === 'mobile' ? '📱 موبايل' : '💻 كمبيوتر'} ${m.cty ? '· ' + flag(m.cty) + ' ' + esc(m.cty) : ''} · المصدر: ${esc(SRC_LABELS[m.src] || m.src || '—')} · ${new Date(Number(m.start)).toLocaleString('ar-EG')}</p>
         <div class="jr-list">${rows || '<p class="muted">مفيش خطوات</p>'}</div>
         <p class="muted" style="font-size:12px;margin-top:10px;">🔒 بيانات مجهولة — مفيش اسم ولا رقم ولا IP، بس معرّف عشوائي للزيارة.</p>`;
+    }
+
+    // 🔔 إرسال إشعارات للعملاء + تحليلات كل حملة
+    async function loadPushBox() {
+      const el = document.getElementById('push-box');
+      if (!el) return;
+      let d;
+      try { d = await api('/push', { headers: authHeaders() }); }
+      catch (e) { el.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      const S = d.subs;
+      const AUD = [['all', `👥 كل المشتركين (${S.total})`], ['app', `📱 اللي منزّلين التطبيق (${S.app})`], ['customers', `👤 العملاء المسجّلين (${S.customers})`], ['guests', `🙋 زوار من غير حساب (${S.total - S.customers})`], ['ios', `🍎 آيفون (${S.ios})`], ['android', `🤖 أندرويد (${S.android})`], ['user', '🎯 عميل معيّن']];
+      const TPL = [
+        ['⚡ عرض', '⚡ خصم لفترة محدودة', 'خصم على قطع مختارة — الحق قبل ما تخلص', '/sale.html'],
+        ['🆕 وصل جديد', '🆕 وصلت قطع جديدة', 'قطع BMW و MINI جديدة نزلت دلوقتي — شوفها قبل ما تخلص', '/shop.html?sort=new'],
+        ['🛒 سلة', '🛒 القطع لسه مستنياك', 'القطع اللي اخترتها لسه موجودة في السلة — كمّل طلبك', '/cart.html'],
+        ['⭐ نقاط', '⭐ عندك نقاط هتخلص', 'استخدم نقاطك كخصم على طلبك الجاي قبل ما تنتهي', '/account.html'],
+      ];
+      const pct = (a, b) => (b ? Math.round(a / b * 100) + '%' : '—');
+      const audName = (t) => ((AUD.find((a) => a[0] === t) || ['', t || ''])[1]).replace(/\s*\(\d+\)$/, '');
+      el.innerHTML = `
+        <h3 style="margin-bottom:10px;">🔔 إشعارات العملاء</h3>
+        <div class="stats-grid" style="margin-bottom:14px;">
+          <div class="stat-card"><div class="label">🔔 مشتركين في الإشعارات</div><div class="value">${nf(S.total)}</div><div class="an-sub">+${nf(S.new7)} آخر 7 أيام</div></div>
+          <div class="stat-card"><div class="label">📱 من التطبيق</div><div class="value">${nf(S.app)}</div><div class="an-sub">🍎 ${S.ios} · 🤖 ${S.android}</div></div>
+          <div class="stat-card"><div class="label">👤 عملاء بحساب</div><div class="value">${nf(S.customers)}</div></div>
+          <div class="stat-card"><div class="label">🚫 قفلوا الإشعارات</div><div class="value" style="color:var(--red);">${nf(S.gone)}</div></div>
+        </div>
+        <div style="border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;">
+          <b>✍️ إشعار جديد</b>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">${TPL.map((t, i) => `<button class="btn btn-sm btn-outline" data-tpl="${i}">${t[0]}</button>`).join('')}</div>
+          <label>العنوان *</label><input id="pu-title" maxlength="70" placeholder="⚡ خصم 30% لمدة ساعتين">
+          <label>الرسالة</label><textarea id="pu-body" maxlength="200" rows="2" placeholder="الحق القطع قبل ما تخلص"></textarea>
+          <label>يفتح صفحة إيه لما يدوس؟</label><input id="pu-url" dir="ltr" value="/sale.html" placeholder="/sale.html أو /p/ID">
+          <label>صورة (اختياري — لينك صورة، بتظهر في أندرويد)</label><input id="pu-img" dir="ltr" placeholder="https://...">
+          <label>ابعت لمين؟</label>
+          <select id="pu-aud">${AUD.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
+          <select id="pu-user" style="display:none;margin-top:6px;">${d.people.map((p) => `<option value="${esc(p.uid)}">${esc(p.name || p.uid)} ${p.os === 'ios' ? '🍎' : p.os === 'android' ? '🤖' : ''}</option>`).join('') || '<option value="">مفيش عملاء بحساب مشتركين لسه</option>'}</select>
+          <div class="pu-prev"><img src="/assets/app-icon-192.png" width="38" height="38" alt=""><div><b id="pv-t">العنوان</b><small id="pv-b">الرسالة</small></div><span>الآن</span></div>
+          <button class="btn" id="pu-send" style="width:100%;margin-top:10px;">🚀 ابعت الإشعار</button>
+        </div>
+        <b>📊 الحملات اللي اتبعتت</b>
+        ${d.campaigns.length ? `<div class="table-wrap" style="margin-top:8px;"><table class="table" style="font-size:13px;">
+          <tr><th>الإشعار</th><th>لمين</th><th>اتبعت</th><th>وصل</th><th>فتحوه</th><th>نسبة الفتح</th><th>إمتى</th></tr>
+          ${d.campaigns.map((c) => { const st = c.stats || {}; return `<tr>
+            <td><b>${esc(c.title)}</b><br><small class="muted">${esc(c.body || '')}</small></td>
+            <td>${esc(audName(c.audience && c.audience.type))}<br><small class="muted">${nf(c.targets)} جهاز</small></td>
+            <td>${nf(st.sent || 0)}${st.gone ? `<br><small style="color:var(--red);">${st.gone} قفلوها</small>` : ''}</td>
+            <td>${nf(st.delivered || 0)}</td><td><b>${nf(st.clicks || 0)}</b></td>
+            <td><b style="color:#16a34a;">${pct(st.clicks || 0, st.delivered || st.sent || 0)}</b></td>
+            <td>${new Date(c.at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${c.by ? `<br><small class="muted">${esc(c.by)}</small>` : ''}</td></tr>`; }).join('')}
+        </table></div>` : '<div class="note" style="margin-top:8px;">لسه مابعتّش إشعارات.</div>'}
+        <small class="muted" style="display:block;margin-top:8px;">ℹ️ على الآيفون الإشعارات بتوصل بس للي منزّل التطبيق على الشاشة الرئيسية ووافق عليها. الزيارات اللي جت من الإشعار بتبان في التحليلات تحت مصدر «push».</small>`;
+      const $ = (id) => document.getElementById(id);
+      const prev = () => { $('pv-t').textContent = $('pu-title').value || 'العنوان'; $('pv-b').textContent = $('pu-body').value || 'الرسالة'; };
+      ['pu-title', 'pu-body'].forEach((id) => $(id).addEventListener('input', prev));
+      el.querySelectorAll('[data-tpl]').forEach((b) => b.onclick = () => { const t = TPL[+b.dataset.tpl]; $('pu-title').value = t[1]; $('pu-body').value = t[2]; $('pu-url').value = t[3]; prev(); });
+      $('pu-aud').onchange = () => { $('pu-user').style.display = $('pu-aud').value === 'user' ? '' : 'none'; };
+      $('pu-send').onclick = async () => {
+        const aud = $('pu-aud').value;
+        const audience = { type: aud, uid: aud === 'user' ? $('pu-user').value : '' };
+        const label = $('pu-aud').selectedOptions[0].textContent;
+        if (!$('pu-title').value.trim()) return toast('اكتب عنوان الإشعار');
+        if (!confirm(`هتبعت الإشعار ده لـ: ${label}\n\n${$('pu-title').value}\n${$('pu-body').value}\n\nمتأكد؟`)) return;
+        $('pu-send').disabled = true; $('pu-send').textContent = 'جاري الإرسال...';
+        try {
+          const r = await api('/push', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ action: 'send', title: $('pu-title').value, body: $('pu-body').value, url: $('pu-url').value, image: $('pu-img').value, audience }) });
+          toast(`✓ اتبعت لـ ${r.sent} جهاز${r.gone ? ` · ${r.gone} كانوا قفلوا الإشعارات` : ''}`);
+          loadPushBox();
+        } catch (e) { toast('⚠️ ' + e.message); $('pu-send').disabled = false; $('pu-send').textContent = '🚀 ابعت الإشعار'; }
+      };
+    }
+
+    // 📱 صفحة مستقلة لتطبيق العملاء في القايمة الجانبية
+    function loadPwaTab() {
+      const box = document.getElementById('tab-content');
+      const ranges = [[7, '7 أيام'], [30, '30 يوم'], [90, '90 يوم'], [365, 'سنة']];
+      if (![7, 30, 90, 365].includes(anDays)) anDays = 30;
+      box.innerHTML = `
+        <div class="an-ranges" style="margin-bottom:12px;">${ranges.map(([d, l]) => `<button class="btn btn-sm ${d === anDays ? 'btn-primary' : 'btn-outline'}" data-pw-days="${d}">${l}</button>`).join('')}</div>
+        <div id="an-pwa" class="admin-card" style="margin-bottom:16px;"><div class="spinner">جاري التحميل...</div></div>
+        <div class="admin-card">
+          <h3 style="margin-bottom:8px;">🔗 لينك التطبيق للعملاء</h3>
+          <p class="muted" style="margin-bottom:8px;">ابعته على واتساب أو حطه في الإعلانات — بيفتح الموقع ويطلّع للعميل زرار التثبيت.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="pw-link" readonly dir="ltr" value="https://fixitauto.parts/?app=1" style="flex:1;min-width:200px;">
+            <button class="btn btn-sm" id="pw-copy">📋 انسخ</button>
+            <a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('نزّل تطبيق FixIt لقطع غيار BMW و MINI 📱\nاطلب أسرع واعرف العروض قبل أي حد:\nhttps://fixitauto.parts/?app=1')}">💬 ابعته واتساب</a>
+          </div>
+        </div>`;
+      box.insertAdjacentHTML('afterbegin', `<div id="push-box" class="admin-card" style="margin-bottom:16px;"><div class="spinner">🔔 جاري تحميل الإشعارات...</div></div>`);
+      loadPushBox();
+      box.querySelectorAll('[data-pw-days]').forEach((b) => b.onclick = () => { anDays = Number(b.dataset.pwDays); loadPwaTab(); });
+      document.getElementById('pw-copy').onclick = () => { navigator.clipboard?.writeText(document.getElementById('pw-link').value); toast('اتنسخ ✓'); };
+      loadPwaStats();
     }
 
     // 📱 تطبيق العملاء (PWA): مين نزّله، مين بيفتحه، ومين غالباً مسحه

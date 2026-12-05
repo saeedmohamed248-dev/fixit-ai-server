@@ -21,6 +21,7 @@ import containers from './_lib/routes/containers.js';
 import estimate from './_lib/routes/estimate.js';
 import leadtime from './_lib/routes/leadtime.js';
 import track from './_lib/routes/track.js';
+import pushRoute from './_lib/routes/push.js';
 import describe from './_lib/routes/describe.js';
 import alerts from './_lib/routes/alerts.js';
 import savings from './_lib/routes/savings.js';
@@ -38,7 +39,7 @@ import flash from './_lib/routes/flash.js';
 
 const ROUTES = {
   products, orders, sync, diagnose, auth, reviews, coupons,
-  settings, activity, requests, sitemap, questions, notify, pay, maintenance, containers, estimate, leadtime, track, describe, alerts, savings, feed, car, bmw: car, mini: car, item, p: item, category, parts: category, oem, guide, cashback, carts, mycar, staff, flash,
+  settings, activity, requests, sitemap, questions, notify, pay, maintenance, containers, estimate, leadtime, track, describe, alerts, savings, feed, car, bmw: car, mini: car, item, p: item, category, parts: category, oem, guide, cashback, carts, mycar, staff, flash, push: pushRoute,
 };
 
 export default async function handler(req, res) {
