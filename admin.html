@@ -632,16 +632,26 @@
       let all;
       try { all = await api('/products?all=1', { headers: authHeaders() }); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
       const hasImg = (p) => (p.images || []).length || p.image;
-      const inS = all.filter((p) => p.stock > 0);
-      const noImg = inS.filter((p) => !hasImg(p)).sort((a, b) => (b.views || 0) - (a.views || 0) || b.price - a.price);
-      const noDesc = inS.filter((p) => (p.description || '').trim().length < 40);
-      const noCost = all.filter((p) => !(Number(p.cost) > 0));
+      // 🇪🇬/🇦🇪 الفصل بين منتجات مصر والإمارات (بنفس قاعدة فروع المخزون)
+      let mk = (() => { try { return localStorage.getItem('photos_mk') || 'eg'; } catch { return 'eg'; } })();
+      let inS, noImg, noDesc, noCost, base;
+      const compute = () => {
+        base = mk === 'eg' ? all.filter((p) => wsInEgyptBranch(p) || !wsInUaeBranch(p)) : mk === 'uae' ? all.filter(wsInUaeBranch) : all;
+        inS = base.filter((p) => p.stock > 0);
+        noImg = inS.filter((p) => !hasImg(p)).sort((a, b) => (b.views || 0) - (a.views || 0) || b.price - a.price);
+        noDesc = inS.filter((p) => (p.description || '').trim().length < 40);
+        noCost = base.filter((p) => !(Number(p.cost) > 0));
+      };
+      compute();
       let shown = 60;
       const draw = () => {
         box.innerHTML = `
+        <div style="display:flex;gap:6px;margin-bottom:12px;">
+          ${[['eg', '🇪🇬 منتجات مصر'], ['uae', '🇦🇪 منتجات الإمارات'], ['all', 'الكل']].map(([k, l]) => `<button class="btn btn-sm ${mk === k ? '' : 'btn-outline'}" data-mk="${k}">${l}</button>`).join('')}
+        </div>
         <div class="stats-grid" style="margin-bottom:14px;">
           <div class="stat-card"><div class="label">📸 متوفرة من غير صور</div><div class="value" style="color:var(--red);">${noImg.length}</div><div class="an-sub">من ${inS.length} قطعة متوفرة</div></div>
-          <div class="stat-card"><div class="label">💸 قيمتهم في المخزون</div><div class="value">${money(noImg.reduce((s, p) => s + p.price * p.stock, 0))}</div></div>
+          <div class="stat-card"><div class="label">💸 قيمتهم في المخزون</div><div class="value">${money(Math.round(noImg.reduce((s, p) => s + p.price * p.stock, 0)))}</div></div>
           <div class="stat-card"><div class="label">✍️ من غير وصف</div><div class="value" style="color:var(--amber);">${noDesc.length}</div></div>
           <div class="stat-card"><div class="label">💰 من غير تكلفة</div><div class="value">${noCost.length}</div></div>
         </div>
@@ -678,16 +688,17 @@
           ${noImg.length > shown ? `<button class="btn btn-sm btn-outline" id="ph-more" style="margin-top:8px;">عرض أكتر (${noImg.length - shown})</button>` : ''}
         </div>`;
         const $ = (x) => document.getElementById(x);
+        box.querySelectorAll('[data-mk]').forEach((b) => b.onclick = () => { mk = b.dataset.mk; try { localStorage.setItem('photos_mk', mk); } catch {} shown = 60; compute(); draw(); });
         if ($('ph-more')) $('ph-more').onclick = () => { shown += 60; draw(); };
         $('ds-prev').onclick = async () => {
-          try { const r = await api('/products', { method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ action: 'autoDesc', dry: true }) });
+          try { const r = await api('/products', { method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ action: 'autoDesc', dry: true, ids: noDesc.map((p) => p.id) }) });
             $('ds-out').innerHTML = r.sample.map((x) => `<div class="cm-box"><b>${esc(x.name)}</b><div style="white-space:pre-line;font-size:14px;">${esc(x.description)}</div></div>`).join(''); }
           catch (e) { toast('⚠️ ' + e.message); }
         };
         $('ds-apply').onclick = async (e) => {
           if (!confirm(`هيتكتب وصف لـ ${noDesc.length} قطعة وصفها فاضي أو قصير. القطع اللي ليها وصف مش هتتغير. تكمل؟`)) return;
           e.target.disabled = true;
-          try { const r = await api('/products', { method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ action: 'autoDesc' }) }); toast(`✍️ اتكتب وصف لـ ${r.updated} قطعة`); loadPhotos(); }
+          try { const r = await api('/products', { method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ action: 'autoDesc', ids: noDesc.map((p) => p.id) }) }); toast(`✍️ اتكتب وصف لـ ${r.updated} قطعة`); loadPhotos(); }
           catch (ex) { toast('⚠️ ' + ex.message); e.target.disabled = false; }
         };
         $('cs-apply').onclick = async (e) => {
@@ -695,7 +706,7 @@
           if (!(pct > 0 && pct <= 100)) return toast('اكتب نسبة من 1 لـ 100');
           if (!confirm(`التكلفة هتبقى ${pct}% من سعر البيع (${$('cs-scope').selectedOptions[0].textContent}). تكمل؟`)) return;
           e.target.disabled = true;
-          try { const r = await api('/products', { method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ action: 'costPct', pct, scope }) }); toast(`💰 اتسجّلت تكلفة ${r.updated} قطعة`); loadPhotos(); }
+          try { const r = await api('/products', { method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ action: 'costPct', pct, scope, ids: base.map((p) => p.id) }) }); toast(`💰 اتسجّلت تكلفة ${r.updated} قطعة`); loadPhotos(); }
           catch (ex) { toast('⚠️ ' + ex.message); e.target.disabled = false; }
         };
         $('cs-file').onchange = async (e) => {

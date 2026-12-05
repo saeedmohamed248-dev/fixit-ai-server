@@ -199,8 +199,10 @@ export default async function handler(req, res) {
     if (req.method === 'PATCH') {
       if (!requireAdmin(req, res, 'products')) return;
       const b = req.body || {};
+      const only = Array.isArray(b.ids) ? new Set(b.ids.map(String)) : null; // 🇪🇬/🇦🇪 القطع اللي في السوق المختار بس
+      const inScope = (p) => !only || only.has(String(p.id));
       if (b.action === 'autoDesc') {
-        const targets = products.filter((p) => Number(p.stock) > 0 && String(p.description || '').trim().length < 40);
+        const targets = products.filter((p) => inScope(p) && Number(p.stock) > 0 && String(p.description || '').trim().length < 40);
         const make = (p) => autoDescription(p);
         if (b.dry) return res.status(200).json({ count: targets.length, sample: targets.slice(0, 3).map((p) => ({ name: p.name, description: make(p) })) });
         targets.forEach((p) => { p.description = make(p); p.descAuto = true; });
@@ -212,7 +214,7 @@ export default async function handler(req, res) {
         const pct = Math.min(100, Math.max(1, Number(b.pct) || 0)) / 100;
         let n = 0;
         products.forEach((p) => {
-          const ok = b.scope === 'all' || (b.scope === 'missing' && !(Number(p.cost) > 0)) || (b.scope === 'used' && p.condition === 'used') || (b.scope === 'new' && p.condition !== 'used');
+          const ok = inScope(p) && (b.scope === 'all' || (b.scope === 'missing' && !(Number(p.cost) > 0)) || (b.scope === 'used' && p.condition === 'used') || (b.scope === 'new' && p.condition !== 'used'));
           if (ok && Number(p.price) > 0) { p.cost = Math.round(Number(p.price) * pct); n++; }
         });
         await saveProducts(products);
