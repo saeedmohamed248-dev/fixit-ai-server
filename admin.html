@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205p">
+  <link rel="stylesheet" href="/css/style.css?v=20261205q">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -104,9 +104,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261205p"></script>
-  <script src="/js/i18n.js?v=20261205p"></script>
-  <script src="/js/app.js?v=20261205p"></script>
+  <script src="/js/config.js?v=20261205q"></script>
+  <script src="/js/i18n.js?v=20261205q"></script>
+  <script src="/js/app.js?v=20261205q"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -121,6 +121,7 @@
       { tab: 'pwa', ic: '📱', label: 'التطبيق والإشعارات' },
       { sep: '🇪🇬 متجر مصر (قطاعي)' },
       { tab: 'orders', ic: '📦', label: 'الطلبات' },
+      { tab: 'care', ic: '🧑‍🔧', label: 'مندوبك في الورشة' },
       { tab: 'carts', ic: '🛒', label: 'سلات متروكة' },
       { tab: 'requests', ic: '🔎', label: 'طلبات القطع' },
       { tab: 'leads', ic: '🧾', label: 'حاسبة التوفير' },
@@ -145,7 +146,7 @@
       { tab: 'staff', ic: '👤', label: 'الموظفين والصلاحيات' },
     ];
     // 👥 كل قسم محتاج صلاحية إيه (المالك بيشوف كله)
-    const TAB_PERM = { flash: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
+    const TAB_PERM = { flash: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', care: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
     let ME = { owner: true, perms: [] };
     const can = (tab) => ME.owner || (TAB_PERM[tab] ? ME.perms.includes(TAB_PERM[tab]) : true);
     const NAV_LABEL = Object.fromEntries(NAV.filter((n) => n.tab).map((n) => [n.tab, n.label]));
@@ -326,7 +327,7 @@
     }
 
     function showTab(tab) {
-      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
+      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, care: loadCare, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
       fns[tab]?.();
     }
 
@@ -1686,6 +1687,163 @@ ${items}
       document.querySelectorAll('#m-positions .ps-qty').forEach((n) => { const v = p && p.positionStock ? p.positionStock[n.dataset.ps] : undefined; n.value = v ?? ''; });
       document.getElementById('m-media-status').textContent = '';
       document.getElementById('product-modal').classList.add('open');
+    }
+
+    /* ==================== 🧑‍🔧 مندوبك في الورشة (FixIt Care) ==================== */
+    let careData = null, careFilter = 'open';
+    async function loadCare() {
+      const box = document.getElementById('tab-content');
+      box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
+      try { careData = await api('/care', { headers: authHeaders() }); }
+      catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      renderCare();
+    }
+    function renderCare() {
+      const box = document.getElementById('tab-content');
+      const { jobs, stages } = careData;
+      const open = jobs.filter((j) => !['done', 'cancelled'].includes(j.stage));
+      const list = careFilter === 'open' ? open : careFilter === 'all' ? jobs : jobs.filter((j) => j.stage === careFilter);
+      const money0 = (n) => money(n || 0);
+      const doneRev = jobs.filter((j) => j.stage === 'done').reduce((s, j) => s + j.totals.fee, 0);
+      box.innerHTML = `
+        <div class="stats-grid" style="margin-bottom:14px;">
+          <div class="stat-card"><div class="label">🧑‍🔧 شغّالين دلوقتي</div><div class="value">${open.length}</div></div>
+          <div class="stat-card"><div class="label">⚠️ مستنيين موافقة العميل</div><div class="value" style="color:var(--amber);">${jobs.filter((j) => (j.parts || []).some((p) => p.status === 'pending')).length}</div></div>
+          <div class="stat-card"><div class="label">✅ خلصوا</div><div class="value" style="color:#16a34a;">${jobs.filter((j) => j.stage === 'done').length}</div></div>
+          <div class="stat-card"><div class="label">💰 أتعاب اللي خلصوا</div><div class="value">${money0(doneRev)}</div></div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+          ${[['open', 'الشغّالين'], ['new', 'جديد'], ['approval', 'مستني موافقة'], ['done', 'خلصوا'], ['all', 'الكل']].map(([k, l]) => `<button class="btn btn-sm ${careFilter === k ? '' : 'btn-outline'}" data-cf="${k}">${l}</button>`).join('')}
+          <button class="btn btn-sm btn-outline" id="care-cfg" style="margin-inline-start:auto;">⚙️ الأسعار والإعدادات</button>
+          <a class="btn btn-sm btn-outline" href="/care.html" target="_blank">👁️ صفحة الخدمة</a>
+        </div>
+        ${list.length ? `<div class="table-wrap"><table class="table">
+          <tr><th>الطلب</th><th>العميل</th><th>العربية / المركز</th><th>المرحلة</th><th>الحساب</th></tr>
+          ${list.map((j) => `<tr class="order-row" data-care="${esc(j.id)}" style="cursor:pointer;">
+            <td><b>${esc(j.number)}</b><br><small class="muted">${new Date(j.createdAt).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small></td>
+            <td>${esc(j.name)}<br><small dir="ltr">${esc(j.phone)}</small></td>
+            <td>${esc(j.car || '—')}<br><small class="muted">📍 ${esc(j.center)}</small></td>
+            <td><span class="status-pill ${j.stage === 'done' ? 'st-delivered' : j.stage === 'cancelled' ? 'st-cancelled' : j.stage === 'new' ? 'st-new' : 'st-processing'}">${esc(stages[j.stage])}</span>${(j.parts || []).some((p) => p.status === 'pending') ? '<br><small style="color:var(--amber);">⚠️ مستني موافقة</small>' : ''}${j.rep ? `<br><small>🧑‍🔧 ${esc(j.rep)}</small>` : ''}</td>
+            <td>${money0(j.totals.total)}<br><small class="muted">باقي ${money0(j.totals.due)}</small></td></tr>`).join('')}
+        </table></div>` : '<div class="note">مفيش طلبات هنا.</div>'}`;
+      box.querySelectorAll('[data-cf]').forEach((b) => b.onclick = () => { careFilter = b.dataset.cf; renderCare(); });
+      box.querySelectorAll('[data-care]').forEach((r) => r.onclick = () => openCare(r.dataset.care));
+      document.getElementById('care-cfg').onclick = openCareCfg;
+    }
+    async function careUpdate(id, patch) {
+      const j = await api('/care', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ action: 'update', id, ...patch }) });
+      const i = careData.jobs.findIndex((x) => x.id === id);
+      if (i >= 0) careData.jobs[i] = j;
+      return j;
+    }
+    function openCare(id) {
+      const j = careData.jobs.find((x) => x.id === id);
+      if (!j) return;
+      const modal = document.getElementById('order-modal');
+      const body = document.getElementById('order-modal-body');
+      const S = careData.stages;
+      const link = `${location.origin}/care-track.html?id=${j.id}&key=${j.key}`;
+      const PST = { pending: '⏳ مستنية العميل', approved: '✅ وافق', rejected: '❌ رفض', bought: '🛒 اتجابت', installed: '🔧 اتركّبت', returned: '↩️ اترجعت' };
+      let upMedia = [], partMedia = [];
+      body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
+          <div><h3>🧑‍🔧 ${esc(j.number)} — ${esc(j.name)}</h3><small class="muted">${esc(j.tierName || '')}${j.pickup ? ' · 🚗 استلام من البيت' : ''}</small></div>
+          <button class="btn btn-outline btn-sm" id="cm-close">✕</button>
+        </div>
+        <div class="summary" style="margin:10px 0;font-size:14px;line-height:1.9;">
+          📱 <a href="tel:${esc(j.phone)}" dir="ltr">${esc(j.phone)}</a> · <a target="_blank" rel="noopener" href="https://wa.me/${esc(j.phone.replace(/\D/g, '').replace(/^01/, '201'))}">واتساب</a><br>
+          🚗 ${esc(j.car || '—')}${j.vin ? ` · <span dir="ltr">${esc(j.vin)}</span>` : ''}<br>
+          📍 ${esc(j.center)}${j.centerPhone ? ` · ☎️ <span dir="ltr">${esc(j.centerPhone)}</span>` : ''}${j.centerMap ? ` · <a href="${esc(j.centerMap)}" target="_blank" rel="noopener">الخريطة</a>` : ''}<br>
+          🗓️ ${esc((j.date || '—').replace('T', ' '))}${j.address ? `<br>🏠 ${esc(j.address)}` : ''}${j.partName ? `<br>🔧 جاي من قطعة: ${esc(j.partName)}` : ''}${j.orderNumber ? `<br>📦 طلب: ${esc(j.orderNumber)}` : ''}
+          ${j.problem ? `<br>📝 ${esc(j.problem)}` : ''}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button class="btn btn-sm btn-outline" id="cm-copy">📋 انسخ لينك متابعة العميل</button>
+          <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/${esc(j.phone.replace(/\D/g, '').replace(/^01/, '201'))}?text=${encodeURIComponent(`أهلاً ${j.name} 👋\nده لينك متابعة عربيتك في الورشة — هتلاقي فيه كل الصور وتوافق على القطع:\n${link}`)}">💬 ابعت اللينك للعميل</a>
+        </div>
+        <div class="form-grid">
+          <div><label>المرحلة</label><select id="cm-stage">${Object.entries(S).map(([k, l]) => `<option value="${k}" ${k === j.stage ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+          <div><label>المندوب</label><input id="cm-rep" value="${esc(j.rep || '')}" placeholder="اسم المندوب"></div>
+        </div>
+        <div class="form-grid">
+          <div><label>موبايل المندوب</label><input id="cm-repphone" dir="ltr" value="${esc(j.repPhone || '')}"></div>
+          <div><label>أتعاب المندوب (ج.م)</label><input id="cm-fee" type="number" value="${j.fee || 0}"></div>
+        </div>
+        <div class="form-grid">
+          <div><label>أتعاب إضافية (يوم زيادة مثلاً)</label><input id="cm-extra" type="number" value="${j.extraFee || 0}"></div>
+          <div><label>العميل دفع كام لحد دلوقتي</label><input id="cm-paid" type="number" value="${j.paid || 0}"></div>
+        </div>
+        <label>ملاحظة داخلية (للإدارة بس)</label><textarea id="cm-note" rows="2">${esc(j.adminNote || '')}</textarea>
+        <button class="btn btn-sm" id="cm-save" style="margin-top:8px;">💾 حفظ</button>
+
+        <div class="cm-box"><b>📸 تحديث للعميل</b>
+          <textarea id="cm-text" rows="2" placeholder="مثال: الفحص خلص — المشكلة في جلبة المقص الأمامي اليمين"></textarea>
+          <input type="file" id="cm-files" accept="image/*,video/*" multiple>
+          <div id="cm-files-st" class="muted" style="font-size:13px;"></div>
+          <button class="btn btn-sm btn-green" id="cm-post">📤 ابعت التحديث للعميل</button>
+        </div>
+
+        <div class="cm-box"><b>🔧 قطعة محتاجة موافقة العميل</b>
+          <div class="form-grid"><div><input id="cp-name" placeholder="اسم القطعة"></div><div><input id="cp-price" type="number" placeholder="السعر ج.م"></div></div>
+          <div class="form-grid"><div><input id="cp-qty" type="number" value="1" min="1" placeholder="الكمية"></div><div><input id="cp-why" placeholder="ليه محتاجينها؟ (اختياري)"></div></div>
+          <input type="file" id="cp-files" accept="image/*,video/*" multiple><div id="cp-files-st" class="muted" style="font-size:13px;"></div>
+          <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="cp-pre" style="width:18px;height:18px;"> العميل وافق بالتليفون (من غير ما يستنى موافقته على الموقع)</label>
+          <button class="btn btn-sm" id="cp-add">➕ ابعتها للعميل يوافق</button>
+        </div>
+
+        ${(j.parts || []).length ? `<div class="cm-box"><b>🧾 القطع</b>
+          ${j.parts.map((p) => `<div class="cm-part"><div><b>${esc(p.name)}</b>${p.qty > 1 ? ' ×' + p.qty : ''} — ${money(p.price * p.qty)}<br><small>${PST[p.status] || ''}${p.replaced ? ` · 🔁 اتبدلت ${p.replaced}` : ''}${p.customerNote ? ` · «${esc(p.customerNote)}»` : ''}</small></div>
+            ${['approved', 'bought', 'installed'].includes(p.status) ? `<div class="cm-pbtn">
+              ${p.status === 'approved' ? `<button class="btn btn-sm btn-outline" data-ps="${p.id}|bought">🛒 اتجابت</button>` : ''}
+              ${p.status !== 'installed' ? `<button class="btn btn-sm btn-outline" data-ps="${p.id}|installed">🔧 اتركّبت</button>` : ''}
+              <button class="btn btn-sm btn-outline" data-ps="${p.id}|replaced">🔁 فيها مشكلة — اتبدلت</button>
+              <button class="btn btn-sm btn-outline" data-ps="${p.id}|returned">↩️ اترجعت</button></div>` : ''}
+          </div>`).join('')}</div>` : ''}
+
+        <div class="cm-box"><b>📜 السجل</b>${j.updates.slice().reverse().map((x) => `<div class="cm-up"><small>${new Date(x.at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${x.by ? ' · ' + esc(x.by === 'customer' ? '👤 العميل' : x.by) : ''}</small><div>${esc(x.text || '')}${(x.media || []).length ? ` <small>📸 ${x.media.length}</small>` : ''}</div></div>`).join('')}</div>
+        <div class="ct-tot big" style="margin-top:10px;"><span>الإجمالي: قطع ${money(j.totals.partsSum)} + أتعاب ${money(j.totals.fee)}</span><b>باقي ${money(j.totals.due)}</b></div>`;
+      modal.classList.add('open');
+      const $ = (x) => document.getElementById(x);
+      $('cm-close').onclick = () => { modal.classList.remove('open'); renderCare(); };
+      $('cm-copy').onclick = () => { navigator.clipboard?.writeText(link); toast('اتنسخ ✓'); };
+      const up = (inputId, stId, arr) => $(inputId).onchange = async (e) => {
+        const files = [...e.target.files]; arr.length = 0;
+        for (let i = 0; i < files.length; i++) {
+          $(stId).textContent = `⏳ بيترفع ${i + 1}/${files.length}...`;
+          try { const r = await uploadToCloudinary(files[i], (pc) => { $(stId).textContent = `⏳ ${i + 1}/${files.length} — ${pc}%`; }); arr.push({ type: /^video\//.test(files[i].type) ? 'video' : 'image', url: r.secure_url || r.url }); }
+          catch (ex) { toast('⚠️ ' + ex.message); }
+        }
+        $(stId).textContent = arr.length ? `✓ ${arr.length} ملف جاهز` : '';
+      };
+      up('cm-files', 'cm-files-st', upMedia);
+      up('cp-files', 'cp-files-st', partMedia);
+      const run = async (btn, patch, msg) => { btn.disabled = true; try { await careUpdate(j.id, patch); toast(msg); openCare(j.id); } catch (e) { toast('⚠️ ' + e.message); btn.disabled = false; } };
+      $('cm-save').onclick = (e) => run(e.target, { stage: $('cm-stage').value, rep: $('cm-rep').value, repPhone: $('cm-repphone').value, fee: $('cm-fee').value, extraFee: $('cm-extra').value, paid: $('cm-paid').value, adminNote: $('cm-note').value }, 'اتحفظ ✓ — والعميل وصله إشعار لو المرحلة اتغيرت');
+      $('cm-post').onclick = (e) => { if (!$('cm-text').value.trim() && !upMedia.length) return toast('اكتب تحديث أو ارفع صور'); run(e.target, { text: $('cm-text').value, media: upMedia }, '📤 اتبعت للعميل'); };
+      $('cp-add').onclick = (e) => { if (!$('cp-name').value.trim() || !$('cp-price').value) return toast('اكتب اسم القطعة وسعرها'); run(e.target, { part: { name: $('cp-name').value, price: $('cp-price').value, qty: $('cp-qty').value, why: $('cp-why').value, media: partMedia, preApproved: $('cp-pre').checked } }, $('cp-pre').checked ? 'اتضافت ✓' : '📤 اتبعتت للعميل يوافق'); };
+      body.querySelectorAll('[data-ps]').forEach((b) => b.onclick = () => { const [pid, st] = b.dataset.ps.split('|'); run(b, { partStatus: { id: pid, status: st } }, 'اتسجّل ✓'); });
+    }
+    function openCareCfg() {
+      const c = careData.config;
+      const modal = document.getElementById('order-modal');
+      const body = document.getElementById('order-modal-body');
+      body.innerHTML = `<div style="display:flex;justify-content:space-between;"><h3>⚙️ إعدادات «مندوبك في الورشة»</h3><button class="btn btn-outline btn-sm" id="cc-x">✕</button></div>
+        <label style="display:flex;gap:6px;align-items:center;margin:8px 0;"><input type="checkbox" id="cc-on" ${c.enabled ? 'checked' : ''} style="width:18px;height:18px;"> الخدمة شغّالة وبتقبل طلبات</label>
+        <label>المناطق المتاحة</label><input id="cc-areas" value="${esc(c.areas)}">
+        <label>سعر استلام العربية من البيت ورجوعها (ج.م)</label><input id="cc-pick" type="number" value="${c.pickup}">
+        ${c.tiers.map((t, i) => `<div class="cm-box"><b>الفئة ${i + 1}</b>
+          <div class="form-grid"><div><input data-tn="${i}" value="${esc(t.name)}" placeholder="الاسم"></div><div><input data-tp="${i}" type="number" value="${t.price}" placeholder="السعر"></div></div>
+          <input data-th="${i}" value="${esc(t.hint)}" placeholder="بتشمل إيه"></div>`).join('')}
+        <button class="btn" id="cc-save" style="width:100%;margin-top:8px;">💾 حفظ</button>`;
+      modal.classList.add('open');
+      document.getElementById('cc-x').onclick = () => modal.classList.remove('open');
+      document.getElementById('cc-save').onclick = async () => {
+        const tiers = c.tiers.map((t, i) => ({ id: t.id, name: body.querySelector(`[data-tn="${i}"]`).value, price: Number(body.querySelector(`[data-tp="${i}"]`).value) || 0, hint: body.querySelector(`[data-th="${i}"]`).value }));
+        try {
+          careData.config = await api('/care', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ action: 'config', config: { enabled: document.getElementById('cc-on').checked, areas: document.getElementById('cc-areas').value, pickup: document.getElementById('cc-pick').value, tiers } }) });
+          toast('اتحفظ ✓'); modal.classList.remove('open');
+        } catch (e) { toast('⚠️ ' + e.message); }
+      };
     }
 
     /* ---------- 📷🎬 صور وفيديوهات المنتج (رفع + ترتيب) ---------- */

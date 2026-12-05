@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205p">
+  <link rel="stylesheet" href="/css/style.css?v=20261205q">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,9 +29,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261205p"></script>
-  <script src="/js/i18n.js?v=20261205p"></script>
-  <script src="/js/app.js?v=20261205p"></script>
+  <script src="/js/config.js?v=20261205q"></script>
+  <script src="/js/i18n.js?v=20261205q"></script>
+  <script src="/js/app.js?v=20261205q"></script>
   <script>
     renderLayout('account');
     document.title = t('title_account');
@@ -150,7 +150,9 @@
           <button type="button" class="cd-q" data-go="bills" data-open="service" data-upload="1">🧾<b>${LANG === 'en' ? 'Upload an invoice' : 'ارفع فاتورة'}</b><small>${LANG === 'en' ? 'from any workshop' : 'من أي ورشة أو مكان'}</small></button>
           <button type="button" class="cd-q" data-go="car" data-focus="iq-text">🩺<b>${LANG === 'en' ? 'Car problems now' : 'مشاكل عربيتي دلوقتي'}</b><small>${LANG === 'en' ? 'we suggest the parts' : 'ونرشّحلك القطع'}</small></button>
           <a class="cd-q" href="/request.html">🔎<b>${LANG === 'en' ? 'Request a part' : 'اطلب قطعة'}</b><small>${LANG === 'en' ? 'we find it for you' : 'مش لاقيها؟ نجيبهالك'}</small></a>
+          <a class="cd-q" href="/care.html">🧑‍🔧<b>${LANG === 'en' ? 'Workshop rep' : 'مندوب في الورشة'}</b><small>${LANG === 'en' ? 'we sit in for you' : 'يقعد مكانك ويتابع'}</small></a>
         </div>
+        <div id="my-care"></div>
         <div id="saved-box" class="svw" style="display: none;"></div>
         <h2 style="margin: 18px 0 12px;">${t('maint_title')}</h2>
         <div id="my-maint"><div class="spinner">${t('loading')}</div></div>
@@ -370,6 +372,21 @@
     }
 
     // 🗂️ تبويبات حساب العميل (والرابط بيفتكر التبويب: account.html#bills)
+    // 🧑‍🔧 طلبات «مندوبك في الورشة»
+    async function loadMyCare() {
+      const el = document.getElementById('my-care');
+      if (!el) return;
+      let list = [];
+      try { list = await api('/care?mine=1', { headers: userHeaders() }); } catch { return; }
+      if (!list.length) return;
+      const ST = { new: 'طلب جديد', confirmed: 'اتأكد', atCenter: 'المندوب في المركز', inspect: 'بيتم الفحص', approval: 'مستني موافقتك', parts: 'بنجيب القطع', install: 'بيتركّب', test: 'تجربة', done: 'جاهزة ✅', cancelled: 'اتلغى' };
+      el.innerHTML = `<h2 style="margin:18px 0 10px;">🧑‍🔧 ${LANG === 'en' ? 'My car at the workshop' : 'عربيتي في الورشة'}</h2>` + list.map((j) => `
+        <a class="care-row" href="/care-track.html?id=${j.id}&key=${j.key}">
+          <div><b>${esc(j.car || j.number)}</b><small>📍 ${esc(j.center)} · ${esc(j.number)}</small></div>
+          <span class="status-pill ${j.stage === 'done' ? 'st-delivered' : j.stage === 'approval' ? 'st-new' : 'st-processing'}">${j.waiting ? '⚠️ ' + j.waiting + ' مستنية موافقتك' : ST[j.stage] || ''}</span></a>`).join('');
+    }
+    setTimeout(loadMyCare, 300);
+
     function showAccTab(k) {
       const tabs = document.getElementById('acc-tabs'); if (!tabs) return;
       if (!tabs.querySelector(`[data-tab="${k}"]`)) k = 'home';
