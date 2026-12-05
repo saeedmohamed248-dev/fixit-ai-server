@@ -44,7 +44,7 @@ export function page({ host, path, title, desc, crumbs = [], body, ld = [], ogIm
   <meta name="theme-color" content="#101828">
   <link rel="stylesheet" href="/css/style.css?v=20261205e">
   <script type="application/ld+json">${JSON.stringify([bc, ...ld]).replace(/</g, '\\u003c')}</script>
-<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/assets/app-icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FixIt">
+<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FixIt">
 </head>
 <body>
   <div id="site-header"></div>

@@ -1407,18 +1407,8 @@ function logoHtml() {
 
 // 🅵🅸🆇🅸🆃 لوجو FixIt الرسمي (SVG) — أزرق بحدود بيضا زي يافطة المحل، والـ X مثلثات
 function fixitLogoMark(h = 34) {
-  return `
-  <svg class="fixit-mark" viewBox="0 0 214 72" height="${h}" role="img" aria-label="FixIt" direction="ltr"
-       style="height:${h}px;width:auto;display:block;flex:0 0 auto;overflow:visible;direction:ltr;">
-    <g font-family="'Archivo','Segoe UI',system-ui,sans-serif" font-size="58" font-style="italic" font-weight="900"
-       direction="ltr" text-anchor="start" fill="#2a2d9e" stroke="#ffffff" stroke-width="7" paint-order="stroke" stroke-linejoin="round" class="fm-ink">
-      <text x="8" y="56">FI</text>
-      <text x="146" y="56">IT</text>
-    </g>
-    <g fill="#2a2d9e" stroke="#ffffff" stroke-width="7" paint-order="stroke" stroke-linejoin="round" class="fm-ink">
-      <polygon points="76,14 92,36 76,58 90,58 106,40 122,58 136,58 120,36 136,14 122,14 106,32 90,14"></polygon>
-    </g>
-  </svg>`;
+  // 🏷️ اللوجو الرسمي (FIXIT · BMW SPARE PARTS) — أسود/أزرق، وبيتقلب أبيض لوحده على الخلفيات الغامقة
+  return `<img class="fixit-mark" src="/assets/logo-fixit.png?v=2" alt="FixIt — BMW Spare Parts" height="${Math.round(h * 1.25)}" style="height:${Math.round(h * 1.25)}px;width:auto;display:block;flex:0 0 auto;">`;
 }
 
 // ✏️ أيقونات خطية موحّدة للواجهة (بدل الإيموجي) — 24×24

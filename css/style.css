@@ -2643,3 +2643,6 @@ html, body { overflow-x: clip; }
 .ds-mo.ds-out,.ds-mo.ds-in{opacity:0;transform:scale(.96)}
 /* شريط العدّاد المخفي مايظهرش كفقاعة فاضية */
 .live-bar[hidden]{display:none!important}
+/* 🏷️ اللوجو الرسمي: على الخلفيات الغامقة بيتقلب أبيض والأزرق يفضل أزرق */
+.logo-brand .fixit-mark{filter:none}
+.footer .fixit-mark,[data-mode="wholesale"] .header .fixit-mark{filter:invert(1) hue-rotate(180deg) brightness(1.1)}
