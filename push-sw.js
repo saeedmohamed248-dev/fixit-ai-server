@@ -17,7 +17,7 @@ self.addEventListener('push', (e) => {
       icon: '/assets/fixit-logo-square.png', badge: '/assets/fixit-logo-square.png',
       tag: (ev && ev.id) || 'fixit-flash', renotify: true, vibrate: [200, 100, 200],
       image: (ev && ev.image) || undefined,
-      data: { url: (ev && ev.url) || '/sale.html', cid: (ev && /^pc\d+$/.test(ev.id || '') && ev.id) || '' },
+      data: { url: (ev && ev.url) || '/sale.html', cid: (ev && /^p[ca]\w+$/.test(ev.id || '') && ev.id) || '' },
     });
   })());
 });

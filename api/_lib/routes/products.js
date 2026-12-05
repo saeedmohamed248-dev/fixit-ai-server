@@ -5,8 +5,9 @@
 // PUT    /api/products            → تعديل منتج (إدارة)
 // DELETE /api/products?id=p1      → حذف منتج (إدارة)
 import { flashConfig, withFlash } from '../flash.js';
-import { getSettings, getProducts, saveProducts, logActivity } from '../db.js';
-import { cors, requireAdmin, productCategory, productBrand, productSupplier, searchScore, carCodes, PRIORITY_MAKES } from '../util.js';
+import { getSettings, getProducts, saveProducts, logActivity, getNotify, getUsers } from '../db.js';
+import { autoPush } from '../autopush.js';
+import { adminIdentity, cors, requireAdmin, productCategory, productBrand, productSupplier, searchScore, carCodes, PRIORITY_MAKES } from '../util.js';
 
 // نضمن حقول العرض المشتقّة (فئة + نوع عربية + مورّد) للمنتجات الجاية من موس تك
 function withDerived(p) {
@@ -30,7 +31,9 @@ export default async function handler(req, res) {
       // ⚡ الفلاش سيل: السعر المخفّض بيتحسب هنا (مش بيتحفظ) — والإدارة (?all=1) بتشوف السعر الأصلي
       let fcfg = null;
       try { fcfg = flashConfig(await getSettings()); } catch {}
-      const fx = (p) => (fcfg && !all ? withFlash(p, fcfg) : p);
+      // 🔒 تكلفة القطعة سرّية — بتظهر للإدارة بس
+      const isAdm = (() => { try { return Boolean(adminIdentity(req)); } catch { return false; } })();
+      const fx = (p) => { const q = fcfg && !all ? withFlash(p, fcfg) : p; if (isAdm || !('cost' in q)) return q; const { cost, ...rest } = q; return rest; };
 
       if (id) {
         const product = products.find((p) => p.id === id);
@@ -98,6 +101,7 @@ export default async function handler(req, res) {
       const product = {
         id: 'p' + Date.now(),
         sku: body.sku || '',
+        cost: Math.max(0, Number(body.cost) || 0),
         name: body.name,
         nameEn: body.nameEn || '',
         descriptionEn: body.descriptionEn || '',
@@ -170,7 +174,19 @@ export default async function handler(req, res) {
       updated.weightKg = Number(updated.weightKg) || 0;
       updated.cbm = cbmFromDims(updated);
       updated.stock = Number(updated.stock) || 0;
+      if ('cost' in body) updated.cost = Math.max(0, Number(body.cost) || 0);
       const stockChanged = updated.stock !== before.stock;
+      // 🔔 القطعة رجعت: إشعار لكل عميل كان داس «نبهني لما توفر» وعنده حساب ومشترك في الإشعارات
+      if (!(Number(before.stock) > 0) && updated.stock > 0) {
+        try {
+          const waits = (await getNotify()).filter((n) => n.productId === updated.id);
+          if (waits.length) {
+            const users = await getUsers();
+            const uids = [...new Set(waits.map((n) => (users.find((u) => u.phone === n.phone) || {}).id).filter(Boolean))];
+            await Promise.all(uids.map((uid) => autoPush('stock', { uid }, { title: '🎉 القطعة اللي مستنيها رجعت', body: `${updated.name} متوفرة دلوقتي — الحقها قبل ما تخلص`, url: '/p/' + encodeURIComponent(updated.id) })));
+          }
+        } catch {}
+      }
       products[index] = updated;
       await saveProducts(products);
       await logActivity('product', stockChanged

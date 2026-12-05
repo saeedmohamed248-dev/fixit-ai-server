@@ -7,6 +7,7 @@
 // DELETE /api/carts?id=  (إدارة)
 import { getAbandonedCarts, saveAbandonedCarts } from '../db.js';
 import { cors, requireAdmin, rateLimit, validPhone, validIntlPhone } from '../util.js';
+import { getUser } from '../auth.js';
 
 const KEEP_DAYS = 45;
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
@@ -44,6 +45,8 @@ export default async function handler(req, res) {
       Object.assign(c, {
         name: clean(b.name, 60) || c.name || '', items, total: Math.max(0, Number(b.total) || 0), cur: br === 'ae' ? 'USD' : 'EGP',
         city: clean(b.city, 40) || c.city || '', updatedAt: now,
+        vid: /^[a-z0-9-]{8,40}$/i.test(String(b.vid || '')) ? String(b.vid) : (c.vid || ''),
+        uid: (() => { try { return getUser(req)?.uid || c.uid || ''; } catch { return c.uid || ''; } })(),
       });
       if (list.length > 1000) list.length = 1000;
       await saveAbandonedCarts(list);

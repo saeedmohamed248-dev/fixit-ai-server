@@ -19,6 +19,8 @@ export function flashConfig(settings = {}) {
     excludeIds: Array.isArray(f.excludeIds) ? f.excludeIds.map(String).slice(0, 500) : [],
     minPrice: Math.max(0, Number(f.minPrice) || 0),
     maxOff: Math.max(0, Number(f.maxOff) || 0), // 💰 أقصى خصم بالجنيه على القطعة الواحدة (0 = من غير حد)
+    // 🛡️ حماية المكسب: سعر العرض مايقلّش عن التكلفة + الهامش ده (%) — للقطع اللي ليها تكلفة متسجّلة
+    minMargin: Math.min(200, Math.max(0, Number(f.minMargin != null ? f.minMargin : 10) || 0)),
     // ⛔ وقف بيع قطع العرض من لحظة الإعلان لحد ما المهرجان يبدأ (علشان محدش يشتري بالسعر الكامل وهو مستني)
     holdBefore: Boolean(f.holdBefore),
     // 🚀 أدوات البيع السريع (كل واحدة بتتقفل وتتفتح من لوحة التحكم)
@@ -50,17 +52,24 @@ export function flashEligible(p, cfg) {
   if (cfg.categories.length && !cfg.categories.includes(p.category)) return false;
   if (cfg.brands.length && !cfg.brands.includes(p.brand)) return false;
   if (cfg.minPrice && Number(p.price) < cfg.minPrice) return false;
+  // لو التكلفة + الهامش مش سايبين مكان لخصم (أقل من 3%)، القطعة مابتدخلش العرض
+  if (Number(p.cost) > 0 && flashPctFor(p.price, cfg, p.cost) < 3) return false;
   return true;
 }
 
-export function flashPrice(price, cfg) {
+// cost = تكلفة القطعة (اختياري): سعر العرض عمره ما ينزل تحت التكلفة + هامش المكسب
+export function flashFloor(cost, cfg) {
+  return Number(cost) > 0 ? Math.ceil(Number(cost) * (1 + (cfg.minMargin || 0) / 100)) : 0;
+}
+export function flashPrice(price, cfg, cost = 0) {
   let off = Number(price) * cfg.pct / 100;
   if (cfg.maxOff > 0) off = Math.min(off, cfg.maxOff);
-  return Math.max(1, Math.round(Number(price) - off));
+  const p = Math.max(1, Math.round(Number(price) - off));
+  return Math.min(Number(price), Math.max(p, flashFloor(cost, cfg)));
 }
-// النسبة الفعلية بعد الحد الأقصى (علشان العلامة على الكارت تقول الحقيقة)
-export function flashPctFor(price, cfg) {
-  return Math.round((1 - flashPrice(price, cfg) / Number(price)) * 100);
+// النسبة الفعلية بعد الحد الأقصى وحماية المكسب (علشان العلامة على الكارت تقول الحقيقة)
+export function flashPctFor(price, cfg, cost = 0) {
+  return Math.round((1 - flashPrice(price, cfg, cost) / Number(price)) * 100);
 }
 
 export function flashHold(cfg, now = Date.now()) {
@@ -69,7 +78,7 @@ export function flashHold(cfg, now = Date.now()) {
 
 // نسخة من المنتج بسعر الفلاش (السعر الأصلي بيروح في oldPrice علشان يظهر مشطوب)
 export function withFlash(p, cfg, now = Date.now()) {
-  if (flashHold(cfg, now) && flashEligible(p, cfg)) return { ...p, flashSoon: { pct: flashPctFor(p.price, cfg), startsAt: cfg.startsAt } };
+  if (flashHold(cfg, now) && flashEligible(p, cfg)) return { ...p, flashSoon: { pct: flashPctFor(p.price, cfg, p.cost), startsAt: cfg.startsAt } };
   if (!flashLive(cfg, now) || !flashEligible(p, cfg)) return p;
-  return { ...p, oldPrice: Math.max(Number(p.oldPrice) || 0, Number(p.price)), price: flashPrice(p.price, cfg), flash: { pct: flashPctFor(p.price, cfg), endsAt: cfg.endsAt } };
+  return { ...p, oldPrice: Math.max(Number(p.oldPrice) || 0, Number(p.price)), price: flashPrice(p.price, cfg, p.cost), flash: { pct: flashPctFor(p.price, cfg, p.cost), endsAt: cfg.endsAt } };
 }

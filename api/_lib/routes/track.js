@@ -4,8 +4,9 @@
 // POST   /api/track  { t:'view'|'event', vid, ns, path?, pid?, pname?, ev?, ref?, utm?, q?, n? }  (عام)
 // GET    /api/track?days=14  → تقرير كامل للفترة + مقارنة بالفترة اللي قبلها (إدارة)
 // DELETE /api/track  → تصفير (إدارة)
-import { kvPipeline, hasPersistence, getOrders, getAnalytics, saveAnalytics, getProducts } from '../db.js';
+import { kvPipeline, hasPersistence, getOrders, getAnalytics, saveAnalytics, getProducts, getSettings, saveSettings } from '../db.js';
 import { verifyToken } from '../auth.js';
+import { runAutoJobs } from '../autopush.js';
 import { cors, requireAdmin, rateLimit, searchScore, carCodes } from '../util.js';
 
 const TZ = 'Africa/Cairo';
@@ -395,6 +396,8 @@ export default async function handler(req, res) {
       if (!rateLimit(req, res, 'track', 150)) return;
       const body = req.body || {};
       if (body.t === 'pwa') await recordPwa(req, body); else await record(req, body);
+      // 🤖 إشعارات أوتوماتيك (سلة متروكة / نقاط هتخلص) — مرة كل 10 دقايق بالكتير
+      try { await runAutoJobs(); } catch {}
       return res.status(200).json({ ok: true });
     }
     // 👀 عدّاد عام للرئيسية: متصلين الآن + زوار اليوم (أرقام حقيقية، كاش 30 ثانية)
@@ -407,8 +410,38 @@ export default async function handler(req, res) {
       res.setHeader('Cache-Control', 'public, s-maxage=30');
       return res.status(200).json({ live: globalThis.__liveC.live, today: globalThis.__liveC.today });
     }
+    if (req.method === 'PUT' && req.body && req.body.adSpend) {
+      if (!requireAdmin(req, res)) return;
+      const st = await getSettings();
+      const k = clean(req.body.adSpend.key, 120);
+      st.adSpend = { ...(st.adSpend || {}), [k]: Math.max(0, Number(req.body.adSpend.amount) || 0) };
+      await saveSettings(st);
+      return res.status(200).json({ ok: true });
+    }
     if (req.method === 'GET') {
       if (!requireAdmin(req, res)) return;
+      // 📣 تقرير الإعلانات: كل مصدر/حملة جاب كام زيارة وطلب وفلوس — ومقارنة بالمصروف
+      if (req.query && req.query.ads) {
+        const days = Math.min(365, Math.max(1, Number(req.query.days) || 30));
+        const dl = lastDays(days);
+        const rows = await exec(dl.map((d) => ['HGETALL', `an:d:${d}`]));
+        const sess = {};
+        rows.forEach((r) => { const o = toObj(r); for (const [k, v] of Object.entries(o)) if (k.startsWith('src:')) sess[k.slice(4)] = (sess[k.slice(4)] || 0) + (Number(v) || 0); });
+        const from = Date.parse(dl[0] + 'T00:00:00+02:00');
+        const orders = (await getOrders()).filter((o) => o.status !== 'cancelled' && Date.parse(o.createdAt) >= from);
+        const st = await getSettings();
+        const spend = (st.adSpend && typeof st.adSpend === 'object') ? st.adSpend : {};
+        const map = {};
+        const row = (src, camp) => { const k = src + '|' + camp; return (map[k] = map[k] || { key: k, src, camp, orders: 0, revenue: 0, sessions: 0 }); };
+        for (const o of orders) {
+          const a = o.attr || {};
+          const r = row(a.src || (o.source === 'website' ? 'direct' : (o.source || 'other')), a.camp || '');
+          r.orders++; r.revenue += Number(o.total) || 0;
+        }
+        for (const [src, n] of Object.entries(sess)) row(src, '').sessions += n;
+        Object.values(map).forEach((r) => { r.spend = Number(spend[r.key]) || 0; r.conv = r.sessions ? +(r.orders / r.sessions * 100).toFixed(2) : null; r.roas = r.spend ? +(r.revenue / r.spend).toFixed(2) : null; r.cpo = r.spend && r.orders ? Math.round(r.spend / r.orders) : null; });
+        return res.status(200).json({ days, rows: Object.values(map).sort((a, b) => b.revenue - a.revenue || b.sessions - a.sessions) });
+      }
       if (req.query && req.query.pwa) {
         return res.status(200).json(await pwaReport(Math.min(365, Math.max(1, Number(req.query.days) || 30))));
       }
