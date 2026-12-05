@@ -2632,3 +2632,10 @@ html, body { overflow-x: clip; }
 .cm-part{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0}
 .cm-pbtn{display:flex;gap:4px;flex-wrap:wrap}.cm-up{border-bottom:1px dashed var(--line);padding:6px 0;font-size:14px}.cm-up small{color:var(--muted)}
 @media (max-width:760px){.care-compare,.ct-grid{grid-template-columns:1fr}}
+.care-opt{border:1.5px dashed #c7d2fe;background:#f6f8ff;border-radius:14px;padding:12px 14px;margin:6px 0 14px}
+.care-opt.on{border-style:solid;border-color:#2b4bd4}
+.care-opt-h{display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin:0}
+.care-opt-h input{width:22px;height:22px;flex:none;margin-top:2px}
+.care-opt-h small{display:block;color:var(--muted);font-weight:400;line-height:1.5;margin-top:2px}
+#co-body{margin-top:10px;display:grid;gap:8px}
+#co-body[hidden]{display:none}
