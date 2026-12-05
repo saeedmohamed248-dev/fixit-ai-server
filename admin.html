@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205t">
+  <link rel="stylesheet" href="/css/style.css?v=20261205u">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -104,9 +104,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261205t"></script>
-  <script src="/js/i18n.js?v=20261205t"></script>
-  <script src="/js/app.js?v=20261205t"></script>
+  <script src="/js/config.js?v=20261205u"></script>
+  <script src="/js/i18n.js?v=20261205u"></script>
+  <script src="/js/app.js?v=20261205u"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -134,6 +134,7 @@
       { tab: 'alerts', ic: '🔔', label: 'تنبيهات الوصول' },
       { sep: '🛍️ الكتالوج والعملاء' },
       { tab: 'products', ic: '🔧', label: 'المنتجات والمخزون' },
+      { tab: 'photos', ic: '📸', label: 'قطع محتاجة صور ووصف' },
       { tab: 'missing', ic: '🛒', label: 'قائمة الشراء' },
       { tab: 'customers', ic: '👥', label: 'العملاء' },
       { tab: 'flash', ic: '⚡', label: 'الفلاش سيل (مهرجان الخصومات)' },
@@ -146,7 +147,7 @@
       { tab: 'staff', ic: '👤', label: 'الموظفين والصلاحيات' },
     ];
     // 👥 كل قسم محتاج صلاحية إيه (المالك بيشوف كله)
-    const TAB_PERM = { flash: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', care: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
+    const TAB_PERM = { flash: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', care: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', photos: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
     let ME = { owner: true, perms: [] };
     const can = (tab) => ME.owner || (TAB_PERM[tab] ? ME.perms.includes(TAB_PERM[tab]) : true);
     const NAV_LABEL = Object.fromEntries(NAV.filter((n) => n.tab).map((n) => [n.tab, n.label]));
@@ -327,7 +328,7 @@
     }
 
     function showTab(tab) {
-      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, care: loadCare, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
+      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, care: loadCare, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, photos: loadPhotos, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
       fns[tab]?.();
     }
 
@@ -624,6 +625,91 @@
     }
 
     /* ==================== 📊 نظرة عامة ==================== */
+    /* ==================== 📸 قطع محتاجة صور + ✍️ أوصاف + 💰 تكلفة ==================== */
+    async function loadPhotos() {
+      const box = document.getElementById('tab-content');
+      box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
+      let all;
+      try { all = await api('/products?all=1', { headers: authHeaders() }); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      const hasImg = (p) => (p.images || []).length || p.image;
+      const inS = all.filter((p) => p.stock > 0);
+      const noImg = inS.filter((p) => !hasImg(p)).sort((a, b) => (b.views || 0) - (a.views || 0) || b.price - a.price);
+      const noDesc = inS.filter((p) => (p.description || '').trim().length < 40);
+      const noCost = all.filter((p) => !(Number(p.cost) > 0));
+      let shown = 60;
+      const draw = () => {
+        box.innerHTML = `
+        <div class="stats-grid" style="margin-bottom:14px;">
+          <div class="stat-card"><div class="label">📸 متوفرة من غير صور</div><div class="value" style="color:var(--red);">${noImg.length}</div><div class="an-sub">من ${inS.length} قطعة متوفرة</div></div>
+          <div class="stat-card"><div class="label">💸 قيمتهم في المخزون</div><div class="value">${money(noImg.reduce((s, p) => s + p.price * p.stock, 0))}</div></div>
+          <div class="stat-card"><div class="label">✍️ من غير وصف</div><div class="value" style="color:var(--amber);">${noDesc.length}</div></div>
+          <div class="stat-card"><div class="label">💰 من غير تكلفة</div><div class="value">${noCost.length}</div></div>
+        </div>
+
+        <div class="admin-card" style="margin-bottom:14px;">
+          <h3>✍️ وصف أوتوماتيك للقطع اللي وصفها فاضي (${noDesc.length})</h3>
+          <p class="muted" style="font-size:13px;">بيتكتب من اسم القطعة والموديلات ورقم OEM والحالة والضمان — شوف عينة الأول وبعدين طبّق.</p>
+          <button class="btn btn-sm btn-outline" id="ds-prev">👁️ شوف عينة</button>
+          <button class="btn btn-sm" id="ds-apply">✍️ اكتب الوصف لكل الـ ${noDesc.length} قطعة</button>
+          <div id="ds-out" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="admin-card" style="margin-bottom:14px;">
+          <h3>💰 التكلفة لكل القطع مرة واحدة</h3>
+          <p class="muted" style="font-size:13px;">التكلفة سرّية وبتحمي مكسبك في العروض. اختار طريقة:</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;">
+            <div><label>التكلفة = % من سعر البيع</label><input id="cs-pct" type="number" min="1" max="100" value="70" style="width:110px;"></div>
+            <div><label>على</label><select id="cs-scope"><option value="missing">القطع اللي مافيهاش تكلفة بس (${noCost.length})</option><option value="used">المستعمل الوارد بس</option><option value="new">الجديد بس</option><option value="all">كل القطع (هيكتب فوق القديم)</option></select></div>
+            <button class="btn btn-sm" id="cs-apply">💾 طبّق</button>
+          </div>
+          <div style="margin-top:12px;"><label>أو ارفع ملف CSV فيه عمودين: <code>sku,cost</code> (أو <code>id,cost</code>)</label>
+            <input type="file" id="cs-file" accept=".csv,text/csv"></div>
+          <div id="cs-out" class="muted" style="margin-top:6px;"></div>
+        </div>
+
+        <div class="admin-card">
+          <h3>📸 قطع محتاجة صور — مرتبة من الأكتر زيارة والأغلى</h3>
+          <p class="muted" style="font-size:13px;">دوس «📷 صوّرها» من موبايلك — بيفتح المنتج على طول وترفع الصور. العميل بيشوف مكان الصورة زرار «ابعتلي صور حقيقية على واتساب».</p>
+          <div class="table-wrap"><table class="table">
+            <tr><th>القطعة</th><th>السعر</th><th>المخزون</th><th>زيارات</th><th></th></tr>
+            ${noImg.slice(0, shown).map((p) => `<tr><td><b>${esc(p.name)}</b><br><small class="muted">${esc(p.sku || '')} · ${p.condition === 'used' ? 'مستعمل وارد' : 'جديد'}</small></td><td>${money(p.price)}</td><td>${p.stock}</td><td>${nf(p.views || 0)}</td>
+              <td><a class="btn btn-sm" href="/admin.html#products:edit=${encodeURIComponent(p.id)}" target="_blank">📷 صوّرها</a></td></tr>`).join('')}
+          </table></div>
+          ${noImg.length > shown ? `<button class="btn btn-sm btn-outline" id="ph-more" style="margin-top:8px;">عرض أكتر (${noImg.length - shown})</button>` : ''}
+        </div>`;
+        const $ = (x) => document.getElementById(x);
+        if ($('ph-more')) $('ph-more').onclick = () => { shown += 60; draw(); };
+        $('ds-prev').onclick = async () => {
+          try { const r = await api('/products', { method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ action: 'autoDesc', dry: true }) });
+            $('ds-out').innerHTML = r.sample.map((x) => `<div class="cm-box"><b>${esc(x.name)}</b><div style="white-space:pre-line;font-size:14px;">${esc(x.description)}</div></div>`).join(''); }
+          catch (e) { toast('⚠️ ' + e.message); }
+        };
+        $('ds-apply').onclick = async (e) => {
+          if (!confirm(`هيتكتب وصف لـ ${noDesc.length} قطعة وصفها فاضي أو قصير. القطع اللي ليها وصف مش هتتغير. تكمل؟`)) return;
+          e.target.disabled = true;
+          try { const r = await api('/products', { method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ action: 'autoDesc' }) }); toast(`✍️ اتكتب وصف لـ ${r.updated} قطعة`); loadPhotos(); }
+          catch (ex) { toast('⚠️ ' + ex.message); e.target.disabled = false; }
+        };
+        $('cs-apply').onclick = async (e) => {
+          const pct = Number($('cs-pct').value), scope = $('cs-scope').value;
+          if (!(pct > 0 && pct <= 100)) return toast('اكتب نسبة من 1 لـ 100');
+          if (!confirm(`التكلفة هتبقى ${pct}% من سعر البيع (${$('cs-scope').selectedOptions[0].textContent}). تكمل؟`)) return;
+          e.target.disabled = true;
+          try { const r = await api('/products', { method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ action: 'costPct', pct, scope }) }); toast(`💰 اتسجّلت تكلفة ${r.updated} قطعة`); loadPhotos(); }
+          catch (ex) { toast('⚠️ ' + ex.message); e.target.disabled = false; }
+        };
+        $('cs-file').onchange = async (e) => {
+          const txt = await e.target.files[0].text();
+          const rows = txt.split(/\r?\n/).map((l) => l.split(/[,;\t]/).map((x) => x.trim().replace(/^"|"$/g, ''))).filter((r) => r.length >= 2 && r[0] && Number(r[1]) > 0);
+          if (!rows.length) return toast('الملف فاضي أو مش بالشكل ده: sku,cost');
+          try { const r = await api('/products', { method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ action: 'costCsv', rows: rows.slice(0, 5000) }) });
+            $('cs-out').textContent = `✓ اتسجّلت تكلفة ${r.updated} قطعة${r.missing ? ` · ${r.missing} سطر ماتعرفش القطعة بتاعته` : ''}`; }
+          catch (ex) { toast('⚠️ ' + ex.message); }
+        };
+      };
+      draw();
+    }
+
     async function loadDashboard() {
       const box = document.getElementById('tab-content');
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
@@ -665,7 +751,9 @@
           [badgeCounts.maintenance, '🔧 مواعيد صيانة فات ميعادها', 'maintenance'],
           [outOfStock, '📦 منتجات خلصت من المخزون', 'products'],
         ].filter((x) => x[0]);
+        const stale = orders.filter((o) => o.status === 'new' && Date.now() - Date.parse(o.createdAt) > 2 * 36e5);
         box.innerHTML = `
+        ${stale.length ? `<a href="#orders" data-goto="orders" class="stale-alert"><b>⚠️ ${stale.length} طلب مستني تأكيد من أكتر من ساعتين</b><span>بقيمة ${money(stale.reduce((s, o) => s + o.total, 0))} — أقدمهم من ${Math.round((Date.now() - Math.min(...stale.map((o) => Date.parse(o.createdAt)))) / 36e5)} ساعة · كلّمهم دلوقتي قبل ما يلغوا ←</span></a>` : ''}
         ${todo.length ? `<div class="order-card" style="margin-bottom:16px;"><h3 style="margin-bottom:10px;">📌 محتاج انتباهك</h3>
           <div class="an-events">${todo.map(([n, l, tab]) => `<a class="an-event" href="#${tab}" data-goto="${tab}" style="text-decoration:none;color:inherit;"><span>${l}</span><b>${n}</b></a>`).join('')}</div></div>`
           : '<div class="note" style="margin-bottom:16px;">✅ مفيش حاجة مستنياك — كله متابَع</div>'}

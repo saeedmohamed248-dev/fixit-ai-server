@@ -195,6 +195,43 @@ export default async function handler(req, res) {
       return res.status(200).json(updated);
     }
 
+    // 🛠️ عمليات جماعية: وصف أوتوماتيك + تكلفة جماعية
+    if (req.method === 'PATCH') {
+      if (!requireAdmin(req, res, 'products')) return;
+      const b = req.body || {};
+      if (b.action === 'autoDesc') {
+        const targets = products.filter((p) => Number(p.stock) > 0 && String(p.description || '').trim().length < 40);
+        const make = (p) => autoDescription(p);
+        if (b.dry) return res.status(200).json({ count: targets.length, sample: targets.slice(0, 3).map((p) => ({ name: p.name, description: make(p) })) });
+        targets.forEach((p) => { p.description = make(p); p.descAuto = true; });
+        await saveProducts(products);
+        try { await logActivity('products', `✍️ وصف أوتوماتيك لـ ${targets.length} قطعة`); } catch {}
+        return res.status(200).json({ updated: targets.length });
+      }
+      if (b.action === 'costPct') {
+        const pct = Math.min(100, Math.max(1, Number(b.pct) || 0)) / 100;
+        let n = 0;
+        products.forEach((p) => {
+          const ok = b.scope === 'all' || (b.scope === 'missing' && !(Number(p.cost) > 0)) || (b.scope === 'used' && p.condition === 'used') || (b.scope === 'new' && p.condition !== 'used');
+          if (ok && Number(p.price) > 0) { p.cost = Math.round(Number(p.price) * pct); n++; }
+        });
+        await saveProducts(products);
+        try { await logActivity('products', `💰 تكلفة ${Math.round(pct * 100)}% لـ ${n} قطعة`); } catch {}
+        return res.status(200).json({ updated: n });
+      }
+      if (b.action === 'costCsv') {
+        let n = 0, missing = 0;
+        (Array.isArray(b.rows) ? b.rows : []).slice(0, 5000).forEach(([key, cost]) => {
+          const k = String(key || '').trim().toLowerCase();
+          const p = products.find((x) => String(x.sku || '').toLowerCase() === k || String(x.id).toLowerCase() === k);
+          if (p && Number(cost) > 0) { p.cost = Math.round(Number(cost)); n++; } else missing++;
+        });
+        await saveProducts(products);
+        return res.status(200).json({ updated: n, missing });
+      }
+      return res.status(400).json({ error: 'عملية غير معروفة' });
+    }
+
     if (req.method === 'DELETE') {
       if (!requireAdmin(req, res)) return;
       const { id } = req.query;
@@ -241,4 +278,20 @@ function cleanPosStock(m, positions) {
   const out = {};
   for (const k of keys) if (m[k] !== '' && m[k] != null && Number.isFinite(Number(m[k]))) out[k] = Math.max(0, Math.floor(Number(m[k])));
   return out;
+}
+
+// ✍️ وصف أوتوماتيك من بيانات القطعة (اسم، موديلات، OEM، الحالة، الضمان)
+export function autoDescription(p) {
+  const models = [...new Set([...(Array.isArray(p.models) ? p.models : []), ...(Array.isArray(p.fits) ? p.fits : [])].map(String).filter(Boolean))].slice(0, 8);
+  const oems = [...new Set([p.oem, ...(Array.isArray(p.partNumbers) ? p.partNumbers.map((x) => (typeof x === 'string' ? x : x && x.number)) : [])].filter(Boolean))].slice(0, 4);
+  const brand = /mini/i.test(String(p.brand || p.name)) ? 'MINI' : 'BMW';
+  const used = p.condition === 'used';
+  const lines = [
+    `${p.name} — ${used ? 'مستعمل وارد أوروبا درجة أولى، متفحص ومتجرّب قبل البيع' : 'جديد'} لعربيات ${brand}.`,
+    models.length ? `🚗 بتركب على: ${models.join('، ')}.` : '',
+    oems.length ? `🔢 رقم القطعة (OEM): ${oems.join(' / ')} — ابعتلنا رقم الشاسيه ونأكدلك إنها مطابقة لعربيتك قبل الشحن.` : '🔢 ابعتلنا رقم الشاسيه ونأكدلك إنها مطابقة لعربيتك قبل الشحن.',
+    `🛡️ ${p.warranty ? 'الضمان: ' + p.warranty : used ? 'ضمان تركيب واسترجاع خلال ١٤ يوم لو مش مطابقة' : 'ضمان ضد عيوب الصناعة'}.`,
+    '🚚 توصيل في نفس اليوم للقاهرة والجيزة، وشحن لكل المحافظات.',
+  ];
+  return lines.filter(Boolean).join('\n');
 }
