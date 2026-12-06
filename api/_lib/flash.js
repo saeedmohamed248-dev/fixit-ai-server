@@ -14,6 +14,9 @@ export function flashConfig(settings = {}) {
     cashDays: Math.min(365, Math.max(1, Number(f.cashDays) || 90)),       // صلاحية الرصيد بالأيام
     cashSplit: Math.min(10, Math.max(1, Number(f.cashSplit) || 2)),       // الرصيد بيتصرف على كام مرة
     cashOrderPct: Math.min(100, Math.max(10, Number(f.cashOrderPct) || 50)), // أقصى صرف = % من قيمة الطلب
+    // 💎 الرصيد الكبير: لو الكاش باك ≥ المبلغ ده بيتصرف على عدد مرات أكتر
+    cashBigAt: Math.max(0, Number(f.cashBigAt != null ? f.cashBigAt : 10000) || 0),
+    cashBigSplit: Math.min(10, Math.max(1, Number(f.cashBigSplit) || 3)),
     title: String(f.title || '').slice(0, 80),
     titleEn: String(f.titleEn || '').slice(0, 80),
     startsAt: f.startsAt || '',
