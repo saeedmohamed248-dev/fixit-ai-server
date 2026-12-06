@@ -367,6 +367,64 @@
 
     /* ==================== ⚡ الفلاش سيل — زرار يحوّل الموقع كله لمهرجان خصومات ==================== */
     let flashTick = null;
+    // 📚 سجل العروض: لوحة لكل مهرجان اتعمل — باع إيه وبكام ونوعه إيه — علشان نعرف أنهي عرض أحسن
+    async function loadFlashHistory(curF) {
+      const el = document.getElementById('fl-hist');
+      if (!el || !can('orders')) return;
+      let hist = [], orders = [];
+      try { [hist, orders] = await Promise.all([api('/flash?history=1', { headers: authHeaders() }), api('/orders', { headers: authHeaders() })]); }
+      catch (e) { el.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      // العرض الشغّال لو اتعمل قبل ما السجل يبدأ
+      if (curF && curF.active && curF.startsAt && !hist.some((h) => h.startsAt === curF.startsAt)) hist.push({ id: 'cur', ...curF });
+      if (!hist.length) { el.innerHTML = '<div class="note">لسه مفيش عروض متسجّلة — أول ما تشغّل عرض هيتسجّل هنا بكل تفاصيله.</div>'; return; }
+      const CAT = (c) => c || 'أخرى';
+      const runs = hist.slice().reverse().map((h) => {
+        const from = Date.parse(h.startsAt), to = Math.min(Date.parse(h.stoppedAt || h.endsAt || Date.now()) || Date.now(), Date.now());
+        const all = orders.filter((o) => { const t = Date.parse(o.createdAt); return t >= from && t <= to + 2 * 6e4; });
+        const ok = all.filter((o) => o.status !== 'cancelled');
+        const items = ok.flatMap((o) => o.items || []);
+        const rev = ok.reduce((s, o) => s + (Number(o.total) || 0), 0);
+        const hours = Math.max(0.25, (to - from) / 36e5);
+        const byCond = { used: 0, new: 0 }; items.forEach((i) => { byCond[i.condition === 'used' ? 'used' : 'new'] += (Number(i.price) || 0) * (i.qty || 1); });
+        const byCat = {}; items.forEach((i) => { byCat[CAT(i.category)] = (byCat[CAT(i.category)] || 0) + (Number(i.price) || 0) * (i.qty || 1); });
+        const byProd = {}; items.forEach((i) => { const k = i.name; byProd[k] = byProd[k] || { qty: 0, rev: 0 }; byProd[k].qty += i.qty || 1; byProd[k].rev += (Number(i.price) || 0) * (i.qty || 1); });
+        const discount = items.reduce((s, i) => s + (i.flash ? Math.round((Number(i.price) / (1 - i.flash / 100) - Number(i.price)) * (i.qty || 1)) : 0), 0);
+        const cash = ok.reduce((s, o) => s + (Number(o.cashbackEarned) || 0), 0);
+        const pay = {}; ok.forEach((o) => { pay[o.payment] = (pay[o.payment] || 0) + 1; });
+        return { h, from, to, hours, all, ok, items, rev, byCond, byCat, byProd, discount, cash, pay, live: h.id === 'cur' || (!h.stoppedAt && Date.now() < Date.parse(h.endsAt || 0)) };
+      });
+      const best = runs.reduce((b, r) => (r.rev / r.hours > (b ? b.rev / b.hours : -1) ? r : b), null);
+      const PAY = { cod: 'استلام', card: 'كارت', instapay: 'انستاباي', wallet: 'محفظة', installments: 'تقسيط', deposit: 'عربون' };
+      const d = (t) => new Date(t).toLocaleString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+      const dur = (hrs) => hrs >= 24 ? `${Math.round(hrs / 24 * 10) / 10} يوم` : hrs >= 1 ? `${Math.round(hrs * 10) / 10} ساعة` : `${Math.round(hrs * 60)} دقيقة`;
+      el.innerHTML = `<h3 style="margin:18px 0 10px;">📚 سجل العروض — كل عرض باع إيه وبكام</h3>
+        <div class="table-wrap" style="margin-bottom:12px;"><table class="table" style="font-size:13px;">
+          <tr><th>العرض</th><th>المدة</th><th>طلبات</th><th>مبيعات</th><th>في الساعة</th><th>متوسط الطلب</th><th>اتلغى</th><th>${'التكلفة عليك'}</th></tr>
+          ${runs.map((r) => `<tr ${r === best ? 'style="background:#f0fbf3;"' : ''}><td><b>${r.h.mode === 'cashback' ? '💰' : '⚡'} ${esc(r.h.title || '')}</b> ${r === best ? '🏆' : ''}${r.live ? ' <span class="status-pill st-processing">شغّال</span>' : ''}<br><small class="muted">${r.h.mode === 'cashback' ? 'كاش باك' : 'خصم'} ${r.h.pct}% · ${d(r.from)}</small></td>
+            <td>${dur(r.hours)}</td><td><b>${r.ok.length}</b></td><td><b style="color:#16a34a;">${money(r.rev)}</b></td><td>${money(Math.round(r.rev / r.hours))}</td>
+            <td>${r.ok.length ? money(Math.round(r.rev / r.ok.length)) : '—'}</td><td>${r.all.length - r.ok.length}</td>
+            <td>${r.h.mode === 'cashback' ? `💰 ${money(r.cash)} رصيد` : `⚡ ${money(r.discount)} خصم`}</td></tr>`).join('')}
+        </table></div>
+        ${runs.map((r, i) => `<details class="fh-card" ${i === 0 ? 'open' : ''}><summary><b>${r.h.mode === 'cashback' ? '💰' : '⚡'} ${esc(r.h.title || '')}</b> — ${r.h.mode === 'cashback' ? 'كاش باك' : 'خصم'} ${r.h.pct}% · ${d(r.from)} · ${r.ok.length} طلب · ${money(r.rev)}</summary>
+          <div class="fh-body">
+            <div class="kp-grid">
+              <div class="kp"><small>🛒 طلبات</small><b>${r.ok.length}</b></div>
+              <div class="kp"><small>💰 مبيعات</small><b>${money(r.rev)}</b></div>
+              <div class="kp"><small>📦 قطع اتباعت</small><b>${r.items.reduce((s, x) => s + (x.qty || 1), 0)}</b></div>
+              <div class="kp"><small>${r.h.mode === 'cashback' ? '💰 رصيد اتدى' : '⚡ خصم اتدى'}</small><b>${money(r.h.mode === 'cashback' ? r.cash : r.discount)}</b></div>
+            </div>
+            <p class="muted" style="font-size:13px;margin:8px 0;">⚙️ الإعدادات: ${r.h.mode === 'cashback' ? `كاش باك ${r.h.pct}% · صالح ${r.h.cashDays || 90} يوم · على ${r.h.cashSplit || 2} مرات${r.h.cashBigAt ? ` (الكبير من ${money(r.h.cashBigAt)} على ${r.h.cashBigSplit || 3})` : ''} · لحد ${r.h.cashOrderPct || 50}% من الطلب` : `خصم ${r.h.pct}%${r.h.maxOff ? ` بحد ${money(r.h.maxOff)}` : ''}`}
+              · ${(r.h.conditions || []).length === 1 ? (r.h.conditions[0] === 'used' ? 'الاستيراد بس' : 'الجديد بس') : 'جديد واستيراد'}${r.h.market ? ' · ' + (r.h.market === 'uae' ? 'فرع الإمارات' : 'فرع مصر') : ''}${(r.h.categories || []).length ? ' · ' + esc(r.h.categories.join('، ')) : ''} · ${d(r.from)} ← ${d(r.to)}${r.h.by ? ' · بواسطة ' + esc(r.h.by) : ''}</p>
+            <div class="fh-cols">
+              <div><b>📦 حسب النوع</b>${[['used', 'استيراد'], ['new', 'جديد']].map(([k, l]) => `<div class="fh-row"><span>${l}</span><b>${money(r.byCond[k])}</b></div>`).join('')}</div>
+              <div><b>🗂️ حسب الفئة</b>${Object.entries(r.byCat).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `<div class="fh-row"><span>${esc(k)}</span><b>${money(v)}</b></div>`).join('') || '<div class="muted">—</div>'}</div>
+              <div><b>💳 طرق الدفع</b>${Object.entries(r.pay).map(([k, v]) => `<div class="fh-row"><span>${PAY[k] || esc(k)}</span><b>${v}</b></div>`).join('') || '<div class="muted">—</div>'}</div>
+            </div>
+            <b style="display:block;margin-top:10px;">🏆 أكتر القطع مبيعاً</b>
+            ${Object.entries(r.byProd).sort((a, b) => b[1].rev - a[1].rev).slice(0, 8).map(([k, v]) => `<div class="fh-row"><span>${esc(k)} <small class="muted">× ${v.qty}</small></span><b>${money(v.rev)}</b></div>`).join('') || '<div class="muted">مفيش مبيعات</div>'}
+          </div></details>`).join('')}`;
+    }
+
     async function loadFlash() {
       const box = document.getElementById('tab-content');
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
@@ -423,8 +481,8 @@
         clearInterval(flashTick);
         const isLive = live(), isSoon = soon();
         box.innerHTML = `
-          <div class="fl-status ${isLive ? 'on' : isSoon ? 'soon' : ''}">
-            ${isLive ? `<div><b>⚡ المهرجان شغّال — خصم ${f.pct}%${f.maxOff ? ` (بحد أقصى ${money(f.maxOff)} للقطعة)` : ''}</b><br><small>${esc(f.title || '')} · على ${esc(scopeTxt())}</small></div>
+          <div class="fl-status ${isLive ? 'on' : isSoon ? 'soon' : ''} ${f.mode === 'cashback' ? 'cash' : ''}">
+            ${isLive ? `<div><b>${f.mode === 'cashback' ? `💰 الكاش باك الجبار شغّال — ${f.pct}% رصيد` : `⚡ المهرجان شغّال — خصم ${f.pct}%${f.maxOff ? ` (بحد أقصى ${money(f.maxOff)} للقطعة)` : ''}`}</b><br><small>${esc(f.title || '')} · على ${esc(scopeTxt())}</small></div>
               <div class="fl-cd">باقي <b id="fl-cd">${f.endsAt ? cd(Date.parse(f.endsAt) - now()) : '∞'}</b></div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-outline" data-ext="30">+30 دقيقة</button><button class="btn btn-sm btn-outline" data-ext="60">+ساعة</button><button class="btn btn-sm btn-danger" id="fl-stop">⏹ إيقاف دلوقتي</button></div>`
             : isSoon ? `<div><b>⏳ العداد شغّال — خصم ${f.pct}%</b><br><small>بيبدأ ${new Date(f.startsAt).toLocaleString('ar-EG')}${f.holdBefore ? ' · ⛔ بيع قطع العرض واقف لحد ما يبدأ' : ''}</small></div><div class="fl-cd">بعد <b id="fl-cd">${cd(Date.parse(f.startsAt) - now())}</b></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm" id="fl-now">⚡ ابدأه دلوقتي</button><button class="btn btn-sm btn-danger" id="fl-stop">إلغاء</button></div>`
@@ -519,6 +577,8 @@
         document.getElementById('fl-market').addEventListener('change', preview);
         modeUi();
         preview();
+        if (!document.getElementById('fl-hist')) box.insertAdjacentHTML('beforeend', '<div id="fl-hist" class="order-card" style="margin-top:14px;"><div class="spinner">📚 جاري تحميل سجل العروض...</div></div>');
+        loadFlashHistory(f);
         box.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
           const cfg = read(); if (!cfg.pct) return toast('اكتب نسبة الخصم');
           const n = now();
@@ -556,7 +616,7 @@
           el.innerHTML = `<h3 style="margin-bottom:8px;">📈 نتيجة المهرجان لحد دلوقتي</h3><div class="kp-grid">
             <div class="kp"><small>🛒 طلبات</small><b>${inF.length}</b></div>
             <div class="kp"><small>💰 مبيعات</small><b>${money(inF.reduce((s2, o) => s2 + (Number(o.total) || 0), 0))}</b></div>
-            <div class="kp"><small>⚡ قطع بسعر المهرجان</small><b>${flashItems.reduce((s2, i) => s2 + (i.qty || 1), 0)}</b></div></div>`;
+            ${f.mode === 'cashback' ? `<div class="kp"><small>💰 رصيد كاش باك اتدى</small><b>${money(inF.reduce((s2, o) => s2 + (Number(o.cashbackEarned) || 0), 0))}</b></div>` : `<div class="kp"><small>⚡ قطع بسعر المهرجان</small><b>${flashItems.reduce((s2, i) => s2 + (i.qty || 1), 0)}</b></div>`}</div>`;
         }).catch(() => {});
       }
       draw();

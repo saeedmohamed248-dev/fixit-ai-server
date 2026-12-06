@@ -7,7 +7,7 @@
 // POST {action:'notifySub', sub}          → «فكّرني أول ما يبدأ» (Push للعميل)
 // GET  ?pushEvent=1                       → آخر إشعار للعملاء (الـ Service Worker بيسأل عنه)
 import { getSettings, getOrders, getKV, setKV } from '../db.js';
-import { cors, rateLimit } from '../util.js';
+import { cors, rateLimit, requireAdmin } from '../util.js';
 import { flashConfig, flashLive } from '../flash.js';
 
 const now = () => Date.now();
@@ -35,6 +35,11 @@ export default async function handler(req, res) {
     const live = flashLive(cfg);
     const body = req.body || {};
 
+    // 📚 سجل العروض (إدارة)
+    if (req.method === 'GET' && req.query.history) {
+      if (!requireAdmin(req, res, 'marketing')) return;
+      return res.status(200).json(await getKV('flash_history', []));
+    }
     if (req.method === 'GET' && req.query.pushEvent) {
       const ev = await getKV('cust_push_event', null);
       return res.status(200).json(ev);
