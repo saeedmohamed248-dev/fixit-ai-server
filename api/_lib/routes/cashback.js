@@ -29,7 +29,8 @@ async function festEarn(items, paid) {
     const base = paid != null ? Math.min(elig, elig * (Number(paid) / sub)) : elig; // على اللي اتدفع فعلاً بعد أي خصم
     const amount = Math.round(base * cfg.pct / 100);
     if (amount <= 0) return null;
-    return { amount, campaign: { id: 'fest', name: cfg.title || 'مهرجان الكاش باك', multiplier: 100 / cfg.cashOrderPct, validDays: cfg.cashDays, split: cfg.cashSplit,
+    return { amount, campaign: { id: 'fest', name: cfg.title || 'مهرجان الكاش باك', multiplier: 100 / cfg.cashOrderPct, validDays: cfg.cashDays,
+      split: cfg.cashBigAt > 0 && amount >= cfg.cashBigAt ? Math.max(cfg.cashSplit, cfg.cashBigSplit) : cfg.cashSplit,
       condition: cfg.conditions.length === 1 ? cfg.conditions[0] : '', market: cfg.market || '' } };
   } catch { return null; }
 }

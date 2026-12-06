@@ -393,6 +393,8 @@
         cashDays: Number(document.getElementById('fl-cdays').value) || 90,
         cashSplit: Number(document.getElementById('fl-csplit').value) || 2,
         cashOrderPct: Number(document.getElementById('fl-corder').value) || 50,
+        cashBigAt: Number(document.getElementById('fl-cbig').value) || 0,
+        cashBigSplit: Number(document.getElementById('fl-cbigsplit').value) || 3,
         conditions: [...box.querySelectorAll('[data-fl-cond]:checked')].map((c) => c.value),
         market: document.getElementById('fl-market').value,
         categories: [...box.querySelectorAll('[data-fl-cat]:checked')].map((c) => c.value),
@@ -440,6 +442,8 @@
               <div><label>🗓️ صلاحية الرصيد (أيام)</label><input id="fl-cdays" type="number" min="1" max="365" value="${f.cashDays || 90}"></div>
               <div><label>🪙 الرصيد بيتصرف على كام مرة</label><input id="fl-csplit" type="number" min="1" max="10" value="${f.cashSplit || 2}"></div>
               <div><label>📏 أقصى صرف من الرصيد = % من قيمة الطلب</label><input id="fl-corder" type="number" min="10" max="100" value="${f.cashOrderPct || 50}"></div>
+              <div><label>💎 الرصيد الكبير من (ج.م) — 0 = مفيش</label><input id="fl-cbig" type="number" min="0" step="1000" value="${f.cashBigAt ?? 10000}"></div>
+              <div><label>💎 الرصيد الكبير بيتصرف على كام مرة</label><input id="fl-cbigsplit" type="number" min="1" max="10" value="${f.cashBigSplit || 3}"></div>
               <div class="muted" style="font-size:13px;align-self:center;" id="fl-cash-ex"></div>
             </div>
             <div class="form-grid">
@@ -505,11 +509,13 @@
           pctLbl.textContent = cash ? 'نسبة الكاش باك % (من قيمة الطلب)' : 'نسبة الخصم %';
           const pc = Number(document.getElementById('fl-pct').value) || 0, sp = Number(document.getElementById('fl-csplit').value) || 2, op = Number(document.getElementById('fl-corder').value) || 50;
           const cr = Math.round(1000 * pc / 100);
-          document.getElementById('fl-cash-ex').innerHTML = `مثال: اشتري بـ 1,000 ← رصيد <b>${cr}</b> · يصرف لحد <b>${Math.ceil(cr / sp)}</b> في كل طلب (ومايزيدش عن ${op}% من الطلب)`;
+          const big = Number(document.getElementById('fl-cbig').value) || 0, bsp = Number(document.getElementById('fl-cbigsplit').value) || 3, crB = Math.round(90000 * pc / 100);
+          document.getElementById('fl-cash-ex').innerHTML = `مثال: اشتري بـ 1,000 ← رصيد <b>${cr}</b> · يصرف لحد <b>${Math.ceil(cr / sp)}</b> في كل طلب (ومايزيدش عن ${op}% من الطلب)`
+            + (big ? `<br>💎 اشتري بـ 90,000 ← رصيد <b>${crB.toLocaleString()}</b> · ${crB >= big ? `على <b>${bsp}</b> مرات — لحد <b>${Math.ceil(crB / bsp).toLocaleString()}</b> في كل طلب` : `على ${sp} مرات`}` : '');
         };
         box.querySelectorAll('#fl-mode [data-mode]').forEach((b) => b.onclick = () => { box.querySelectorAll('#fl-mode [data-mode]').forEach((x) => x.classList.toggle('on', x === b)); if (b.dataset.mode === 'cashback' && !document.getElementById('fl-title').dataset.touched) { document.getElementById('fl-title').value = 'الكاش باك الجبار'; document.getElementById('fl-titleEn').value = 'Mega Cashback'; document.getElementById('fl-pct').value = 50; } modeUi(); preview(); });
         document.getElementById('fl-title').addEventListener('input', (e) => { e.target.dataset.touched = '1'; });
-        ['fl-pct', 'fl-csplit', 'fl-corder'].forEach((id) => document.getElementById(id).addEventListener('input', modeUi));
+        ['fl-pct', 'fl-csplit', 'fl-corder', 'fl-cbig', 'fl-cbigsplit'].forEach((id) => document.getElementById(id).addEventListener('input', modeUi));
         document.getElementById('fl-market').addEventListener('change', preview);
         modeUi();
         preview();
