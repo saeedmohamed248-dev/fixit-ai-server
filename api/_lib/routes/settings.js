@@ -1,7 +1,7 @@
 // إعدادات المتجر — بتتغير من لوحة التحكم وبتنطبق على الموقع كله
 // GET /api/settings → الإعدادات الحالية (عام — الموقع بيقراها)
 // PUT /api/settings → تعديل (إدارة)
-import { getSettings, saveSettings, logActivity } from '../db.js';
+import { getSettings, saveSettings, logActivity, getKV, setKV } from '../db.js';
 import { cors, requireAdmin } from '../util.js';
 import { loyaltyConfig } from '../points.js';
 import { flashConfig, flashLive } from '../flash.js';
@@ -39,9 +39,22 @@ export default async function handler(req, res) {
       if (!requireAdmin(req, res, onlyFlash ? 'marketing' : undefined)) return;
       const current = await getSettings();
       if ('flash' in body) {
+        const prevF = flashConfig(current);
         current.flash = flashConfig({ flash: body.flash });
         await saveSettings(current);
         const f = current.flash;
+        // 📚 سجل العروض: كل مرة مهرجان يشتغل بيتسجل بكل تفاصيله (علشان نقارن العروض ببعض)
+        try {
+          const hist = await getKV('flash_history', []);
+          const last = hist[hist.length - 1];
+          const snap = { mode: f.mode, pct: f.pct, title: f.title, conditions: f.conditions, market: f.market, categories: f.categories, brands: f.brands,
+            minPrice: f.minPrice, maxOff: f.maxOff, cashDays: f.cashDays, cashSplit: f.cashSplit, cashOrderPct: f.cashOrderPct, cashBigAt: f.cashBigAt, cashBigSplit: f.cashBigSplit,
+            startsAt: f.startsAt, endsAt: f.endsAt };
+          if (f.active && last && last.startsAt === f.startsAt && !last.stoppedAt) Object.assign(last, snap); // تمديد/تعديل لنفس العرض
+          else if (f.active) hist.push({ id: 'fx' + Date.now(), ...snap, by: (req.adminWho && req.adminWho.name) || 'المالك', createdAt: new Date().toISOString() });
+          else if (prevF.active && last && !last.stoppedAt) last.stoppedAt = new Date().toISOString();
+          await setKV('flash_history', hist.slice(-200));
+        } catch {}
         await logActivity('settings', f.active ? `⚡ فلاش سيل ${f.pct}% «${f.title || ''}» لحد ${f.endsAt ? new Date(f.endsAt).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' }) : '—'}${req.adminWho && !req.adminWho.owner ? ' — بواسطة ' + req.adminWho.name : ''}` : '⏹ إيقاف الفلاش سيل');
         if (onlyFlash) return res.status(200).json({ ...current, flashLive: flashLive(current.flash), serverNow: Date.now() });
       }
