@@ -29,7 +29,8 @@ async function festEarn(items, paid) {
     const base = paid != null ? Math.min(elig, elig * (Number(paid) / sub)) : elig; // على اللي اتدفع فعلاً بعد أي خصم
     const amount = Math.round(base * cfg.pct / 100);
     if (amount <= 0) return null;
-    return { amount, campaign: { id: 'fest', name: cfg.title || 'مهرجان الكاش باك', multiplier: 100 / cfg.cashOrderPct, validDays: cfg.cashDays, split: cfg.cashSplit } };
+    return { amount, campaign: { id: 'fest', name: cfg.title || 'مهرجان الكاش باك', multiplier: 100 / cfg.cashOrderPct, validDays: cfg.cashDays, split: cfg.cashSplit,
+      condition: cfg.conditions.length === 1 ? cfg.conditions[0] : '', market: cfg.market || '' } };
   } catch { return null; }
 }
 
@@ -101,25 +102,37 @@ function liveLots(ledger, phone, now = Date.now()) {
 }
 
 // كام يقدر يستخدم في فاتورة صافيها net: لازم net ≥ المضاعف × المستخدم
-export function redeemPlan(ledger, phone, net) {
+// netFor(lot) → قيمة القطع في الطلب اللي الرصيد ده يتصرف عليها (رصيد الاستيراد يتصرف على الاستيراد بس)
+export function redeemPlan(ledger, phone, net, netFor = null) {
   const lots = liveLots(ledger, phone);
   const balance = lots.reduce((s, l) => s + l.remaining, 0);
   let used = 0, maxMult = 1;
+  const usedScope = {};
   const take = [];
   for (const l of lots) {
     const m = Math.max(maxMult, Number(l.multiplier) || 1);
-    const cap = Math.floor(net / m) - used; // أقصى إضافة مع المضاعف ده
+    let cap = Math.floor(net / m) - used; // أقصى إضافة مع المضاعف ده
     if (cap <= 0) break;
+    if ((l.useCond || l.useMarket) && netFor) {
+      const key = (l.useCond || '') + '|' + (l.useMarket || '');
+      cap = Math.min(cap, Math.floor(netFor(l) / m) - (usedScope[key] || 0));
+      if (cap <= 0) continue;
+      usedScope[key] = (usedScope[key] || 0); // بيتزود تحت
+      l._key = key;
+    }
     // 🪙 رصيد بيتصرف على كام مرة: أقصى صرف من الدفعة دي في الطلب الواحد = قيمتها ÷ عدد المرات
     const perUse = Number(l.split) > 1 ? Math.ceil(Number(l.amount) / Number(l.split)) : Infinity;
     const amt = Math.min(l.remaining, cap, perUse);
     take.push({ id: l.id, amt });
     used += amt; maxMult = m;
-    if (amt < l.remaining && amt < perUse) break;
+    if (l._key) { usedScope[l._key] += amt; delete l._key; }
+    if (amt < l.remaining && amt < perUse && !(l.useCond || l.useMarket)) break;
   }
   // أقل مضاعف مطلوب لاستخدام كل الرصيد
   const fullMult = lots.reduce((m, l) => Math.max(m, Number(l.multiplier) || 1), 1);
-  return { balance, usable: used, take, needForFull: balance * fullMult, multiplier: fullMult };
+  const onlyUsed = lots.length > 0 && lots.every((l) => l.useCond === 'used');
+  const onlyNew = lots.length > 0 && lots.every((l) => l.useCond === 'new');
+  return { balance, usable: used, take, needForFull: balance * fullMult, multiplier: fullMult, scope: onlyUsed ? 'used' : onlyNew ? 'new' : '' };
 }
 
 function summarize(ledger, phone) {
@@ -135,13 +148,22 @@ function summarize(ledger, phone) {
 
 // ========== ربط مع الطلبات ==========
 // بيتنادى من orders.js جوه إنشاء الطلب (قبل الحفظ)
+// قيمة القطع اللي تنفع للرصيد ده في الطلب (بعد نسبة الخصومات)
+function makeNetFor(items, products, net) {
+  const sub = items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 1), 0) || 1;
+  const ratio = Math.min(1, net / sub);
+  return (lot) => items.reduce((s, i) => {
+    const p = products.find((x) => x.id === i.id) || i;
+    return s + (scopeOk({ condition: lot.useCond, market: lot.useMarket }, p) ? (Number(i.price) || 0) * (Number(i.qty) || 1) : 0);
+  }, 0) * ratio;
+}
 export async function applyToNewOrder(order, { redeem, phone }) {
   const ledger = await getLedger();
   const campaigns = await getCampaigns();
   const p = normPhone(phone || order.customer.phone);
   let cashbackUsed = 0;
   if (redeem) {
-    const plan = redeemPlan(ledger, p, order.total);
+    const plan = redeemPlan(ledger, p, order.total, makeNetFor(order.items, await getProducts(), order.total));
     for (const t of plan.take) {
       const lot = ledger.find((l) => l.id === t.id);
       lot.remaining -= t.amt;
@@ -158,7 +180,10 @@ export async function applyToNewOrder(order, { redeem, phone }) {
     ledger.push({ id: 'cl' + Date.now() + Math.random().toString(36).slice(2, 5), kind: 'lot', source: 'order', status: 'pending',
       phone: p, name: order.customer.name, amount: earn.amount, remaining: earn.amount,
       campaignId: c.id, campaignName: c.name, orderNumber: order.number,
-      multiplier: Number(c.multiplier) || 1, validDays: Number(c.validDays) || 0, split: Number(c.split) || 1, at: new Date().toISOString() });
+      multiplier: Number(c.multiplier) || 1, validDays: Number(c.validDays) || 0, split: Number(c.split) || 1,
+      // 📦 رصيد اتكسب على الاستيراد (أو فرع معيّن) → يتصرف على نفس النوع بس
+      useCond: ['new', 'used'].includes(c.condition) ? c.condition : '', useMarket: ['eg', 'uae'].includes(c.market) ? c.market : '',
+      at: new Date().toISOString() });
   }
   await saveLedger(ledger);
   return { cashbackUsed, cashbackEarned: earn ? earn.amount : 0, cashbackCampaign: earn ? earn.campaign.name : '' };
@@ -232,7 +257,8 @@ export default async function handler(req, res) {
       const s = getUser(req);
       if (s) {
         const u = (await getUsers()).find((x) => x.id === s.uid);
-        if (u && u.phone) Object.assign(out, { redeem: redeemPlan(await getLedger(), normPhone(u.phone), Math.max(0, Number(body.net) || 0)) });
+        const nt = Math.max(0, Number(body.net) || 0);
+        if (u && u.phone) Object.assign(out, { redeem: redeemPlan(await getLedger(), normPhone(u.phone), nt, makeNetFor(items, products, nt)) });
         if (out.redeem) delete out.redeem.take;
       }
       return res.status(200).json(out);

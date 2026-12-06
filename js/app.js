@@ -691,10 +691,11 @@ function cashFestLine(en) {
 function cashHowTo() {
   if (!isCashFest() || !(flashLiveNow() || flashUpcoming())) return '';
   const f = window.FLASH, en = LANG === 'en', months = Math.max(1, Math.round((f.cashDays || 90) / 30)), half = f.cashOrderPct || 50;
+  const onlyUsed = (f.conditions || []).length === 1 && f.conditions[0] === 'used', onlyNew = (f.conditions || []).length === 1 && f.conditions[0] === 'new';
   return `<div class="cash-how"><b>💡 ${en ? 'How does the cashback work?' : 'إزاي بتاخد الكاش باك؟'}</b><ol>
     <li><span>🛒</span>${en ? `<b>Buy now</b> and get ${f.pct}% of your order back as credit.` : `<b>اشتري دلوقتي</b> وخد ${f.pct}% من طلبك رصيد.`}</li>
     <li><span>📦</span>${en ? '<b>Your credit activates</b> as soon as your order is delivered.' : '<b>الرصيد يتفعّل</b> أول ما طلبك يوصلك.'}</li>
-    <li><span>💰</span>${en ? `<b>Use it on your next order</b> from the cart — pay up to ${half}% of the order with it. Valid ${months} months.` : `<b>استخدمه في طلبك الجاي</b> من السلة — تدفع بيه لحد ${half === 50 ? 'نص' : half + '%'} تمن الطلب، وصالح ${months} شهور.`}</li>
+    <li><span>💰</span>${en ? `<b>Use it on your next order</b> from the cart — pay up to ${half}% of ${onlyUsed ? 'used-import parts' : onlyNew ? 'new parts' : 'the order'} with it. Valid ${months} months.` : `<b>استخدمه في طلبك الجاي</b> من السلة — تدفع بيه لحد ${half === 50 ? 'نص' : half + '%'} تمن ${onlyUsed ? 'قطع الاستيراد' : onlyNew ? 'القطع الجديدة' : 'الطلب'}، وصالح ${months} شهور.`}</li>
   </ol></div>`;
 }
 function flashBarHtml() {

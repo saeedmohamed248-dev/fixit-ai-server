@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261206e">
+  <link rel="stylesheet" href="/css/style.css?v=20261206f">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,9 +29,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261206e"></script>
-  <script src="/js/i18n.js?v=20261206e"></script>
-  <script src="/js/app.js?v=20261206e"></script>
+  <script src="/js/config.js?v=20261206f"></script>
+  <script src="/js/i18n.js?v=20261206f"></script>
+  <script src="/js/app.js?v=20261206f"></script>
   <script>
     renderLayout('account');
     document.title = t('title_account');
@@ -291,7 +291,7 @@
             const per = (e.split || 1) > 1 ? Math.ceil(e.amount / e.split) : 0;
             const pctOrder = Math.round(100 / (e.multiplier || 1));
             return `<div class="cbw-lot"><div><b>${money(e.remaining)}</b> ${L('من', 'of')} ${money(e.amount)}${e.campaignName ? ` · ${esc(e.campaignName)}` : ''}
-              <small>${per ? L(`تصرف لحد ${money(Math.min(per, e.remaining))} في الطلب الواحد`, `up to ${money(Math.min(per, e.remaining))} per order`) + ' · ' : ''}${L(`ومايزيدش عن ${pctOrder}% من قيمة الطلب`, `max ${pctOrder}% of the order`)}${e.validUntil ? ' · ' + L('صالح لحد ', 'valid until ') + d(e.validUntil) : ''}</small></div>
+              <small>${per ? L(`تصرف لحد ${money(Math.min(per, e.remaining))} في الطلب الواحد`, `up to ${money(Math.min(per, e.remaining))} per order`) + ' · ' : ''}${L(`ومايزيدش عن ${pctOrder}% من قيمة ${e.useCond === 'used' ? 'قطع الاستيراد في الطلب' : e.useCond === 'new' ? 'القطع الجديدة في الطلب' : 'الطلب'}`, `max ${pctOrder}% of ${e.useCond === 'used' ? 'used-import parts' : e.useCond === 'new' ? 'new parts' : 'the order'}`)}${e.useCond === 'used' ? ' · 📦 ' + L('على الاستيراد بس', 'used imports only') : e.useCond === 'new' ? ' · ✨ ' + L('على الجديد بس', 'new parts only') : ''}${e.validUntil ? ' · ' + L('صالح لحد ', 'valid until ') + d(e.validUntil) : ''}</small></div>
               <div class="cbw-bar"><span style="width:${Math.round((e.remaining / e.amount) * 100)}%"></span></div></div>`;
           }).join('')}</div>` : ''}
           ${window.FLASH && FLASH.mode === 'cashback' && flashLiveNow() ? `<a class="cbw-fest" href="/sale.html">💰 ${L(`الكاش باك الجبار شغّال دلوقتي — اشتري وخد ${FLASH.pct}% رصيد`, `Mega cashback is live — get ${FLASH.pct}% back`)} · <b data-flash-cd>${cdText(Date.parse(FLASH.endsAt) - nowSrv())}</b></a>` : ''}
