@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261206d">
+  <link rel="stylesheet" href="/css/style.css?v=20261206e">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,9 +29,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261206d"></script>
-  <script src="/js/i18n.js?v=20261206d"></script>
-  <script src="/js/app.js?v=20261206d"></script>
+  <script src="/js/config.js?v=20261206e"></script>
+  <script src="/js/i18n.js?v=20261206e"></script>
+  <script src="/js/app.js?v=20261206e"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -585,14 +585,14 @@
             💰 ${LANG === 'en' ? `Use ${money(cbUsable)} of my cashback (balance ${money(cbR.balance)})` : `استخدم ${money(cbUsable)} من رصيد الكاش باك (رصيدك ${money(cbR.balance)})`}
           </label>
           ${cbUsable < cbR.balance ? `<div style="font-size: 12px; color: var(--muted);">${LANG === 'en' ? `To use your full balance, the order must be at least ${money(cbR.needForFull)}` : `عشان تستخدم رصيدك كله، الفاتورة لازم تكون ${money(cbR.needForFull)} على الأقل`}</div>` : ''}` : `
-          <div class="cb-note">💰 ${LANG === 'en' ? `You have ${money(cbR.balance)} cashback — usable on orders of at least ${money(cbR.balance * cbR.multiplier)} (or ${cbR.multiplier}× the amount used)` : `عندك ${money(cbR.balance)} كاش باك — تقدر تستخدمه لما الفاتورة تكون ${cbR.multiplier} أضعاف المبلغ اللي هتستخدمه (يعني ${money(cbR.balance * cbR.multiplier)} عشان الرصيد كله)`}</div>`) : ''}
+          <div class="cb-note">💰 ${LANG === 'en' ? `You have ${money(cbR.balance)} cashback — you can pay up to ${Math.round(100 / cbR.multiplier)}% of the order with it` : `عندك ${money(cbR.balance)} كاش باك — تقدر تدفع بيه لحد ${Math.round(100 / cbR.multiplier) === 50 ? 'نص' : Math.round(100 / cbR.multiplier) + '%'} تمن الطلب`}</div>`) : ''}
           ${cbInfo && cbInfo.earn > 0 ? `
           <div class="cb-earn">🎁 ${LANG === 'en'
             ? `This order earns you <b>${money(cbInfo.earn)}</b> cashback to spend on your next order${cbInfo.validDays ? ` (valid ${cbInfo.validDays} days after delivery)` : ''}. ${!user ? 'Log in so it is saved to your account.' : ''}`
             : `الطلب ده هيكسبك <b>${money(cbInfo.earn)}</b> كاش باك تشتري بيهم المرة الجاية${cbInfo.validDays ? ` (صالح ${cbInfo.validDays} يوم من الاستلام)` : ''}. ${!user ? 'سجّل دخول عشان يتسجل على حسابك.' : ''}`}
             <small>${LANG === 'en'
-              ? `Activated on delivery`
-              : `بيتفعّل بعد استلام الطلب`}</small>
+              ? `Activated on delivery · pay up to ${Math.round(100 / cbInfo.multiplier)}% of your next order with it`
+              : `بيتفعّل بعد استلام الطلب · وتدفع بيه في طلبك الجاي لحد ${Math.round(100 / cbInfo.multiplier) === 50 ? 'نص' : Math.round(100 / cbInfo.multiplier) + '%'} تمنه`}</small>
           </div>
           ${!user ? `<a class="cb-reg" href="/account.html?mode=register&next=${encodeURIComponent('/cart.html')}">
             <span>🎁</span><span><b>${LANG === 'en' ? `Create your account to keep your ${money(cbInfo.earn)} cashback` : `سجّل حسابك علشان الـ ${money(cbInfo.earn)} كاش باك يتحفظلك`}</b>

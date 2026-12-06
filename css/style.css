@@ -2692,3 +2692,8 @@ body.fest-cash .card:has(.cash-tag){outline:2px solid #0ea5e955}
 .px-flash.cash{background:linear-gradient(135deg,#e0f2fe,#dbeafe)!important;border-color:#38bdf8!important;color:#075985!important}
 .cbw-fest{background:linear-gradient(135deg,#0ea5e9,#1d4ed8)!important}
 body.fest-cash .card:has(.flash-tag){outline:2px solid #0ea5e955}
+.cash-how{background:#fff;color:#0f172a;border:1.5px solid #7dd3fc;border-radius:16px;padding:14px 16px;margin:14px auto 0;max-width:560px;text-align:start}
+.cash-how>b{display:block;color:#0369a1;font-size:16px;margin-bottom:6px}
+.cash-how ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cash-how li{display:flex;gap:10px;align-items:flex-start;line-height:1.6;font-size:14.5px}
+.cash-how li>span{flex:none;width:30px;height:30px;border-radius:50%;background:#e0f2fe;display:grid;place-items:center}

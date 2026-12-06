@@ -687,6 +687,16 @@ function cashFestLine(en) {
   const f = window.FLASH || {};
   return en ? `Buy anything — get ${f.pct}% back as credit` : `اشتري بأي مبلغ وخد ${f.pct}% منه رصيد كاش باك`;
 }
+// 💡 إزاي بتاخد الكاش باك — ٣ خطوات واضحة قبل الشرا
+function cashHowTo() {
+  if (!isCashFest() || !(flashLiveNow() || flashUpcoming())) return '';
+  const f = window.FLASH, en = LANG === 'en', months = Math.max(1, Math.round((f.cashDays || 90) / 30)), half = f.cashOrderPct || 50;
+  return `<div class="cash-how"><b>💡 ${en ? 'How does the cashback work?' : 'إزاي بتاخد الكاش باك؟'}</b><ol>
+    <li><span>🛒</span>${en ? `<b>Buy now</b> and get ${f.pct}% of your order back as credit.` : `<b>اشتري دلوقتي</b> وخد ${f.pct}% من طلبك رصيد.`}</li>
+    <li><span>📦</span>${en ? '<b>Your credit activates</b> as soon as your order is delivered.' : '<b>الرصيد يتفعّل</b> أول ما طلبك يوصلك.'}</li>
+    <li><span>💰</span>${en ? `<b>Use it on your next order</b> from the cart — pay up to ${half}% of the order with it. Valid ${months} months.` : `<b>استخدمه في طلبك الجاي</b> من السلة — تدفع بيه لحد ${half === 50 ? 'نص' : half + '%'} تمن الطلب، وصالح ${months} شهور.`}</li>
+  </ol></div>`;
+}
 function flashBarHtml() {
   if (flashLiveNow() && isCashFest()) {
     const f = window.FLASH, en = LANG === 'en';
