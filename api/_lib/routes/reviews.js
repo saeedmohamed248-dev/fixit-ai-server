@@ -6,6 +6,22 @@ import { getProducts, saveProducts, getReviews, saveReviews, getOrders, getUsers
 import { earnPoints, loyaltyConfig } from '../points.js';
 import { getUser } from '../auth.js';
 import { cors, requireAdmin, rateLimit } from '../util.js';
+import crypto from 'crypto';
+
+// 🔗 رابط تقييم الطلب: /review.html?o=ORD-123456&k=<توقيع>
+// التوقيع بيمنع إن حد يخمّن أرقام طلبات ويشوف بيانات عملاء
+const SECRET = process.env.AUTH_SECRET || process.env.ADMIN_TOKEN || 'dev-secret-change-me';
+export function reviewKey(number) {
+  return crypto.createHmac('sha256', SECRET).update('review:' + String(number).toUpperCase()).digest('base64url').slice(0, 12);
+}
+function keyOk(number, k) {
+  const a = Buffer.from(reviewKey(number)); const b = Buffer.from(String(k || ''));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+async function findOrder(number) {
+  const n = String(number || '').trim().toUpperCase();
+  return (await getOrders()).find((o) => o.number === n);
+}
 
 async function recalcRating(productId) {
   const [products, reviews] = [await getProducts(), await getReviews()];
@@ -24,6 +40,25 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
+      // 🔑 الأدمن بيطلب رابط التقييم لطلب
+      if (req.query.reviewLink) {
+        if (!requireAdmin(req, res)) return;
+        const o = await findOrder(req.query.reviewLink);
+        if (!o) return res.status(404).json({ error: 'الطلب غير موجود' });
+        return res.status(200).json({ url: `https://www.fixitauto.parts/review.html?o=${o.number}&k=${reviewKey(o.number)}` });
+      }
+      // 🧾 صفحة التقييم بتجيب قطع الطلب (من غير أي بيانات شخصية غير الاسم الأول)
+      if (req.query.order) {
+        const o = await findOrder(req.query.order);
+        if (!o || !keyOk(o.number, req.query.k)) return res.status(404).json({ error: 'الرابط ده مش صحيح' });
+        const products = await getProducts();
+        const reviews = await getReviews();
+        const items = (o.items || []).filter((i) => i.id).map((i) => {
+          const p = products.find((x) => x.id === i.id);
+          return { id: i.id, name: i.name, image: (p && (p.image || (p.images || [])[0])) || i.image || '', done: reviews.some((r) => r.orderNumber === o.number && r.productId === i.id) };
+        });
+        return res.status(200).json({ number: o.number, name: String(o.customer?.name || '').split(' ')[0], items });
+      }
       const reviews = await getReviews();
       const { productId } = req.query;
       const list = productId ? reviews.filter((r) => r.productId === productId) : reviews;
@@ -32,7 +67,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') {
       if (!rateLimit(req, res, 'reviews', 5)) return;
-      const { productId, rating, name, comment, photos } = req.body || {};
+      const { productId, rating, name, comment, photos, order: orderNo, k } = req.body || {};
       const stars = Number(rating);
       if (!productId || !stars || stars < 1 || stars > 5) {
         return res.status(400).json({ error: 'التقييم لازم يكون من 1 لـ 5 نجوم' });
@@ -74,6 +109,17 @@ export default async function handler(req, res) {
             }
           } catch {}
         }
+      }
+      // ✅ جاي من رابط تقييم الطلب — مشتري موثّق
+      if (orderNo) {
+        const o = await findOrder(orderNo);
+        if (!o || !keyOk(o.number, k)) return res.status(403).json({ error: 'الرابط ده مش صحيح' });
+        if (!(o.items || []).some((i) => i.id === productId)) return res.status(400).json({ error: 'القطعة دي مش في الطلب' });
+        const old = reviews.findIndex((r) => r.orderNumber === o.number && r.productId === productId);
+        if (old !== -1) reviews.splice(old, 1); // تعديل التقييم بدل التكرار
+        review.orderNumber = o.number;
+        review.buyer = true;
+        review.verified = true;
       }
       reviews.push(review);
       await saveReviews(reviews);

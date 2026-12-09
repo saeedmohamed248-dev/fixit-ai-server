@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>قيّم طلبك | FixIt</title>
+  <meta name="description" content="قيّم قطع الغيار اللي اشتريتها من FixIt">
+  <link rel="canonical" href="https://fixitauto.parts/review.html">
+  <meta property="og:title" content="قيّم طلبك | FixIt">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FixIt">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="/favicon.png?v=2">
+  <meta name="theme-color" content="#101828">
+  <link rel="stylesheet" href="/css/style.css?v=20261206f">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="FixIt">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+  <div id="site-header"></div>
+  <style>
+    .rv-card{background:var(--card,#fff);border:1px solid var(--border,#e5e7eb);border-radius:16px;padding:16px;margin-bottom:14px}
+    .rv-item{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+    .rv-item img{width:64px;height:64px;object-fit:cover;border-radius:10px;background:#f3f4f6}
+    .rv-stars{display:flex;gap:4px;direction:ltr;justify-content:center;margin:8px 0}
+    .rv-stars button{font-size:34px;line-height:1;background:none;border:0;cursor:pointer;color:#d0d5dd;padding:0 2px}
+    .rv-stars button.on{color:#f5a524}
+    .rv-card textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid var(--border,#e5e7eb);padding:10px;font:inherit}
+    .rv-done{text-align:center;color:#12b76a;font-weight:700}
+  </style>
+  <main class="section">
+    <div class="container" style="max-width:640px">
+      <div style="text-align:center;margin-bottom:20px">
+        <h1 id="rv-title">قيّم طلبك ⭐</h1>
+        <p style="color:var(--muted)">رأيك بياخد دقيقة، وبيساعد عملاء تانيين يختاروا القطعة الصح 🙏</p>
+      </div>
+      <div class="rv-card" style="margin-bottom:14px"><label>اسمك</label><input id="rv-name" placeholder="اسمك"></div>
+      <div id="rv-list"><p style="text-align:center;color:var(--muted)">جاري التحميل...</p></div>
+      <div id="rv-thanks" style="display:none;text-align:center" class="rv-card">
+        <h2>شكراً ليك 🙏</h2><p>تقييمك وصلنا، ومنوّرنا دايماً في FixIt.</p>
+        <a class="btn" href="/shop.html">كمّل تسوق</a>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+  <script src="/js/config.js?v=20261206f"></script>
+  <script src="/js/i18n.js?v=20261206f"></script>
+  <script src="/js/app.js?v=20261206f"></script>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const ORDER = q.get('o') || '', KEY = q.get('k') || '';
+    const list = document.getElementById('rv-list');
+    let ITEMS = [];
+    function card(it, i) {
+      return `<div class="rv-card" id="rv-${i}">
+        <div class="rv-item">${it.image ? `<img src="${esc(it.image)}" alt="">` : ''}<b>${esc(it.name)}</b></div>
+        ${it.done ? '<div class="rv-done">✓ قيّمتها قبل كده — تقدر تعدّل تقييمك</div>' : ''}
+        <div class="rv-stars" data-i="${i}">${[1,2,3,4,5].map((n) => `<button type="button" data-n="${n}" aria-label="${n}">★</button>`).join('')}</div>
+        <textarea placeholder="القطعة ركبت تمام؟ الجودة والتغليف والتوصيل كانوا إزاي؟ (اختياري)"></textarea>
+        <button class="btn" style="width:100%;margin-top:10px" data-send="${i}">ابعت التقييم</button>
+        <div class="rv-err" style="color:var(--red);font-size:14px;margin-top:6px"></div>
+      </div>`;
+    }
+    async function load() {
+      if (!ORDER || !KEY) { list.innerHTML = '<p style="text-align:center">الرابط ده ناقص — اطلب رابط جديد من خدمة العملاء على واتساب.</p>'; return; }
+      try {
+        const d = await api('/reviews?order=' + encodeURIComponent(ORDER) + '&k=' + encodeURIComponent(KEY));
+        ITEMS = d.items.map((x) => ({ ...x, stars: 0 }));
+        if (d.name) { document.getElementById('rv-title').textContent = `أهلاً يا ${d.name} 👋 قيّم طلبك ⭐`; document.getElementById('rv-name').value = d.name; }
+        if (!ITEMS.length) { list.innerHTML = '<p style="text-align:center">مفيش قطع في الطلب ده للتقييم.</p>'; return; }
+        list.innerHTML = ITEMS.map(card).join('');
+        list.querySelectorAll('.rv-stars').forEach((box) => box.addEventListener('click', (e) => {
+          const n = +e.target.dataset.n; if (!n) return;
+          ITEMS[box.dataset.i].stars = n;
+          box.querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.n <= n));
+        }));
+        list.querySelectorAll('[data-send]').forEach((b) => b.addEventListener('click', () => send(+b.dataset.send, b)));
+      } catch (e) { list.innerHTML = `<p style="text-align:center">${esc(e.message)}</p>`; }
+    }
+    async function send(i, btn) {
+      const box = document.getElementById('rv-' + i), it = ITEMS[i], err = box.querySelector('.rv-err');
+      err.textContent = '';
+      if (!it.stars) { err.textContent = 'اختار عدد النجوم الأول ⭐'; return; }
+      const name = document.getElementById('rv-name').value.trim();
+      if (!name) { err.textContent = 'اكتب اسمك فوق'; return; }
+      btn.disabled = true;
+      try {
+        await api('/reviews', { method: 'POST', body: JSON.stringify({ productId: it.id, rating: it.stars, name, comment: box.querySelector('textarea').value, order: ORDER, k: KEY }) });
+        it.sent = true;
+        box.innerHTML = `<div class="rv-item">${it.image ? `<img src="${esc(it.image)}" alt="">` : ''}<b>${esc(it.name)}</b></div><div class="rv-done">${'★'.repeat(it.stars)} — اتسجّل تقييمك ✓</div>`;
+        if (ITEMS.every((x) => x.sent)) document.getElementById('rv-thanks').style.display = '';
+      } catch (e) { err.textContent = e.message; btn.disabled = false; }
+    }
+    load();
+  </script>
+</body>
+</html>

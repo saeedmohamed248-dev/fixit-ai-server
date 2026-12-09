@@ -1650,10 +1650,14 @@ ${items}
         window.open(`https://wa.me/2${o.customer.phone}?text=${encodeURIComponent(msg)}`, '_blank');
       });
       // ⭐ طلب تقييم بعد التسليم — رابط مباشر لخانة التقييم في صفحة كل قطعة
-      document.getElementById('om-review')?.addEventListener('click', () => {
-        const links = (o.items || []).filter((i) => i.id).map((i) => `• ${i.name}: ${location.origin}/product.html?id=${encodeURIComponent(i.id)}#reviews-section`).join('\n');
-        const msg = `أهلاً ${o.customer.name} 👋 نتمنى القطعة تكون ركبت تمام وعربيتك مبسوطة 🚗\nلو عندك دقيقة، قيّم اللي اشتريته من ${SITE.name} — رأيك بيفرق معانا وبيساعد غيرك يختار صح ⭐\n${links}`;
-        window.open(`https://wa.me/2${o.customer.phone}?text=${encodeURIComponent(msg)}`, '_blank');
+      document.getElementById('om-review')?.addEventListener('click', async () => {
+        const win = window.open('', '_blank'); // نفتح الشباك قبل الـ await علشان المتصفح مايمنعهوش
+        let link = '';
+        try { link = (await api('/reviews?reviewLink=' + encodeURIComponent(o.number), { headers: authHeaders() })).url; } catch {}
+        if (!link) link = (o.items || []).filter((i) => i.id).map((i) => `${location.origin}/product.html?id=${encodeURIComponent(i.id)}#reviews-section`).join('\n');
+        const msg = `أهلاً ${o.customer.name} 👋 نتمنى القطعة تكون ركبت تمام وعربيتك مبسوطة 🚗\nلو عندك دقيقة، قيّم اللي اشتريته من ${SITE.name} — رأيك بيفرق معانا وبيساعد غيرك يختار صح ⭐\n${link}`;
+        const url = `https://wa.me/2${o.customer.phone}?text=${encodeURIComponent(msg)}`;
+        if (win) win.location = url; else window.open(url, '_blank');
         api('/orders', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, followup: 'review' }) }).then(() => { o.reviewAskedAt = new Date().toISOString(); }).catch(() => {});
       });
     }
