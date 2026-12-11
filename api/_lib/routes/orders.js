@@ -21,7 +21,7 @@ function cleanAttr(a) {
 }
 import { sendCapi } from '../meta.js';
 import { heldByOthers, releaseHolds } from './flash.js';
-import { tierConfig, tierLive, tierOffer } from '../tiers.js';
+import { tierConfig, tierLive, tierOffer, condFail } from '../tiers.js';
 import { flashConfig, flashLive, flashEligible, flashPrice, flashPctFor, flashHold, FLASH_GRACE_MS } from '../flash.js';
 import { normalizePoints, spendPoints, earnPoints, reversePointsForOrder, loyaltyConfig, redeemable, promoActive, welcomeEligible, welcomeAmount } from '../points.js';
 import { sendOrderConfirm, sendStatusUpdate } from '../email.js';
@@ -94,8 +94,12 @@ export default async function handler(req, res) {
       // 🎯 «اختار عرضك»: خصم فوري (disc) أو كاش باك أكبر (cash) — اختيار واحد للطلب كله
       let tcfg = null;
       try { tcfg = tierConfig(await getSettings()); } catch {}
-      const tierOn = tcfg && body.mode !== 'wholesale' && tierLive(tcfg, Date.now(), FLASH_GRACE_MS);
+      const tierOn = tcfg && body.mode !== 'wholesale' && body.offerChoice !== 'none' && tierLive(tcfg, Date.now(), FLASH_GRACE_MS);
       const offerChoice = body.offerChoice === 'cash' ? 'cash' : 'disc';
+      // لو الاختيار مش متاح للقطعة دي (الخصم خلص وقته مثلاً) ناخد التاني
+      const pickFor = (o) => (offerChoice === 'disc' ? (o.disc ? 'disc' : o.cash ? 'cash' : null) : (o.cash ? 'cash' : o.disc ? 'disc' : null));
+      const usedChoices = new Set();
+      let fullSub = 0;
       let tierCash = 0, tierSaved = 0;
       const flashFor0 = (product) => (flashOn && flashEligible(product, fcfg) ? flashPrice(product.price, fcfg, product.cost) : Number(product.price));
       // القطعة اللي عليها مهرجان كاش باك مابتاخدش «اختار عرضك» كمان (نفس قاعدة الموقع)
@@ -103,8 +107,8 @@ export default async function handler(req, res) {
       const flashFor = (product) => {
         const f = flashFor0(product);
         if (f !== Number(product.price) || !tierOn || festOn(product)) return f;
-        const o = tierOffer(product, tcfg);
-        return o && offerChoice === 'disc' ? o.discPrice : f;
+        const o = tierOffer(product, tcfg, Date.now(), FLASH_GRACE_MS);
+        return o && pickFor(o) === 'disc' ? o.discPrice : f;
       };
       const orderItems = [];
 
@@ -164,18 +168,31 @@ export default async function handler(req, res) {
           // ↔️ مكان التركيب اللي اختاره (يمين/شمال/...) — لازم يكون من اختيارات المنتج
           positions: cleanPosMap(item.positions, product.positions),
         });
+        fullSub += Number(product.price) * qty;
         if (tierOn && flashFor0(product) === Number(product.price) && !festOn(product)) {
-          const o = tierOffer(product, tcfg);
-          if (o) {
+          const o = tierOffer(product, tcfg, Date.now(), FLASH_GRACE_MS);
+          const ch = o && pickFor(o);
+          if (ch) {
             const it = orderItems[orderItems.length - 1];
-            it.tier = { id: o.id, choice: offerChoice };
-            if (offerChoice === 'cash') { tierCash += o.cashAmt * qty; it.flash = undefined; }
+            it.tier = { id: o.id, choice: ch };
+            usedChoices.add(ch);
+            if (ch === 'cash') { tierCash += o.cashAmt * qty; it.flash = undefined; }
             else tierSaved += (Number(product.price) - o.discPrice) * qty;
           }
         }
       }
 
       // 💳 قطع «اختار عرضك» بالدفع المقدّم بس (انستاباي / فيزا / عربون)
+      // 📋 شروط الاختيار (أقل طلب / مسجّل / أول طلب / طرق الدفع)
+      if (usedChoices.size) {
+        const sess = getUser(req);
+        const ph = String((body.customer && body.customer.phone) || '').trim();
+        const hasOrders = (tcfg.discCond.first || tcfg.cashCond.first) ? (await getOrders()).some((o) => o.status !== 'cancelled' && ((sess && o.userId === sess.uid) || (ph && o.customer && o.customer.phone === ph))) : false;
+        for (const ch of usedChoices) {
+          const why = condFail(ch === 'disc' ? tcfg.discCond : tcfg.cashCond, { total: fullSub, user: sess, hasOrders, payment: body.payment });
+          if (why) return res.status(400).json({ error: `${ch === 'disc' ? '🟠 الخصم' : '🔵 الكاش باك'}: ${why}` });
+        }
+      }
       const tierPrepay = tierOn && tcfg.payOnly && orderItems.some((i) => i.tier);
       if (tierPrepay && !['card', 'instapay', 'wallet', 'deposit'].includes(body.payment)) {
         return res.status(400).json({ error: 'قطع العرض بتتحجز بالدفع المقدّم بس: انستاباي أو محفظة أو فيزا أو عربون 💳' });
@@ -300,7 +317,7 @@ export default async function handler(req, res) {
           if (tcfg.maxCash > 0) amt = Math.min(amt, tcfg.maxCash);
           order.tierEarn = { amount: amt, name: tcfg.title || 'اختار عرضك', validDays: tcfg.cashDays, split: tcfg.cashSplit, multiplier: tcfg.cashMult, useCond: tcfg.useOn };
         }
-        if (tierOn && orderItems.some((i) => i.tier)) { order.offerChoice = offerChoice; order.tierSaved = tierSaved || undefined; }
+        if (tierOn && orderItems.some((i) => i.tier)) { order.offerChoice = usedChoices.has('cash') && !usedChoices.has('disc') ? 'cash' : usedChoices.has('disc') && !usedChoices.has('cash') ? 'disc' : offerChoice; order.tierSaved = tierSaved || undefined; }
         const cb = await applyToNewOrder(order, { redeem: Boolean(user && user.phone && body.useCashback), phone: user && user.phone });
         order.cashbackUsed = cb.cashbackUsed;
         order.cashbackEarned = cb.cashbackEarned;
@@ -310,6 +327,14 @@ export default async function handler(req, res) {
 
       let st = {};
       try { st = await getSettings(); } catch {}
+      // ⚡ خصم الدفع كامل بانستاباي (افتراضي 1% — بيتغيّر من الإعدادات، 0 = مقفول)
+      {
+        const ipPct = st.instapayPct === undefined || st.instapayPct === '' ? 1 : Math.min(10, Math.max(0, Number(st.instapayPct) || 0));
+        if (order.payment === 'instapay' && ipPct > 0 && order.total > 0) {
+          const d = Math.round(order.total * ipPct / 100);
+          if (d > 0) { order.instapayDiscount = d; order.total -= d; }
+        }
+      }
       // 🚚 الشحن الثابت حسب المحافظة — بيتحسب هنا (مش من المتصفح) وبيتضاف على الإجمالي
       {
         const fee = shippingFee(customer.city, order.total, st);

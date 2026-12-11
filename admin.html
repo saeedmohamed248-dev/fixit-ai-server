@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261211g">
+  <link rel="stylesheet" href="/css/style.css?v=20261211h">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -109,9 +109,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261211g"></script>
-  <script src="/js/i18n.js?v=20261211g"></script>
-  <script src="/js/app.js?v=20261211g"></script>
+  <script src="/js/config.js?v=20261211h"></script>
+  <script src="/js/i18n.js?v=20261211h"></script>
+  <script src="/js/app.js?v=20261211h"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -521,10 +521,22 @@
             <label>🔧 ضمان التركيب (يوم، 0 = مفيش)<input type="number" min="0" max="90" id="tr-fit" value="${T.fitDays ?? 14}"></label>
             <label>🛡️ أقل مكسب فوق التكلفة %<input type="number" min="0" id="tr-margin" value="${T.minMargin}"></label>
           </div>
+          <h3 style="margin:16px 0 8px;">3️⃣ وقت وشروط كل اختيار لوحده</h3>
+          <div class="tr-conds">${['disc', 'cash'].map((k) => { const c = T[k + 'Cond'] || {}; const P = [['instapay', 'انستاباي'], ['wallet', 'محفظة'], ['card', 'فيزا'], ['deposit', 'عربون'], ['cod', 'عند الاستلام']]; return `<div class="tr-cond ${k}">
+            <div class="tc-h">${k === 'disc' ? '🟠 الخصم الفوري' : '🔵 الكاش باك'} <label style="font-weight:600;font-size:13px;"><input type="checkbox" data-c="${k}" data-ck="off" ${c.off ? 'checked' : ''} style="width:auto;"> اقفله</label></div>
+            <label>يبدأ (فاضي = مع العرض)<input type="datetime-local" data-c="${k}" data-ck="startsAt" value="${toLocal(c.startsAt)}"></label>
+            <label>يخلص (فاضي = مع العرض)<input type="datetime-local" data-c="${k}" data-ck="endsAt" value="${toLocal(c.endsAt)}"></label>
+            <div class="tc-quick">ينتهي بعد: ${[1, 3, 6, 12, 24, 48].map((h) => `<button type="button" class="pf-chip" data-ch="${k}" data-h="${h}">${h < 24 ? h + ' ساعة' : h / 24 + ' يوم'}</button>`).join('')}</div>
+            <label>أقل قيمة للطلب (ج.م، 0 = مفيش)<input type="number" min="0" data-c="${k}" data-ck="minTotal" value="${c.minTotal || 0}"></label>
+            <label>على<select data-c="${k}" data-ck="cond"><option value="">كل قطع العرض</option><option value="used" ${c.cond === 'used' ? 'selected' : ''}>📦 الاستيراد بس</option><option value="new" ${c.cond === 'new' ? 'selected' : ''}>✨ الجديد بس</option></select></label>
+            <div class="tc-pays">طرق الدفع (من غير اختيار = كله): ${P.map(([v, l]) => `<label><input type="checkbox" data-cp="${k}" value="${v}" ${(c.pays || []).includes(v) ? 'checked' : ''} style="width:auto;"> ${l}</label>`).join('')}</div>
+            <div class="tc-pays"><label><input type="checkbox" data-c="${k}" data-ck="login" ${c.login ? 'checked' : ''} style="width:auto;"> للمسجلين بس</label><label><input type="checkbox" data-c="${k}" data-ck="first" ${c.first ? 'checked' : ''} style="width:auto;"> لأول طلب بس</label></div>
+            <div class="tc-sum">${(() => { const x = []; if (c.off) return '⛔ مقفول'; if (c.endsAt) x.push('⏳ لحد ' + new Date(c.endsAt).toLocaleString('ar-EG', { weekday: 'short', hour: 'numeric', minute: '2-digit' })); if (c.minTotal) x.push('طلب فوق ' + money(c.minTotal)); if (c.cond) x.push(c.cond === 'used' ? 'استيراد' : 'جديد'); if ((c.pays || []).length) x.push(c.pays.length + ' طرق دفع'); if (c.login) x.push('مسجلين'); if (c.first) x.push('أول طلب'); return x.length ? '📋 ' + x.join(' · ') : '✅ مفتوح لكل الناس طول العرض'; })()}</div>
+          </div>`; }).join('')}</div>
           <div class="tr-sim" id="tr-sim"></div>
           <button class="btn btn-primary" id="tr-save" style="margin-top:10px;">💾 احفظ الإعدادات</button>
 
-          <h3 style="margin:20px 0 8px;">3️⃣ حط القطع في المستويات</h3>
+          <h3 style="margin:20px 0 8px;">4️⃣ حط القطع في المستويات</h3>
           <div class="pf-bar">
             <div class="pf-row"><span class="pf-lbl">اعرض</span>${[['none', 'مش في عرض'], ['all', 'الكل'], ...T.levels.map((l) => [l.id, 'مستوى ' + l.id])].map(([v, t2]) => `<button class="pf-chip ${flt.lv === v ? 'on' : ''}" data-f="lv" data-v="${v}">${t2}</button>`).join('')}</div>
             <div class="pf-row"><span class="pf-lbl">النوع</span>${[['', 'الكل'], ['used', '📦 استيراد'], ['new', '✨ جديد']].map(([v, t2]) => `<button class="pf-chip ${flt.cond === v ? 'on' : ''}" data-f="cond" data-v="${v}">${t2}</button>`).join('')}
@@ -558,7 +570,14 @@
         };
         sim();
         const num = (id) => Number(document.getElementById(id).value) || 0;
+        const readCond = (k) => {
+          const g = (ck) => box.querySelector(`[data-c="${k}"][data-ck="${ck}"]`);
+          const iso = (el) => (el.value ? new Date(el.value).toISOString() : '');
+          return { off: g('off').checked, startsAt: iso(g('startsAt')), endsAt: iso(g('endsAt')), minTotal: Number(g('minTotal').value) || 0, cond: g('cond').value,
+            pays: [...box.querySelectorAll(`[data-cp="${k}"]:checked`)].map((x) => x.value), login: g('login').checked, first: g('first').checked };
+        };
         const readRules = () => ({ title: document.getElementById('tr-title').value.trim(), startsAt: document.getElementById('tr-start').value ? new Date(document.getElementById('tr-start').value).toISOString() : '', endsAt: document.getElementById('tr-end').value ? new Date(document.getElementById('tr-end').value).toISOString() : '',
+          discCond: readCond('disc'), cashCond: readCond('cash'),
           cashSplit: num('tr-split') || 3, cashMult: num('tr-mult') || 2, cashDays: num('tr-days') || 90, maxCash: num('tr-max'), useOn: document.getElementById('tr-use').value, minMargin: num('tr-margin'), payOnly: document.getElementById('tr-pay').value === '1', payMins: num('tr-paymins') || 10, refundHours: num('tr-refund') || 24, fitDays: num('tr-fit') });
         box.querySelectorAll('[data-lv]').forEach((el) => el.addEventListener('change', () => { const l = T.levels[el.dataset.lv]; l[el.dataset.k] = el.dataset.k === 'name' ? el.value : Number(el.value) || 0; Object.assign(T, readRules()); draw(); }));
         box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { const l = T.levels[b.dataset.del]; if (cnt(l.id) && !confirm(`فيه ${cnt(l.id)} قطعة في المستوى ده — هيتشالوا من العرض. متأكد؟`)) return; T.levels.splice(b.dataset.del, 1); for (const k of Object.keys(T.map)) if (T.map[k] === l.id) delete T.map[k]; draw(); }));
@@ -566,6 +585,12 @@
         box.querySelectorAll('[data-pre]').forEach((b) => b.addEventListener('click', () => { const [d, c] = b.dataset.pre.split(',').map(Number); const id = ['A', 'B', 'C', 'D', 'E', 'F'].find((x) => !T.levels.some((l) => l.id === x)); if (!id) return toast('أقصى 6 مستويات'); T.levels.push({ id, name: '', disc: d, cash: c }); draw(); }));
         box.querySelectorAll('[data-showlv]').forEach((b) => b.addEventListener('click', () => { flt.lv = b.dataset.showlv; draw(); }));
         ['tr-title', 'tr-start', 'tr-end', 'tr-split', 'tr-mult', 'tr-days', 'tr-max', 'tr-use', 'tr-margin', 'tr-pay', 'tr-paymins', 'tr-refund', 'tr-fit'].forEach((id) => document.getElementById(id).addEventListener('change', () => { Object.assign(T, readRules()); sim(); }));
+        box.querySelectorAll('[data-ch]').forEach((b) => b.addEventListener('click', () => {
+          const k = b.dataset.ch, base = Math.max(Date.now(), Date.parse(T.startsAt || '') || 0);
+          const el = box.querySelector(`[data-c="${k}"][data-ck="endsAt"]`); el.value = toLocal(new Date(base + Number(b.dataset.h) * 36e5).toISOString());
+          Object.assign(T, readRules()); toast('⏳ اتظبط — اضغط «احفظ» علشان يتطبّق');
+        }));
+        box.querySelectorAll('[data-c],[data-cp]').forEach((el) => el.addEventListener('change', () => { Object.assign(T, readRules()); }));
         document.getElementById('tr-save').addEventListener('click', () => save('✅ اتحفظ', readRules()));
         document.getElementById('tr-toggle').addEventListener('click', () => {
           const r = readRules();
@@ -1712,6 +1737,7 @@ ${items}
               [Number(o.pointsUsed), `⭐ نقاط اتخصمت (${Number(o.pointsUsed) || 0} نقطة)`],
               [Number(o.creditUsed), '💳 من رصيد الحساب'],
               [Number(o.cashbackUsed), '💰 كاش باك'],
+              [Number(o.instapayDiscount), '⚡ خصم الدفع بانستاباي'],
             ].filter(([v]) => v > 0);
             const known = (Number(o.discount) || 0) + parts.reduce((s, [v]) => s + v, 0);
             const other = (Number(o.subtotal ?? o.total) || 0) - known - (Number(o.total) || 0);
@@ -3858,6 +3884,7 @@ ${items}
             <div><label>الرقم المعروض في الموقع</label><input id="s-phoneDisplay" dir="ltr" value="${esc(s.phoneDisplay || SITE.phoneDisplay)}"></div>
             <div><label>رقم انستاباي (العميل بيحوّل عليه)</label><input id="s-instapay" dir="ltr" value="${esc(s.instapay || SITE.instapay)}"></div>
             <div><label>⚡ لينك انستاباي (IPN) — العميل يدفع بضغطة + QR</label><input id="s-instapayLink" dir="ltr" placeholder="https://ipn.eg/S/..." value="${esc(s.instapayLink || '')}"></div>
+            <div><label>⚡ خصم الدفع كامل بانستاباي % (0 = مقفول)</label><input id="s-instapayPct" type="number" min="0" max="10" step="0.5" value="${s.instapayPct ?? 1}"></div>
             <div><label>رقم المحفظة / فودافون كاش (العميل بيحوّل عليه)</label><input id="s-wallet" dir="ltr" value="${esc(s.wallet || SITE.wallet)}"></div>
             <div><label>💵 نسبة العربون % (عربون والباقي عند الاستلام)</label><input id="s-depositPct" type="number" min="5" max="90" value="${s.depositPct ?? (SITE.deposit || {}).pct ?? 20}"></div>
             <div><label>💵 أقل عربون (ج.م)</label><input id="s-depositMin" type="number" min="0" value="${s.depositMin ?? (SITE.deposit || {}).min ?? 300}"></div>
@@ -3991,7 +4018,7 @@ ${items}
         document.getElementById('s-save').addEventListener('click', async () => {
           try {
             const body = {};
-            ['storeName', 'accent', 'whatsapp', 'phoneDisplay', 'instapay', 'instapayLink', 'wallet', 'depositPct', 'depositMin', 'freeShippingOver', 'topbarAr', 'topbarEn', 'metaPixel', 'gaId']
+            ['storeName', 'accent', 'whatsapp', 'phoneDisplay', 'instapay', 'instapayLink', 'instapayPct', 'wallet', 'depositPct', 'depositMin', 'freeShippingOver', 'topbarAr', 'topbarEn', 'metaPixel', 'gaId']
               .forEach((k) => { body[k] = document.getElementById('s-' + k).value.trim(); });
             body.heroProducts = heroSel;
             body.heroRotate = { on: document.getElementById('hr-on').value === '1', secs: Number(document.getElementById('hr-secs').value) || 4, mode: document.getElementById('hr-mode').value };
