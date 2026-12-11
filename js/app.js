@@ -714,9 +714,9 @@ function tierTag(p) {
   return `<span class="discount-tag tier-tag">${o.disc ? `-${o.disc}%` : ''}${o.disc && o.cash ? ` <i>${en ? 'or' : 'أو'}</i> ` : ''}${o.cash ? `${o.cash}% ${en ? 'back' : 'كاش'}` : ''}</span>`;
 }
 function tierLine(p) {
-  const o = p.tier; if (!o) return '';
+  const o = p.tier || p.tierSoon; if (!o) return '';
   const en = LANG === 'en';
-  return `<div class="tier-line">${o.disc ? `<span class="tl-d">🟠 ${en ? 'Pay' : 'ادفع'} <b>${money(o.discPrice)}</b></span>` : ''}${o.cash ? `<span class="tl-c">🔵 ${en ? 'or get' : 'أو خد'} <b>${money(o.cashAmt)}</b> ${en ? 'credit' : 'رصيد'}</span>` : ''}</div>`;
+  return `<div class="tier-line">${o.disc ? `<span class="tl-d">🟠 ${en ? 'Pay' : 'ادفع'} <b>${money(o.discPrice)}</b></span>` : ''}${o.cash ? `<span class="tl-c">🔵 ${en ? `or pay ${money(p.price)} & get` : `أو ادفع ${money(p.price)} وخد`} <b>${money(o.cashAmt)}</b> ${en ? 'credit' : 'رصيد'}</span>` : ''}</div>`;
 }
 // 🛡️ وعد الضمان بأرقام واضحة (من إعدادات العرض)
 function tierPromise(short) {
