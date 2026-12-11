@@ -160,6 +160,11 @@ export default async function handler(req, res) {
         }
       }
 
+      // 💳 قطع «اختار عرضك» بالدفع المقدّم بس (انستاباي / فيزا / عربون)
+      const tierPrepay = tierOn && tcfg.payOnly && orderItems.some((i) => i.tier);
+      if (tierPrepay && !['card', 'instapay', 'deposit'].includes(body.payment)) {
+        return res.status(400).json({ error: 'قطع العرض بتتحجز بالدفع المقدّم بس: انستاباي أو فيزا أو عربون 💳' });
+      }
       const subtotal = orderItems.reduce((sum, i) => sum + i.price * i.qty, 0);
 
       // الكوبون يُتحقق منه في السيرفر
@@ -298,11 +303,13 @@ export default async function handler(req, res) {
         else if (fee !== null) { order.shipping = fee; order.total += fee; }
       }
       // 🔀 العربون متوقف مؤقتاً من الأدمن → نحوّل الطلب للدفع عند الاستلام
-      if (order.payment === 'deposit') {
+      if (order.payment === 'deposit' && !tierPrepay) {
         const until = st.depositOffUntil;
         if (st.depositOff === true && !(until && Date.now() > new Date(until + 'T23:59:59+02:00').getTime())) order.payment = 'cod';
       }
 
+      // ⏳ مهلة دفع قطع العرض (القطعة محجوزة للعميل لحد المعاد ده)
+      if (tierPrepay && order.payment !== 'card') order.payBy = new Date(Date.now() + tcfg.payMins * 6e4).toISOString();
       // 💵 عربون والباقي عند الاستلام — المبلغ بيتحسب هنا (مش من المتصفح) عشان محدش يغيّره
       if (order.payment === 'deposit') {
         let settings = {};

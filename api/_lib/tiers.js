@@ -23,6 +23,9 @@ export function tierConfig(settings = {}) {
     cashMult: Math.min(10, Math.max(1, Number(t.cashMult) || 2)),     // الطلب لازم يبقى ≥ المضاعف × المصروف
     maxCash: Math.max(0, Number(t.maxCash) || 0),                      // أقصى كاش باك للطلب (0 = من غير حد)
     useOn: ['used', 'new'].includes(t.useOn) ? t.useOn : '',           // الرصيد يتصرف على الاستيراد/الجديد بس
+    // 💳 العرض بالدفع المقدّم بس (انستاباي/فيزا/عربون) + مهلة الدفع بالدقايق
+    payOnly: t.payOnly !== false,
+    payMins: Math.min(120, Math.max(3, Number(t.payMins) || 10)),
     minMargin: Math.min(200, Math.max(0, Number(t.minMargin != null ? t.minMargin : 10) || 0)),
   };
 }

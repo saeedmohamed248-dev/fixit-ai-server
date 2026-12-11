@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261211b">
+  <link rel="stylesheet" href="/css/style.css?v=20261211c">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,9 +29,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261211b"></script>
-  <script src="/js/i18n.js?v=20261211b"></script>
-  <script src="/js/app.js?v=20261211b"></script>
+  <script src="/js/config.js?v=20261211c"></script>
+  <script src="/js/i18n.js?v=20261211c"></script>
+  <script src="/js/app.js?v=20261211c"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -511,7 +511,10 @@
       const shipFee = freeShip ? 0 : (govFee === undefined ? null : govFee);
       const grand = total + (shipFee || 0);
       const depOk = !SITE.depositOff && grand >= (SITE.depositOptionalOver || 5000);
-      if (formDraft.pay === 'deposit' && !depOk) formDraft.pay = 'cod';
+      // 💳 قطع العرض: دفع مقدّم بس (انستاباي/فيزا/عربون)
+      const tPrepay = tItems.length > 0 && TT.payOnly !== false;
+      if (formDraft.pay === 'deposit' && !depOk && !tPrepay) formDraft.pay = 'cod';
+      if (tPrepay && !['card', 'instapay', 'deposit'].includes(formDraft.pay)) formDraft.pay = 'instapay';
 
       container.innerHTML = `
       ${cartNotice ? `<div class="note" style="margin-bottom:14px;">${cartNotice}</div>` : ''}
@@ -647,13 +650,22 @@
 
           <div>
             <label>${t('pay_method')}</label>
+            ${tPrepay ? `<div class="op-pay">
+              <div class="opp-h">🔒 ${LANG === 'en' ? 'Deal parts are reserved with prepayment' : 'قطع العرض بتتحجز بالدفع المقدّم'}</div>
+              <ul>
+                <li>⏱️ ${LANG === 'en' ? `After you confirm, you have <b>${TT.payMins || 10} minutes</b> to pay and send the screenshot on WhatsApp — the part is held for you` : `بعد ما تأكّد قدامك <b>${TT.payMins || 10} دقايق</b> تدفع وتبعت السكرين على الواتساب — والقطعة محجوزة باسمك`}</li>
+                <li>🛡️ ${LANG === 'en' ? '<b>Zero risk:</b> wrong part or any issue → full refund right away, same way you paid' : '<b>متخافش:</b> لو القطعة مش هي أو فيها أي مشكلة، فلوسك بترجعلك على طول بنفس طريقة الدفع'}</li>
+                <li>💬 ${LANG === 'en' ? 'Not sure it fits? Ask us on WhatsApp before you pay' : 'مش متأكد إنها هتركب؟ اسألنا على الواتساب قبل ما تدفع'}</li>
+              </ul>
+              <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="${waLink((LANG === 'en' ? 'Before I pay — do these parts fit my car?\n' : 'قبل ما أدفع عاوز أتأكد إن القطع دي تركب على عربيتي 👇\n') + tItems.map((p) => '• ' + pname(p) + (p.oem ? ' — ' + p.oem : '')).join('\n') + ((getGarage() && getGarage().label) ? '\n🚗 ' + getGarage().label : ''))}">💬 ${LANG === 'en' ? 'Check with us first' : 'اتأكد معانا الأول'}</a>
+            </div>` : ''}
             <div class="pay-options">
               ${cardEnabled ? `<label class="pay-option"><input type="radio" name="pay" value="card"> ${t('pay_card')} 🔒</label>` : ''}
-              <label class="pay-option"><input type="radio" name="pay" value="cod" checked> ${t('pay_cod')}</label>
-              ${depOk ? (() => { const dp = calcDeposit(grand); return `<label class="pay-option"><input type="radio" name="pay" value="deposit"> ${t('pay_deposit_opt', { d: money(dp.deposit), b: money(dp.balance) })}</label>`; })() : ''}
-              <label class="pay-option"><input type="radio" name="pay" value="instapay"> ${t('pay_instapay')}</label>
-              <label class="pay-option"><input type="radio" name="pay" value="wallet"> ${t('pay_wallet')}</label>
-              ${instEnabled ? (grand >= instMin
+              ${tPrepay ? '' : `<label class="pay-option"><input type="radio" name="pay" value="cod" checked> ${t('pay_cod')}</label>`}
+              ${depOk || tPrepay ? (() => { const dp = calcDeposit(grand); return `<label class="pay-option"><input type="radio" name="pay" value="deposit"> ${t('pay_deposit_opt', { d: money(dp.deposit), b: money(dp.balance) })}</label>`; })() : ''}
+              <label class="pay-option"><input type="radio" name="pay" value="instapay" ${tPrepay ? 'checked' : ''}> ${t('pay_instapay')}${tPrepay ? ' ⚡' : ''}</label>
+              ${tPrepay ? '' : `<label class="pay-option"><input type="radio" name="pay" value="wallet"> ${t('pay_wallet')}</label>`}
+              ${instEnabled && !tPrepay ? (grand >= instMin
                 ? `<label class="pay-option"><input type="radio" name="pay" value="installments"> ${t('pay_installments')} 🔒</label>`
                 : `<div class="muted" style="font-size:12px;">${t('pay_installments_min', { v: money(instMin) })}</div>`) : ''}
             </div>
@@ -890,6 +902,21 @@
         payBox = `<div class="note" style="text-align: start;">${t('pay_step_cod', { v: money(order.total) })}</div>`;
       } else if (order.payment === 'deposit') {
         payBox = `<div class="note" style="text-align: start;">${t('pay_step_deposit', { d: money(order.deposit), b: money(order.balanceDue), n: esc(SITE.instapay) })}</div>`;
+      }
+      if (order.payBy && (order.payment === 'instapay' || order.payment === 'deposit')) {
+        const amt = order.payment === 'deposit' ? order.deposit : order.total;
+        const shot = (LANG === 'en' ? `Payment screenshot 📸\nOrder ${order.number}\nAmount: ${amt} EGP` : `سكرين التحويل 📸\nطلب رقم ${order.number}\nالمبلغ: ${amt} جنيه`);
+        payBox = `<div class="pay-hold" data-payby="${esc(order.payBy)}">
+          <div class="ph-t">⏳ ${LANG === 'en' ? 'Your part is reserved for' : 'القطعة محجوزة باسمك لمدة'}</div>
+          <div class="ph-cd" data-ph-cd>10:00</div>
+          <div class="ph-steps">
+            <div><b>1</b> ${LANG === 'en' ? 'Transfer' : 'حوّل'} <b>${money(amt)}</b> ${LANG === 'en' ? 'via InstaPay to' : 'على انستاباي رقم'} <b dir="ltr" class="ph-num">${esc(SITE.instapay || '')}</b> <button type="button" class="btn btn-sm btn-outline" data-copy="${esc(SITE.instapay || '')}">📋 ${LANG === 'en' ? 'Copy' : 'انسخ'}</button></div>
+            <div><b>2</b> ${LANG === 'en' ? 'Send the screenshot on WhatsApp' : 'ابعت سكرين التحويل على الواتساب'}</div>
+          </div>
+          <a class="btn btn-green ph-wa" target="_blank" rel="noopener" href="${waLink(shot)}">📸 ${LANG === 'en' ? 'Send screenshot on WhatsApp' : 'ابعت السكرين على الواتساب'}</a>
+          ${order.payment === 'deposit' ? `<small>${LANG === 'en' ? `The rest (${money(order.balanceDue)}) is paid on delivery` : `الباقي (${money(order.balanceDue)}) بتدفعه وانت بتستلم وتعاين القطعة`}</small>` : ''}
+          <div class="ph-safe">🛡️ ${LANG === 'en' ? 'Wrong part or any issue? Your money comes back right away, the same way you paid.' : 'لو القطعة مش هي أو فيها أي مشكلة — فلوسك بترجعلك على طول بنفس طريقة الدفع.'}</div>
+        </div>`;
       } else if (order.payment === 'instapay') {
         payBox = `<div class="note" style="text-align: start;">${t('pay_step_instapay', { v: money(order.total), n: esc(SITE.instapay) })}</div>`;
       } else if (order.payment === 'wallet') {
@@ -917,6 +944,19 @@
         <a href="/shop.html" style="color: var(--accent-dark);">${t('back_shop')}</a>
       </div>`;
       window.scrollTo(0, 0);
+      const ph = container.querySelector('[data-payby]');
+      if (ph) {
+        const end = Date.parse(ph.dataset.payby);
+        const tick = () => {
+          const ms = end - Date.now(), el = ph.querySelector('[data-ph-cd]');
+          if (!el) return clearInterval(iv);
+          if (ms <= 0) { el.textContent = '00:00'; ph.classList.add('late'); el.insertAdjacentHTML('afterend', `<div class="ph-late">${LANG === 'en' ? 'Time is up — still want it? Message us on WhatsApp and we\'ll check it\'s still available.' : 'الوقت خلص — لسه عاوزها؟ كلّمنا واتساب ونشوف لو لسه متاحة.'}</div>`); return clearInterval(iv); }
+          el.textContent = `${String(Math.floor(ms / 6e4)).padStart(2, '0')}:${String(Math.floor(ms % 6e4 / 1e3)).padStart(2, '0')}`;
+          ph.classList.toggle('hurry', ms < 120000);
+        };
+        const iv = setInterval(tick, 1000); tick();
+        ph.querySelector('[data-copy]')?.addEventListener('click', (e) => { navigator.clipboard?.writeText(e.currentTarget.dataset.copy).then(() => toast('✅ ' + (LANG === 'en' ? 'Copied' : 'اتنسخ'))); });
+      }
     }
 
     async function payCard(number, phone) {
