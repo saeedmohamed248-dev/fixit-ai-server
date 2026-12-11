@@ -94,7 +94,12 @@ export function tierHold(cfg, now = Date.now()) {
 export function withTier(p, cfg, now = Date.now()) {
   if (cfg && tierHold(cfg, now) && !p.flash && !p.cashFest) {
     const lv = cfg.levels.find((l) => l.id === cfg.map[p.id]);
-    if (lv) return { ...p, tierSoon: { disc: cfg.discCond.off ? 0 : lv.disc, cash: cfg.cashCond.off ? 0 : lv.cash, startsAt: cfg.startsAt } };
+    if (lv) {
+      // الأسعار الحقيقية وقت ما العرض يبدأ (بحماية المكسب) علشان العميل يشوف الرقم من دلوقتي
+      const at = Math.max(...[cfg.startsAt, cfg.discCond.startsAt, cfg.cashCond.startsAt].map((x) => Date.parse(x || '') || 0)) + 1000;
+      const o = tierOffer(p, cfg, at);
+      if (o) return { ...p, tierSoon: { ...o, startsAt: cfg.startsAt } };
+    }
   }
   if (!cfg || !cfg.active || p.flash || p.cashFest || !tierLive(cfg, now)) return p;
   const o = tierOffer(p, cfg, now);

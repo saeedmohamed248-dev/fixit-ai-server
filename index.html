@@ -20,7 +20,7 @@
   <meta name="theme-color" content="#101828">
   <!-- 🇪🇬 الرئيسية = قطاعي مصر. تاجر جملة مسجّل بس هو اللي بيتحوّل لمكتب التجارة؛ أي حد تاني بيرجع للقطاعي -->
   <script>try{if(localStorage.getItem('mode')==='wholesale'){var u=JSON.parse(localStorage.getItem('user')||'null');if(u&&u.account==='wholesale')location.replace('/trade.html');else localStorage.setItem('mode','retail');}}catch(e){}</script>
-  <link rel="stylesheet" href="/css/style.css?v=20261211m">
+  <link rel="stylesheet" href="/css/style.css?v=20261211n">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"AutoPartsStore","name":"Fixit Spare Parts","alternateName":"FixIt","url":"https://fixitauto.parts/","telephone":"+201125157767","address":{"@type":"PostalAddress","streetAddress":"الحي العاشر، مدينة نصر","addressLocality":"Nasr City","addressRegion":"Cairo","addressCountry":"EG"},"hasMap":"https://share.google/InODxiIyOGIAOBHaM","priceRange":"$$","logo":"https://fixitauto.parts/assets/fixit-logo-square.png","image":"https://fixitauto.parts/assets/fixit-logo-square.png","areaServed":{"@type":"Country","name":"Egypt"},"currenciesAccepted":"EGP","openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],"opens":"12:00","closes":"23:00"}],"brand":[{"@type":"Brand","name":"BMW"},{"@type":"Brand","name":"MINI"}]}</script>
   <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebSite", "name": "FixIt", "url": "https://fixitauto.parts/", "inLanguage": ["ar", "en"], "potentialAction": {"@type": "SearchAction", "target": "https://fixitauto.parts/shop.html?q={search_term_string}", "query-input": "required name=search_term_string"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "منين أشتري قطع غيار BMW أصلية في مصر؟", "acceptedAnswer": {"@type": "Answer", "text": "FixIt متخصص في قطع غيار BMW وميني كوبر بس — جديد ومستعمل وارد أوروبا وأمريكا، كل قطعة بتتفحص قبل البيع وعليها ضمان، ومحلنا في الحي العاشر بمدينة نصر بالقاهرة مع شحن لكل المحافظات."}}, {"@type": "Question", "name": "هل قطع الغيار المستعملة عليها ضمان؟", "acceptedAnswer": {"@type": "Answer", "text": "أيوه، القطع المستعملة الوارد بتتفحص وبتتباع بضمان. تفاصيل مدة الضمان والاستبدال موجودة في صفحة السياسات."}}, {"@type": "Question", "name": "إزاي أعرف القطعة المناسبة لعربيتي؟", "acceptedAnswer": {"@type": "Answer", "text": "اختار موديل عربيتك (زي F30 أو E90 أو R56) من “عربيتي”، أو ابعتلنا رقم الشاسيه (VIN) على واتساب ونحدد لك رقم القطعة الصح."}}, {"@type": "Question", "name": "لو القطعة مش موجودة على الموقع أعمل إيه؟", "acceptedAnswer": {"@type": "Answer", "text": "اطلبها من صفحة “اطلب قطعتك” بالاسم أو رقم القطعة، وهنكلمك خلال ٥ دقايق في مواعيد العمل (١٢ الظهر – ١١ بالليل) بالسعر والمدة."}}, {"@type": "Question", "name": "بتشحنوا لكل محافظات مصر؟", "acceptedAnswer": {"@type": "Answer", "text": "أيوه، بنشحن لكل المحافظات، وممكن تستلم من المحل في مدينة نصر."}}, {"@type": "Question", "name": "إيه موديلات BMW وميني اللي بتوفروا قطعها؟", "acceptedAnswer": {"@type": "Answer", "text": "كل فئات BMW (الفئة 1 و3 و5 و7 و X1 و X3 و X5 و X6) من E36 لحد G20 و G30، وميني كوبر R56 و R55 و R60 و F56 و F55 و F54 و F60."}}]}]</script>
   <link rel="manifest" href="/manifest.json">
@@ -183,9 +183,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261211m"></script>
-  <script src="/js/i18n.js?v=20261211m"></script>
-  <script src="/js/app.js?v=20261211m"></script>
+  <script src="/js/config.js?v=20261211n"></script>
+  <script src="/js/i18n.js?v=20261211n"></script>
+  <script src="/js/app.js?v=20261211n"></script>
   <script>
     renderLayout('home');
     document.title = t('title_home');
@@ -296,11 +296,14 @@
       products = wsCatalogFilter(products);
       // 🖼️ موزاييك الهيرو: قطع حقيقية بصورها (من اختيار الأدمن، وإلا الأكثر مبيعاً اللي ليها صور)
       (function mosaic() {
-        const withImg = products.filter((p) => firstImage(p) && p.stock > 0);
+        // 🎯 وقت «اختار عرضك»: قطع العرض بصورها الأول
+        const dealFirst = (arr) => [...arr.filter((p) => p.tier || p.tierSoon), ...arr.filter((p) => !(p.tier || p.tierSoon))];
+        const withImg = dealFirst(products.filter((p) => firstImage(p) && p.stock > 0));
         const HR = (window.SETTINGS || {}).heroRotate || {};
         const picked = ((window.SETTINGS || {}).heroProducts || []).map((id) => products.find((p) => p.id === id)).filter((p) => p && firstImage(p) && p.stock > 0);
         const usePicked = picked.length >= 4 && (HR.mode === 'picked' || !HR.mode);
-        const base = HR.mode === 'picked' && picked.length >= 4 ? picked : usePicked ? [...picked, ...withImg.filter((p) => !picked.includes(p)).sort((a, b) => (b.sold || 0) - (a.sold || 0))] : [...withImg].sort((a, b) => (b.sold || 0) - (a.sold || 0));
+        const anyDeal = withImg.filter((p) => p.tier || p.tierSoon).length >= 4;
+        const base = anyDeal ? withImg : HR.mode === 'picked' && picked.length >= 4 ? picked : usePicked ? [...picked, ...withImg.filter((p) => !picked.includes(p)).sort((a, b) => (b.sold || 0) - (a.sold || 0))] : [...withImg].sort((a, b) => (b.sold || 0) - (a.sold || 0));
         const list = base.slice(0, 4);
         const box = document.getElementById('ds-mosaic');
         if (list.length < 4) {
@@ -313,7 +316,9 @@
           return;
         }
         const tile = (p) => `<a class="ds-mo" href="${productUrl(p)}">${productImage(p, 'ds-mo-img')}
-            <span class="ds-mo-cap"><span>${esc(pname(p))}</span><b>${money(p.price)}</b></span></a>`;
+            ${(p.tier || p.tierSoon) ? tierTag(p) : ''}
+            <span class="ds-mo-cap"><span>${esc(pname(p))}</span>${(() => { const o = p.tier || p.tierSoon; if (!o) return `<b>${money(p.price)}</b>`;
+              return `<span class="mo-deal">${o.disc ? `<b class="mo-d">🟠 ${money(o.discPrice)} <s>${money(p.price)}</s></b>` : `<b>${money(p.price)}</b>`}${o.cash ? `<b class="mo-c">🔵 ${EN ? 'or' : 'أو'} +${money(o.cashAmt)} ${EN ? 'credit' : 'رصيد'}</b>` : ''}</span>`; })()}</span></a>`;
         box.innerHTML = `<div class="ds-mosaic">${list.map(tile).join('')}</div>`;
         // 🔄 القطع بتتغير لوحدها: كل 4 ثواني مربع واحد بيتبدل بقطعة تانية (اللي ليها صور ومتوفرة بس)
         if (HR.on === false) return;

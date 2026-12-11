@@ -2831,3 +2831,6 @@ body.fest-tier .nav-sale{color:#ea580c!important;font-weight:800}
 .th-note{opacity:.9;font-size:12.5px}
 @media (max-width:760px){.th-in{grid-template-columns:1fr}.th-duo b{font-size:40px}.th-duo>div{min-width:100px;padding:8px 14px}.th-cd b{font-size:28px}.th-cd span{min-width:54px}.tier-hero{padding:18px 0}}
 .flash-bar.fb-tsoon .fb-cd b,.flash-bar.fb-tsoon [data-tier-start]{background:#fff;color:#b91c1c;border-radius:6px;padding:1px 8px;font-weight:900}
+/* 🎯 أسعار العرض في موزاييك الرئيسية */
+.ds-mo{position:relative}.ds-mo>.tier-tag{position:absolute;top:10px;inset-inline-start:10px;z-index:2;font-size:12px}
+.mo-deal{display:grid;gap:2px;text-align:end}.mo-d{color:#c2410c}.mo-d s{color:#94a3b8;font-weight:400;font-size:.85em}.mo-c{color:#1d4ed8;font-size:.9em}
