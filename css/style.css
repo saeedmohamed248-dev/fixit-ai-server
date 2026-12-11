@@ -2703,3 +2703,16 @@ body.fest-cash .card:has(.flash-tag){outline:2px solid #0ea5e955}
 .fh-body{margin-top:10px}
 .fh-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:6px}
 .fh-row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+/* 🎛️ فلاتر المنتجات في لوحة التحكم */
+.pf-bar{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:14px;display:grid;gap:8px}
+.pf-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pf-lbl{min-width:58px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.pf-chip{border:1.5px solid var(--line);background:#f8fafc;border-radius:999px;padding:5px 12px;font:inherit;font-size:13.5px;cursor:pointer;transition:all .15s}
+.pf-chip small{color:var(--muted);font-size:11.5px;margin-inline-start:2px}
+.pf-chip:hover{border-color:#94a3b8}
+.pf-chip.on{background:#0f172a;border-color:#0f172a;color:#fff}.pf-chip.on small{color:#cbd5e1}
+.pf-tools select,.pf-tools input{width:auto;min-width:0;padding:6px 10px;font-size:13.5px}
+.pf-tools input[type=number]{width:100px}
+.pf-sum{font-size:13.5px;color:#334155;border-top:1px dashed var(--line);padding-top:8px}
+.pf-act{background:#eef2ff;color:#2b4bd4;border-radius:999px;padding:1px 8px;font-weight:700}
+@media (max-width:760px){.pf-lbl{min-width:100%}.pf-row{gap:5px}}

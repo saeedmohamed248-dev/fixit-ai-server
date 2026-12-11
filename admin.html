@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261206f">
+  <link rel="stylesheet" href="/css/style.css?v=20261211a">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -109,9 +109,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261206f"></script>
-  <script src="/js/i18n.js?v=20261206f"></script>
-  <script src="/js/app.js?v=20261206f"></script>
+  <script src="/js/config.js?v=20261211a"></script>
+  <script src="/js/i18n.js?v=20261211a"></script>
+  <script src="/js/app.js?v=20261211a"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -1696,7 +1696,6 @@ ${items}
       // 📌 نحفظ البحث والفلتر ومكان السكرول عشان بعد التعديل/الحذف نرجع لنفس المكان
       const keep = {
         q: document.getElementById('pr-search')?.value || '',
-        f: document.getElementById('pr-filter')?.value || '',
         y: document.getElementById('pr-search') ? window.scrollY : 0,
       };
       if (!document.getElementById('pr-search')) box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
@@ -1708,17 +1707,32 @@ ${items}
         <button class="btn btn-sm" id="add-product">+ إضافة منتج</button>
         <button class="btn btn-sm btn-outline" id="photo-mode" title="صوّر القطع اللي من غير صور واحدة ورا التانية">📸 وضع التصوير (${products.filter((p) => p.stock > 0 && !firstImage(p)).length})</button>
         <input id="pr-search" autocomplete="off" placeholder="🔍 اسم / SKU / OEM / موديل..." style="max-width:260px;">
-        <select id="pr-filter" style="width:auto;" autocomplete="off">
-          <option value="">كل المنتجات (${products.length})</option>
-          <option value="out">🔴 خلصت (${outN})</option>
-          <option value="low">🟠 قربت تخلص (${lowN})</option>
-          <option value="noimg">🖼️ من غير صورة</option>
-          <option value="nodesc">📝 من غير وصف</option>
-          <option value="uae">🇦🇪 فرع الإمارات (${products.filter(wsInUaeBranch).length})</option>
-          <option value="eg">🇪🇬 فرع مصر (${products.filter(wsInEgyptBranch).length})</option>
-        </select>
-        <span style="color: var(--muted); font-size: 13px; align-self: center;">💡 عدّل السعر من الخانة، والمخزون بأزرار + و −</span>
       </div>
+      ${(() => {
+        // 🎛️ فلاتر احترافية: الحالة · الفرع · المخزون · الجودة · الفئة · السعر · الترتيب
+        const n = (fn) => products.filter(fn).length;
+        const hasImg = (p) => Boolean(firstImage(p));
+        const chip = (g, v, l, c) => `<button type="button" class="pf-chip" data-pf-g="${g}" data-pf-v="${v}">${l}${c != null ? ` <small>${c}</small>` : ''}</button>`;
+        const cats = [...new Set(products.map((p) => p.category).filter(Boolean))].sort();
+        return `<div class="pf-bar">
+          <div class="pf-row"><span class="pf-lbl">النوع</span>${chip('cond', '', 'الكل', products.length)}${chip('cond', 'used', '📦 استيراد', n((p) => p.condition === 'used'))}${chip('cond', 'new', '✨ جديد', n((p) => p.condition !== 'used'))}</div>
+          <div class="pf-row"><span class="pf-lbl">الفرع</span>${chip('br', '', 'الكل')}${chip('br', 'eg', '🇪🇬 مصر', n(wsInEgyptBranch))}${chip('br', 'uae', '🇦🇪 الإمارات', n(wsInUaeBranch))}</div>
+          <div class="pf-row"><span class="pf-lbl">المخزون</span>${chip('st', '', 'الكل')}${chip('st', 'in', '✅ متوفر', n((p) => p.stock > 0))}${chip('st', 'low', '🟠 قربت تخلص', n((p) => p.stock > 0 && p.stock <= 2))}${chip('st', 'out', '🔴 خلصت', n((p) => p.stock <= 0))}</div>
+          <div class="pf-row"><span class="pf-lbl">محتاجة</span>${chip('q', 'noimg', '🖼️ صورة', n((p) => !hasImg(p)))}${chip('q', 'nodesc', '📝 وصف', n((p) => String(p.description || '').trim().length < 40))}${chip('q', 'nocost', '💰 تكلفة', n((p) => !(Number(p.cost) > 0)))}${chip('q', 'nooem', '🔢 رقم OEM', n((p) => !p.oem && !(p.partNumbers || []).length))}</div>
+          <div class="pf-row"><span class="pf-lbl">الأداء</span>${chip('q', 'selling', '🔥 بتتباع', n((p) => (p.sold || 0) > 0))}${chip('q', 'stale', '💤 راكدة', n((p) => p.stock > 0 && !(p.sold > 0)))}${chip('q', 'rated', '⭐ متقيّمة', n((p) => p.ratingCount > 0))}${chip('q', 'vars', '🎨 ليها ألوان', n((p) => (p.variants || []).length))}${chip('q', 'disc', '🏷️ عليها خصم', n((p) => Number(p.oldPrice) > Number(p.price)))}</div>
+          <div class="pf-row pf-tools">
+            <select id="pf-cat" autocomplete="off"><option value="">🗂️ كل الفئات</option>${cats.map((c) => `<option value="${esc(c)}">${esc(c)} (${n((p) => p.category === c)})</option>`).join('')}</select>
+            <input id="pf-min" type="number" min="0" placeholder="السعر من" autocomplete="off">
+            <input id="pf-max" type="number" min="0" placeholder="لحد" autocomplete="off">
+            <select id="pf-sort" autocomplete="off">
+              <option value="">↕️ الترتيب العادي</option><option value="new">🆕 الأحدث</option><option value="pdesc">💸 الأغلى</option><option value="pasc">🪙 الأرخص</option>
+              <option value="sold">🔥 الأكتر مبيعاً</option><option value="sasc">📉 المخزون الأقل</option><option value="sdesc">📈 المخزون الأكتر</option><option value="val">💎 قيمة المخزون الأعلى</option><option value="name">🔤 الاسم</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline" id="pf-clear">✕ امسح الفلاتر</button>
+          </div>
+          <div class="pf-sum" id="pf-sum"></div>
+        </div>`;
+      })()}
       <div class="table-wrap"><table class="table prod-table">
         <tr><th>المنتج</th><th>SKU</th><th>السعر</th><th>المخزون</th><th>مبيعات</th><th>تقييم</th><th></th></tr>
         ${products.map((p, idx) => `<tr data-prow="${idx}">
@@ -1741,25 +1755,72 @@ ${items}
       </table></div>`;
       document.getElementById('add-product').addEventListener('click', () => openModal(null));
       document.getElementById('photo-mode').addEventListener('click', openPhotoMode);
+      // 🎛️ حالة الفلاتر (بتتحفظ — لما ترجع للصفحة تلاقيها زي ما سبتها)
+      let PF = (() => { try { return JSON.parse(localStorage.getItem('prod_filters')) || {}; } catch { return {}; } })();
+      PF = { cond: '', br: '', st: '', q: [], cat: '', min: '', max: '', sort: '', ...PF };
+      const savePF = () => { try { localStorage.setItem('prod_filters', JSON.stringify(PF)); } catch {} };
+      const hasImgF = (p) => Boolean(firstImage(p));
+      const QF = {
+        noimg: (p) => !hasImgF(p), nodesc: (p) => String(p.description || '').trim().length < 40, nocost: (p) => !(Number(p.cost) > 0),
+        nooem: (p) => !p.oem && !(p.partNumbers || []).length, selling: (p) => (p.sold || 0) > 0, stale: (p) => p.stock > 0 && !(p.sold > 0),
+        rated: (p) => p.ratingCount > 0, vars: (p) => (p.variants || []).length > 0, disc: (p) => Number(p.oldPrice) > Number(p.price),
+      };
+      const syncUI = () => {
+        box.querySelectorAll('.pf-chip').forEach((c) => {
+          const g = c.dataset.pfG, v = c.dataset.pfV;
+          c.classList.toggle('on', g === 'q' ? PF.q.includes(v) : PF[g] === v);
+        });
+        document.getElementById('pf-cat').value = PF.cat; document.getElementById('pf-min').value = PF.min; document.getElementById('pf-max').value = PF.max; document.getElementById('pf-sort').value = PF.sort;
+      };
       const applyProdFilter = () => {
         const term = document.getElementById('pr-search').value.trim().toLowerCase();
-        const f = document.getElementById('pr-filter').value;
-        // بنطابق كل صف بترتيبه — مش بالـ id (لو فيه منتجين بنفس الـ id أو من غير id، الصف التاني كان بيفضل ظاهر)
         const rows = box.querySelectorAll('[data-prow]');
+        const min = Number(PF.min) || 0, max = Number(PF.max) || 0;
+        let shown = 0, val = 0, units = 0;
+        const okIdx = [];
         products.forEach((p, idx) => {
-          const hay = [p.name, p.nameEn, p.sku, p.oem, ...(p.models || [])].join(' ').toLowerCase();
-          const ok = (!term || hay.includes(term)) && (!f
-            || (f === 'out' && p.stock <= 0) || (f === 'low' && p.stock > 0 && p.stock <= 2)
-            || (f === 'noimg' && !p.image) || (f === 'nodesc' && !p.description)
-            || (f === 'uae' && wsInUaeBranch(p)) || (f === 'eg' && wsInEgyptBranch(p)));
+          const hay = [p.name, p.nameEn, p.sku, p.oem, ...(p.partNumbers || []), ...(p.models || [])].join(' ').toLowerCase();
+          const ok = (!term || term.split(/\s+/).every((w) => hay.includes(w)))
+            && (!PF.cond || (PF.cond === 'used' ? p.condition === 'used' : p.condition !== 'used'))
+            && (!PF.br || (PF.br === 'uae' ? wsInUaeBranch(p) : wsInEgyptBranch(p)))
+            && (!PF.st || (PF.st === 'in' ? p.stock > 0 : PF.st === 'low' ? p.stock > 0 && p.stock <= 2 : p.stock <= 0))
+            && PF.q.every((k) => !QF[k] || QF[k](p))
+            && (!PF.cat || p.category === PF.cat)
+            && (!min || Number(p.price) >= min) && (!max || Number(p.price) <= max);
           const row = rows[idx];
           if (row) row.style.display = ok ? '' : 'none';
+          if (ok) { shown++; okIdx.push(idx); if (p.stock > 0) { val += Number(p.price) * p.stock; units += p.stock; } }
         });
+        // ↕️ الترتيب: بنعيد ترتيب الصفوف في الجدول
+        const tb = rows[0] && rows[0].parentNode;
+        if (tb) {
+          const key = {
+            new: (p) => -(Date.parse(p.createdAt || 0) || 0), pdesc: (p) => -Number(p.price), pasc: (p) => Number(p.price), sold: (p) => -(p.sold || 0),
+            sasc: (p) => p.stock, sdesc: (p) => -p.stock, val: (p) => -(Number(p.price) * Math.max(0, p.stock)), name: null,
+          }[PF.sort];
+          const order = [...rows].sort((a, b) => {
+            const pa = products[a.dataset.prow], pb = products[b.dataset.prow];
+            if (PF.sort === 'name') return String(pa.name).localeCompare(String(pb.name), 'ar');
+            return key ? key(pa) - key(pb) : a.dataset.prow - b.dataset.prow;
+          });
+          order.forEach((r) => tb.appendChild(r));
+        }
+        const active = [PF.cond, PF.br, PF.st, PF.cat, PF.min, PF.max].filter(Boolean).length + PF.q.length + (term ? 1 : 0);
+        document.getElementById('pf-sum').innerHTML = `بيظهر <b>${shown}</b> من ${products.length} قطعة · ${nf(units)} قطعة في المخزون بقيمة <b>${money(Math.round(val))}</b>${active ? ` · <span class="pf-act">${active} فلتر شغّال</span>` : ''}`;
+        document.getElementById('pf-clear').style.visibility = active ? 'visible' : 'hidden';
       };
+      box.querySelectorAll('.pf-chip').forEach((c) => c.addEventListener('click', () => {
+        const g = c.dataset.pfG, v = c.dataset.pfV;
+        if (g === 'q') PF.q = PF.q.includes(v) ? PF.q.filter((x) => x !== v) : [...PF.q, v];
+        else PF[g] = PF[g] === v ? '' : v;
+        savePF(); syncUI(); applyProdFilter();
+      }));
+      [['pf-cat', 'cat', 'change'], ['pf-min', 'min', 'input'], ['pf-max', 'max', 'input'], ['pf-sort', 'sort', 'change']].forEach(([id, k, ev]) =>
+        document.getElementById(id).addEventListener(ev, (e) => { PF[k] = e.target.value; savePF(); applyProdFilter(); }));
+      document.getElementById('pf-clear').addEventListener('click', () => { PF = { cond: '', br: '', st: '', q: [], cat: '', min: '', max: '', sort: '' }; document.getElementById('pr-search').value = ''; savePF(); syncUI(); applyProdFilter(); });
+      syncUI();
       document.getElementById('pr-search').addEventListener('input', applyProdFilter);
-      document.getElementById('pr-filter').addEventListener('change', applyProdFilter);
       if (keep.q) document.getElementById('pr-search').value = keep.q;
-      if (keep.f) document.getElementById('pr-filter').value = keep.f;
       applyProdFilter(); // لو المتصفح رجّع قيمة الفلتر لوحده بعد التحديث، نطبّقها فعلاً
       if (keep.y) window.scrollTo(0, keep.y);
       // ✏️ "تعديل" بقى رابط: الضغطة العادية تفتح الفورم هنا، وكليك يمين/Ctrl/⌘ يفتحه في تاب جديد
