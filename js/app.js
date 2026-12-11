@@ -801,7 +801,7 @@ function tierBarHtml() {
       <span class="fb-scope">${en ? 'instant discount or bigger cashback — you choose' : 'خصم فوري أو كاش باك أكبر — انت تختار'}</span>
       ${tierEnd() ? `<span class="fb-cd">${en ? 'ends in' : 'بيخلص بعد'} <b data-tier-cd>${cdText(tierEnd() - nowSrv())}</b></span>` : ''}
       <span class="fb-go">${en ? 'Shop now' : 'الحق دلوقتي'} ←</span></a>`;
-  if (st === 'soon') return `<a class="flash-bar fb-soon fb-tier" href="/sale.html">🎯 <b>${esc(T.title || (en ? 'Pick your deal' : 'اختار عرضك'))} — ${esc(tierHeadline(en))} — ${en ? 'starts in' : 'بيبدأ بعد'}</b> <b data-tier-start>${cdText(Date.parse(T.startsAt) - nowSrv())}</b> — ${T.hold !== false ? (en ? 'deal parts unlock at zero — add them to your cart now!' : 'قطع العرض هتتفتح للشراء أول ما العداد يخلص — حطها في السلة من دلوقتي!') : (en ? 'get ready!' : 'جهّز سلتك!')}</a>`;
+  if (st === 'soon') return `<a class="flash-bar fb-fire fb-tier fb-tsoon" href="/sale.html">🎯 <b>${esc(T.title || (en ? 'Pick your deal' : 'اختار عرضك'))} — ${esc(tierHeadline(en))} — ${en ? 'starts in' : 'بيبدأ بعد'}</b> <b data-tier-start>${cdText(Date.parse(T.startsAt) - nowSrv())}</b> — ${T.hold !== false ? (en ? 'deal parts unlock at zero — add them to your cart now!' : 'قطع العرض هتتفتح للشراء أول ما العداد يخلص — حطها في السلة من دلوقتي!') : (en ? 'get ready!' : 'جهّز سلتك!')}</a>`;
   return '';
 }
 function flashBarHtml() {
@@ -836,12 +836,52 @@ function flashBarHtml() {
   }
   return '';
 }
+// 🔥 بانر «اختار عرضك» الكبير في أول الصفحة الرئيسية (قبل البداية وأثناءه)
+function tierCdBlocks(endMs) {
+  const en = LANG === 'en', ms = Math.max(0, endMs - nowSrv());
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4), s = Math.floor(ms % 6e4 / 1e3), p2 = (x) => String(x).padStart(2, '0');
+  const u = (v, k, l) => `<span><b data-u="${k}">${p2(v)}</b><small>${l}</small></span>`;
+  return `<div class="th-cd" data-th-end="${endMs}">${d ? u(d, 'd', en ? 'days' : 'يوم') : ''}${u(h, 'h', en ? 'hours' : 'ساعة')}${u(m, 'm', en ? 'min' : 'دقيقة')}${u(s, 's', en ? 'sec' : 'ثانية')}</div>`;
+}
+function tierHeroHtml() {
+  const st = tierState(); if (st === 'off') return '';
+  const T = window.TIERS || {}, en = LANG === 'en', m = tierMax(), soon = st === 'soon';
+  return `<section class="tier-hero ${soon ? 'is-soon' : 'is-live'}"><div class="container th-in">
+    <div class="th-copy">
+      <div class="th-kicker">${soon ? (en ? '🔥 The biggest deal is coming' : '🔥 العرض الأقوى جاي') : (en ? '🔥 LIVE NOW' : '🔥 شغّال دلوقتي')}</div>
+      <h2>${esc(T.title || (en ? 'Pick your deal' : 'اختار عرضك'))}</h2>
+      <p>${en ? 'Instant discount <b>or</b> bigger cashback — <b>you choose</b> at checkout.' : 'خصم فوري <b>أو</b> كاش باك أكبر — <b>انت اللي تختار</b> وانت بتدفع.'}</p>
+      <div class="th-duo">${m.disc ? `<div class="d"><small>${en ? 'Instant discount' : 'خصم فوري'}</small><b>${m.disc}%</b><span>${en ? 'up to' : 'لحد'}</span></div>` : ''}${m.disc && m.cash ? `<i>${en ? 'OR' : 'أو'}</i>` : ''}${m.cash ? `<div class="c"><small>${en ? 'Cashback' : 'كاش باك'}</small><b>${m.cash}%</b><span>${en ? 'up to' : 'لحد'}</span></div>` : ''}</div>
+    </div>
+    <div class="th-side">
+      <div class="th-cd-l">${soon ? (en ? 'Starts in' : 'بيبدأ بعد') : (en ? 'Ends in' : 'بيخلص بعد')}</div>
+      ${tierCdBlocks(soon ? Date.parse(T.startsAt) : tierEnd())}
+      <a class="th-go" href="/sale.html">${soon ? (en ? 'See the deal parts' : 'شوف قطع العرض') : (en ? 'Shop the deal now' : 'الحق العرض دلوقتي')} ←</a>
+      <small class="th-note">${soon ? (en ? 'Add them to your cart now — checkout unlocks at zero. Limited stock.' : 'حطها في السلة من دلوقتي — الشرا بيتفتح أول ما العداد يخلص. الكميات محدودة.') : (en ? `Refund within ${T.refundHours || 24}h if it's the wrong part` : `فلوسك بترجع خلال ${T.refundHours || 24} ساعة لو القطعة مش هي`)}</small>
+    </div>
+  </div></section>`;
+}
+function mountTierHero() {
+  if (window._active !== 'home') return;
+  const main = document.querySelector('main'); if (!main) return;
+  let el = document.getElementById('tier-hero-mount');
+  const st = flashLiveNow() || flashUpcoming() ? 'off' : tierState();
+  if (st === 'off') { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'tier-hero-mount'; main.prepend(el); }
+  if (el.dataset.st !== st) { el.dataset.st = st; el.innerHTML = tierHeroHtml(); }
+  el.querySelectorAll('[data-th-end]').forEach((cd) => {
+    const ms = Math.max(0, Number(cd.dataset.thEnd) - nowSrv()), p2 = (x) => String(x).padStart(2, '0');
+    const v = { d: Math.floor(ms / 864e5), h: Math.floor(ms % 864e5 / 36e5), m: Math.floor(ms % 36e5 / 6e4), s: Math.floor(ms % 6e4 / 1e3) };
+    cd.querySelectorAll('[data-u]').forEach((b) => { const t = p2(v[b.dataset.u]); if (b.textContent !== t) { b.textContent = t; b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); } });
+  });
+}
 var _festState = null, _flashTimer = null; // var (مش let): applySettings بتنادي قبل السطر ده
 function applyFestMode() {
   const tst = tierState();
-  const tierOn = !flashLiveNow() && !flashUpcoming() && tst === 'live';
+  const tierOn = !flashLiveNow() && !flashUpcoming() && (tst === 'live' || tst === 'soon');
   const live = flashLiveNow() || tierOn;
   const state = (flashLiveNow() ? 'live' : flashUpcoming() ? 'soon' : 'off') + '|' + tst;
+  try { mountTierHero(); } catch {}
   if (document.body) document.body.classList.toggle('fest-tier', tierOn);
   // 🔴 «اختار عرضك» بياخد نفس ثيم الفلاش سيل الأحمر (النار) على الموقع كله
   if (document.body && tierOn) { document.body.classList.add('fest', 'fest-fire'); ['fest-cash', 'fest-gold', 'fest-neon'].forEach((c) => document.body.classList.remove(c)); }
@@ -1684,6 +1724,7 @@ function renderLayout(active = '') {
       </nav>
     </header>`;
     initHeaderSearch();
+    try { mountTierHero(); } catch {}
   }
 
   const footer = document.getElementById('site-footer');
