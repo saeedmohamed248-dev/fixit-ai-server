@@ -716,7 +716,34 @@ function tierTag(p) {
 function tierLine(p) {
   const o = p.tier || p.tierSoon; if (!o) return '';
   const en = LANG === 'en';
-  return `<div class="tier-line">${o.disc ? `<span class="tl-d">🟠 ${en ? 'Pay' : 'ادفع'} <b>${money(o.discPrice)}</b></span>` : ''}${o.cash ? `<span class="tl-c">🔵 ${en ? `or pay ${money(p.price)} & get` : `أو ادفع ${money(p.price)} وخد`} <b>${money(o.cashAmt)}</b> ${en ? 'credit' : 'رصيد'}</span>` : ''}</div>`;
+  return `<div class="tier-line">${o.disc ? `<span class="tl-d">🟠 ${en ? 'Pay' : 'ادفع'} <b>${money(o.discPrice)}</b></span>` : ''}${o.cash ? `<span class="tl-c">🔵 ${en ? `or pay ${money(p.price)} & get` : `أو ادفع ${money(p.price)} وخد`} <b>${money(o.cashAmt)}</b> ${en ? 'credit' : 'رصيد'}</span>${tierNet(p, o)}` : ''}</div>`;
+}
+// ⚡ «كأنها عليك بـ» = السعر − الرصيد اللي هيرجعلك — دايماً معاها نجمة ولينك للشروط
+function tierNet(p, o) {
+  if (!o || !o.cash || !o.cashAmt) return '';
+  const en = LANG === 'en';
+  return `<a class="tl-net" href="/sale.html#cash-how" onclick="event.stopPropagation()">⚡ ${en ? 'Feels like' : 'كأنها عليك بـ'} <b>${money(p.price - o.cashAmt)}</b><sup>*</sup></a>`;
+}
+// 💡 شرح الكاش باك بمثال بالأرقام + الشروط واضحة (صفحة العرض)
+function tierCashExplain() {
+  const T = window.TIERS || {}, en = LANG === 'en', m = tierMax();
+  if (!m.cash) return '';
+  const X = 10000, back = Math.round(X * m.cash / 100), split = T.cashSplit || 3, mult = T.cashMult || 2, per = Math.ceil(back / split), need = per * mult;
+  return `<div class="cash-explain" id="cash-how">
+    <div class="ce-h">💡 ${en ? `How ${m.cash}% cashback makes it feel like ${money(X - back)}` : `إزاي الكاش باك ${m.cash}% بيخلّي القطعة كأنها بـ ${money(X - back)}`}</div>
+    <div class="ce-steps">
+      <div><span>1</span><b>${en ? `Buy for ${money(X)}` : `اشتري بـ ${money(X)}`}</b><small>${en ? 'any deal part' : 'أي قطعة من العرض'}</small></div>
+      <i>←</i>
+      <div><span>2</span><b>${en ? `Get ${money(back)} back` : `يرجعلك ${money(back)}`}</b><small>${en ? 'credit, once delivered' : 'رصيد أول ما الطلب يوصلك'}</small></div>
+      <i>←</i>
+      <div><span>3</span><b>${en ? `Spend it over ${split} orders` : `اصرفه على ${split} طلبات`}</b><small>${en ? `up to ${money(per)} off each` : `لحد ${money(per)} خصم كل مرة`}</small></div>
+      <i>=</i>
+      <div class="ce-res"><span>⚡</span><b>${en ? `Feels like ${money(X - back)}` : `كأنها عليك بـ ${money(X - back)}`}</b><small>${en ? `instead of ${money(X)}` : `بدل ${money(X)}`}</small></div>
+    </div>
+    <div class="ce-terms">* ${en
+      ? `Credit is used over ${split} future orders — each order must be at least ${mult}× the credit used (e.g. ${money(per)} off an order of ${money(need)}+)${T.useOn === 'used' ? ', on imported parts' : ''}. Valid ${T.cashDays || 90} days.`
+      : `الرصيد بيتصرف على ${split} طلبات جاية — كل طلب لازم يبقى ${mult === 2 ? 'ضعف' : mult + '×'} المبلغ اللي بتصرفه على الأقل (مثلاً ${money(per)} خصم على طلب بـ ${money(need)} أو أكتر)${T.useOn === 'used' ? '، على قطع الاستيراد' : ''}. صالح ${T.cashDays || 90} يوم.`}</div>
+  </div>`;
 }
 // 🛡️ وعد الضمان بأرقام واضحة (من إعدادات العرض)
 function tierPromise(short) {
