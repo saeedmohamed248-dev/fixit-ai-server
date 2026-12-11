@@ -510,6 +510,17 @@ export default async function handler(req, res) {
         }
       }
 
+      // ✅ الأدمن اتأكد إن فلوس التحويل (انستاباي/محفظة/عربون) وصلت فعلاً → مدفوع + مؤكد
+      if (req.body.markPaid) {
+        if (order.paid) return res.status(200).json({ ok: true, already: true });
+        order.paid = true;
+        order.paidAt = new Date().toISOString();
+        order.paidBy = (req.adminWho && req.adminWho.name) || 'المالك';
+        order.paidAmount = order.payment === 'deposit' ? Number(order.deposit) || 0 : Number(order.total) || 0;
+        await logActivity('order', `✅ تأكيد دفع ${order.number} — ${order.paidAmount} ج.م (${order.payment}) بواسطة ${order.paidBy}`);
+        if (order.status !== 'new') { await saveOrders(orders); return res.status(200).json({ ok: true }); }
+        req.body.status = 'confirmed';
+      }
       // تغيير حالة الطلب
       const { status } = req.body;
       if (!STATUSES.includes(status)) {
