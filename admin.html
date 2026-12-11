@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261211j">
+  <link rel="stylesheet" href="/css/style.css?v=20261211l">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -109,9 +109,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261211j"></script>
-  <script src="/js/i18n.js?v=20261211j"></script>
-  <script src="/js/app.js?v=20261211j"></script>
+  <script src="/js/config.js?v=20261211l"></script>
+  <script src="/js/i18n.js?v=20261211l"></script>
+  <script src="/js/app.js?v=20261211l"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -516,6 +516,7 @@
             <label>أقصى كاش باك للطلب (0 = مفتوح)<input type="number" min="0" id="tr-max" value="${T.maxCash}"></label>
             <label>الرصيد يتصرف على<select id="tr-use"><option value="">أي قطعة</option><option value="used" ${T.useOn === 'used' ? 'selected' : ''}>📦 الاستيراد بس</option><option value="new" ${T.useOn === 'new' ? 'selected' : ''}>✨ الجديد بس</option></select></label>
             <label>💳 الدفع<select id="tr-pay"><option value="1">مقدّم بس (انستاباي/محفظة/فيزا/عربون)</option><option value="0" ${T.payOnly === false ? 'selected' : ''}>كل طرق الدفع</option></select></label>
+            <label>⛔ قبل ما العرض يبدأ<select id="tr-hold"><option value="1">البيع يقف على قطع العرض (بعداد «قريب»)</option><option value="0" ${T.hold === false ? 'selected' : ''}>تتباع عادي لحد ما يبدأ</option></select></label>
             <label>⏱️ مهلة الدفع (دقيقة)<input type="number" min="3" max="120" id="tr-paymins" value="${T.payMins || 10}"></label>
             <label>🛡️ الفلوس بترجع خلال (ساعة)<input type="number" min="1" max="168" id="tr-refund" value="${T.refundHours || 24}"></label>
             <label>🔧 ضمان التركيب (يوم، 0 = مفيش)<input type="number" min="0" max="90" id="tr-fit" value="${T.fitDays ?? 14}"></label>
@@ -578,13 +579,13 @@
         };
         const readRules = () => ({ title: document.getElementById('tr-title').value.trim(), startsAt: document.getElementById('tr-start').value ? new Date(document.getElementById('tr-start').value).toISOString() : '', endsAt: document.getElementById('tr-end').value ? new Date(document.getElementById('tr-end').value).toISOString() : '',
           discCond: readCond('disc'), cashCond: readCond('cash'),
-          cashSplit: num('tr-split') || 3, cashMult: num('tr-mult') || 2, cashDays: num('tr-days') || 90, maxCash: num('tr-max'), useOn: document.getElementById('tr-use').value, minMargin: num('tr-margin'), payOnly: document.getElementById('tr-pay').value === '1', payMins: num('tr-paymins') || 10, refundHours: num('tr-refund') || 24, fitDays: num('tr-fit') });
+          cashSplit: num('tr-split') || 3, cashMult: num('tr-mult') || 2, cashDays: num('tr-days') || 90, maxCash: num('tr-max'), useOn: document.getElementById('tr-use').value, minMargin: num('tr-margin'), payOnly: document.getElementById('tr-pay').value === '1', payMins: num('tr-paymins') || 10, hold: document.getElementById('tr-hold').value === '1', refundHours: num('tr-refund') || 24, fitDays: num('tr-fit') });
         box.querySelectorAll('[data-lv]').forEach((el) => el.addEventListener('change', () => { const l = T.levels[el.dataset.lv]; l[el.dataset.k] = el.dataset.k === 'name' ? el.value : Number(el.value) || 0; Object.assign(T, readRules()); draw(); }));
         box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { const l = T.levels[b.dataset.del]; if (cnt(l.id) && !confirm(`فيه ${cnt(l.id)} قطعة في المستوى ده — هيتشالوا من العرض. متأكد؟`)) return; T.levels.splice(b.dataset.del, 1); for (const k of Object.keys(T.map)) if (T.map[k] === l.id) delete T.map[k]; draw(); }));
         document.getElementById('tr-add')?.addEventListener('click', () => { const id = ['A', 'B', 'C', 'D', 'E', 'F'].find((x) => !T.levels.some((l) => l.id === x)); T.levels.push({ id, name: '', disc: 15, cash: 40 }); draw(); });
         box.querySelectorAll('[data-pre]').forEach((b) => b.addEventListener('click', () => { const [d, c] = b.dataset.pre.split(',').map(Number); const id = ['A', 'B', 'C', 'D', 'E', 'F'].find((x) => !T.levels.some((l) => l.id === x)); if (!id) return toast('أقصى 6 مستويات'); T.levels.push({ id, name: '', disc: d, cash: c }); draw(); }));
         box.querySelectorAll('[data-showlv]').forEach((b) => b.addEventListener('click', () => { flt.lv = b.dataset.showlv; draw(); }));
-        ['tr-title', 'tr-start', 'tr-end', 'tr-split', 'tr-mult', 'tr-days', 'tr-max', 'tr-use', 'tr-margin', 'tr-pay', 'tr-paymins', 'tr-refund', 'tr-fit'].forEach((id) => document.getElementById(id).addEventListener('change', () => { Object.assign(T, readRules()); sim(); }));
+        ['tr-title', 'tr-start', 'tr-end', 'tr-split', 'tr-mult', 'tr-days', 'tr-max', 'tr-use', 'tr-margin', 'tr-pay', 'tr-paymins', 'tr-hold', 'tr-refund', 'tr-fit'].forEach((id) => document.getElementById(id).addEventListener('change', () => { Object.assign(T, readRules()); sim(); }));
         box.querySelectorAll('[data-ch]').forEach((b) => b.addEventListener('click', () => {
           const k = b.dataset.ch, base = Math.max(Date.now(), Date.parse(T.startsAt || '') || 0);
           const el = box.querySelector(`[data-c="${k}"][data-ck="endsAt"]`); el.value = toLocal(new Date(base + Number(b.dataset.h) * 36e5).toISOString());

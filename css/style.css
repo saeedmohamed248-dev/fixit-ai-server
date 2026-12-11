@@ -2796,3 +2796,13 @@ body.fest-cash .card:has(.flash-tag){outline:2px solid #0ea5e955}
 .hdr-store{display:none;background:none;border:0;font:inherit;color:inherit;cursor:pointer}
 .hdr-store .hs-flag{font-size:20px;line-height:1}
 @media (max-width:900px){.hdr-store{display:inline-flex;flex-direction:column;align-items:center}}
+/* 🎯 «اختار عرضك» بثيم الفلاش سيل الأحمر — جواه برتقاني للخصم وأزرق للكاش باك */
+.fb-tier .fbt-d,.fb-tier .fbt-c{background:#fff;border-radius:8px;padding:0 8px;font-weight:900}.fb-tier .fbt-d{color:#c2410c}.fb-tier .fbt-c{color:#1d4ed8}
+.fb-or{font-weight:700;opacity:.9}
+.sh-duo{display:flex;gap:14px;align-items:center;justify-content:center;margin:12px 0;flex-wrap:wrap}
+.sh-duo>div{border-radius:18px;padding:12px 22px;display:grid;text-align:center;min-width:130px}.sh-duo small{font-weight:700;opacity:.9}.sh-duo b{font-size:46px;line-height:1.05;font-weight:900}.sh-duo span{font-size:12px;opacity:.85}
+.sh-duo .d{background:linear-gradient(135deg,#f97316,#c2410c)}.sh-duo .c{background:linear-gradient(135deg,#3b82f6,#1e3a8a)}.sh-duo i{font-style:normal;font-weight:800;font-size:20px}
+.sale-hero.fb-tier .tier-how{background:#ffffff14;color:#e2e8f0;max-width:640px;margin:10px auto 0}.sale-hero.fb-tier .tier-promise{justify-content:center}
+.tier-tag.soon{background:linear-gradient(135deg,#7c2d12,#1e3a8a)!important}
+.tier-box.soon{border-color:#fde68a;background:linear-gradient(180deg,#fffbeb,#fff)}
+body.fest-tier .nav-sale{color:#ea580c!important;font-weight:800}

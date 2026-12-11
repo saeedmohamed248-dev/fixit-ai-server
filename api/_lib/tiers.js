@@ -54,6 +54,7 @@ export function tierConfig(settings = {}) {
     useOn: ['used', 'new'].includes(t.useOn) ? t.useOn : '',           // الرصيد يتصرف على الاستيراد/الجديد بس
     // 💳 العرض بالدفع المقدّم بس (انستاباي/فيزا/عربون) + مهلة الدفع بالدقايق
     payOnly: t.payOnly !== false,
+    hold: t.hold !== false,   // ⛔ قطع العرض البيع بتاعها بيقف لحد ما العرض يبدأ
     payMins: Math.min(120, Math.max(3, Number(t.payMins) || 10)),
     // 🛡️ وعود الضمان اللي بتظهر للعميل بأرقام واضحة
     refundHours: Math.min(168, Math.max(1, Number(t.refundHours) || 24)),
@@ -86,7 +87,15 @@ export function tierOffer(p, cfg, now = Date.now(), grace = 0) {
   if (disc < 1 && cash < 1) return null;
   return { id: lv.id, name: lv.name, disc, discPrice, cash, cashAmt };
 }
+// ⛔ قبل ما العرض يبدأ: القطع اللي في المستويات البيع بتاعها واقف (بتظهر «قريب» بعداد)
+export function tierHold(cfg, now = Date.now()) {
+  return Boolean(cfg && cfg.active && cfg.hold && cfg.startsAt && now < (Date.parse(cfg.startsAt) || 0));
+}
 export function withTier(p, cfg, now = Date.now()) {
+  if (cfg && tierHold(cfg, now) && !p.flash && !p.cashFest) {
+    const lv = cfg.levels.find((l) => l.id === cfg.map[p.id]);
+    if (lv) return { ...p, tierSoon: { disc: cfg.discCond.off ? 0 : lv.disc, cash: cfg.cashCond.off ? 0 : lv.cash, startsAt: cfg.startsAt } };
+  }
   if (!cfg || !cfg.active || p.flash || p.cashFest || !tierLive(cfg, now)) return p;
   const o = tierOffer(p, cfg, now);
   const endOf = (c) => c.endsAt || cfg.endsAt || '';

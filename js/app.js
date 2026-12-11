@@ -379,7 +379,7 @@ function featureOn(s, key) {
 
 function applySettings(s) {
   if (s && 'flash' in s) { window.FLASH = s.flash; applyFestMode(); }
-  if (s && s.tiers) window.TIERS = s.tiers;
+  if (s && s.tiers) { window.TIERS = s.tiers; try { applyFestMode(); } catch {} }
   if (s && s.loyalty) window.LOYALTY = s.loyalty; // ⭐ إعدادات النقاط والترحيب (للعرض)
   if (!s || typeof s !== 'object') return;
   window.SETTINGS = s;
@@ -685,8 +685,30 @@ function flashScopeText() {
   if (f.brands && f.brands.length) parts.push(f.brands.join(' / '));
   return parts.length ? parts.join(' · ') : (en ? 'everything' : 'كل القطع');
 }
+// 🎯 حالة «اختار عرضك» على مستوى الموقع: live / soon / off
+function tierEnd() {
+  const T = window.TIERS || {};
+  const ends = [T.discCond && !T.discCond.off && (T.discCond.endsAt || T.endsAt), T.cashCond && !T.cashCond.off && (T.cashCond.endsAt || T.endsAt)].filter(Boolean).map(Date.parse).filter(Boolean);
+  return ends.length ? Math.max(...ends) : (Date.parse(T.endsAt || '') || 0);
+}
+function tierState() {
+  const T = window.TIERS;
+  if (!T || !T.active || isWholesale() || !(T.levels || []).length) return 'off';
+  const n = nowSrv(), s = Date.parse(T.startsAt || '') || 0, e = tierEnd();
+  if (n < s) return 'soon';
+  return !e || n <= e ? 'live' : 'off';
+}
+function tierMax() {
+  const L = (window.TIERS || {}).levels || [], T = window.TIERS || {};
+  return { disc: T.discCond && T.discCond.off ? 0 : Math.max(0, ...L.map((l) => l.disc)), cash: T.cashCond && T.cashCond.off ? 0 : Math.max(0, ...L.map((l) => l.cash)) };
+}
+function tierHeadline(en) {
+  const m = tierMax();
+  return [m.disc ? (en ? `up to ${m.disc}% off` : `خصم لحد ${m.disc}%`) : '', m.cash ? (en ? `up to ${m.cash}% cashback` : `كاش باك لحد ${m.cash}%`) : ''].filter(Boolean).join(en ? ' or ' : ' أو ');
+}
 // 🎯 «اختار عرضك»: القطعة عليها خصم فوري أو كاش باك أكبر — العميل يختار في السلة
 function tierTag(p) {
+  if (p.tierSoon) { const o = p.tierSoon, en = LANG === 'en'; return `<span class="discount-tag tier-tag soon">⏳ ${o.disc ? `-${o.disc}%` : ''}${o.disc && o.cash ? ` <i>${en ? 'or' : 'أو'}</i> ` : ''}${o.cash ? `${o.cash}% ${en ? 'back' : 'كاش'}` : ''} ${en ? 'soon' : 'قريب'}</span>`; }
   const o = p.tier; if (!o) return '';
   const en = LANG === 'en';
   return `<span class="discount-tag tier-tag">${o.disc ? `-${o.disc}%` : ''}${o.disc && o.cash ? ` <i>${en ? 'or' : 'أو'}</i> ` : ''}${o.cash ? `${o.cash}% ${en ? 'back' : 'كاش'}` : ''}</span>`;
@@ -770,7 +792,20 @@ function cashHowTo() {
     <li><span>💰</span>${en ? `<b>Use it on your next order</b> from the cart — pay up to ${half}% of ${onlyUsed ? 'used-import parts' : onlyNew ? 'new parts' : 'the order'} with it. Valid ${months} months.` : `<b>استخدمه في طلبك الجاي</b> من السلة — تدفع بيه لحد ${half === 50 ? 'نص' : half + '%'} تمن ${onlyUsed ? 'قطع الاستيراد' : onlyNew ? 'القطع الجديدة' : 'الطلب'}، وصالح ${months} شهور.`}</li>
   </ol></div>`;
 }
+function tierBarHtml() {
+  const st = tierState(), T = window.TIERS || {}, en = LANG === 'en';
+  if (st === 'live') return `<a class="flash-bar fb-fire fb-tier" href="/sale.html">
+      <span class="fb-bolt">🎯</span>
+      <b>${esc(T.title || (en ? 'PICK YOUR DEAL' : 'اختار عرضك'))}</b>
+      <span class="fb-pct fbt-d">🟠 ${tierMax().disc ? '-' + tierMax().disc + '%' : ''}</span><span class="fb-or">${en ? 'or' : 'أو'}</span><span class="fb-pct fbt-c">🔵 ${tierMax().cash}%</span>
+      <span class="fb-scope">${en ? 'instant discount or bigger cashback — you choose' : 'خصم فوري أو كاش باك أكبر — انت تختار'}</span>
+      ${tierEnd() ? `<span class="fb-cd">${en ? 'ends in' : 'بيخلص بعد'} <b data-tier-cd>${cdText(tierEnd() - nowSrv())}</b></span>` : ''}
+      <span class="fb-go">${en ? 'Shop now' : 'الحق دلوقتي'} ←</span></a>`;
+  if (st === 'soon') return `<a class="flash-bar fb-soon fb-tier" href="/sale.html">🎯 <b>${esc(T.title || (en ? 'Pick your deal' : 'اختار عرضك'))} — ${esc(tierHeadline(en))} — ${en ? 'starts in' : 'بيبدأ بعد'}</b> <b data-tier-start>${cdText(Date.parse(T.startsAt) - nowSrv())}</b> — ${T.hold !== false ? (en ? 'deal parts unlock at zero — add them to your cart now!' : 'قطع العرض هتتفتح للشراء أول ما العداد يخلص — حطها في السلة من دلوقتي!') : (en ? 'get ready!' : 'جهّز سلتك!')}</a>`;
+  return '';
+}
 function flashBarHtml() {
+  if (!flashLiveNow() && !flashUpcoming() && tierState() !== 'off') return tierBarHtml();
   if (flashLiveNow() && isCashFest()) {
     const f = window.FLASH, en = LANG === 'en';
     return `<a class="flash-bar fb-cash" href="/sale.html">
@@ -803,9 +838,14 @@ function flashBarHtml() {
 }
 var _festState = null, _flashTimer = null; // var (مش let): applySettings بتنادي قبل السطر ده
 function applyFestMode() {
-  const live = flashLiveNow();
-  const state = live ? 'live' : flashUpcoming() ? 'soon' : 'off';
-  if (document.body) {
+  const tst = tierState();
+  const tierOn = !flashLiveNow() && !flashUpcoming() && tst === 'live';
+  const live = flashLiveNow() || tierOn;
+  const state = (flashLiveNow() ? 'live' : flashUpcoming() ? 'soon' : 'off') + '|' + tst;
+  if (document.body) document.body.classList.toggle('fest-tier', tierOn);
+  // 🔴 «اختار عرضك» بياخد نفس ثيم الفلاش سيل الأحمر (النار) على الموقع كله
+  if (document.body && tierOn) { document.body.classList.add('fest', 'fest-fire'); ['fest-cash', 'fest-gold', 'fest-neon'].forEach((c) => document.body.classList.remove(c)); }
+  if (document.body && !tierOn) {
     document.body.classList.toggle('fest', live);
     // 💰 الكاش باك ليه لونه (أزرق/لبني) — البرتقالي للخصم بس
     const cash = live && isCashFest();
@@ -813,13 +853,20 @@ function applyFestMode() {
     ['fire', 'gold', 'neon'].forEach((th) => document.body.classList.toggle('fest-' + th, live && !cash && (window.FLASH.theme || 'fire') === th));
   }
   // لما الحالة تتغيّر (بدأ / خلص) نعيد تحميل الصفحة علشان الأسعار تتحدّث من السيرفر
-  if (_festState && _festState !== state && (_festState === 'live' || state === 'live')) { setTimeout(() => location.reload(), 1500); }
+  if (_festState && _festState !== state && (/live/.test(_festState) || /live/.test(state))) { setTimeout(() => location.reload(), 1500); }
   _festState = state;
-  if (!_flashTimer && state !== 'off') {
+  if (!_flashTimer && state !== 'off|off') {
     _flashTimer = setInterval(() => {
-      const f = window.FLASH; if (!f) return;
-      document.querySelectorAll('[data-flash-cd]').forEach((el) => { el.textContent = cdText(Date.parse(f.endsAt) - nowSrv()); });
-      document.querySelectorAll('[data-flash-start]').forEach((el) => { el.textContent = cdText(Date.parse(f.startsAt) - nowSrv()); });
+      const f = window.FLASH;
+      if (f) {
+        document.querySelectorAll('[data-flash-cd]').forEach((el) => { el.textContent = cdText(Date.parse(f.endsAt) - nowSrv()); });
+        document.querySelectorAll('[data-flash-start]').forEach((el) => { el.textContent = cdText(Date.parse(f.startsAt) - nowSrv()); });
+      }
+      const T = window.TIERS;
+      if (T) {
+        document.querySelectorAll('[data-tier-cd]').forEach((el) => { el.textContent = cdText(tierEnd() - nowSrv()); });
+        document.querySelectorAll('[data-tier-start]').forEach((el) => { el.textContent = cdText(Date.parse(T.startsAt) - nowSrv()); });
+      }
       document.querySelectorAll('[data-hold-until]').forEach((el) => { const ms = Number(el.dataset.holdUntil) - Date.now(); el.textContent = ms > 0 ? cdText(ms) : (LANG === 'en' ? 'expired' : 'خلص'); });
       applyFestMode();
     }, 1000);
@@ -1381,7 +1428,7 @@ function productCard(p) {
     <div class="card-img-wrap">
       ${productImage(p)}
       ${p.flash && flashLiveNow() && FLASH.boost && FLASH.boost.buyNow && !(p.positions && p.positions.length) && !(p.partNumbers && p.partNumbers.length > 1) && !(p.variants && p.variants.length) && p.stock > 0 ? `<span class="buy-now" role="button" data-buynow="${esc(p.id)}">⚡ ${LANG === 'en' ? 'Buy now' : 'اشتري دلوقتي'}</span>` : ''}
-      ${p.cashFest ? `<span class="discount-tag flash-tag cash-tag">💰 ${p.cashFest.pct}% ${LANG === 'en' ? 'cashback' : 'كاش باك'}</span>` : p.cashSoon ? `<span class="discount-tag flash-tag soon">💰 ${p.cashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flashSoon ? `<span class="discount-tag flash-tag soon">⏳ -${p.flashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flash ? `<span class="discount-tag flash-tag">⚡ -${p.flash.pct}%</span>` : p.tier ? tierTag(p) : discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
+      ${p.cashFest ? `<span class="discount-tag flash-tag cash-tag">💰 ${p.cashFest.pct}% ${LANG === 'en' ? 'cashback' : 'كاش باك'}</span>` : p.cashSoon ? `<span class="discount-tag flash-tag soon">💰 ${p.cashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flashSoon ? `<span class="discount-tag flash-tag soon">⏳ -${p.flashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flash ? `<span class="discount-tag flash-tag">⚡ -${p.flash.pct}%</span>` : p.tier || p.tierSoon ? tierTag(p) : discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
       ${isNewArrival(p) && !p.cashFest && !p.flash ? `<span class="new-ribbon">${t('new_arrival')}</span>` : ''}
       ${productMedia(p).some((m) => m.type === 'video') ? `<span class="video-tag">▶ ${LANG === 'en' ? 'Video' : 'فيديو'}</span>` : ''}
     </div>
@@ -1621,7 +1668,7 @@ function renderLayout(active = '') {
           <a href="/track.html" class="${active === 'track' ? 'active' : ''}">${t('nav_track')}</a>
           ` : `
           <a href="/index.html" class="${active === 'home' ? 'active' : ''}">${t('nav_home')}</a>
-          <a href="/sale.html" class="nav-sale ${active === 'sale' ? 'active' : ''}">${flashLiveNow() ? (isCashFest() ? '💰 ' + (LANG === 'en' ? `${FLASH.pct}% cashback` : `كاش باك ${FLASH.pct}%`) : '⚡ ' + (LANG === 'en' ? `Flash sale ${FLASH.pct}%` : `خصم ${FLASH.pct}%`)) : '🏷️ ' + (LANG === 'en' ? 'Deals' : 'العروض')}</a>
+          <a href="/sale.html" class="nav-sale ${active === 'sale' ? 'active' : ''}">${!flashLiveNow() && tierState() !== 'off' ? '🎯 ' + esc((window.TIERS && TIERS.title) || (LANG === 'en' ? 'Pick your deal' : 'اختار عرضك')) : flashLiveNow() ? (isCashFest() ? '💰 ' + (LANG === 'en' ? `${FLASH.pct}% cashback` : `كاش باك ${FLASH.pct}%`) : '⚡ ' + (LANG === 'en' ? `Flash sale ${FLASH.pct}%` : `خصم ${FLASH.pct}%`)) : '🏷️ ' + (LANG === 'en' ? 'Deals' : 'العروض')}</a>
           ${isWholesale() ? '' : `<a href="/care.html" class="${active === 'care' ? 'active' : ''}">🧑‍🔧 ${LANG === 'en' ? 'Workshop rep' : 'مندوبك في الورشة'}</a>`}
           <a href="/shop.html" class="${active === 'shop' ? 'active' : ''}">${t('nav_shop')}</a>
           <a href="/shop.html?brand=BMW" class="nav-prio">BMW</a>
