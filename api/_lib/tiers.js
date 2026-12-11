@@ -40,7 +40,8 @@ export function tierConfig(settings = {}) {
   })).filter((l) => l.disc > 0 || l.cash > 0);
   const ids = levels.map((l) => l.id);
   const map = {};
-  for (const [k, v] of Object.entries(t.map && typeof t.map === 'object' ? t.map : {})) if (ids.includes(v)) map[String(k).slice(0, 60)] = v;
+  // 'X' = القطعة دي متشالة من العرض بالإيد (حتى لو «الدخول التلقائي» شغّال)
+  for (const [k, v] of Object.entries(t.map && typeof t.map === 'object' ? t.map : {})) if (ids.includes(v) || v === 'X') map[String(k).slice(0, 60)] = v;
   return {
     active: Boolean(t.active) && levels.length > 0,
     title: String(t.title || '').slice(0, 80),
@@ -60,6 +61,9 @@ export function tierConfig(settings = {}) {
     refundHours: Math.min(168, Math.max(1, Number(t.refundHours) || 24)),
     fitDays: Math.min(90, Math.max(0, Number(t.fitDays != null ? t.fitDays : 14) || 0)),
     minMargin: Math.min(200, Math.max(0, Number(t.minMargin != null ? t.minMargin : 10) || 0)),
+    // ➕ أي قطعة مش متحددة (زي القطع اللي لسه نازلة) بتدخل لوحدها في المستوى ده
+    autoLevel: ids.includes(t.autoLevel) ? t.autoLevel : '',
+    autoCond: ['used', 'new'].includes(t.autoCond) ? t.autoCond : '',
     discCond: cleanCond(t.discCond),
     cashCond: cleanCond(t.cashCond),
   };
@@ -72,7 +76,7 @@ export function tierLive(cfg, now = Date.now(), grace = 0) {
 const floorOf = (cost, cfg) => (Number(cost) > 0 ? Math.ceil(Number(cost) * (1 + cfg.minMargin / 100) - 1e-9) : 0);
 // عرض القطعة دي: { id, name, disc, discPrice, cash, cashAmt } — بحماية المكسب في الاتنين
 export function tierOffer(p, cfg, now = Date.now(), grace = 0) {
-  let lv = cfg.levels.find((l) => l.id === cfg.map[p.id]);
+  let lv = cfg.levels.find((l) => l.id === levelOf(p, cfg));
   const price = Number(p.price);
   if (!lv || !(price > 0)) return null;
   const floor = floorOf(p.cost, cfg);
@@ -87,13 +91,22 @@ export function tierOffer(p, cfg, now = Date.now(), grace = 0) {
   if (disc < 1 && cash < 1) return null;
   return { id: lv.id, name: lv.name, disc, discPrice, cash, cashAmt };
 }
+// مستوى القطعة: المتحدد بالإيد، وإلا المستوى التلقائي (لو شرطه منطبق)
+export function levelOf(p, cfg) {
+  const v = cfg.map[p.id];
+  if (v === 'X') return '';
+  if (v) return v;
+  if (!cfg.autoLevel || !(Number(p.price) > 0)) return '';
+  if (cfg.autoCond && (cfg.autoCond === 'used' ? p.condition !== 'used' : p.condition === 'used')) return '';
+  return cfg.autoLevel;
+}
 // ⛔ قبل ما العرض يبدأ: القطع اللي في المستويات البيع بتاعها واقف (بتظهر «قريب» بعداد)
 export function tierHold(cfg, now = Date.now()) {
   return Boolean(cfg && cfg.active && cfg.hold && cfg.startsAt && now < (Date.parse(cfg.startsAt) || 0));
 }
 export function withTier(p, cfg, now = Date.now()) {
   if (cfg && tierHold(cfg, now) && !p.flash && !p.cashFest) {
-    const lv = cfg.levels.find((l) => l.id === cfg.map[p.id]);
+    const lv = cfg.levels.find((l) => l.id === levelOf(p, cfg));
     if (lv) {
       // الأسعار الحقيقية وقت ما العرض يبدأ (بحماية المكسب) علشان العميل يشوف الرقم من دلوقتي
       const at = Math.max(...[cfg.startsAt, cfg.discCond.startsAt, cfg.cashCond.startsAt].map((x) => Date.parse(x || '') || 0)) + 1000;

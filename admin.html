@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261212b">
+  <link rel="stylesheet" href="/css/style.css?v=20261212c">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -109,9 +109,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261212b"></script>
-  <script src="/js/i18n.js?v=20261212b"></script>
-  <script src="/js/app.js?v=20261212b"></script>
+  <script src="/js/config.js?v=20261212c"></script>
+  <script src="/js/i18n.js?v=20261212c"></script>
+  <script src="/js/app.js?v=20261212c"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -473,6 +473,8 @@
       const flt = { cond: '', br: '', cat: '', q: '', min: '', stock: '1', lv: 'none' };
       const floorOf = (p) => (Number(p.cost) > 0 ? Math.ceil(Number(p.cost) * (1 + (Number(T.minMargin) || 0) / 100)) : 0);
       const offer = (p, lv) => { const price = Number(p.price) || 0, fl = floorOf(p); const dp = Math.min(price, Math.max(Math.round(price * (1 - lv.disc / 100)), fl, 1)); const ca = Math.max(0, Math.min(Math.round(price * lv.cash / 100), fl ? price - fl : Infinity)); return { dp, ca, clipped: fl && (dp > Math.round(price * (1 - lv.disc / 100)) || ca < Math.round(price * lv.cash / 100)) }; };
+      // مستوى القطعة (نفس منطق السيرفر): المتحدد بالإيد، وإلا التلقائي، و'X' = متشالة
+      const lvOf = (p) => { const v = T.map[p.id]; if (v === 'X') return ''; if (v) return v; if (!T.autoLevel || !(Number(p.price) > 0)) return ''; if (T.autoCond && (T.autoCond === 'used' ? p.condition !== 'used' : p.condition === 'used')) return ''; return T.autoLevel; };
       const matches = () => prods.filter((p) => {
         const hay = [p.name, p.sku, p.oem, ...(p.models || [])].join(' ').toLowerCase();
         return Number(p.price) > 0 && (flt.stock !== '1' || p.stock > 0)
@@ -480,7 +482,7 @@
           && (!flt.br || (flt.br === 'uae' ? wsInUaeBranch(p) : wsInEgyptBranch(p)))
           && (!flt.cat || p.category === flt.cat) && (!flt.min || Number(p.price) >= Number(flt.min))
           && (!flt.q || flt.q.toLowerCase().split(/\s+/).every((w) => hay.includes(w)))
-          && (flt.lv === 'all' || (flt.lv === 'none' ? !T.map[p.id] : T.map[p.id] === flt.lv));
+          && (flt.lv === 'all' || (flt.lv === 'none' ? !lvOf(p) : lvOf(p) === flt.lv));
       });
       async function save(msg, extra = {}) {
         try { const r = await api('/settings', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ tiers: { ...T, ...extra } }) }); T = r.tiers; toast(msg); draw(); }
@@ -504,13 +506,14 @@
         } catch (e) { el.innerHTML = ''; }
       }
       function draw() {
-        const cnt = (id) => Object.values(T.map).filter((v) => v === id).length;
+        const cnt = (id) => prods.filter((p) => lvOf(p) === id).length;
+        const inDeal = () => prods.filter((p) => lvOf(p)).length;
         const live = T.active && Date.now() >= (Date.parse(T.startsAt || 0) || 0) && (!T.endsAt || Date.now() <= Date.parse(T.endsAt));
         const list = matches();
         box.innerHTML = `
           <h2>🎯 اختار عرضك — خصم فوري أو كاش باك أكبر</h2>
           <div class="note" style="margin-bottom:14px;">العميل بيشوف على القطعة الاختيارين («ادفع أقل دلوقتي» أو «خد رصيد أكبر») ويختار في السلة. الخصم بيكسب العميل المستعجل، والكاش باك بيرجّعلك العميل ${T.cashSplit} مرات كمان. 🛡️ أي قطعة ليها تكلفة متسجلة مش هتنزل تحت التكلفة + ${T.minMargin}%.</div>
-          <div class="tr-status ${live ? 'on' : T.active ? 'soon' : ''}">${live ? `🟢 العرض شغّال${T.endsAt ? ' لحد ' + new Date(T.endsAt).toLocaleString('ar-EG', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''} — على ${Object.keys(T.map).length} قطعة` : T.active ? '⏳ متجهّز وهيبدأ في المعاد' : '⚪ العرض مقفول'}
+          <div class="tr-status ${live ? 'on' : T.active ? 'soon' : ''}">${live ? `🟢 العرض شغّال${T.endsAt ? ' لحد ' + new Date(T.endsAt).toLocaleString('ar-EG', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''} — على ${inDeal()} قطعة` : T.active ? '⏳ متجهّز وهيبدأ في المعاد' : '⚪ العرض مقفول'}
             <button class="btn btn-sm ${T.active ? 'btn-outline' : 'btn-primary'}" id="tr-toggle">${T.active ? '⏹ وقّف العرض' : '▶️ شغّل العرض'}</button></div>
 
           <h3 style="margin:16px 0 8px;">1️⃣ المستويات</h3>
@@ -534,6 +537,8 @@
             <label>أقصى كاش باك للطلب (0 = مفتوح)<input type="number" min="0" id="tr-max" value="${T.maxCash}"></label>
             <label>الرصيد يتصرف على<select id="tr-use"><option value="">أي قطعة</option><option value="used" ${T.useOn === 'used' ? 'selected' : ''}>📦 الاستيراد بس</option><option value="new" ${T.useOn === 'new' ? 'selected' : ''}>✨ الجديد بس</option></select></label>
             <label>💳 الدفع<select id="tr-pay"><option value="1">مقدّم بس (انستاباي/محفظة/فيزا/عربون)</option><option value="0" ${T.payOnly === false ? 'selected' : ''}>كل طرق الدفع</option></select></label>
+            <label>➕ القطع اللي لسه نازلة / مش متحددة تدخل لوحدها في<select id="tr-auto"><option value="">لا — بس اللي أنا محددهم</option>${T.levels.map((l) => `<option value="${l.id}" ${T.autoLevel === l.id ? 'selected' : ''}>مستوى ${l.id} (${l.disc}% / ${l.cash}%)</option>`).join('')}</select></label>
+            <label>➕ التلقائي على<select id="tr-autocond"><option value="">كل القطع</option><option value="used" ${T.autoCond === 'used' ? 'selected' : ''}>📦 الاستيراد بس</option><option value="new" ${T.autoCond === 'new' ? 'selected' : ''}>✨ الجديد بس</option></select></label>
             <label>⛔ قبل ما العرض يبدأ<select id="tr-hold"><option value="1">البيع يقف على قطع العرض (بعداد «قريب»)</option><option value="0" ${T.hold === false ? 'selected' : ''}>تتباع عادي لحد ما يبدأ</option></select></label>
             <label>⏱️ مهلة الدفع (دقيقة)<input type="number" min="3" max="120" id="tr-paymins" value="${T.payMins || 10}"></label>
             <label>🛡️ الفلوس بترجع خلال (ساعة)<input type="number" min="1" max="168" id="tr-refund" value="${T.refundHours || 24}"></label>
@@ -572,7 +577,7 @@
           </div>
           <div class="table-wrap"><table class="table" style="font-size:13px;">
             <tr><th>القطعة</th><th>السعر</th><th>المستوى</th><th>🟠 بالخصم</th><th>🔵 الكاش باك</th></tr>
-            ${list.slice(0, 150).map((p) => { const lv = T.levels.find((l) => l.id === T.map[p.id]); const o = lv && offer(p, lv); return `<tr>
+            ${list.slice(0, 150).map((p) => { const lv = T.levels.find((l) => l.id === lvOf(p)); const o = lv && offer(p, lv); return `<tr>
               <td>${firstImage(p) ? `<img src="${esc(firstImage(p))}" style="width:34px;height:34px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-inline-end:6px;">` : ''}${esc(p.name)} <small class="muted">${p.condition === 'used' ? '📦' : '✨'} · ${p.stock} ق</small></td>
               <td>${money(p.price)}</td>
               <td><select data-one="${esc(p.id)}" style="width:auto;padding:3px 6px;"><option value="">—</option>${T.levels.map((l) => `<option value="${l.id}" ${lv && lv.id === l.id ? 'selected' : ''}>${l.id}</option>`).join('')}</select></td>
@@ -597,13 +602,13 @@
         };
         const readRules = () => ({ title: document.getElementById('tr-title').value.trim(), startsAt: document.getElementById('tr-start').value ? new Date(document.getElementById('tr-start').value).toISOString() : '', endsAt: document.getElementById('tr-end').value ? new Date(document.getElementById('tr-end').value).toISOString() : '',
           discCond: readCond('disc'), cashCond: readCond('cash'),
-          cashSplit: num('tr-split') || 3, cashMult: num('tr-mult') || 2, cashDays: num('tr-days') || 90, maxCash: num('tr-max'), useOn: document.getElementById('tr-use').value, minMargin: num('tr-margin'), payOnly: document.getElementById('tr-pay').value === '1', payMins: num('tr-paymins') || 10, hold: document.getElementById('tr-hold').value === '1', refundHours: num('tr-refund') || 24, fitDays: num('tr-fit') });
+          cashSplit: num('tr-split') || 3, cashMult: num('tr-mult') || 2, cashDays: num('tr-days') || 90, maxCash: num('tr-max'), useOn: document.getElementById('tr-use').value, minMargin: num('tr-margin'), payOnly: document.getElementById('tr-pay').value === '1', payMins: num('tr-paymins') || 10, autoLevel: document.getElementById('tr-auto').value, autoCond: document.getElementById('tr-autocond').value, hold: document.getElementById('tr-hold').value === '1', refundHours: num('tr-refund') || 24, fitDays: num('tr-fit') });
         box.querySelectorAll('[data-lv]').forEach((el) => el.addEventListener('change', () => { const l = T.levels[el.dataset.lv]; l[el.dataset.k] = el.dataset.k === 'name' ? el.value : Number(el.value) || 0; Object.assign(T, readRules()); draw(); }));
         box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { const l = T.levels[b.dataset.del]; if (cnt(l.id) && !confirm(`فيه ${cnt(l.id)} قطعة في المستوى ده — هيتشالوا من العرض. متأكد؟`)) return; T.levels.splice(b.dataset.del, 1); for (const k of Object.keys(T.map)) if (T.map[k] === l.id) delete T.map[k]; draw(); }));
         document.getElementById('tr-add')?.addEventListener('click', () => { const id = ['A', 'B', 'C', 'D', 'E', 'F'].find((x) => !T.levels.some((l) => l.id === x)); T.levels.push({ id, name: '', disc: 15, cash: 40 }); draw(); });
         box.querySelectorAll('[data-pre]').forEach((b) => b.addEventListener('click', () => { const [d, c] = b.dataset.pre.split(',').map(Number); const id = ['A', 'B', 'C', 'D', 'E', 'F'].find((x) => !T.levels.some((l) => l.id === x)); if (!id) return toast('أقصى 6 مستويات'); T.levels.push({ id, name: '', disc: d, cash: c }); draw(); }));
         box.querySelectorAll('[data-showlv]').forEach((b) => b.addEventListener('click', () => { flt.lv = b.dataset.showlv; draw(); }));
-        ['tr-title', 'tr-start', 'tr-end', 'tr-split', 'tr-mult', 'tr-days', 'tr-max', 'tr-use', 'tr-margin', 'tr-pay', 'tr-paymins', 'tr-hold', 'tr-refund', 'tr-fit'].forEach((id) => document.getElementById(id).addEventListener('change', () => { Object.assign(T, readRules()); sim(); }));
+        ['tr-title', 'tr-start', 'tr-end', 'tr-split', 'tr-mult', 'tr-days', 'tr-max', 'tr-use', 'tr-margin', 'tr-pay', 'tr-paymins', 'tr-hold', 'tr-auto', 'tr-autocond', 'tr-refund', 'tr-fit'].forEach((id) => document.getElementById(id).addEventListener('change', () => { Object.assign(T, readRules()); sim(); }));
         box.querySelectorAll('[data-ch]').forEach((b) => b.addEventListener('click', () => {
           const k = b.dataset.ch, base = Math.max(Date.now(), Date.parse(T.startsAt || '') || 0);
           const el = box.querySelector(`[data-c="${k}"][data-ck="endsAt"]`); el.value = toLocal(new Date(base + Number(b.dataset.h) * 36e5).toISOString());
@@ -614,9 +619,9 @@
         document.getElementById('tr-toggle').addEventListener('click', () => {
           const r = readRules();
           if (!T.active) {
-            if (!Object.keys(T.map).length) return toast('⚠️ حط قطع في المستويات الأول');
+            if (!inDeal()) return toast('⚠️ حط قطع في المستويات الأول');
             if (!r.startsAt) r.startsAt = new Date().toISOString();
-            if (!confirm(`تشغيل «اختار عرضك» على ${Object.keys(T.map).length} قطعة؟`)) return;
+            if (!confirm(`تشغيل «اختار عرضك» على ${inDeal()} قطعة؟`)) return;
           }
           save(T.active ? '⏹ العرض وقف' : '🎯 العرض اشتغل!', { ...r, active: !T.active });
         });
@@ -629,10 +634,10 @@
           const lv = b.dataset.put, ids = matches().map((p) => p.id);
           if (!ids.length) return;
           if (ids.length > 20 && !confirm(lv ? `تحط ${ids.length} قطعة في مستوى ${lv}؟` : `تشيل ${ids.length} قطعة من العرض؟`)) return;
-          ids.forEach((id) => { if (lv) T.map[id] = lv; else delete T.map[id]; });
+          ids.forEach((id) => { if (lv) T.map[id] = lv; else if (T.autoLevel) T.map[id] = 'X'; else delete T.map[id]; });
           save(lv ? `✅ ${ids.length} قطعة في مستوى ${lv}` : `🚫 اتشالت ${ids.length} قطعة`, readRules());
         }));
-        box.querySelectorAll('[data-one]').forEach((s2) => s2.addEventListener('change', () => { if (s2.value) T.map[s2.dataset.one] = s2.value; else delete T.map[s2.dataset.one]; save('✅ اتعدّل', readRules()); }));
+        box.querySelectorAll('[data-one]').forEach((s2) => s2.addEventListener('change', () => { if (s2.value) T.map[s2.dataset.one] = s2.value; else if (T.autoLevel) T.map[s2.dataset.one] = 'X'; else delete T.map[s2.dataset.one]; save('✅ اتعدّل', readRules()); }));
         stats();
       }
       draw();
