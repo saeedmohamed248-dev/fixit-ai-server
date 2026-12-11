@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261211c">
+  <link rel="stylesheet" href="/css/style.css?v=20261211d">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -109,9 +109,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261211c"></script>
-  <script src="/js/i18n.js?v=20261211c"></script>
-  <script src="/js/app.js?v=20261211c"></script>
+  <script src="/js/config.js?v=20261211d"></script>
+  <script src="/js/i18n.js?v=20261211d"></script>
+  <script src="/js/app.js?v=20261211d"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -502,7 +502,7 @@
             <label>صلاحية الرصيد (يوم)<input type="number" min="1" id="tr-days" value="${T.cashDays}"></label>
             <label>أقصى كاش باك للطلب (0 = مفتوح)<input type="number" min="0" id="tr-max" value="${T.maxCash}"></label>
             <label>الرصيد يتصرف على<select id="tr-use"><option value="">أي قطعة</option><option value="used" ${T.useOn === 'used' ? 'selected' : ''}>📦 الاستيراد بس</option><option value="new" ${T.useOn === 'new' ? 'selected' : ''}>✨ الجديد بس</option></select></label>
-            <label>💳 الدفع<select id="tr-pay"><option value="1">مقدّم بس (انستاباي/فيزا/عربون)</option><option value="0" ${T.payOnly === false ? 'selected' : ''}>كل طرق الدفع</option></select></label>
+            <label>💳 الدفع<select id="tr-pay"><option value="1">مقدّم بس (انستاباي/محفظة/فيزا/عربون)</option><option value="0" ${T.payOnly === false ? 'selected' : ''}>كل طرق الدفع</option></select></label>
             <label>⏱️ مهلة الدفع (دقيقة)<input type="number" min="3" max="120" id="tr-paymins" value="${T.payMins || 10}"></label>
             <label>🛡️ أقل مكسب فوق التكلفة %<input type="number" min="0" id="tr-margin" value="${T.minMargin}"></label>
           </div>

@@ -162,8 +162,8 @@ export default async function handler(req, res) {
 
       // 💳 قطع «اختار عرضك» بالدفع المقدّم بس (انستاباي / فيزا / عربون)
       const tierPrepay = tierOn && tcfg.payOnly && orderItems.some((i) => i.tier);
-      if (tierPrepay && !['card', 'instapay', 'deposit'].includes(body.payment)) {
-        return res.status(400).json({ error: 'قطع العرض بتتحجز بالدفع المقدّم بس: انستاباي أو فيزا أو عربون 💳' });
+      if (tierPrepay && !['card', 'instapay', 'wallet', 'deposit'].includes(body.payment)) {
+        return res.status(400).json({ error: 'قطع العرض بتتحجز بالدفع المقدّم بس: انستاباي أو محفظة أو فيزا أو عربون 💳' });
       }
       const subtotal = orderItems.reduce((sum, i) => sum + i.price * i.qty, 0);
 
