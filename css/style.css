@@ -2834,3 +2834,23 @@ body.fest-tier .nav-sale{color:#ea580c!important;font-weight:800}
 /* 🎯 أسعار العرض في موزاييك الرئيسية */
 .ds-mo{position:relative}.ds-mo>.tier-tag{position:absolute;top:10px;inset-inline-start:10px;z-index:2;font-size:12px}
 .mo-deal{display:grid;gap:2px;text-align:end}.mo-d{color:#c2410c}.mo-d s{color:#94a3b8;font-weight:400;font-size:.85em}.mo-c{color:#1d4ed8;font-size:.9em}
+/* ⚡ كأنها عليك بـ + شرح الكاش باك */
+.tl-net{display:inline-flex;gap:4px;align-items:center;background:linear-gradient(135deg,#dc2626,#ea580c);color:#fff!important;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;text-decoration:none!important;animation:fbPulse 2.2s ease-in-out infinite}
+.tl-net b{font-size:13.5px}.tl-net sup{font-size:10px}
+.tb-o .tl-net{margin-top:6px;justify-content:center;animation:none}
+.cash-explain{background:#fff;color:#0f172a;border-radius:18px;padding:14px;margin:14px auto 0;max-width:860px;text-align:start;box-shadow:0 12px 30px #0003}
+.ce-h{font-weight:900;font-size:17px;margin-bottom:10px;text-align:center}
+.ce-steps{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;justify-content:center}
+.ce-steps>div{background:#f1f5f9;border-radius:14px;padding:10px 12px;display:grid;gap:2px;min-width:130px;text-align:center;flex:1}
+.ce-steps span{width:24px;height:24px;border-radius:50%;background:#1d4ed8;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;margin:0 auto 4px}
+.ce-steps b{font-size:15px}.ce-steps small{color:#64748b;font-size:12px}
+.ce-steps i{font-style:normal;font-weight:900;font-size:20px;align-self:center;color:#dc2626}
+.ce-steps .ce-res{background:linear-gradient(135deg,#dc2626,#ea580c);color:#fff}.ce-res small{color:#fee2e2!important}.ce-res span{background:#fff;color:#dc2626}
+.ce-terms{font-size:12px;color:#475569;margin-top:10px;line-height:1.7;border-top:1px dashed #cbd5e1;padding-top:8px}
+@media (max-width:640px){.ce-steps i{display:none}.ce-steps>div{min-width:calc(50% - 8px)}}
+/* 🔥 صفحة العروض قبل بداية «اختار عرضك» — أحمر نار بدل الغامق */
+.sale-hero.fb-tier{position:relative;overflow:hidden;background:radial-gradient(circle at 12% 18%,#fb923c99,transparent 40%),radial-gradient(circle at 88% 85%,#7f1d1d,transparent 50%),linear-gradient(120deg,#7f1d1d 0%,#dc2626 45%,#ea580c 100%)!important;color:#fff}
+.sale-hero.fb-tier::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,#ffffff0d 0 14px,transparent 14px 34px);pointer-events:none}
+.sale-hero.fb-tier>.container{position:relative}
+.sale-hero.fb-tier .sh-cd b{background:#fff;color:#b91c1c;box-shadow:inset 0 -4px 0 #fecaca}
+.sale-hero.fb-tier .sh-kicker{display:inline-block;background:#00000040;border:1px solid #ffffff40;border-radius:999px;padding:4px 14px;font-weight:800;animation:fbPulse 1.8s ease-in-out infinite}
