@@ -26,6 +26,9 @@ export function tierConfig(settings = {}) {
     // 💳 العرض بالدفع المقدّم بس (انستاباي/فيزا/عربون) + مهلة الدفع بالدقايق
     payOnly: t.payOnly !== false,
     payMins: Math.min(120, Math.max(3, Number(t.payMins) || 10)),
+    // 🛡️ وعود الضمان اللي بتظهر للعميل بأرقام واضحة
+    refundHours: Math.min(168, Math.max(1, Number(t.refundHours) || 24)),
+    fitDays: Math.min(90, Math.max(0, Number(t.fitDays != null ? t.fitDays : 14) || 0)),
     minMargin: Math.min(200, Math.max(0, Number(t.minMargin != null ? t.minMargin : 10) || 0)),
   };
 }

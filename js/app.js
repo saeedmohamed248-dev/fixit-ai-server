@@ -399,6 +399,7 @@ function applySettings(s) {
   if (s.phoneDisplay) SITE.phoneDisplay = s.phoneDisplay;
   if (s.instapay) SITE.instapay = s.instapay;
   if (s.wallet) SITE.wallet = s.wallet;
+  SITE.instapayLink = /^https:\/\//.test(s.instapayLink || '') ? s.instapayLink : '';
   SITE.deposit = SITE.deposit || {};
   if (s.depositPct !== undefined && s.depositPct !== '') SITE.deposit.pct = Number(s.depositPct);
   if (s.depositMin !== undefined && s.depositMin !== '') SITE.deposit.min = Number(s.depositMin);
@@ -694,6 +695,38 @@ function tierLine(p) {
   const en = LANG === 'en';
   return `<div class="tier-line">${o.disc ? `<span class="tl-d">🟠 ${en ? 'Pay' : 'ادفع'} <b>${money(o.discPrice)}</b></span>` : ''}${o.cash ? `<span class="tl-c">🔵 ${en ? 'or get' : 'أو خد'} <b>${money(o.cashAmt)}</b> ${en ? 'credit' : 'رصيد'}</span>` : ''}</div>`;
 }
+// 🛡️ وعد الضمان بأرقام واضحة (من إعدادات العرض)
+function tierPromise(short) {
+  const T = window.TIERS || {}, en = LANG === 'en', h = T.refundHours || 24, d = T.fitDays;
+  if (short) return en ? `Wrong part or any issue? Full refund within ${h}h, same way you paid.` : `لو القطعة مش هي أو فيها أي مشكلة — فلوسك بترجع خلال ${h} ساعة بنفس طريقة الدفع.`;
+  return `<div class="tier-promise"><span>🛡️ ${en ? `Refund within <b>${h}h</b> if it's wrong` : `فلوسك بترجع خلال <b>${h} ساعة</b> لو القطعة مش هي`}</span>${d ? `<span>🔧 ${en ? `<b>${d}-day</b> fitting guarantee` : `ضمان تركيب <b>${d} يوم</b>`}</span>` : ''}<span>🔒 ${en ? 'Pay only after we confirm' : 'بتدفع بعد ما نأكدلك'}</span></div>`;
+}
+// 🔎 اتأكد إنها تركب (رقم الشاسيه) + 📸 صوّرهالي — بيطمّن العميل قبل ما يدفع
+function fitCheckBox(p) {
+  const en = LANG === 'en';
+  let vin = ''; try { vin = localStorage.getItem('my_vin') || ''; } catch {}
+  return `<div class="fit-box" data-fit-name="${esc(pname(p))}" data-fit-oem="${esc(p.oem || '')}" data-fit-url="${esc(location.origin + productUrl(p))}">
+    <div class="fx-h">🔎 ${en ? 'Make sure it fits your car' : 'اتأكد إنها تركب على عربيتك'}</div>
+    <div class="fx-row"><input id="vin-in" dir="ltr" maxlength="17" autocomplete="off" placeholder="${en ? 'VIN — 17 characters' : 'رقم الشاسيه (VIN) — 17 حرف'}" value="${esc(vin)}"><button type="button" class="btn btn-sm" id="vin-go">${en ? 'Check' : 'أكّدلي'}</button></div>
+    <small>${en ? 'On your car licence or under the windshield — we reply on WhatsApp in minutes' : 'هتلاقيه في رخصة العربية أو تحت الزجاج الأمامي — بنرد عليك واتساب في دقايق'}</small>
+    <button type="button" class="fx-photo" id="photo-ask">📸 ${en ? 'Send me real photos of this exact piece first' : 'صوّرهالي الأول — عاوز أشوف القطعة نفسها'}</button>
+  </div>`;
+}
+document.addEventListener('click', (e) => {
+  const box = e.target.closest('.fit-box'); if (!box) return;
+  const en = LANG === 'en', nm = box.dataset.fitName, oem = box.dataset.fitOem, url = box.dataset.fitUrl;
+  if (e.target.closest('#vin-go')) {
+    const inp = box.querySelector('#vin-in'), v = inp.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (v.length < 7) { inp.focus(); return toast(en ? 'Enter your VIN (at least the last 7 characters)' : 'اكتب رقم الشاسيه (على الأقل آخر 7 حروف)'); }
+    try { localStorage.setItem('my_vin', v); } catch {}
+    try { trackEvent('fit_check', { p: nm }); } catch {}
+    window.open(waLink((en ? 'Does this part fit my car? 🔎\n' : 'القطعة دي تركب على عربيتي؟ 🔎\n') + nm + (oem ? ' — ' + oem : '') + '\nVIN: ' + v + '\n' + url), '_blank');
+  }
+  if (e.target.closest('#photo-ask')) {
+    try { trackEvent('photo_ask', { p: nm }); } catch {}
+    window.open(waLink((en ? 'Can you send me real photos/video of this exact piece? 📸\n' : 'ممكن تصوّرلي القطعة دي نفسها (صور أو فيديو) قبل ما أطلب؟ 📸\n') + nm + (oem ? ' — ' + oem : '') + '\n' + url), '_blank');
+  }
+});
 function tierHowTo() {
   const T = window.TIERS || {};
   const en = LANG === 'en';

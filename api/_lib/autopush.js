@@ -11,6 +11,7 @@ export const AUTO_KINDS = {
   stock: 'القطعة رجعت',
   points: 'نقاط هتخلص',
   care: 'مندوبك في الورشة',
+  cashback: 'تذكير برصيد الكاش باك',
 };
 const hash = (ep) => crypto.createHash('sha256').update(String(ep)).digest('base64url').slice(0, 22);
 const mem = new Map();
@@ -100,6 +101,40 @@ export async function runAutoJobs() {
       if (changed) await saveAbandonedCarts(carts);
     }
   } catch (e) { console.warn('cart job', e.message); }
+  // 💰 رصيد الكاش باك: تذكير بعد أسبوع من تفعيله + تحذير قبل ما يخلص بأسبوع
+  try {
+    if (await autoEnabled('cashback')) {
+      const { getLedger, saveLedgerExt } = await import('./routes/cashback.js');
+      const ledger = await getLedger();
+      const users = await getUsers();
+      const np = (x) => String(x || '').replace(/\D/g, '').replace(/^20(?=1\d{9}$)/, '0');
+      const uidOf = {}; users.forEach((u) => { if (u.phone) uidOf[np(u.phone)] = u.id; });
+      let changed = false;
+      const lots = ledger.filter((l) => l.kind === 'lot' && l.status === 'active' && l.remaining > 0 && (!l.validUntil || Date.parse(l.validUntil) > now));
+      const byPhone = {};
+      for (const l of lots) {
+        const nudge = !l.nudgedAt && l.activatedAt && now - Date.parse(l.activatedAt) > 7 * DAY;
+        const warn = !l.warnedAt && l.validUntil && Date.parse(l.validUntil) - now < 7 * DAY;
+        if (!nudge && !warn) continue;
+        if (nudge) l.nudgedAt = new Date().toISOString();
+        if (warn) l.warnedAt = new Date().toISOString();
+        changed = true;
+        const b = byPhone[l.phone] = byPhone[l.phone] || { warn: false, amt: 0, per: 0 };
+        b.warn = b.warn || warn;
+      }
+      for (const [ph, b] of Object.entries(byPhone)) {
+        const uid = uidOf[ph]; if (!uid) continue;
+        const mine = lots.filter((l) => l.phone === ph);
+        const bal = mine.reduce((s, l) => s + l.remaining, 0);
+        const per = mine.reduce((s, l) => s + Math.min(l.remaining, Number(l.split) > 1 ? Math.ceil(l.amount / l.split) : l.remaining), 0);
+        if (bal < 20) continue;
+        await autoPush('cashback', { uid }, b.warn
+          ? { title: `⏰ رصيدك ${bal} ج.م هيخلص قريب`, body: `استخدمه قبل ما ينتهي — لحد ${per} ج.م خصم في طلبك الجاي`, url: '/shop.html' }
+          : { title: `💰 عندك ${bal} ج.م رصيد كاش باك`, body: `يعني لحد ${per} ج.م خصم في طلبك الجاي — عربيتك محتاجة حاجة؟`, url: '/shop.html' });
+      }
+      if (changed) await saveLedgerExt(ledger);
+    }
+  } catch (e) { console.warn('cashback job', e.message); }
   // ⭐ نقاط هتخلص خلال 7 أيام — مرة لكل دفعة نقاط
   try {
     if (await autoEnabled('points')) {

@@ -2766,3 +2766,18 @@ body.fest-cash .card:has(.flash-tag){outline:2px solid #0ea5e955}
 .ph-steps>div>b:first-child{background:#1d4ed8;color:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:13px}
 .ph-num{font-size:16px}.ph-wa{font-size:16px;padding:12px}
 .ph-safe{background:#ecfdf3;color:#067647;border-radius:10px;padding:8px 10px;font-size:13.5px;font-weight:600}
+/* 🛡️ ثقة وتسهيل قرار الشرا */
+.tier-promise{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tier-promise span{background:#ecfdf3;color:#067647;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600}
+.px-week{margin-top:6px;font-size:13px;font-weight:700;color:#c2410c}.px-week:empty{display:none}
+.fit-box{border:1.5px dashed #93b4f5;border-radius:14px;padding:10px 12px;margin:10px 0;background:#f8fbff;display:grid;gap:6px}
+.fx-h{font-weight:800}.fx-row{display:flex;gap:6px}.fx-row input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:1px}
+.fit-box small{color:var(--muted);font-size:12px}
+.fx-photo{border:0;background:none;color:#1d4ed8;font:inherit;font-weight:700;text-align:start;padding:2px 0;cursor:pointer;text-decoration:underline}
+.op-guide{font-size:12.5px;background:#fffbeb;border-radius:10px;padding:7px 9px;line-height:1.6}
+.op-split{font-size:13px;color:#1e3a8a;background:#eaf2ff;border-radius:10px;padding:7px 9px}
+.ph-ipn{background:#6d28d9!important;color:#fff!important;font-size:16px;padding:12px}
+.ph-qr{display:none;text-align:center}.ph-qr img{width:170px;height:170px;border-radius:10px;border:1px solid var(--line)}.ph-qr small{display:block;color:var(--muted)}
+@media (min-width:900px){.ph-qr{display:block}}
+.ph-up{background:#1d4ed8!important;color:#fff!important;font-size:16px;padding:12px;cursor:pointer;text-align:center}
+.ph-up.busy{opacity:.6;pointer-events:none}.ph-up.busy::after{content:' …'}
+.pay-hold.done{border-color:#16a34a;background:#f0fdf4}.ph-ok{text-align:center;font-size:22px;font-weight:900;color:#16a34a}
