@@ -21,7 +21,7 @@ function cleanAttr(a) {
 }
 import { sendCapi } from '../meta.js';
 import { heldByOthers, releaseHolds } from './flash.js';
-import { tierConfig, tierLive, tierOffer, condFail } from '../tiers.js';
+import { tierConfig, tierLive, tierOffer, condFail, tierHold } from '../tiers.js';
 import { flashConfig, flashLive, flashEligible, flashPrice, flashPctFor, flashHold, FLASH_GRACE_MS } from '../flash.js';
 import { normalizePoints, spendPoints, earnPoints, reversePointsForOrder, loyaltyConfig, redeemable, promoActive, welcomeEligible, welcomeAmount } from '../points.js';
 import { sendOrderConfirm, sendStatusUpdate } from '../email.js';
@@ -134,6 +134,11 @@ export default async function handler(req, res) {
         if (fcfg && flashHold(fcfg) && flashEligible(product, fcfg)) {
           const mins = Math.max(1, Math.ceil((Date.parse(fcfg.startsAt) - Date.now()) / 6e4));
           return res.status(409).json({ error: `«${product.name}» هتنزل لـ ${flashPrice(product.price, fcfg, product.cost)} ج.م (خصم ${flashPctFor(product.price, fcfg, product.cost)}%) بعد ${mins} دقيقة — سيبها في السلة وأكّد طلبك أول ما المهرجان يبدأ ⚡`, flashHold: true, startsAt: fcfg.startsAt });
+        }
+        // ⛔ القطعة دي في «اختار عرضك» اللي لسه مابدأش — البيع واقف لحد ما يبدأ
+        if (tcfg && tierHold(tcfg) && tcfg.map[product0.id] && body.mode !== 'wholesale') {
+          const mins = Math.max(1, Math.ceil((Date.parse(tcfg.startsAt) - Date.now()) / 6e4));
+          return res.status(409).json({ error: `«${product.name}» داخلة في عرض «${tcfg.title || 'اختار عرضك'}» اللي بيبدأ بعد ${mins} دقيقة — سيبها في السلة وأكّد طلبك أول ما العرض يبدأ 🎯`, tierHold: true, startsAt: tcfg.startsAt });
         }
         if (!(Number(product.price) > 0)) {
           return res.status(400).json({ error: `"${product.name}" سعره بيتحدد عند الطلب — كلّمنا واتساب` });
