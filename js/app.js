@@ -379,6 +379,7 @@ function featureOn(s, key) {
 
 function applySettings(s) {
   if (s && 'flash' in s) { window.FLASH = s.flash; applyFestMode(); }
+  if (s && s.tiers) window.TIERS = s.tiers;
   if (s && s.loyalty) window.LOYALTY = s.loyalty; // ⭐ إعدادات النقاط والترحيب (للعرض)
   if (!s || typeof s !== 'object') return;
   window.SETTINGS = s;
@@ -681,6 +682,25 @@ function flashScopeText() {
   if (f.categories && f.categories.length) parts.push(f.categories.join(en ? ', ' : '، '));
   if (f.brands && f.brands.length) parts.push(f.brands.join(' / '));
   return parts.length ? parts.join(' · ') : (en ? 'everything' : 'كل القطع');
+}
+// 🎯 «اختار عرضك»: القطعة عليها خصم فوري أو كاش باك أكبر — العميل يختار في السلة
+function tierTag(p) {
+  const o = p.tier; if (!o) return '';
+  const en = LANG === 'en';
+  return `<span class="discount-tag tier-tag">${o.disc ? `-${o.disc}%` : ''}${o.disc && o.cash ? ` <i>${en ? 'or' : 'أو'}</i> ` : ''}${o.cash ? `${o.cash}% ${en ? 'back' : 'كاش'}` : ''}</span>`;
+}
+function tierLine(p) {
+  const o = p.tier; if (!o) return '';
+  const en = LANG === 'en';
+  return `<div class="tier-line">${o.disc ? `<span class="tl-d">🟠 ${en ? 'Pay' : 'ادفع'} <b>${money(o.discPrice)}</b></span>` : ''}${o.cash ? `<span class="tl-c">🔵 ${en ? 'or get' : 'أو خد'} <b>${money(o.cashAmt)}</b> ${en ? 'credit' : 'رصيد'}</span>` : ''}</div>`;
+}
+function tierHowTo() {
+  const T = window.TIERS || {};
+  const en = LANG === 'en';
+  const split = T.cashSplit || 3, mult = T.cashMult || 2, days = T.cashDays || 90;
+  return `<div class="tier-how">${en
+    ? `💡 You choose at checkout: <b>instant discount</b> now, or <b>bigger cashback</b> credit you spend on your next ${split} orders (each order ≥ ${mult}× the credit used${T.useOn === 'used' ? ', on imported parts' : ''}) — valid ${days} days.`
+    : `💡 انت اللي بتختار في السلة: <b>خصم فوري</b> دلوقتي، أو <b>كاش باك أكبر</b> رصيد تصرفه على ${split} طلبات جاية (كل طلب ≥ ${mult === 2 ? 'ضعف' : mult + '×'} المبلغ اللي بتصرفه${T.useOn === 'used' ? '، على قطع الاستيراد' : ''}) — صالح ${days} يوم.`}</div>`;
 }
 function isCashFest() { return Boolean(window.FLASH && FLASH.mode === 'cashback'); }
 function cashFestLine(en) {
@@ -1309,7 +1329,7 @@ function productCard(p) {
     <div class="card-img-wrap">
       ${productImage(p)}
       ${p.flash && flashLiveNow() && FLASH.boost && FLASH.boost.buyNow && !(p.positions && p.positions.length) && !(p.partNumbers && p.partNumbers.length > 1) && !(p.variants && p.variants.length) && p.stock > 0 ? `<span class="buy-now" role="button" data-buynow="${esc(p.id)}">⚡ ${LANG === 'en' ? 'Buy now' : 'اشتري دلوقتي'}</span>` : ''}
-      ${p.cashFest ? `<span class="discount-tag flash-tag cash-tag">💰 ${p.cashFest.pct}% ${LANG === 'en' ? 'cashback' : 'كاش باك'}</span>` : p.cashSoon ? `<span class="discount-tag flash-tag soon">💰 ${p.cashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flashSoon ? `<span class="discount-tag flash-tag soon">⏳ -${p.flashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flash ? `<span class="discount-tag flash-tag">⚡ -${p.flash.pct}%</span>` : discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
+      ${p.cashFest ? `<span class="discount-tag flash-tag cash-tag">💰 ${p.cashFest.pct}% ${LANG === 'en' ? 'cashback' : 'كاش باك'}</span>` : p.cashSoon ? `<span class="discount-tag flash-tag soon">💰 ${p.cashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flashSoon ? `<span class="discount-tag flash-tag soon">⏳ -${p.flashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flash ? `<span class="discount-tag flash-tag">⚡ -${p.flash.pct}%</span>` : p.tier ? tierTag(p) : discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
       ${isNewArrival(p) && !p.cashFest && !p.flash ? `<span class="new-ribbon">${t('new_arrival')}</span>` : ''}
       ${productMedia(p).some((m) => m.type === 'video') ? `<span class="video-tag">▶ ${LANG === 'en' ? 'Video' : 'فيديو'}</span>` : ''}
     </div>
@@ -1331,6 +1351,7 @@ function productCard(p) {
       <div class="card-footer">
         <div class="card-price">
           ${priceBlock(p)}
+          ${tierLine(p)}
           ${p.cashFest ? `<div class="cash-line">💰 ${LANG === 'en' ? `+${money(Math.round(p.price * p.cashFest.pct / 100))} credit back` : `+ ${money(Math.round(p.price * p.cashFest.pct / 100))} رصيد كاش باك`}</div>` : ''}
         </div>
         ${out

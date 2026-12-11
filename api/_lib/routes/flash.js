@@ -40,6 +40,20 @@ export default async function handler(req, res) {
       if (!requireAdmin(req, res, 'marketing')) return;
       return res.status(200).json(await getKV('flash_history', []));
     }
+    // 🎯 نتايج «اختار عرضك»: كام عميل اختار خصم وكام اختار كاش باك (من بداية العرض)
+    if (req.method === 'GET' && req.query.tierStats) {
+      if (!requireAdmin(req, res, 'marketing')) return;
+      const from = Date.parse(String(req.query.from || '')) || 0;
+      const out = { disc: { orders: 0, sales: 0, saved: 0 }, cash: { orders: 0, sales: 0, cash: 0 }, levels: {} };
+      (await getOrders()).forEach((o) => {
+        if (!o.offerChoice || o.status === 'cancelled' || Date.parse(o.createdAt) < from) return;
+        const k = o.offerChoice === 'cash' ? 'cash' : 'disc';
+        out[k].orders++; out[k].sales += Number(o.total) || 0;
+        if (k === 'disc') out.disc.saved += Number(o.tierSaved) || 0; else out.cash.cash += Number(o.cashbackEarned) || 0;
+        (o.items || []).forEach((i) => { if (!i.tier) return; const L = out.levels[i.tier.id] = out.levels[i.tier.id] || { disc: 0, cash: 0 }; L[k] += i.qty || 1; });
+      });
+      return res.status(200).json(out);
+    }
     if (req.method === 'GET' && req.query.pushEvent) {
       const ev = await getKV('cust_push_event', null);
       return res.status(200).json(ev);

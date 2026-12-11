@@ -5,6 +5,7 @@ import { getSettings, saveSettings, logActivity, getKV, setKV } from '../db.js';
 import { cors, requireAdmin } from '../util.js';
 import { loyaltyConfig } from '../points.js';
 import { flashConfig, flashLive } from '../flash.js';
+import { tierConfig, tierLive } from '../tiers.js';
 import { pushCustomers } from '../push.js';
 import { capiEnabled } from '../meta.js';
 
@@ -19,6 +20,10 @@ export default async function handler(req, res) {
   if (cors(req, res)) return;
 
   try {
+    if (req.method === 'GET' && req.query.tiersMap) {
+      if (!requireAdmin(req, res, 'marketing')) return;
+      return res.status(200).json(tierConfig(await getSettings()));
+    }
     if (req.method === 'GET') {
       const s = await getSettings();
       const fl = flashConfig(s);
@@ -29,15 +34,34 @@ export default async function handler(req, res) {
         await pushCustomers(fl.mode === 'cashback' ? { title: `💰 ${fl.title || 'الكاش باك الجبار'} بدأ — ${fl.pct}% رصيد`, body: `اشتري بأي مبلغ وخد ${fl.pct}% منه رصيد — العرض لفترة محدودة`, url: '/sale.html' } : { title: `⚡ ${fl.title || 'المهرجان'} بدأ — خصم ${fl.pct}%`, body: fl.endsAt ? 'العرض لفترة محدودة — الحق القطع قبل ما تخلص' : 'الحق القطع قبل ما تخلص', url: '/sale.html' }).catch(() => {});
       }
       // وقت السيرفر علشان العداد التنازلي عند العميل يبقى مظبوط حتى لو ساعة موبايله غلط
-      return res.status(200).json({ ...s, loyalty: loyaltyConfig(s), flash: fl, flashLive: flashLive(fl), serverNow: Date.now(), capi: capiEnabled(s.metaPixel) });
+      return res.status(200).json({ ...s, loyalty: loyaltyConfig(s), flash: fl, flashLive: flashLive(fl), tiers: (() => { const tc = tierConfig(s); return { ...tc, map: undefined, live: tierLive(tc) }; })(), serverNow: Date.now(), capi: capiEnabled(s.metaPixel) });
     }
 
     if (req.method === 'PUT') {
       const body = req.body || {};
       // ⚡ الفلاش سيل بيتحكم فيه موظف التسويق كمان (مش لازم صلاحية الإعدادات)
-      const onlyFlash = Object.keys(body).length === 1 && 'flash' in body;
+      const onlyFlash = Object.keys(body).length === 1 && ('flash' in body || 'tiers' in body);
       if (!requireAdmin(req, res, onlyFlash ? 'marketing' : undefined)) return;
       const current = await getSettings();
+      // 🎯 مستويات «اختار عرضك» (map = توزيع القطع على المستويات)
+      if ('tiers' in body) {
+        const prevT = tierConfig(current);
+        const nb = body.tiers || {};
+        current.tiers = tierConfig({ tiers: { ...nb, map: nb.map || prevT.map } });
+        await saveSettings(current);
+        const t = current.tiers;
+        try {
+          const hist = await getKV('flash_history', []);
+          const last = [...hist].reverse().find((h) => h.mode === 'tiers');
+          const snap = { mode: 'tiers', title: t.title, levels: t.levels.map((l) => ({ ...l, n: Object.values(t.map).filter((v) => v === l.id).length })), cashDays: t.cashDays, cashSplit: t.cashSplit, cashMult: t.cashMult, maxCash: t.maxCash, useOn: t.useOn, startsAt: t.startsAt, endsAt: t.endsAt };
+          if (t.active && last && last.startsAt === t.startsAt && !last.stoppedAt) Object.assign(last, snap);
+          else if (t.active) hist.push({ id: 'tx' + Date.now(), ...snap, by: (req.adminWho && req.adminWho.name) || 'المالك', createdAt: new Date().toISOString() });
+          else if (prevT.active && last && !last.stoppedAt) last.stoppedAt = new Date().toISOString();
+          await setKV('flash_history', hist.slice(-200));
+        } catch {}
+        await logActivity('settings', t.active ? `🎯 «اختار عرضك» ${t.levels.map((l) => `${l.id}: ${l.disc}% أو ${l.cash}% كاش`).join(' · ')}` : '⏹ إيقاف «اختار عرضك»');
+        if (onlyFlash) return res.status(200).json({ ok: true, tiers: t });
+      }
       if ('flash' in body) {
         const prevF = flashConfig(current);
         current.flash = flashConfig({ flash: body.flash });

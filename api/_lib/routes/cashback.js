@@ -186,8 +186,17 @@ export async function applyToNewOrder(order, { redeem, phone }) {
       useCond: ['new', 'used'].includes(c.condition) ? c.condition : '', useMarket: ['eg', 'uae'].includes(c.market) ? c.market : '',
       at: new Date().toISOString() });
   }
+  // 🎯 كاش باك «اختار عرضك» (العميل اختار الكاش باك بدل الخصم)
+  const te = order.tierEarn;
+  if (te && te.amount > 0) {
+    ledger.push({ id: 'ct' + Date.now() + Math.random().toString(36).slice(2, 5), kind: 'lot', source: 'order', status: 'pending',
+      phone: p, name: order.customer.name, amount: te.amount, remaining: te.amount, campaignId: 'tiers', campaignName: te.name, orderNumber: order.number,
+      multiplier: te.multiplier, validDays: te.validDays, split: te.split, useCond: te.useCond || '', useMarket: '', at: new Date().toISOString() });
+    delete order.tierEarn;
+  }
   await saveLedger(ledger);
-  return { cashbackUsed, cashbackEarned: earn ? earn.amount : 0, cashbackCampaign: earn ? earn.campaign.name : '' };
+  const tAmt = te && te.amount > 0 ? te.amount : 0;
+  return { cashbackUsed, cashbackEarned: (earn ? earn.amount : 0) + tAmt, cashbackCampaign: [earn && earn.campaign.name, tAmt && te.name].filter(Boolean).join(' + ') };
 }
 
 // بيتنادى لما حالة الطلب تتغير

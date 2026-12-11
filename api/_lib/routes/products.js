@@ -5,6 +5,7 @@
 // PUT    /api/products            → تعديل منتج (إدارة)
 // DELETE /api/products?id=p1      → حذف منتج (إدارة)
 import { flashConfig, withFlash } from '../flash.js';
+import { tierConfig, withTier } from '../tiers.js';
 import { getSettings, getProducts, saveProducts, logActivity, getNotify, getUsers } from '../db.js';
 import { autoPush } from '../autopush.js';
 import { adminIdentity, cors, requireAdmin, productCategory, productBrand, productSupplier, searchScore, carCodes, PRIORITY_MAKES } from '../util.js';
@@ -30,16 +31,17 @@ export default async function handler(req, res) {
       const { id, q, brand, category, condition, model, sort, all } = req.query;
       // ⚡ الفلاش سيل: السعر المخفّض بيتحسب هنا (مش بيتحفظ) — والإدارة (?all=1) بتشوف السعر الأصلي
       let fcfg = null;
-      try { fcfg = flashConfig(await getSettings()); } catch {}
+      let tcfg = null;
+      try { const st0 = await getSettings(); fcfg = flashConfig(st0); tcfg = tierConfig(st0); } catch {}
       // 🔒 تكلفة القطعة سرّية — بتظهر للإدارة بس
       const isAdm = (() => { try { return Boolean(adminIdentity(req)); } catch { return false; } })();
-      const fx = (p) => { const q = fcfg && !all ? withFlash(p, fcfg) : p; if (isAdm || !('cost' in q)) return q; const { cost, ...rest } = q; return rest; };
+      const fx = (p) => { const q = fcfg && !all ? withTier(withFlash(p, fcfg), tcfg) : p; if (isAdm || !('cost' in q)) return q; const { cost, ...rest } = q; return rest; };
 
       if (id) {
         const product = products.find((p) => p.id === id);
         if (!product) return res.status(404).json({ error: 'المنتج غير موجود' });
         // نضمن الحقول المشتقّة (منتجات موس تك بتوصل من غير فئة ونوع عربية صحيح)
-        if (fcfg && fcfg.active) res.setHeader('Cache-Control', 'no-store');
+        if ((fcfg && fcfg.active) || (tcfg && tcfg.active)) res.setHeader('Cache-Control', 'no-store');
         return res.status(200).json(fx(withDerived(product)));
       }
 
