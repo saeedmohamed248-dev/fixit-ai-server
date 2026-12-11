@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261212a">
+  <link rel="stylesheet" href="/css/style.css?v=20261212b">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -109,9 +109,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261212a"></script>
-  <script src="/js/i18n.js?v=20261212a"></script>
-  <script src="/js/app.js?v=20261212a"></script>
+  <script src="/js/config.js?v=20261212b"></script>
+  <script src="/js/i18n.js?v=20261212b"></script>
+  <script src="/js/app.js?v=20261212b"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -369,6 +369,24 @@
     /* ==================== ⚡ الفلاش سيل — زرار يحوّل الموقع كله لمهرجان خصومات ==================== */
     let flashTick = null;
     // 📚 سجل العروض: لوحة لكل مهرجان اتعمل — باع إيه وبكام ونوعه إيه — علشان نعرف أنهي عرض أحسن
+    // ✅ تأكيد إن فلوس التحويل وصلت: مدفوع + مؤكد + رسالة واتساب جاهزة للعميل
+    document.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-markpaid]'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      const o = (ordersCache || []).find((x) => x.id === b.dataset.markpaid); if (!o) return;
+      const amt = o.payment === 'deposit' ? Number(o.deposit) || 0 : Number(o.total) || 0;
+      if (!confirm(`اتأكدت من تطبيق البنك/انستاباي إن ${money(amt)} وصلوا من ${o.customer.name}؟\n\nالطلب ${o.number} هيتعلّم مدفوع ويبقى مؤكد.`)) return;
+      b.disabled = true;
+      try {
+        await api('/orders', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, markPaid: true }) });
+        o.paid = true; o.paidBy = 'انت'; if (o.status === 'new') o.status = 'confirmed';
+        toast('✅ اتعلّم مدفوع والطلب اتأكد');
+        const msg = `أهلاً ${o.customer.name} 👋\n✅ وصلنا تحويلك ${money(amt)} على طلب رقم ${o.number}${o.payment === 'deposit' ? ` (عربون — الباقي ${money(Number(o.balanceDue) || 0)} عند الاستلام)` : ''}.\nطلبك بيتجهّز دلوقتي وهنبلّغك أول ما يخرج للشحن 🚚\nشكراً لثقتك في ${SITE.name} 🙏`;
+        const ph = String(o.customer.phone || '').replace(/\D/g, '').replace(/^0/, '20');
+        window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank');
+        if (typeof loadOrders === 'function' && document.getElementById('orders-tbody')) loadOrders();
+      } catch (err) { b.disabled = false; toast('❌ ' + err.message); }
+    }, true);
     // 📸 عرض سكرين التحويل اللي العميل رفعه
     document.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-proof]'); if (!b) return;
@@ -1155,7 +1173,7 @@
             <td>${new Date(o.createdAt).toLocaleDateString('ar-EG')}</td>
             <td>${esc(o.customer.name)}<br><small style="color: var(--muted);" dir="ltr">${esc(o.customer.phone)}</small></td>
             <td>${o.items.length} قطعة</td>
-            <td>${PAY_AR[o.payment] || '💵'}${o.payment === 'deposit' ? `<br><small>عربون ${Number(o.deposit) || 0} · الباقي ${Number(o.balanceDue) || 0}</small>` : ''}${o.paid ? '<br><span class="status-pill st-confirmed">✓ مدفوع</span>' : ''}${o.proofAt ? `<br><button class="status-pill st-confirmed" data-proof="${esc(o.number)}" style="border:0;cursor:pointer;">📸 السكرين وصل — شوفه</button>` : o.payBy && !o.paid && o.status === 'new' ? `<br><span class="status-pill ${Date.now() > Date.parse(o.payBy) ? 'st-cancelled' : 'st-processing'}">🎯 ${Date.now() > Date.parse(o.payBy) ? 'مهلة الدفع خلصت' : 'مستني السكرين'}</span>` : ''}</td>
+            <td>${PAY_AR[o.payment] || '💵'}${o.payment === 'deposit' ? `<br><small>عربون ${Number(o.deposit) || 0} · الباقي ${Number(o.balanceDue) || 0}</small>` : ''}${o.paid ? '<br><span class="status-pill st-confirmed">✓ مدفوع</span>' : ''}${['instapay', 'wallet', 'deposit'].includes(o.payment) && !o.paid && o.status !== 'cancelled' ? `<br><button class="btn btn-sm btn-green" data-markpaid="${esc(o.id)}" style="margin-top:4px;padding:3px 10px;">✅ الفلوس وصلت</button>` : ''}${o.paid && o.paidBy ? `<br><small class="muted">اتأكد بواسطة ${esc(o.paidBy)}</small>` : ''}${o.proofAt ? `<br><button class="status-pill st-confirmed" data-proof="${esc(o.number)}" style="border:0;cursor:pointer;">📸 السكرين وصل — شوفه</button>` : o.payBy && !o.paid && o.status === 'new' ? `<br><span class="status-pill ${Date.now() > Date.parse(o.payBy) ? 'st-cancelled' : 'st-processing'}">🎯 ${Date.now() > Date.parse(o.payBy) ? 'مهلة الدفع خلصت' : 'مستني السكرين'}</span>` : ''}</td>
             <td><b>${money(o.total)}</b></td>
             <td><span class="status-pill st-${esc(o.status)}">${STATUS_AR[o.status]}</span>
               ${o.returnRequest ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ إرجاع مطلوب</span>' : ''}</td>
@@ -1168,6 +1186,8 @@
               <option value="">كل الحالات (${ordersCache.length})</option>
               ${Object.entries(STATUS_AR).map(([k, v]) => { const n = ordersCache.filter((o) => o.status === k).length; return n ? `<option value="${k}">${v} (${n})</option>` : ''; }).join('')}
               ${ordersCache.some((o) => o.returnRequest) ? '<option value="__return">↩️ عليها طلب إرجاع</option>' : ''}
+              ${(() => { const n = ordersCache.filter((o) => ['instapay', 'wallet', 'deposit'].includes(o.payment) && !o.paid && o.status !== 'cancelled').length; return n ? `<option value="__unpaid">⏳ مستني تأكيد الدفع (${n})</option>` : ''; })()}
+              ${(() => { const n = ordersCache.filter((o) => o.proofAt && !o.paid && o.status !== 'cancelled').length; return n ? `<option value="__proof">📸 بعت سكرين ومحتاج مراجعة (${n})</option>` : ''; })()}
             </select>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1186,7 +1206,7 @@
           const st = document.getElementById('orders-status').value;
           const filtered = ordersCache.filter((o) =>
             [o.number, o.customer.name, o.customer.phone].join(' ').toLowerCase().includes(term)
-            && (!st || (st === '__return' ? !!o.returnRequest : o.status === st)));
+            && (!st || (st === '__return' ? !!o.returnRequest : st === '__unpaid' ? ['instapay', 'wallet', 'deposit'].includes(o.payment) && !o.paid && o.status !== 'cancelled' : st === '__proof' ? o.proofAt && !o.paid && o.status !== 'cancelled' : o.status === st)));
           document.getElementById('orders-tbody').innerHTML = filtered.map(rowHtml).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">مفيش نتائج</td></tr>';
           bindOrderRows(box);
         };
