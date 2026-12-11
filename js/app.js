@@ -399,7 +399,7 @@ function applySettings(s) {
   if (s.phoneDisplay) SITE.phoneDisplay = s.phoneDisplay;
   if (s.instapay) SITE.instapay = s.instapay;
   if (s.wallet) SITE.wallet = s.wallet;
-  SITE.instapayLink = /^https:\/\//.test(s.instapayLink || '') ? s.instapayLink : '';
+  if (/^https:\/\//.test(s.instapayLink || '')) SITE.instapayLink = s.instapayLink;
   SITE.deposit = SITE.deposit || {};
   if (s.depositPct !== undefined && s.depositPct !== '') SITE.deposit.pct = Number(s.depositPct);
   if (s.depositMin !== undefined && s.depositMin !== '') SITE.deposit.min = Number(s.depositMin);

@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261211e">
+  <link rel="stylesheet" href="/css/style.css?v=20261211f">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,9 +29,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261211e"></script>
-  <script src="/js/i18n.js?v=20261211e"></script>
-  <script src="/js/app.js?v=20261211e"></script>
+  <script src="/js/config.js?v=20261211f"></script>
+  <script src="/js/i18n.js?v=20261211f"></script>
+  <script src="/js/app.js?v=20261211f"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -912,7 +912,7 @@
           <div class="ph-t">⏳ ${LANG === 'en' ? 'Your part is reserved for' : 'القطعة محجوزة باسمك لمدة'}</div>
           <div class="ph-cd" data-ph-cd>10:00</div>
           <div class="ph-steps">
-            <div><b>1</b> ${LANG === 'en' ? 'Transfer' : 'حوّل'} <b>${money(amt)}</b> ${isW ? (LANG === 'en' ? 'via e-wallet to' : 'على المحفظة رقم') : (LANG === 'en' ? 'via InstaPay to' : 'على انستاباي رقم')} <b dir="ltr" class="ph-num">${esc((isW ? SITE.wallet : SITE.instapay) || '')}</b> <button type="button" class="btn btn-sm btn-outline" data-copy="${esc((isW ? SITE.wallet : SITE.instapay) || '')}">📋 ${LANG === 'en' ? 'Copy' : 'انسخ'}</button></div>
+            <div><b>1</b> ${LANG === 'en' ? 'Transfer' : 'حوّل'} <b>${money(amt)}</b> ${isW ? (LANG === 'en' ? 'via e-wallet to' : 'على المحفظة رقم') : (LANG === 'en' ? 'via InstaPay to' : 'على انستاباي رقم')} <b dir="ltr" class="ph-num">${esc((isW ? SITE.wallet : SITE.instapay) || '')}</b>${!isW && SITE.instapayAddr ? ` <small dir="ltr" style="color:var(--muted);">(${esc(SITE.instapayAddr)})</small>` : ''} <button type="button" class="btn btn-sm btn-outline" data-copy="${esc((isW ? SITE.wallet : SITE.instapay) || '')}">📋 ${LANG === 'en' ? 'Copy' : 'انسخ'}</button></div>
             <div><b>2</b> ${LANG === 'en' ? 'Send the screenshot on WhatsApp' : 'ابعت سكرين التحويل على الواتساب'}</div>
           </div>
           ${!isW && SITE.instapayLink ? `<a class="btn ph-ipn" href="${esc(SITE.instapayLink)}" target="_blank" rel="noopener">⚡ ${LANG === 'en' ? 'Pay with InstaPay in one tap' : 'ادفع بانستاباي بضغطة'}</a>
