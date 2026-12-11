@@ -54,6 +54,7 @@ export const getCampaigns = () => col('CashbackCampaigns');
 const saveCampaigns = (v) => saveCol('CashbackCampaigns', v);
 export const getLedger = () => col('CashbackLedger');
 const saveLedger = (v) => saveCol('CashbackLedger', v);
+export const saveLedgerExt = saveLedger;
 
 function inWindow(c, at = Date.now()) {
   if (!c.active) return false;

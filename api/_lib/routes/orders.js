@@ -3,7 +3,7 @@
 // GET  /api/orders?track=ORD-123&phone=010  → تتبع طلب (عام)
 // GET  /api/orders                          → كل الطلبات (إدارة)
 // PUT  /api/orders                          → تغيير حالة طلب (إدارة)
-import { getProducts, saveProducts, getOrders, saveOrders, getUsers, saveUsers, logActivity, getSettings } from '../db.js';
+import { getProducts, saveProducts, getOrders, saveOrders, getUsers, saveUsers, logActivity, getSettings, getKV, setKV } from '../db.js';
 import { getUser } from '../auth.js';
 import { findCoupon, calcDiscount, markCouponUsed } from './coupons.js';
 import { generateFromOrder } from './maintenance.js';
@@ -38,6 +38,21 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const body = req.body || {};
 
+      // 📸 العميل رفع سكرين التحويل من الموقع (برقم الطلب + الموبايل)
+      if (body.action === 'pay_proof') {
+        if (!rateLimit(req, res, 'payproof', 6)) return;
+        const img = String(body.image || '');
+        if (!/^data:image\/(jpeg|png|webp);base64,/.test(img) || img.length > 900000) return res.status(400).json({ error: 'الصورة مش مظبوطة أو كبيرة — جرّب تاني' });
+        const orders = await getOrders();
+        const order = orders.find((o) => o.number === String(body.number || '').trim().toUpperCase() && o.customer.phone === String(body.phone || '').trim());
+        if (!order) return res.status(404).json({ error: 'الطلب غير موجود' });
+        await setKV('payproof:' + order.number, { image: img, at: new Date().toISOString() });
+        order.proofAt = new Date().toISOString();
+        await saveOrders(orders);
+        await logActivity('order', `📸 سكرين تحويل وصل على ${order.number} من ${order.customer.name}`);
+        try { await pushAdmins({ kind: 'order', perm: 'orders', title: `📸 سكرين تحويل — ${order.number}`, body: `${order.customer.name} حوّل ${order.payment === 'deposit' ? order.deposit : order.total} ج.م — راجع وأكّد الطلب`, url: '/admin.html#orders' }); } catch {}
+        return res.status(200).json({ ok: true });
+      }
       // ↩️ طلب إرجاع من العميل
       if (body.action === 'return_request') {
         if (!rateLimit(req, res, 'returns', 5)) return;
@@ -390,6 +405,11 @@ export default async function handler(req, res) {
       return res.status(201).json(order);
     }
 
+    if (req.method === 'GET' && req.query.proof) {
+      if (!requireAdmin(req, res, 'orders')) return;
+      const r = await getKV('payproof:' + String(req.query.proof).toUpperCase().slice(0, 20), null);
+      return res.status(r ? 200 : 404).json(r || { error: 'مفيش سكرين' });
+    }
     if (req.method === 'GET') {
       const orders = await getOrders();
 

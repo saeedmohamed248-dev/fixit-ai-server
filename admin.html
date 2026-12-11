@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261211d">
+  <link rel="stylesheet" href="/css/style.css?v=20261211e">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -109,9 +109,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261211d"></script>
-  <script src="/js/i18n.js?v=20261211d"></script>
-  <script src="/js/app.js?v=20261211d"></script>
+  <script src="/js/config.js?v=20261211e"></script>
+  <script src="/js/i18n.js?v=20261211e"></script>
+  <script src="/js/app.js?v=20261211e"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -369,6 +369,19 @@
     /* ==================== ⚡ الفلاش سيل — زرار يحوّل الموقع كله لمهرجان خصومات ==================== */
     let flashTick = null;
     // 📚 سجل العروض: لوحة لكل مهرجان اتعمل — باع إيه وبكام ونوعه إيه — علشان نعرف أنهي عرض أحسن
+    // 📸 عرض سكرين التحويل اللي العميل رفعه
+    document.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-proof]'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      try {
+        const r = await api('/orders?proof=' + encodeURIComponent(b.dataset.proof), { headers: authHeaders() });
+        const w = document.createElement('div');
+        w.style.cssText = 'position:fixed;inset:0;background:#000c;z-index:9999;display:grid;place-items:center;padding:16px;cursor:zoom-out;';
+        w.innerHTML = `<div style="text-align:center;color:#fff;"><img src="${r.image}" style="max-width:94vw;max-height:84vh;border-radius:12px;"><div style="margin-top:8px;">📸 ${esc(b.dataset.proof)} · ${new Date(r.at).toLocaleString('ar-EG')}</div></div>`;
+        w.addEventListener('click', () => w.remove());
+        document.body.appendChild(w);
+      } catch (err) { toast('❌ ' + err.message); }
+    }, true);
     async function loadFlashHistory(curF) {
       const el = document.getElementById('fl-hist');
       if (!el || !can('orders')) return;
@@ -504,6 +517,8 @@
             <label>الرصيد يتصرف على<select id="tr-use"><option value="">أي قطعة</option><option value="used" ${T.useOn === 'used' ? 'selected' : ''}>📦 الاستيراد بس</option><option value="new" ${T.useOn === 'new' ? 'selected' : ''}>✨ الجديد بس</option></select></label>
             <label>💳 الدفع<select id="tr-pay"><option value="1">مقدّم بس (انستاباي/محفظة/فيزا/عربون)</option><option value="0" ${T.payOnly === false ? 'selected' : ''}>كل طرق الدفع</option></select></label>
             <label>⏱️ مهلة الدفع (دقيقة)<input type="number" min="3" max="120" id="tr-paymins" value="${T.payMins || 10}"></label>
+            <label>🛡️ الفلوس بترجع خلال (ساعة)<input type="number" min="1" max="168" id="tr-refund" value="${T.refundHours || 24}"></label>
+            <label>🔧 ضمان التركيب (يوم، 0 = مفيش)<input type="number" min="0" max="90" id="tr-fit" value="${T.fitDays ?? 14}"></label>
             <label>🛡️ أقل مكسب فوق التكلفة %<input type="number" min="0" id="tr-margin" value="${T.minMargin}"></label>
           </div>
           <div class="tr-sim" id="tr-sim"></div>
@@ -544,13 +559,13 @@
         sim();
         const num = (id) => Number(document.getElementById(id).value) || 0;
         const readRules = () => ({ title: document.getElementById('tr-title').value.trim(), startsAt: document.getElementById('tr-start').value ? new Date(document.getElementById('tr-start').value).toISOString() : '', endsAt: document.getElementById('tr-end').value ? new Date(document.getElementById('tr-end').value).toISOString() : '',
-          cashSplit: num('tr-split') || 3, cashMult: num('tr-mult') || 2, cashDays: num('tr-days') || 90, maxCash: num('tr-max'), useOn: document.getElementById('tr-use').value, minMargin: num('tr-margin'), payOnly: document.getElementById('tr-pay').value === '1', payMins: num('tr-paymins') || 10 });
+          cashSplit: num('tr-split') || 3, cashMult: num('tr-mult') || 2, cashDays: num('tr-days') || 90, maxCash: num('tr-max'), useOn: document.getElementById('tr-use').value, minMargin: num('tr-margin'), payOnly: document.getElementById('tr-pay').value === '1', payMins: num('tr-paymins') || 10, refundHours: num('tr-refund') || 24, fitDays: num('tr-fit') });
         box.querySelectorAll('[data-lv]').forEach((el) => el.addEventListener('change', () => { const l = T.levels[el.dataset.lv]; l[el.dataset.k] = el.dataset.k === 'name' ? el.value : Number(el.value) || 0; Object.assign(T, readRules()); draw(); }));
         box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { const l = T.levels[b.dataset.del]; if (cnt(l.id) && !confirm(`فيه ${cnt(l.id)} قطعة في المستوى ده — هيتشالوا من العرض. متأكد؟`)) return; T.levels.splice(b.dataset.del, 1); for (const k of Object.keys(T.map)) if (T.map[k] === l.id) delete T.map[k]; draw(); }));
         document.getElementById('tr-add')?.addEventListener('click', () => { const id = ['A', 'B', 'C', 'D', 'E', 'F'].find((x) => !T.levels.some((l) => l.id === x)); T.levels.push({ id, name: '', disc: 15, cash: 40 }); draw(); });
         box.querySelectorAll('[data-pre]').forEach((b) => b.addEventListener('click', () => { const [d, c] = b.dataset.pre.split(',').map(Number); const id = ['A', 'B', 'C', 'D', 'E', 'F'].find((x) => !T.levels.some((l) => l.id === x)); if (!id) return toast('أقصى 6 مستويات'); T.levels.push({ id, name: '', disc: d, cash: c }); draw(); }));
         box.querySelectorAll('[data-showlv]').forEach((b) => b.addEventListener('click', () => { flt.lv = b.dataset.showlv; draw(); }));
-        ['tr-title', 'tr-start', 'tr-end', 'tr-split', 'tr-mult', 'tr-days', 'tr-max', 'tr-use', 'tr-margin', 'tr-pay', 'tr-paymins'].forEach((id) => document.getElementById(id).addEventListener('change', () => { Object.assign(T, readRules()); sim(); }));
+        ['tr-title', 'tr-start', 'tr-end', 'tr-split', 'tr-mult', 'tr-days', 'tr-max', 'tr-use', 'tr-margin', 'tr-pay', 'tr-paymins', 'tr-refund', 'tr-fit'].forEach((id) => document.getElementById(id).addEventListener('change', () => { Object.assign(T, readRules()); sim(); }));
         document.getElementById('tr-save').addEventListener('click', () => save('✅ اتحفظ', readRules()));
         document.getElementById('tr-toggle').addEventListener('click', () => {
           const r = readRules();
@@ -1114,7 +1129,7 @@
             <td>${new Date(o.createdAt).toLocaleDateString('ar-EG')}</td>
             <td>${esc(o.customer.name)}<br><small style="color: var(--muted);" dir="ltr">${esc(o.customer.phone)}</small></td>
             <td>${o.items.length} قطعة</td>
-            <td>${PAY_AR[o.payment] || '💵'}${o.payment === 'deposit' ? `<br><small>عربون ${Number(o.deposit) || 0} · الباقي ${Number(o.balanceDue) || 0}</small>` : ''}${o.paid ? '<br><span class="status-pill st-confirmed">✓ مدفوع</span>' : ''}${o.payBy && !o.paid && o.status === 'new' ? `<br><span class="status-pill ${Date.now() > Date.parse(o.payBy) ? 'st-cancelled' : 'st-processing'}">🎯 ${Date.now() > Date.parse(o.payBy) ? 'مهلة الدفع خلصت' : 'مستني السكرين'}</span>` : ''}</td>
+            <td>${PAY_AR[o.payment] || '💵'}${o.payment === 'deposit' ? `<br><small>عربون ${Number(o.deposit) || 0} · الباقي ${Number(o.balanceDue) || 0}</small>` : ''}${o.paid ? '<br><span class="status-pill st-confirmed">✓ مدفوع</span>' : ''}${o.proofAt ? `<br><button class="status-pill st-confirmed" data-proof="${esc(o.number)}" style="border:0;cursor:pointer;">📸 السكرين وصل — شوفه</button>` : o.payBy && !o.paid && o.status === 'new' ? `<br><span class="status-pill ${Date.now() > Date.parse(o.payBy) ? 'st-cancelled' : 'st-processing'}">🎯 ${Date.now() > Date.parse(o.payBy) ? 'مهلة الدفع خلصت' : 'مستني السكرين'}</span>` : ''}</td>
             <td><b>${money(o.total)}</b></td>
             <td><span class="status-pill st-${esc(o.status)}">${STATUS_AR[o.status]}</span>
               ${o.returnRequest ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ إرجاع مطلوب</span>' : ''}</td>
@@ -3842,6 +3857,7 @@ ${items}
             <div><label>رقم الواتساب (بكود الدولة: 2010...)</label><input id="s-whatsapp" dir="ltr" value="${esc(s.whatsapp || SITE.whatsapp)}"></div>
             <div><label>الرقم المعروض في الموقع</label><input id="s-phoneDisplay" dir="ltr" value="${esc(s.phoneDisplay || SITE.phoneDisplay)}"></div>
             <div><label>رقم انستاباي (العميل بيحوّل عليه)</label><input id="s-instapay" dir="ltr" value="${esc(s.instapay || SITE.instapay)}"></div>
+            <div><label>⚡ لينك انستاباي (IPN) — العميل يدفع بضغطة + QR</label><input id="s-instapayLink" dir="ltr" placeholder="https://ipn.eg/S/..." value="${esc(s.instapayLink || '')}"></div>
             <div><label>رقم المحفظة / فودافون كاش (العميل بيحوّل عليه)</label><input id="s-wallet" dir="ltr" value="${esc(s.wallet || SITE.wallet)}"></div>
             <div><label>💵 نسبة العربون % (عربون والباقي عند الاستلام)</label><input id="s-depositPct" type="number" min="5" max="90" value="${s.depositPct ?? (SITE.deposit || {}).pct ?? 20}"></div>
             <div><label>💵 أقل عربون (ج.م)</label><input id="s-depositMin" type="number" min="0" value="${s.depositMin ?? (SITE.deposit || {}).min ?? 300}"></div>
@@ -3975,7 +3991,7 @@ ${items}
         document.getElementById('s-save').addEventListener('click', async () => {
           try {
             const body = {};
-            ['storeName', 'accent', 'whatsapp', 'phoneDisplay', 'instapay', 'wallet', 'depositPct', 'depositMin', 'freeShippingOver', 'topbarAr', 'topbarEn', 'metaPixel', 'gaId']
+            ['storeName', 'accent', 'whatsapp', 'phoneDisplay', 'instapay', 'instapayLink', 'wallet', 'depositPct', 'depositMin', 'freeShippingOver', 'topbarAr', 'topbarEn', 'metaPixel', 'gaId']
               .forEach((k) => { body[k] = document.getElementById('s-' + k).value.trim(); });
             body.heroProducts = heroSel;
             body.heroRotate = { on: document.getElementById('hr-on').value === '1', secs: Number(document.getElementById('hr-secs').value) || 4, mode: document.getElementById('hr-mode').value };

@@ -63,7 +63,10 @@ export default async function handler(req, res) {
       const beats = (await getKV('flash_beats', {}))[pid] || {};
       const viewers = Object.values(beats).filter((t) => now() - t < 75000).length;
       let sold = 0;
-      if (live) {
+      if (req.query.week) {
+        const from = now() - 7 * 864e5;
+        (await getOrders()).forEach((o) => { if (o.status !== 'cancelled' && Date.parse(o.createdAt) >= from) (o.items || []).forEach((i) => { if (i.id === pid) sold += i.qty || 1; }); });
+      } else if (live) {
         const from = Date.parse(cfg.startsAt);
         (await getOrders()).forEach((o) => { if (o.status !== 'cancelled' && Date.parse(o.createdAt) >= from) (o.items || []).forEach((i) => { if (i.id === pid) sold += i.qty || 1; }); });
       }
