@@ -1,6 +1,35 @@
 // 🎯 «اختار عرضك» — مستويات عروض: كل مستوى ليه خصم فوري أو كاش باك أكبر، والعميل يختار
 // الأدمن بيحط القطع في المستويات (map: productId → levelId). كله بيتحسب على السيرفر.
 const LEVEL_IDS = ['A', 'B', 'C', 'D', 'E', 'F'];
+const PAYS = ['card', 'instapay', 'wallet', 'deposit', 'cod'];
+// 📋 شروط كل اختيار لوحده (الخصم / الكاش باك) — كلها اختيارية والأدمن بيتحكم فيها
+function cleanCond(c = {}) {
+  return {
+    startsAt: c.startsAt || '',            // يبدأ (فاضي = مع العرض)
+    endsAt: c.endsAt || '',                // يخلص (فاضي = مع العرض) — مثلاً الخصم 3 ساعات والكاش باك يوم
+    minTotal: Math.max(0, Number(c.minTotal) || 0),   // أقل قيمة للطلب
+    pays: (Array.isArray(c.pays) ? c.pays : []).filter((x) => PAYS.includes(x)), // طرق دفع مسموحة (فاضي = الكل)
+    cond: ['used', 'new'].includes(c.cond) ? c.cond : '',  // على الاستيراد/الجديد بس
+    login: Boolean(c.login),               // للمسجلين بس
+    first: Boolean(c.first),               // لأول طلب بس
+    off: Boolean(c.off),                   // الاختيار ده مقفول خالص
+  };
+}
+export function optLive(c, cfg, now = Date.now(), grace = 0) {
+  if (c.off) return false;
+  const s = Date.parse(c.startsAt || cfg.startsAt || '') || 0;
+  const eRaw = c.endsAt || cfg.endsAt;
+  const e = eRaw ? Date.parse(eRaw) || 0 : 0;
+  return now >= s && (!e || now <= e + grace);
+}
+// سبب إن الاختيار مش متاح للطلب ده ('' = متاح)
+export function condFail(c, ctx) {
+  if (c.minTotal && ctx.total < c.minTotal) return `محتاج طلب بـ ${c.minTotal} ج.م أو أكتر`;
+  if (c.login && !ctx.user) return 'للعملاء المسجلين بس — سجّل دخول';
+  if (c.first && ctx.hasOrders) return 'لأول طلب بس';
+  if (c.pays.length && ctx.payment && !c.pays.includes(ctx.payment)) return 'طريقة الدفع دي مش متاحة مع الاختيار ده';
+  return '';
+}
 export function tierConfig(settings = {}) {
   const t = (settings && settings.tiers) || {};
   const levels = (Array.isArray(t.levels) ? t.levels : []).slice(0, 6).map((l, i) => ({
@@ -30,21 +59,26 @@ export function tierConfig(settings = {}) {
     refundHours: Math.min(168, Math.max(1, Number(t.refundHours) || 24)),
     fitDays: Math.min(90, Math.max(0, Number(t.fitDays != null ? t.fitDays : 14) || 0)),
     minMargin: Math.min(200, Math.max(0, Number(t.minMargin != null ? t.minMargin : 10) || 0)),
+    discCond: cleanCond(t.discCond),
+    cashCond: cleanCond(t.cashCond),
   };
 }
+// العرض شغّال لو أي اختيار من الاتنين شغّال
 export function tierLive(cfg, now = Date.now(), grace = 0) {
   if (!cfg.active) return false;
-  const s = Date.parse(cfg.startsAt || 0) || 0;
-  const e = cfg.endsAt ? Date.parse(cfg.endsAt) || 0 : 0;
-  return now >= s && (!e || now <= e + grace);
+  return optLive(cfg.discCond || {}, cfg, now, grace) || optLive(cfg.cashCond || {}, cfg, now, grace);
 }
 const floorOf = (cost, cfg) => (Number(cost) > 0 ? Math.ceil(Number(cost) * (1 + cfg.minMargin / 100) - 1e-9) : 0);
 // عرض القطعة دي: { id, name, disc, discPrice, cash, cashAmt } — بحماية المكسب في الاتنين
-export function tierOffer(p, cfg) {
-  const lv = cfg.levels.find((l) => l.id === cfg.map[p.id]);
+export function tierOffer(p, cfg, now = Date.now(), grace = 0) {
+  let lv = cfg.levels.find((l) => l.id === cfg.map[p.id]);
   const price = Number(p.price);
   if (!lv || !(price > 0)) return null;
   const floor = floorOf(p.cost, cfg);
+  const okCond = (c) => !c.cond || (c.cond === 'used' ? p.condition === 'used' : p.condition !== 'used');
+  const dOn = optLive(cfg.discCond, cfg, now, grace) && okCond(cfg.discCond);
+  const cOn = optLive(cfg.cashCond, cfg, now, grace) && okCond(cfg.cashCond);
+  lv = { ...lv, disc: dOn ? lv.disc : 0, cash: cOn ? lv.cash : 0 };
   const discPrice = lv.disc > 0 ? Math.min(price, Math.max(Math.round(price * (1 - lv.disc / 100)), floor, 1)) : price;
   const cashAmt = lv.cash > 0 ? Math.max(0, Math.min(Math.round(price * lv.cash / 100), floor ? price - floor : Infinity)) : 0;
   const disc = Math.round((1 - discPrice / price) * 100);
@@ -54,6 +88,7 @@ export function tierOffer(p, cfg) {
 }
 export function withTier(p, cfg, now = Date.now()) {
   if (!cfg || !cfg.active || p.flash || p.cashFest || !tierLive(cfg, now)) return p;
-  const o = tierOffer(p, cfg);
-  return o ? { ...p, tier: { ...o, endsAt: cfg.endsAt } } : p;
+  const o = tierOffer(p, cfg, now);
+  const endOf = (c) => c.endsAt || cfg.endsAt || '';
+  return o ? { ...p, tier: { ...o, endsAt: cfg.endsAt, discEndsAt: o.disc ? endOf(cfg.discCond) : '', cashEndsAt: o.cash ? endOf(cfg.cashCond) : '' } } : p;
 }

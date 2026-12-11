@@ -399,6 +399,7 @@ function applySettings(s) {
   if (s.phoneDisplay) SITE.phoneDisplay = s.phoneDisplay;
   if (s.instapay) SITE.instapay = s.instapay;
   if (s.wallet) SITE.wallet = s.wallet;
+  SITE.instapayPct = s.instapayPct === undefined || s.instapayPct === '' ? 1 : Math.max(0, Number(s.instapayPct) || 0);
   if (/^https:\/\//.test(s.instapayLink || '')) SITE.instapayLink = s.instapayLink;
   SITE.deposit = SITE.deposit || {};
   if (s.depositPct !== undefined && s.depositPct !== '') SITE.deposit.pct = Number(s.depositPct);
@@ -727,6 +728,24 @@ document.addEventListener('click', (e) => {
     window.open(waLink((en ? 'Can you send me real photos/video of this exact piece? 📸\n' : 'ممكن تصوّرلي القطعة دي نفسها (صور أو فيديو) قبل ما أطلب؟ 📸\n') + nm + (oem ? ' — ' + oem : '') + '\n' + url), '_blank');
   }
 });
+// 📋 شروط اختيار (خصم/كاش باك) بكلام بسيط للعميل
+function tierCondText(c) {
+  if (!c) return '';
+  const en = LANG === 'en', P = { card: en ? 'Card' : 'فيزا', instapay: en ? 'InstaPay' : 'انستاباي', wallet: en ? 'e-wallet' : 'محفظة', deposit: en ? 'deposit' : 'عربون', cod: en ? 'COD' : 'عند الاستلام' };
+  const out = [];
+  if (c.minTotal) out.push(en ? `orders over ${money(c.minTotal)}` : `لطلب فوق ${money(c.minTotal)}`);
+  if (c.cond) out.push(c.cond === 'used' ? (en ? 'imported parts' : 'قطع الاستيراد') : (en ? 'new parts' : 'القطع الجديدة'));
+  if (c.pays && c.pays.length) out.push(c.pays.map((x) => P[x]).join(en ? ' / ' : ' أو ') + (en ? ' only' : ' بس'));
+  if (c.login) out.push(en ? 'members only' : 'للمسجلين');
+  if (c.first) out.push(en ? 'first order only' : 'لأول طلب');
+  return out.join(' · ');
+}
+// الاختيار ده لسه شغّال للقطعة؟ (بيراعي معاد نهاية الخصم/الكاش باك)
+function tierOptOk(p, k) {
+  const o = p && p.tier; if (!o || !(k === 'disc' ? o.disc : o.cash)) return false;
+  const e = k === 'disc' ? o.discEndsAt : o.cashEndsAt;
+  return !e || Date.parse(e) > nowSrv();
+}
 function tierHowTo() {
   const T = window.TIERS || {};
   const en = LANG === 'en';

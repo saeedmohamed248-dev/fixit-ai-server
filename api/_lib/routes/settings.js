@@ -12,7 +12,7 @@ import { capiEnabled } from '../meta.js';
 // المفاتيح المسموح تعديلها من اللوحة
 const KEYS = [
   'storeName', 'accent', 'whatsapp', 'phoneDisplay',
-  'instapay', 'instapayLink', 'wallet', 'depositPct', 'depositMin', 'freeShippingOver', 'topbarAr', 'topbarEn', 'metaPixel', 'gaId', 'heroProducts', 'heroRotate',
+  'instapay', 'instapayLink', 'instapayPct', 'wallet', 'depositPct', 'depositMin', 'freeShippingOver', 'topbarAr', 'topbarEn', 'metaPixel', 'gaId', 'heroProducts', 'heroRotate',
   'freeShipOff', 'freeShipOffUntil', 'depositOff', 'depositOffUntil',
 ];
 

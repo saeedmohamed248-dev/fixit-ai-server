@@ -2781,3 +2781,14 @@ body.fest-cash .card:has(.flash-tag){outline:2px solid #0ea5e955}
 .ph-up{background:#1d4ed8!important;color:#fff!important;font-size:16px;padding:12px;cursor:pointer;text-align:center}
 .ph-up.busy{opacity:.6;pointer-events:none}.ph-up.busy::after{content:' …'}
 .pay-hold.done{border-color:#16a34a;background:#f0fdf4}.ph-ok{text-align:center;font-size:22px;font-weight:900;color:#16a34a}
+/* 📋 وقت وشروط كل اختيار */
+.tr-conds{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.tr-cond{border:2px solid #fdba8c;border-radius:14px;padding:10px 12px;display:grid;gap:6px;background:#fffaf5}.tr-cond.cash{border-color:#93b4f5;background:#f5f8ff}
+.tc-h{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.tr-cond>label{display:grid;gap:3px;font-size:13px}
+.tc-quick,.tc-pays{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:12.5px}.tc-pays label{display:flex;gap:3px;align-items:center}
+.tc-sum{font-size:12.5px;font-weight:700;color:#334155;border-top:1px dashed #cbd5e1;padding-top:6px}
+.op-o.locked{opacity:.65;cursor:not-allowed;background:#f8fafc}.op-o.locked em{color:#94a3b8!important}
+.op-cond{color:#7c3aed!important}.op-cd{color:#dc2626!important;font-weight:700}
+.tb-cd2,.tb-cond{display:block;font-style:normal;font-size:11.5px;margin-top:3px}.tb-cd2{color:#dc2626;font-weight:700}.tb-cond{opacity:.8}
+.ip-off{background:#ecfdf3;color:#067647;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
