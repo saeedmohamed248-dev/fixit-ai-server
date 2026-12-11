@@ -794,7 +794,7 @@ function cashHowTo() {
 }
 function tierBarHtml() {
   const st = tierState(), T = window.TIERS || {}, en = LANG === 'en';
-  if (st === 'live') return `<a class="flash-bar fb-tier" href="/sale.html">
+  if (st === 'live') return `<a class="flash-bar fb-fire fb-tier" href="/sale.html">
       <span class="fb-bolt">🎯</span>
       <b>${esc(T.title || (en ? 'PICK YOUR DEAL' : 'اختار عرضك'))}</b>
       <span class="fb-pct fbt-d">🟠 ${tierMax().disc ? '-' + tierMax().disc + '%' : ''}</span><span class="fb-or">${en ? 'or' : 'أو'}</span><span class="fb-pct fbt-c">🔵 ${tierMax().cash}%</span>
@@ -843,7 +843,8 @@ function applyFestMode() {
   const live = flashLiveNow() || tierOn;
   const state = (flashLiveNow() ? 'live' : flashUpcoming() ? 'soon' : 'off') + '|' + tst;
   if (document.body) document.body.classList.toggle('fest-tier', tierOn);
-  if (document.body && tierOn) { document.body.classList.add('fest'); ['fest-cash', 'fest-fire', 'fest-gold', 'fest-neon'].forEach((c) => document.body.classList.remove(c)); }
+  // 🔴 «اختار عرضك» بياخد نفس ثيم الفلاش سيل الأحمر (النار) على الموقع كله
+  if (document.body && tierOn) { document.body.classList.add('fest', 'fest-fire'); ['fest-cash', 'fest-gold', 'fest-neon'].forEach((c) => document.body.classList.remove(c)); }
   if (document.body && !tierOn) {
     document.body.classList.toggle('fest', live);
     // 💰 الكاش باك ليه لونه (أزرق/لبني) — البرتقالي للخصم بس
