@@ -1592,6 +1592,7 @@ function renderLayout(active = '') {
           <div class="hdr-suggest" id="hdr-suggest"></div>
         </div>
         <div class="header-actions">
+          <button type="button" class="hdr-icon hdr-store" onclick="setMode('${isWholesale() ? 'retail' : 'wholesale'}')" title="${LANG === 'en' ? 'Switch store' : 'بدّل الفرع'}"><span class="hs-flag">${isWholesale() ? '🇪🇬' : '🇦🇪'}</span><small>${isWholesale() ? (LANG === 'en' ? 'Egypt' : 'مصر') : (LANG === 'en' ? 'UAE' : 'الإمارات')}</small></button>
           ${isWholesale() ? '' : `<button type="button" class="hdr-icon hdr-car garage-chip" onclick="openGarageModal()">${uiIc('car')}<small>${getGarage() ? esc(getGarage().model) : (LANG === 'en' ? 'My car' : 'عربيتي')}</small></button>`}
           <a class="hdr-icon" href="/account.html" title="${user ? esc(user.name) : t('login')}">
             ${uiIc('user')}<small>${user ? esc(user.name.split(' ')[0]) : t('login')}</small>
