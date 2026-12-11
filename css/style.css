@@ -2792,3 +2792,7 @@ body.fest-cash .card:has(.flash-tag){outline:2px solid #0ea5e955}
 .op-cond{color:#7c3aed!important}.op-cd{color:#dc2626!important;font-weight:700}
 .tb-cd2,.tb-cond{display:block;font-style:normal;font-size:11.5px;margin-top:3px}.tb-cd2{color:#dc2626;font-weight:700}.tb-cond{opacity:.8}
 .ip-off{background:#ecfdf3;color:#067647;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+/* 🇪🇬⇄🇦🇪 مفتاح الفرع في هيدر الموبايل (التوب بار بيستخبى على الموبايل) */
+.hdr-store{display:none;background:none;border:0;font:inherit;color:inherit;cursor:pointer}
+.hdr-store .hs-flag{font-size:20px;line-height:1}
+@media (max-width:900px){.hdr-store{display:inline-flex;flex-direction:column;align-items:center}}
