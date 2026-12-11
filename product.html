@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261211f">
+  <link rel="stylesheet" href="/css/style.css?v=20261211g">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -68,9 +68,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261211f"></script>
-  <script src="/js/i18n.js?v=20261211f"></script>
-  <script src="/js/app.js?v=20261211f"></script>
+  <script src="/js/config.js?v=20261211g"></script>
+  <script src="/js/i18n.js?v=20261211g"></script>
+  <script src="/js/app.js?v=20261211g"></script>
   <script>
     window.SKIP_AUTOVIEW = true; // نسجّل زيارة المنتج بنفسنا مع رقم القطعة
     renderLayout('shop');
@@ -169,8 +169,8 @@
             ${p.tier ? `<div class="tier-box"><div class="tb-h">🎯 ${esc((window.TIERS && TIERS.title) || (LANG === 'en' ? 'Pick your deal' : 'اختار عرضك'))}</div>
               <div class="tb-opts">${p.tier.disc ? `<div class="tb-o d"><small>${LANG === 'en' ? 'Instant discount' : 'خصم فوري'} ${p.tier.disc}%</small><b>${money(p.tier.discPrice)}</b><span>${LANG === 'en' ? 'you save' : 'توفّر'} ${money(p.price - p.tier.discPrice)}</span></div>` : ''}
               ${p.tier.cash ? `<div class="tb-o c"><small>${LANG === 'en' ? 'Cashback' : 'كاش باك'} ${p.tier.cash}%</small><b>+${money(p.tier.cashAmt)}</b><span>${LANG === 'en' ? 'credit for your next orders' : 'رصيد لطلباتك الجاية'}</span></div>` : ''}</div>
-              ${p.tier.endsAt ? `<div class="tb-cd">⏳ ${LANG === 'en' ? 'ends in' : 'العرض بيخلص بعد'} <b data-flash-cd-tier="${esc(p.tier.endsAt)}">${cdText(Date.parse(p.tier.endsAt) - nowSrv())}</b></div>` : ''}${tierHowTo()}${tierPromise()}<div class="px-week" id="px-week"></div></div>` : ''}
-            ${!isWholesale() && !out ? fitCheckBox(p) : ''}
+              ${p.tier.endsAt ? `<div class="tb-cd">⏳ ${LANG === 'en' ? 'ends in' : 'العرض بيخلص بعد'} <b data-flash-cd-tier="${esc(p.tier.endsAt)}">${cdText(Date.parse(p.tier.endsAt) - nowSrv())}</b></div>` : ''}${tierHowTo()}</div>` : ''}
+            ${!isWholesale() && !out ? `${tierPromise()}<div class="px-week" id="px-week"></div>${fitCheckBox(p)}` : ''}
             ${p.cashFest ? `<div class="px-flash cash"><span>💰 ${LANG === 'en' ? `Get ${money(Math.round(p.price * p.cashFest.pct / 100))} back as credit (${p.cashFest.pct}%)` : `هتاخد <b>${money(Math.round(p.price * p.cashFest.pct / 100))}</b> رصيد كاش باك (${p.cashFest.pct}%)`}</span>
               <span>${LANG === 'en' ? 'ends in' : 'العرض بيخلص بعد'} <b data-flash-cd>${cdText(Date.parse(p.cashFest.endsAt) - nowSrv())}</b></span></div>${cashHowTo()}` : ''}
             ${p.cashSoon ? `<div class="px-flash soon"><span>💰 ${LANG === 'en' ? `${p.cashSoon.pct}% cashback starts in` : `كاش باك ${p.cashSoon.pct}% بيبدأ بعد`} <b data-flash-start>${cdText(Date.parse(p.cashSoon.startsAt) - nowSrv())}</b></span></div>` : ''}
@@ -395,7 +395,7 @@
           if (Object.values(getCart()).reduce((a, b) => a + b, 0) > before) setTimeout(() => { location.href = '/cart.html#checkout'; }, 250);
         });
         // 🔥 اتباع منها كام الأسبوع ده (رقم حقيقي) — لقطع «اختار عرضك»
-        if (p.tier) api('/flash?week=1&proof=' + encodeURIComponent(p.id)).then((r) => {
+        if (!isWholesale() && p.stock > 0) api('/flash?week=1&proof=' + encodeURIComponent(p.id)).then((r) => {
           const el = document.getElementById('px-week'); if (!el || !(r.sold > 0)) return;
           el.innerHTML = `🔥 ${LANG === 'en' ? `${r.sold} sold this week` : `اتباع منها ${r.sold} الأسبوع ده`}`;
         }).catch(() => {});
