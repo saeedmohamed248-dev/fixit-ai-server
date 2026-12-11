@@ -378,8 +378,11 @@ function featureOn(s, key) {
 }
 
 function applySettings(s) {
-  if (s && 'flash' in s) { window.FLASH = s.flash; applyFestMode(); }
-  if (s && s.tiers) { window.TIERS = s.tiers; try { applyFestMode(); } catch {} }
+  // 🐛 [FIX]: لازم الاتنين يتحطوا الأول وبعدين نحسب الحالة — قبل كده الحالة كانت بتتحسب مرة من غير العرض
+  //    ومرة بيه فتبان «اتغيّرت» والصفحة تعمل ريفريش كل شوية (لوب).
+  if (s && 'flash' in s) window.FLASH = s.flash;
+  if (s && s.tiers) window.TIERS = s.tiers;
+  if (s && ('flash' in s || s.tiers)) { try { applyFestMode(); } catch {} }
   if (s && s.loyalty) window.LOYALTY = s.loyalty; // ⭐ إعدادات النقاط والترحيب (للعرض)
   if (!s || typeof s !== 'object') return;
   window.SETTINGS = s;
@@ -920,7 +923,11 @@ function applyFestMode() {
     ['fire', 'gold', 'neon'].forEach((th) => document.body.classList.toggle('fest-' + th, live && !cash && (window.FLASH.theme || 'fire') === th));
   }
   // لما الحالة تتغيّر (بدأ / خلص) نعيد تحميل الصفحة علشان الأسعار تتحدّث من السيرفر
-  if (_festState && _festState !== state && (/live/.test(_festState) || /live/.test(state))) { setTimeout(() => location.reload(), 1500); }
+  // ريفريش بس لما العداد نفسه يعدّي (بداية/نهاية) وانت فاتح الصفحة — مش أول ما الصفحة تفتح، ومرة واحدة كل دقيقة على الأكتر
+  if (_festState && _festState !== state && (/live/.test(_festState) || /live/.test(state)) && performance.now() > 10000) {
+    let last = 0; try { last = Number(sessionStorage.getItem('fest_reload')) || 0; } catch {}
+    if (Date.now() - last > 60000) { try { sessionStorage.setItem('fest_reload', String(Date.now())); } catch {} setTimeout(() => location.reload(), 1500); }
+  }
   _festState = state;
   if (!_flashTimer && state !== 'off|off') {
     _flashTimer = setInterval(() => {
