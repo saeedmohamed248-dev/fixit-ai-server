@@ -21,6 +21,7 @@ function cleanAttr(a) {
 }
 import { sendCapi } from '../meta.js';
 import { heldByOthers, releaseHolds } from './flash.js';
+import { tierConfig, tierLive, tierOffer } from '../tiers.js';
 import { flashConfig, flashLive, flashEligible, flashPrice, flashPctFor, flashHold, FLASH_GRACE_MS } from '../flash.js';
 import { normalizePoints, spendPoints, earnPoints, reversePointsForOrder, loyaltyConfig, redeemable, promoActive, welcomeEligible, welcomeAmount } from '../points.js';
 import { sendOrderConfirm, sendStatusUpdate } from '../email.js';
@@ -75,7 +76,21 @@ export default async function handler(req, res) {
       let fcfg = null;
       try { fcfg = flashConfig(await getSettings()); } catch {}
       const flashOn = fcfg && fcfg.mode !== 'cashback' && body.mode !== 'wholesale' && flashLive(fcfg, Date.now(), FLASH_GRACE_MS);
-      const flashFor = (product) => (flashOn && flashEligible(product, fcfg) ? flashPrice(product.price, fcfg, product.cost) : Number(product.price));
+      // 🎯 «اختار عرضك»: خصم فوري (disc) أو كاش باك أكبر (cash) — اختيار واحد للطلب كله
+      let tcfg = null;
+      try { tcfg = tierConfig(await getSettings()); } catch {}
+      const tierOn = tcfg && body.mode !== 'wholesale' && tierLive(tcfg, Date.now(), FLASH_GRACE_MS);
+      const offerChoice = body.offerChoice === 'cash' ? 'cash' : 'disc';
+      let tierCash = 0, tierSaved = 0;
+      const flashFor0 = (product) => (flashOn && flashEligible(product, fcfg) ? flashPrice(product.price, fcfg, product.cost) : Number(product.price));
+      // القطعة اللي عليها مهرجان كاش باك مابتاخدش «اختار عرضك» كمان (نفس قاعدة الموقع)
+      const festOn = (product) => fcfg && fcfg.mode === 'cashback' && flashLive(fcfg, Date.now(), FLASH_GRACE_MS) && flashEligible(product, fcfg);
+      const flashFor = (product) => {
+        const f = flashFor0(product);
+        if (f !== Number(product.price) || !tierOn || festOn(product)) return f;
+        const o = tierOffer(product, tcfg);
+        return o && offerChoice === 'disc' ? o.discPrice : f;
+      };
       const orderItems = [];
 
       // السعر يُحسب من قاعدة البيانات وليس من المتصفح
@@ -134,6 +149,15 @@ export default async function handler(req, res) {
           // ↔️ مكان التركيب اللي اختاره (يمين/شمال/...) — لازم يكون من اختيارات المنتج
           positions: cleanPosMap(item.positions, product.positions),
         });
+        if (tierOn && flashFor0(product) === Number(product.price) && !festOn(product)) {
+          const o = tierOffer(product, tcfg);
+          if (o) {
+            const it = orderItems[orderItems.length - 1];
+            it.tier = { id: o.id, choice: offerChoice };
+            if (offerChoice === 'cash') { tierCash += o.cashAmt * qty; it.flash = undefined; }
+            else tierSaved += (Number(product.price) - o.discPrice) * qty;
+          }
+        }
       }
 
       const subtotal = orderItems.reduce((sum, i) => sum + i.price * i.qty, 0);
@@ -250,6 +274,13 @@ export default async function handler(req, res) {
 
       // 💰 كاش باك: استخدام الرصيد (للعميل المسجّل بس، برقم حسابه) + تسجيل الكاش باك المكتسب (معلّق لحد التسليم)
       try {
+        if (tierCash > 0) {
+          // على اللي اتدفع فعلاً (لو فيه كوبون/نقاط بنقلّل بنفس النسبة) + الحد الأقصى للطلب
+          let amt = Math.round(tierCash * Math.min(1, (order.total || 0) / (subtotal || 1)));
+          if (tcfg.maxCash > 0) amt = Math.min(amt, tcfg.maxCash);
+          order.tierEarn = { amount: amt, name: tcfg.title || 'اختار عرضك', validDays: tcfg.cashDays, split: tcfg.cashSplit, multiplier: tcfg.cashMult, useCond: tcfg.useOn };
+        }
+        if (tierOn && orderItems.some((i) => i.tier)) { order.offerChoice = offerChoice; order.tierSaved = tierSaved || undefined; }
         const cb = await applyToNewOrder(order, { redeem: Boolean(user && user.phone && body.useCashback), phone: user && user.phone });
         order.cashbackUsed = cb.cashbackUsed;
         order.cashbackEarned = cb.cashbackEarned;

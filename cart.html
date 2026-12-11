@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261211a">
+  <link rel="stylesheet" href="/css/style.css?v=20261211b">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,9 +29,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261211a"></script>
-  <script src="/js/i18n.js?v=20261211a"></script>
-  <script src="/js/app.js?v=20261211a"></script>
+  <script src="/js/config.js?v=20261211b"></script>
+  <script src="/js/i18n.js?v=20261211b"></script>
+  <script src="/js/app.js?v=20261211b"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -52,6 +52,11 @@
     let myCredit = 0;
     // 💰 كاش باك
     let useCashback = false;
+    // 🎯 «اختار عرضك»: خصم فوري (disc) أو كاش باك أكبر (cash)
+    let offerChoice = (() => { try { return localStorage.getItem('offer_choice') === 'disc' ? 'disc' : 'cash'; } catch { return 'cash'; } })();
+    const tierDisc = (p) => (p.tier && p.tier.disc ? (p._var ? Math.round(p.price * (1 - p.tier.disc / 100)) : p.tier.discPrice) : p.price);
+    const tierCashOf = (p) => (p.tier && p.tier.cash ? (p._var ? Math.round(p.price * p.tier.cash / 100) : p.tier.cashAmt) : 0);
+    const effPrice = (p) => (p.tier && offerChoice === 'disc' ? tierDisc(p) : p.price);
     let cbInfo = null; let cbKey = '';
     function refreshCashback(items, cart, net) {
       const key = JSON.stringify([items.map((p) => [p.id, cart[p.id]]), net, Boolean(userToken())]);
@@ -473,7 +478,14 @@
       const cart = getCart();
       const items = products.filter((p) => cart[p.id]);
       if (items.length === 0) return load();
-      const subtotal = items.reduce((s, p) => s + p.price * cart[p.id], 0);
+      const tItems = items.filter((p) => p.tier);
+      const tSave = tItems.reduce((s, p) => s + (p.price - tierDisc(p)) * cart[p.id], 0);
+      const tCash0 = tItems.reduce((s, p) => s + tierCashOf(p) * cart[p.id], 0);
+      const TT = window.TIERS || {};
+      const tCash = TT.maxCash > 0 ? Math.min(tCash0, TT.maxCash) : tCash0;
+      if (tItems.length && !tSave) offerChoice = 'cash';
+      if (tItems.length && !tCash) offerChoice = 'disc';
+      const subtotal = items.reduce((s, p) => s + effPrice(p) * cart[p.id], 0);
       const discount = appliedCoupon ? appliedCoupon.discount : 0;
       const ptsMax = ptsCap(subtotal - discount);
       const pointsDiscount = usePoints ? ptsMax : 0;
@@ -514,7 +526,7 @@
               <h4><a href="${productUrl(p)}">${esc(pname(p))}</a>${p._var ? ` <span class="var-chip">🎨 ${esc(p._var)}</span>` : ''}</h4>
               <div class="sub">${conditionBadge(p)} ${esc(p.sku)}</div>
               ${choiceLine(p)}
-              <div class="price" style="font-size: 15px;">${money(p.price)}</div>
+              <div class="price" style="font-size: 15px;">${effPrice(p) !== p.price ? `<s style="color:var(--muted);font-weight:400;font-size:13px;">${money(p.price)}</s> ` : ''}${money(effPrice(p))}${p.tier ? ` <span class="tier-mini ${offerChoice}">${offerChoice === 'disc' ? `🟠 -${p.tier.disc}%` : `🔵 +${money(tierCashOf(p) * cart[p.id])}`}</span>` : ''}</div>
             </div>
             <div class="actions">
               <div style="display: flex; gap: 4px; align-items: center;">
@@ -529,7 +541,15 @@
 
         <div class="summary">
           <h3>${t('order_summary')}</h3>
+          ${tItems.length && tSave && tCash ? `<div class="offer-pick">
+            <div class="op-h">🎯 ${esc(TT.title || (LANG === 'en' ? 'Pick your deal' : 'اختار عرضك'))} <small>${LANG === 'en' ? `on ${tItems.length} item(s)` : `على ${tItems.length} قطعة`}</small></div>
+            <button type="button" class="op-o d ${offerChoice === 'disc' ? 'on' : ''}" data-offer="disc"><span class="op-r"></span><span><b>${LANG === 'en' ? 'Save now' : 'وفّر دلوقتي'}</b><small>${LANG === 'en' ? 'instant discount' : 'خصم فوري من الفاتورة'}</small></span><em>- ${money(tSave)}</em></button>
+            <button type="button" class="op-o c ${offerChoice === 'cash' ? 'on' : ''}" data-offer="cash">${tCash > tSave ? `<span class="op-best">${LANG === 'en' ? `${Math.round(tCash / tSave * 10) / 10}× more` : `قيمة أكبر ${Math.round(tCash / tSave * 10) / 10}×`}</span>` : ''}<span class="op-r"></span><span><b>${LANG === 'en' ? 'Get more back' : 'خد أكتر رصيد'}</b><small>${LANG === 'en' ? `credit over your next ${TT.cashSplit || 3} orders` : `رصيد تصرفه على ${TT.cashSplit || 3} طلبات جاية`}</small></span><em>+ ${money(tCash)}</em></button>
+            ${offerChoice === 'cash' ? tierHowTo() : ''}
+          </div>` : ''}
           <div class="row"><span>${t('subtotal')}</span><b>${money(subtotal)}</b></div>
+          ${tItems.length && offerChoice === 'disc' && tSave ? `<div class="row" style="color:#c2410c;"><span>🟠 ${LANG === 'en' ? 'Deal discount (included)' : 'خصم العرض (محسوب في السعر)'}</span><b>- ${money(tSave)}</b></div>` : ''}
+          ${tItems.length && offerChoice === 'cash' && tCash ? `<div class="row" style="color:#1d4ed8;"><span>🔵 ${LANG === 'en' ? 'Cashback you earn' : 'كاش باك هتكسبه'}</span><b>+ ${money(tCash)}</b></div>` : ''}
           ${discount ? `<div class="row" style="color: var(--green);"><span>${t('discount_row')} (${esc(appliedCoupon.code)})</span><b>- ${money(discount)}</b></div>` : ''}
           ${pointsDiscount ? `<div class="row" style="color: var(--green);"><span>${t('points_row')} ⭐</span><b>- ${money(pointsDiscount)}</b></div>` : ''}
           ${welDisc ? `<div class="row" style="color: var(--green);"><span>🎁 ${LANG === 'en' ? `Welcome ${myWelcome.pct}% off` : `خصم الترحيب ${myWelcome.pct}%`}</span><b>- ${money(welDisc)}</b></div>` : ''}
@@ -699,6 +719,7 @@
         usePoints = e.target.checked;
         render();
       });
+      container.querySelectorAll('[data-offer]').forEach((b) => b.addEventListener('click', () => { offerChoice = b.dataset.offer; try { localStorage.setItem('offer_choice', offerChoice); } catch {} appliedCoupon = null; render(); }));
       document.getElementById('use-cashback')?.addEventListener('change', (e) => { useCashback = e.target.checked; render(); });
       document.getElementById('use-credit')?.addEventListener('change', (e) => {
         useCredit = e.target.checked;
@@ -764,9 +785,10 @@
               vid: anonId(),
               attr: getAttr(),
               ...fbCookies(),
-              usePoints: usePoints ? ptsCap(Object.entries(getCart()).reduce((s, [id, q]) => { const p = allProducts.find((x) => x.id === id); return s + (p ? p.price * q : 0); }, 0) - (appliedCoupon ? appliedCoupon.discount : 0)) : 0,
+              usePoints: usePoints ? ptsCap(Object.entries(getCart()).reduce((s, [id, q]) => { const p = allProducts.find((x) => x.id === id); return s + (p ? effPrice(p) * q : 0); }, 0) - (appliedCoupon ? appliedCoupon.discount : 0)) : 0,
               useCredit: useCredit,
               useCashback: useCashback,
+              offerChoice,
               compare: (() => { try { return JSON.parse(localStorage.getItem('sav_compare') || '{}'); } catch { return {}; } })(),
               items: Object.entries(c).map(([id, qty]) => ({ id, qty, partNumber: getPartChoices()[id] || '', positions: getPosMap(id), variant: getVarChoices()[id] || '' })),
             }),

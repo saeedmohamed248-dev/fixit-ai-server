@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261211a">
+  <link rel="stylesheet" href="/css/style.css?v=20261211b">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -109,9 +109,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261211a"></script>
-  <script src="/js/i18n.js?v=20261211a"></script>
-  <script src="/js/app.js?v=20261211a"></script>
+  <script src="/js/config.js?v=20261211b"></script>
+  <script src="/js/i18n.js?v=20261211b"></script>
+  <script src="/js/app.js?v=20261211b"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -143,6 +143,7 @@
       { tab: 'missing', ic: '🛒', label: 'قائمة الشراء' },
       { tab: 'customers', ic: '👥', label: 'العملاء' },
       { tab: 'flash', ic: '⚡', label: 'الفلاش سيل (مهرجان الخصومات)' },
+      { tab: 'tiers', ic: '🎯', label: 'اختار عرضك (خصم أو كاش باك)' },
       { tab: 'coupons', ic: '🎟️', label: 'خصومات وهدايا' },
       { tab: 'cashback', ic: '💰', label: 'كاش باك وحسابات العملاء' },
       { sep: '⚙️ النظام' },
@@ -152,7 +153,7 @@
       { tab: 'staff', ic: '👤', label: 'الموظفين والصلاحيات' },
     ];
     // 👥 كل قسم محتاج صلاحية إيه (المالك بيشوف كله)
-    const TAB_PERM = { flash: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', care: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', photos: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
+    const TAB_PERM = { flash: 'marketing', tiers: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', care: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', photos: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
     let ME = { owner: true, perms: [] };
     const can = (tab) => ME.owner || (TAB_PERM[tab] ? ME.perms.includes(TAB_PERM[tab]) : true);
     const NAV_LABEL = Object.fromEntries(NAV.filter((n) => n.tab).map((n) => [n.tab, n.label]));
@@ -333,7 +334,7 @@
     }
 
     function showTab(tab) {
-      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, care: loadCare, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, photos: loadPhotos, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
+      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, care: loadCare, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, photos: loadPhotos, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, tiers: loadTiers, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
       fns[tab]?.();
     }
 
@@ -378,6 +379,8 @@
       if (curF && curF.active && curF.startsAt && !hist.some((h) => h.startsAt === curF.startsAt)) hist.push({ id: 'cur', ...curF });
       if (!hist.length) { el.innerHTML = '<div class="note">لسه مفيش عروض متسجّلة — أول ما تشغّل عرض هيتسجّل هنا بكل تفاصيله.</div>'; return; }
       const CAT = (c) => c || 'أخرى';
+      const MI = (h) => (h.mode === 'tiers' ? '🎯' : h.mode === 'cashback' ? '💰' : '⚡');
+      const ML = (h) => (h.mode === 'tiers' ? (h.levels || []).map((l) => `${l.id}: ${l.disc}% أو ${l.cash}% كاش`).join(' · ') : `${h.mode === 'cashback' ? 'كاش باك' : 'خصم'} ${h.pct}%`);
       const runs = hist.slice().reverse().map((h) => {
         const from = Date.parse(h.startsAt), to = Math.min(Date.parse(h.stoppedAt || h.endsAt || Date.now()) || Date.now(), Date.now());
         const all = orders.filter((o) => { const t = Date.parse(o.createdAt); return t >= from && t <= to + 2 * 6e4; });
@@ -400,12 +403,12 @@
       el.innerHTML = `<h3 style="margin:18px 0 10px;">📚 سجل العروض — كل عرض باع إيه وبكام</h3>
         <div class="table-wrap" style="margin-bottom:12px;"><table class="table" style="font-size:13px;">
           <tr><th>العرض</th><th>المدة</th><th>طلبات</th><th>مبيعات</th><th>في الساعة</th><th>متوسط الطلب</th><th>اتلغى</th><th>${'التكلفة عليك'}</th></tr>
-          ${runs.map((r) => `<tr ${r === best ? 'style="background:#f0fbf3;"' : ''}><td><b>${r.h.mode === 'cashback' ? '💰' : '⚡'} ${esc(r.h.title || '')}</b> ${r === best ? '🏆' : ''}${r.live ? ' <span class="status-pill st-processing">شغّال</span>' : ''}<br><small class="muted">${r.h.mode === 'cashback' ? 'كاش باك' : 'خصم'} ${r.h.pct}% · ${d(r.from)}</small></td>
+          ${runs.map((r) => `<tr ${r === best ? 'style="background:#f0fbf3;"' : ''}><td><b>${MI(r.h)} ${esc(r.h.title || (r.h.mode === 'tiers' ? 'اختار عرضك' : ''))}</b> ${r === best ? '🏆' : ''}${r.live ? ' <span class="status-pill st-processing">شغّال</span>' : ''}<br><small class="muted">${ML(r.h)} · ${d(r.from)}</small></td>
             <td>${dur(r.hours)}</td><td><b>${r.ok.length}</b></td><td><b style="color:#16a34a;">${money(r.rev)}</b></td><td>${money(Math.round(r.rev / r.hours))}</td>
             <td>${r.ok.length ? money(Math.round(r.rev / r.ok.length)) : '—'}</td><td>${r.all.length - r.ok.length}</td>
-            <td>${r.h.mode === 'cashback' ? `💰 ${money(r.cash)} رصيد` : `⚡ ${money(r.discount)} خصم`}</td></tr>`).join('')}
+            <td>${r.h.mode === 'tiers' ? `🟠 ${money(r.discount)} + 🔵 ${money(r.cash)}` : r.h.mode === 'cashback' ? `💰 ${money(r.cash)} رصيد` : `⚡ ${money(r.discount)} خصم`}</td></tr>`).join('')}
         </table></div>
-        ${runs.map((r, i) => `<details class="fh-card" ${i === 0 ? 'open' : ''}><summary><b>${r.h.mode === 'cashback' ? '💰' : '⚡'} ${esc(r.h.title || '')}</b> — ${r.h.mode === 'cashback' ? 'كاش باك' : 'خصم'} ${r.h.pct}% · ${d(r.from)} · ${r.ok.length} طلب · ${money(r.rev)}</summary>
+        ${runs.map((r, i) => `<details class="fh-card" ${i === 0 ? 'open' : ''}><summary><b>${MI(r.h)} ${esc(r.h.title || (r.h.mode === 'tiers' ? 'اختار عرضك' : ''))}</b> — ${ML(r.h)} · ${d(r.from)} · ${r.ok.length} طلب · ${money(r.rev)}</summary>
           <div class="fh-body">
             <div class="kp-grid">
               <div class="kp"><small>🛒 طلبات</small><b>${r.ok.length}</b></div>
@@ -413,7 +416,7 @@
               <div class="kp"><small>📦 قطع اتباعت</small><b>${r.items.reduce((s, x) => s + (x.qty || 1), 0)}</b></div>
               <div class="kp"><small>${r.h.mode === 'cashback' ? '💰 رصيد اتدى' : '⚡ خصم اتدى'}</small><b>${money(r.h.mode === 'cashback' ? r.cash : r.discount)}</b></div>
             </div>
-            <p class="muted" style="font-size:13px;margin:8px 0;">⚙️ الإعدادات: ${r.h.mode === 'cashback' ? `كاش باك ${r.h.pct}% · صالح ${r.h.cashDays || 90} يوم · على ${r.h.cashSplit || 2} مرات${r.h.cashBigAt ? ` (الكبير من ${money(r.h.cashBigAt)} على ${r.h.cashBigSplit || 3})` : ''} · لحد ${r.h.cashOrderPct || 50}% من الطلب` : `خصم ${r.h.pct}%${r.h.maxOff ? ` بحد ${money(r.h.maxOff)}` : ''}`}
+            <p class="muted" style="font-size:13px;margin:8px 0;">⚙️ الإعدادات: ${r.h.mode === 'tiers' ? `${ML(r.h)} · الكاش باك على ${r.h.cashSplit || 3} مرات · الطلب ≥ ${r.h.cashMult || 2}× المصروف · صالح ${r.h.cashDays || 90} يوم${r.h.maxCash ? ` · حد ${money(r.h.maxCash)} للطلب` : ''}` : r.h.mode === 'cashback' ? `كاش باك ${r.h.pct}% · صالح ${r.h.cashDays || 90} يوم · على ${r.h.cashSplit || 2} مرات${r.h.cashBigAt ? ` (الكبير من ${money(r.h.cashBigAt)} على ${r.h.cashBigSplit || 3})` : ''} · لحد ${r.h.cashOrderPct || 50}% من الطلب` : `خصم ${r.h.pct}%${r.h.maxOff ? ` بحد ${money(r.h.maxOff)}` : ''}`}
               · ${(r.h.conditions || []).length === 1 ? (r.h.conditions[0] === 'used' ? 'الاستيراد بس' : 'الجديد بس') : 'جديد واستيراد'}${r.h.market ? ' · ' + (r.h.market === 'uae' ? 'فرع الإمارات' : 'فرع مصر') : ''}${(r.h.categories || []).length ? ' · ' + esc(r.h.categories.join('، ')) : ''} · ${d(r.from)} ← ${d(r.to)}${r.h.by ? ' · بواسطة ' + esc(r.h.by) : ''}</p>
             <div class="fh-cols">
               <div><b>📦 حسب النوع</b>${[['used', 'استيراد'], ['new', 'جديد']].map(([k, l]) => `<div class="fh-row"><span>${l}</span><b>${money(r.byCond[k])}</b></div>`).join('')}</div>
@@ -423,6 +426,155 @@
             <b style="display:block;margin-top:10px;">🏆 أكتر القطع مبيعاً</b>
             ${Object.entries(r.byProd).sort((a, b) => b[1].rev - a[1].rev).slice(0, 8).map(([k, v]) => `<div class="fh-row"><span>${esc(k)} <small class="muted">× ${v.qty}</small></span><b>${money(v.rev)}</b></div>`).join('') || '<div class="muted">مفيش مبيعات</div>'}
           </div></details>`).join('')}`;
+    }
+
+    // 🎯 «اختار عرضك»: مستويات (خصم فوري أو كاش باك أكبر) + توزيع القطع + نتايج حيّة
+    async function loadTiers() {
+      const box = document.getElementById('tab-content');
+      box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
+      let T, prods;
+      try { [T, prods] = await Promise.all([api('/settings?tiersMap=1', { headers: authHeaders() }), api('/products?all=1')]); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      if (!T.levels.length) T.levels = [{ id: 'A', name: 'الذهبي', disc: 40, cash: 60 }, { id: 'B', name: 'الفضي', disc: 30, cash: 50 }, { id: 'C', name: 'المواتير', disc: 10, cash: 50 }];
+      const toLocal = (iso) => { if (!iso) return ''; const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+      const LC = { A: '#f59e0b', B: '#64748b', C: '#0ea5e9', D: '#8b5cf6', E: '#16a34a', F: '#e11d48' };
+      const cats = [...new Set(prods.map((p) => p.category).filter(Boolean))].sort();
+      const byId = Object.fromEntries(prods.map((p) => [p.id, p]));
+      const flt = { cond: '', br: '', cat: '', q: '', min: '', stock: '1', lv: 'none' };
+      const floorOf = (p) => (Number(p.cost) > 0 ? Math.ceil(Number(p.cost) * (1 + (Number(T.minMargin) || 0) / 100)) : 0);
+      const offer = (p, lv) => { const price = Number(p.price) || 0, fl = floorOf(p); const dp = Math.min(price, Math.max(Math.round(price * (1 - lv.disc / 100)), fl, 1)); const ca = Math.max(0, Math.min(Math.round(price * lv.cash / 100), fl ? price - fl : Infinity)); return { dp, ca, clipped: fl && (dp > Math.round(price * (1 - lv.disc / 100)) || ca < Math.round(price * lv.cash / 100)) }; };
+      const matches = () => prods.filter((p) => {
+        const hay = [p.name, p.sku, p.oem, ...(p.models || [])].join(' ').toLowerCase();
+        return Number(p.price) > 0 && (flt.stock !== '1' || p.stock > 0)
+          && (!flt.cond || (flt.cond === 'used' ? p.condition === 'used' : p.condition !== 'used'))
+          && (!flt.br || (flt.br === 'uae' ? wsInUaeBranch(p) : wsInEgyptBranch(p)))
+          && (!flt.cat || p.category === flt.cat) && (!flt.min || Number(p.price) >= Number(flt.min))
+          && (!flt.q || flt.q.toLowerCase().split(/\s+/).every((w) => hay.includes(w)))
+          && (flt.lv === 'all' || (flt.lv === 'none' ? !T.map[p.id] : T.map[p.id] === flt.lv));
+      });
+      async function save(msg, extra = {}) {
+        try { const r = await api('/settings', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ tiers: { ...T, ...extra } }) }); T = r.tiers; toast(msg); draw(); }
+        catch (e) { toast('❌ ' + e.message); }
+      }
+      async function stats() {
+        const el = document.getElementById('tr-stats'); if (!el) return;
+        if (!T.active) { el.innerHTML = ''; return; }
+        try {
+          const s = await api('/flash?tierStats=1&from=' + encodeURIComponent(T.startsAt || ''), { headers: authHeaders() });
+          const n = s.disc.orders + s.cash.orders;
+          const pc = (x) => (n ? Math.round(x / n * 100) : 0);
+          el.innerHTML = `<h3 style="margin:16px 0 8px;">📊 العملاء بيختاروا إيه؟ (من بداية العرض)</h3>
+            <div class="tr-split"><div class="d" style="flex:${s.disc.orders || 0.01}">🟠 خصم ${pc(s.disc.orders)}%</div><div class="c" style="flex:${s.cash.orders || 0.01}">🔵 كاش باك ${pc(s.cash.orders)}%</div></div>
+            <div class="kp-grid" style="margin-top:10px;">
+              <div class="kp"><small>🟠 طلبات اختارت الخصم</small><b>${s.disc.orders}</b><small>${money(s.disc.sales)} مبيعات · ${money(s.disc.saved)} خصم</small></div>
+              <div class="kp"><small>🔵 طلبات اختارت الكاش باك</small><b>${s.cash.orders}</b><small>${money(s.cash.sales)} مبيعات · ${money(s.cash.cash)} رصيد</small></div>
+              ${T.levels.map((l) => { const L = s.levels[l.id] || { disc: 0, cash: 0 }; return `<div class="kp"><small>مستوى ${l.id} ${esc(l.name)}</small><b>${L.disc + L.cash} قطعة</b><small>🟠 ${L.disc} · 🔵 ${L.cash}</small></div>`; }).join('')}
+            </div>
+            ${n >= 5 ? `<div class="note" style="margin-top:8px;">💡 ${pc(s.cash.orders) >= 60 ? 'أغلب العملاء بيختاروا الكاش باك — ده معناه إنهم ناويين يرجعوا. ابعتلهم إشعار بعد أسبوع يفكّرهم برصيدهم.' : pc(s.disc.orders) >= 60 ? 'أغلب العملاء بيختاروا الخصم الفوري — جرّب تكبّر فرق الكاش باك (مثلاً +10%) علشان تشدّهم يرجعوا تاني.' : 'الاختيار متوازن — العرض ماشي صح.'}</div>` : ''}`;
+        } catch (e) { el.innerHTML = ''; }
+      }
+      function draw() {
+        const cnt = (id) => Object.values(T.map).filter((v) => v === id).length;
+        const live = T.active && Date.now() >= (Date.parse(T.startsAt || 0) || 0) && (!T.endsAt || Date.now() <= Date.parse(T.endsAt));
+        const list = matches();
+        box.innerHTML = `
+          <h2>🎯 اختار عرضك — خصم فوري أو كاش باك أكبر</h2>
+          <div class="note" style="margin-bottom:14px;">العميل بيشوف على القطعة الاختيارين («ادفع أقل دلوقتي» أو «خد رصيد أكبر») ويختار في السلة. الخصم بيكسب العميل المستعجل، والكاش باك بيرجّعلك العميل ${T.cashSplit} مرات كمان. 🛡️ أي قطعة ليها تكلفة متسجلة مش هتنزل تحت التكلفة + ${T.minMargin}%.</div>
+          <div class="tr-status ${live ? 'on' : T.active ? 'soon' : ''}">${live ? `🟢 العرض شغّال${T.endsAt ? ' لحد ' + new Date(T.endsAt).toLocaleString('ar-EG', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''} — على ${Object.keys(T.map).length} قطعة` : T.active ? '⏳ متجهّز وهيبدأ في المعاد' : '⚪ العرض مقفول'}
+            <button class="btn btn-sm ${T.active ? 'btn-outline' : 'btn-primary'}" id="tr-toggle">${T.active ? '⏹ وقّف العرض' : '▶️ شغّل العرض'}</button></div>
+
+          <h3 style="margin:16px 0 8px;">1️⃣ المستويات</h3>
+          <div class="tr-presets">قوالب سريعة: ${[[40, 60], [30, 50], [20, 40], [10, 50]].map(([d, c]) => `<button class="pf-chip" data-pre="${d},${c}">خصم ${d}% أو ${c}% كاش</button>`).join('')}</div>
+          <div class="tr-levels">${T.levels.map((l, i) => `<div class="tr-lv" style="--lc:${LC[l.id]}">
+            <div class="tr-lv-h"><span class="tr-badge">${l.id}</span><input data-lv="${i}" data-k="name" value="${esc(l.name)}" placeholder="اسم المستوى"><button class="icon-btn" data-del="${i}" title="امسح">✕</button></div>
+            <label>🟠 خصم فوري % <input type="number" min="0" max="90" data-lv="${i}" data-k="disc" value="${l.disc}"></label>
+            <label>🔵 أو كاش باك % <input type="number" min="0" max="100" data-lv="${i}" data-k="cash" value="${l.cash}"></label>
+            <div class="tr-ex">قطعة بـ 1,000: <b>تدفع ${money(Math.round(1000 * (1 - l.disc / 100)))}</b> أو <b>تاخد ${money(Math.round(10 * l.cash))} رصيد</b></div>
+            <div class="tr-cnt">${cnt(l.id)} قطعة <button class="btn btn-sm btn-outline" data-showlv="${l.id}">اعرضهم</button></div>
+          </div>`).join('')}${T.levels.length < 6 ? '<button class="tr-add" id="tr-add">＋ مستوى جديد</button>' : ''}</div>
+
+          <h3 style="margin:16px 0 8px;">2️⃣ قواعد الكاش باك</h3>
+          <div class="tr-rules">
+            <label>عنوان العرض<input id="tr-title" value="${esc(T.title)}" placeholder="مثلاً: اختار عرضك 🎯"></label>
+            <label>يبدأ<input type="datetime-local" id="tr-start" value="${toLocal(T.startsAt)}"></label>
+            <label>يخلص<input type="datetime-local" id="tr-end" value="${toLocal(T.endsAt)}"></label>
+            <label>الرصيد بيتصرف على كام مرة<input type="number" min="1" max="10" id="tr-split" value="${T.cashSplit}"></label>
+            <label>الطلب لازم يبقى × كام من المصروف<input type="number" min="1" max="10" step="0.5" id="tr-mult" value="${T.cashMult}"></label>
+            <label>صلاحية الرصيد (يوم)<input type="number" min="1" id="tr-days" value="${T.cashDays}"></label>
+            <label>أقصى كاش باك للطلب (0 = مفتوح)<input type="number" min="0" id="tr-max" value="${T.maxCash}"></label>
+            <label>الرصيد يتصرف على<select id="tr-use"><option value="">أي قطعة</option><option value="used" ${T.useOn === 'used' ? 'selected' : ''}>📦 الاستيراد بس</option><option value="new" ${T.useOn === 'new' ? 'selected' : ''}>✨ الجديد بس</option></select></label>
+            <label>🛡️ أقل مكسب فوق التكلفة %<input type="number" min="0" id="tr-margin" value="${T.minMargin}"></label>
+          </div>
+          <div class="tr-sim" id="tr-sim"></div>
+          <button class="btn btn-primary" id="tr-save" style="margin-top:10px;">💾 احفظ الإعدادات</button>
+
+          <h3 style="margin:20px 0 8px;">3️⃣ حط القطع في المستويات</h3>
+          <div class="pf-bar">
+            <div class="pf-row"><span class="pf-lbl">اعرض</span>${[['none', 'مش في عرض'], ['all', 'الكل'], ...T.levels.map((l) => [l.id, 'مستوى ' + l.id])].map(([v, t2]) => `<button class="pf-chip ${flt.lv === v ? 'on' : ''}" data-f="lv" data-v="${v}">${t2}</button>`).join('')}</div>
+            <div class="pf-row"><span class="pf-lbl">النوع</span>${[['', 'الكل'], ['used', '📦 استيراد'], ['new', '✨ جديد']].map(([v, t2]) => `<button class="pf-chip ${flt.cond === v ? 'on' : ''}" data-f="cond" data-v="${v}">${t2}</button>`).join('')}
+              <span class="pf-lbl" style="min-width:auto;margin-inline-start:8px;">الفرع</span>${[['', 'الكل'], ['eg', '🇪🇬 مصر'], ['uae', '🇦🇪 الإمارات']].map(([v, t2]) => `<button class="pf-chip ${flt.br === v ? 'on' : ''}" data-f="br" data-v="${v}">${t2}</button>`).join('')}</div>
+            <div class="pf-row pf-tools">
+              <input id="tf-q" placeholder="🔍 اسم / SKU / موديل" value="${esc(flt.q)}" style="min-width:180px;">
+              <select id="tf-cat"><option value="">🗂️ كل الفئات</option>${cats.map((c) => `<option ${flt.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+              <input id="tf-min" type="number" placeholder="سعر من" value="${esc(flt.min)}">
+              <label style="display:flex;gap:4px;align-items:center;font-size:13px;"><input type="checkbox" id="tf-stock" ${flt.stock === '1' ? 'checked' : ''} style="width:auto;"> المتوفر بس</label>
+            </div>
+            <div class="tr-bulk"><b>${list.length}</b> قطعة ← حطهم في:
+              ${T.levels.map((l) => `<button class="btn btn-sm" style="background:${LC[l.id]};color:#fff;" data-put="${l.id}">مستوى ${l.id} (${l.disc}% / ${l.cash}%)</button>`).join('')}
+              <button class="btn btn-sm btn-outline" data-put="">🚫 شيلهم من العرض</button></div>
+          </div>
+          <div class="table-wrap"><table class="table" style="font-size:13px;">
+            <tr><th>القطعة</th><th>السعر</th><th>المستوى</th><th>🟠 بالخصم</th><th>🔵 الكاش باك</th></tr>
+            ${list.slice(0, 150).map((p) => { const lv = T.levels.find((l) => l.id === T.map[p.id]); const o = lv && offer(p, lv); return `<tr>
+              <td>${firstImage(p) ? `<img src="${esc(firstImage(p))}" style="width:34px;height:34px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-inline-end:6px;">` : ''}${esc(p.name)} <small class="muted">${p.condition === 'used' ? '📦' : '✨'} · ${p.stock} ق</small></td>
+              <td>${money(p.price)}</td>
+              <td><select data-one="${esc(p.id)}" style="width:auto;padding:3px 6px;"><option value="">—</option>${T.levels.map((l) => `<option value="${l.id}" ${lv && lv.id === l.id ? 'selected' : ''}>${l.id}</option>`).join('')}</select></td>
+              <td>${o ? money(o.dp) : '—'}</td><td>${o ? '+' + money(o.ca) : '—'}${o && o.clipped ? ' <span title="اتقلّل علشان المكسب">🛡️</span>' : ''}</td></tr>`; }).join('')}
+          </table>${list.length > 150 ? `<div class="muted" style="padding:8px;">بيظهر أول 150 من ${list.length} — الأزرار فوق بتطبّق على الـ ${list.length} كلهم</div>` : ''}</div>
+          <div id="tr-stats"></div>`;
+        // محاكي: عميل بيشتري بـ X
+        const sim = () => {
+          const lv = T.levels[0]; if (!lv) return;
+          const X = 1000, cashV = Math.round(X * lv.cash / 100), per = Math.ceil(cashV / T.cashSplit), need = Math.ceil(per * T.cashMult);
+          const paidLater = need * T.cashSplit - cashV, eff = Math.round(cashV / (X + need * T.cashSplit) * 100);
+          document.getElementById('tr-sim').innerHTML = `🧮 <b>مثال مستوى ${lv.id}:</b> عميل اشترى بـ ${money(X)} واختار الكاش باك ← ياخد <b>${money(cashV)}</b> رصيد، يصرف منه لحد <b>${money(per)}</b> في كل طلب (الطلب ≥ ${money(need)})، على ${T.cashSplit} مرات.
+            يعني هيشتري منك تاني بـ ${money(need * T.cashSplit)} على الأقل ويدفع ${money(paidLater)} كاش — <b>الخصم الفعلي عليك ≈ ${eff}%</b> على ${T.cashSplit + 1} طلبات بدل ${lv.disc}% على طلب واحد.`;
+        };
+        sim();
+        const num = (id) => Number(document.getElementById(id).value) || 0;
+        const readRules = () => ({ title: document.getElementById('tr-title').value.trim(), startsAt: document.getElementById('tr-start').value ? new Date(document.getElementById('tr-start').value).toISOString() : '', endsAt: document.getElementById('tr-end').value ? new Date(document.getElementById('tr-end').value).toISOString() : '',
+          cashSplit: num('tr-split') || 3, cashMult: num('tr-mult') || 2, cashDays: num('tr-days') || 90, maxCash: num('tr-max'), useOn: document.getElementById('tr-use').value, minMargin: num('tr-margin') });
+        box.querySelectorAll('[data-lv]').forEach((el) => el.addEventListener('change', () => { const l = T.levels[el.dataset.lv]; l[el.dataset.k] = el.dataset.k === 'name' ? el.value : Number(el.value) || 0; Object.assign(T, readRules()); draw(); }));
+        box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { const l = T.levels[b.dataset.del]; if (cnt(l.id) && !confirm(`فيه ${cnt(l.id)} قطعة في المستوى ده — هيتشالوا من العرض. متأكد؟`)) return; T.levels.splice(b.dataset.del, 1); for (const k of Object.keys(T.map)) if (T.map[k] === l.id) delete T.map[k]; draw(); }));
+        document.getElementById('tr-add')?.addEventListener('click', () => { const id = ['A', 'B', 'C', 'D', 'E', 'F'].find((x) => !T.levels.some((l) => l.id === x)); T.levels.push({ id, name: '', disc: 15, cash: 40 }); draw(); });
+        box.querySelectorAll('[data-pre]').forEach((b) => b.addEventListener('click', () => { const [d, c] = b.dataset.pre.split(',').map(Number); const id = ['A', 'B', 'C', 'D', 'E', 'F'].find((x) => !T.levels.some((l) => l.id === x)); if (!id) return toast('أقصى 6 مستويات'); T.levels.push({ id, name: '', disc: d, cash: c }); draw(); }));
+        box.querySelectorAll('[data-showlv]').forEach((b) => b.addEventListener('click', () => { flt.lv = b.dataset.showlv; draw(); }));
+        ['tr-title', 'tr-start', 'tr-end', 'tr-split', 'tr-mult', 'tr-days', 'tr-max', 'tr-use', 'tr-margin'].forEach((id) => document.getElementById(id).addEventListener('change', () => { Object.assign(T, readRules()); sim(); }));
+        document.getElementById('tr-save').addEventListener('click', () => save('✅ اتحفظ', readRules()));
+        document.getElementById('tr-toggle').addEventListener('click', () => {
+          const r = readRules();
+          if (!T.active) {
+            if (!Object.keys(T.map).length) return toast('⚠️ حط قطع في المستويات الأول');
+            if (!r.startsAt) r.startsAt = new Date().toISOString();
+            if (!confirm(`تشغيل «اختار عرضك» على ${Object.keys(T.map).length} قطعة؟`)) return;
+          }
+          save(T.active ? '⏹ العرض وقف' : '🎯 العرض اشتغل!', { ...r, active: !T.active });
+        });
+        box.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { flt[b.dataset.f] = b.dataset.v; draw(); }));
+        let qt; document.getElementById('tf-q').addEventListener('input', (e) => { clearTimeout(qt); qt = setTimeout(() => { flt.q = e.target.value.trim(); draw(); const i = document.getElementById('tf-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 350); });
+        document.getElementById('tf-cat').addEventListener('change', (e) => { flt.cat = e.target.value; draw(); });
+        document.getElementById('tf-min').addEventListener('change', (e) => { flt.min = e.target.value; draw(); });
+        document.getElementById('tf-stock').addEventListener('change', (e) => { flt.stock = e.target.checked ? '1' : ''; draw(); });
+        box.querySelectorAll('[data-put]').forEach((b) => b.addEventListener('click', () => {
+          const lv = b.dataset.put, ids = matches().map((p) => p.id);
+          if (!ids.length) return;
+          if (ids.length > 20 && !confirm(lv ? `تحط ${ids.length} قطعة في مستوى ${lv}؟` : `تشيل ${ids.length} قطعة من العرض؟`)) return;
+          ids.forEach((id) => { if (lv) T.map[id] = lv; else delete T.map[id]; });
+          save(lv ? `✅ ${ids.length} قطعة في مستوى ${lv}` : `🚫 اتشالت ${ids.length} قطعة`, readRules());
+        }));
+        box.querySelectorAll('[data-one]').forEach((s2) => s2.addEventListener('change', () => { if (s2.value) T.map[s2.dataset.one] = s2.value; else delete T.map[s2.dataset.one]; save('✅ اتعدّل', readRules()); }));
+        stats();
+      }
+      draw();
     }
 
     async function loadFlash() {
