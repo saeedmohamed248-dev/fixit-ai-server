@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261212e">
+  <link rel="stylesheet" href="/css/style.css?v=20261212f">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -109,9 +109,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261212e"></script>
-  <script src="/js/i18n.js?v=20261212e"></script>
-  <script src="/js/app.js?v=20261212e"></script>
+  <script src="/js/config.js?v=20261212f"></script>
+  <script src="/js/i18n.js?v=20261212f"></script>
+  <script src="/js/app.js?v=20261212f"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -535,7 +535,7 @@
             <label>الطلب لازم يبقى × كام من المصروف<input type="number" min="1" max="10" step="0.5" id="tr-mult" value="${T.cashMult}"></label>
             <label>صلاحية الرصيد (يوم)<input type="number" min="1" id="tr-days" value="${T.cashDays}"></label>
             <label>أقصى كاش باك للطلب (0 = مفتوح)<input type="number" min="0" id="tr-max" value="${T.maxCash}"></label>
-            <label>الرصيد يتصرف على<select id="tr-use"><option value="">أي قطعة</option><option value="used" ${T.useOn === 'used' ? 'selected' : ''}>📦 الاستيراد بس</option><option value="new" ${T.useOn === 'new' ? 'selected' : ''}>✨ الجديد بس</option></select></label>
+            <label>الرصيد يتصرف على<select id="tr-use" disabled><option value="used" selected>📦 الاستيراد بس (قاعدة ثابتة لكل الكاش باك)</option></select></label>
             <label>💳 الدفع<select id="tr-pay"><option value="1">مقدّم بس (انستاباي/محفظة/فيزا/عربون)</option><option value="0" ${T.payOnly === false ? 'selected' : ''}>كل طرق الدفع</option></select></label>
             <label>➕ القطع اللي لسه نازلة / مش متحددة تدخل لوحدها في<select id="tr-auto"><option value="">لا — بس اللي أنا محددهم</option>${T.levels.map((l) => `<option value="${l.id}" ${T.autoLevel === l.id ? 'selected' : ''}>مستوى ${l.id} (${l.disc}% / ${l.cash}%)</option>`).join('')}</select></label>
             <label>➕ التلقائي على<select id="tr-autocond"><option value="">كل القطع</option><option value="used" ${T.autoCond === 'used' ? 'selected' : ''}>📦 الاستيراد بس</option><option value="new" ${T.autoCond === 'new' ? 'selected' : ''}>✨ الجديد بس</option></select></label>
@@ -2982,7 +2982,7 @@ ${items}
             ${lots.map((e) => `<tr><td>${esc(e.campaignName || (e.source === 'adjust' ? 'إضافة يدوي' : 'كاش باك'))}${e.orderNumber ? `<br><small class="muted">${esc(e.orderNumber)}</small>` : ''}</td>
               <td><b>${money(e.remaining)}</b> / ${money(e.amount)}</td>
               <td>${e.status === 'pending' ? '⏳ مستني الاستلام' : e.status === 'cancelled' ? (e.cancelReason === 'return' ? '↩️ اتلغى (مرتجع)' : '❌ اتلغى') : e.validUntil && Date.parse(e.validUntil) < now2 ? '⌛ انتهى' : e.remaining > 0 ? '✅ شغّال' : '✔️ اتصرف كله'}</td>
-              <td>${(e.split || 1) > 1 ? `على ${e.split} مرات (لحد ${money(Math.ceil(e.amount / e.split))} كل مرة)` : 'مرة واحدة'} · الطلب ≥ ${e.multiplier || 1}× المصروف${e.useCond === 'used' ? ' · استيراد بس' : e.useCond === 'new' ? ' · جديد بس' : ''}</td>
+              <td>${(e.split || 1) > 1 ? `على ${e.split} مرات (لحد ${money(Math.ceil(e.amount / e.split))} كل مرة)` : 'مرة واحدة'} · الطلب ≥ ${e.multiplier || 1}× المصروف · 📦 استيراد بس</td>
               <td>${e.validUntil ? new Date(e.validUntil).toLocaleDateString('ar-EG') : e.status === 'pending' ? `${e.validDays || '—'} يوم من الاستلام` : '—'}</td></tr>`).join('')}</table></div>` : '<div class="muted" style="margin:10px 0;">مفيش كاش باك للعميل ده لسه</div>'}
           ${(cb.entries || []).some((e) => e.kind === 'redeem') ? `<h3 style="margin:12px 0 6px;">🛒 صرف فين</h3>${cb.entries.filter((e) => e.kind === 'redeem').map((e) => `<div class="cd-mini">−${money(e.amount)} في ${esc(e.orderNumber)} · ${new Date(e.at).toLocaleDateString('ar-EG')}${e.reversed ? ' <small>(رجع لرصيده)</small>' : ''}</div>`).join('')}` : ''}
           <details style="margin-top:10px;"><summary><b>📜 القواعد اللي العميل شايفها (والسيستم بيطبّقها)</b></summary><ul style="font-size:13px;line-height:1.8;">

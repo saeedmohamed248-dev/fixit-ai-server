@@ -744,8 +744,8 @@ function tierCashExplain() {
       <div class="ce-res"><span>⚡</span><b>${en ? `Feels like ${money(X - back)}` : `كأنها عليك بـ ${money(X - back)}`}</b><small>${en ? `instead of ${money(X)}` : `بدل ${money(X)}`}</small></div>
     </div>
     <div class="ce-terms">* ${en
-      ? `Credit is used over ${split} future orders — each order must be at least ${mult}× the credit used (e.g. ${money(per)} off an order of ${money(need)}+)${T.useOn === 'used' ? ', on imported parts' : ''}. Valid ${T.cashDays || 90} days.`
-      : `الرصيد بيتصرف على ${split} طلبات جاية — كل طلب لازم يبقى ${mult === 2 ? 'ضعف' : mult + '×'} المبلغ اللي بتصرفه على الأقل (مثلاً ${money(per)} خصم على طلب بـ ${money(need)} أو أكتر)${T.useOn === 'used' ? '، على قطع الاستيراد' : ''}. صالح ${T.cashDays || 90} يوم.`}</div>
+      ? `Credit is used over ${split} future orders — each order must be at least ${mult}× the credit used (e.g. ${money(per)} off an order of ${money(need)}+)— <b>spent on imported (used) parts only</b>. Valid ${T.cashDays || 90} days.`
+      : `الرصيد بيتصرف على ${split} طلبات جاية — كل طلب لازم يبقى ${mult === 2 ? 'ضعف' : mult + '×'} المبلغ اللي بتصرفه على الأقل (مثلاً ${money(per)} خصم على طلب بـ ${money(need)} أو أكتر)— <b>وبيتصرف على قطع الاستيراد (المستعمل الوارد) بس</b>. صالح ${T.cashDays || 90} يوم.`}</div>
   </div>`;
 }
 // 🛡️ وعد الضمان بأرقام واضحة (من إعدادات العرض)
@@ -803,8 +803,8 @@ function tierHowTo() {
   const en = LANG === 'en';
   const split = T.cashSplit || 3, mult = T.cashMult || 2, days = T.cashDays || 90;
   return `<div class="tier-how">${en
-    ? `💡 You choose at checkout: <b>instant discount</b> now, or <b>bigger cashback</b> credit you spend on your next ${split} orders (each order ≥ ${mult}× the credit used${T.useOn === 'used' ? ', on imported parts' : ''}) — valid ${days} days.`
-    : `💡 انت اللي بتختار في السلة: <b>خصم فوري</b> دلوقتي، أو <b>كاش باك أكبر</b> رصيد تصرفه على ${split} طلبات جاية (كل طلب ≥ ${mult === 2 ? 'ضعف' : mult + '×'} المبلغ اللي بتصرفه${T.useOn === 'used' ? '، على قطع الاستيراد' : ''}) — صالح ${days} يوم.`}</div>`;
+    ? `💡 You choose at checkout: <b>instant discount</b> now, or <b>bigger cashback</b> credit you spend on your next ${split} orders (each order ≥ ${mult}× the credit used, on imported parts only) — valid ${days} days.`
+    : `💡 انت اللي بتختار في السلة: <b>خصم فوري</b> دلوقتي، أو <b>كاش باك أكبر</b> رصيد تصرفه على ${split} طلبات جاية (على قطع الاستيراد بس، وكل طلب ≥ ${mult === 2 ? 'ضعف' : mult + '×'} المبلغ اللي بتصرفه) — صالح ${days} يوم.`}</div>`;
 }
 function isCashFest() { return Boolean(window.FLASH && FLASH.mode === 'cashback'); }
 function cashFestLine(en) {

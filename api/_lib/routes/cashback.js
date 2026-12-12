@@ -105,6 +105,9 @@ function liveLots(ledger, phone, now = Date.now()) {
 
 // كام يقدر يستخدم في فاتورة صافيها net: لازم net ≥ المضاعف × المستخدم
 // netFor(lot) → قيمة القطع في الطلب اللي الرصيد ده يتصرف عليها (رصيد الاستيراد يتصرف على الاستيراد بس)
+// 📦 قاعدة ثابتة: رصيد الكاش باك (أي رصيد، قديم أو جديد) بيتصرف على قطع الاستيراد (المستعمل الوارد) بس
+export const CB_ONLY_USED = true;
+const lotCond = (l) => (CB_ONLY_USED ? 'used' : l.useCond || '');
 export function redeemPlan(ledger, phone, net, netFor = null) {
   const lots = liveLots(ledger, phone);
   const balance = lots.reduce((s, l) => s + l.remaining, 0);
@@ -115,8 +118,8 @@ export function redeemPlan(ledger, phone, net, netFor = null) {
     const m = Math.max(maxMult, Number(l.multiplier) || 1);
     let cap = Math.floor(net / m) - used; // أقصى إضافة مع المضاعف ده
     if (cap <= 0) break;
-    if ((l.useCond || l.useMarket) && netFor) {
-      const key = (l.useCond || '') + '|' + (l.useMarket || '');
+    if ((lotCond(l) || l.useMarket) && netFor) {
+      const key = lotCond(l) + '|' + (l.useMarket || '');
       cap = Math.min(cap, Math.floor(netFor(l) / m) - (usedScope[key] || 0));
       if (cap <= 0) continue;
       usedScope[key] = (usedScope[key] || 0); // بيتزود تحت
@@ -128,12 +131,12 @@ export function redeemPlan(ledger, phone, net, netFor = null) {
     take.push({ id: l.id, amt });
     used += amt; maxMult = m;
     if (l._key) { usedScope[l._key] += amt; delete l._key; }
-    if (amt < l.remaining && amt < perUse && !(l.useCond || l.useMarket)) break;
+    if (amt < l.remaining && amt < perUse && !(lotCond(l) || l.useMarket)) break;
   }
   // أقل مضاعف مطلوب لاستخدام كل الرصيد
   const fullMult = lots.reduce((m, l) => Math.max(m, Number(l.multiplier) || 1), 1);
-  const onlyUsed = lots.length > 0 && lots.every((l) => l.useCond === 'used');
-  const onlyNew = lots.length > 0 && lots.every((l) => l.useCond === 'new');
+  const onlyUsed = lots.length > 0 && lots.every((l) => lotCond(l) === 'used');
+  const onlyNew = lots.length > 0 && lots.every((l) => lotCond(l) === 'new');
   return { balance, usable: used, take, needForFull: balance * fullMult, multiplier: fullMult, scope: onlyUsed ? 'used' : onlyNew ? 'new' : '' };
 }
 
@@ -163,7 +166,7 @@ function makeNetFor(items, products, net) {
   const ratio = Math.min(1, net / sub);
   return (lot) => items.reduce((s, i) => {
     const p = products.find((x) => x.id === i.id) || i;
-    return s + (!promoItem(i, products) && scopeOk({ condition: lot.useCond, market: lot.useMarket }, p) ? (Number(i.price) || 0) * (Number(i.qty) || 1) : 0);
+    return s + (!promoItem(i, products) && scopeOk({ condition: lotCond(lot), market: lot.useMarket }, p) ? (Number(i.price) || 0) * (Number(i.qty) || 1) : 0);
   }, 0) * ratio;
 }
 export async function applyToNewOrder(order, { redeem, phone }) {
@@ -194,7 +197,7 @@ export async function applyToNewOrder(order, { redeem, phone }) {
       campaignId: c.id, campaignName: c.name, orderNumber: order.number,
       multiplier: Number(c.multiplier) || 1, validDays: Number(c.validDays) || 0, split: Number(c.split) || 1,
       // 📦 رصيد اتكسب على الاستيراد (أو فرع معيّن) → يتصرف على نفس النوع بس
-      useCond: ['new', 'used'].includes(c.condition) ? c.condition : '', useMarket: ['eg', 'uae'].includes(c.market) ? c.market : '',
+      useCond: CB_ONLY_USED ? 'used' : ['new', 'used'].includes(c.condition) ? c.condition : '', useMarket: ['eg', 'uae'].includes(c.market) ? c.market : '',
       at: new Date().toISOString() });
   }
   // 🎯 كاش باك «اختار عرضك» (العميل اختار الكاش باك بدل الخصم)
@@ -202,7 +205,7 @@ export async function applyToNewOrder(order, { redeem, phone }) {
   if (te && te.amount > 0) {
     ledger.push({ id: 'ct' + Date.now() + Math.random().toString(36).slice(2, 5), kind: 'lot', source: 'order', status: 'pending',
       phone: p, name: order.customer.name, amount: te.amount, remaining: te.amount, campaignId: 'tiers', campaignName: te.name, orderNumber: order.number,
-      multiplier: te.multiplier, validDays: te.validDays, split: te.split, useCond: te.useCond || '', useMarket: '', at: new Date().toISOString() });
+      multiplier: te.multiplier, validDays: te.validDays, split: te.split, useCond: CB_ONLY_USED ? 'used' : te.useCond || '', useMarket: '', at: new Date().toISOString() });
     delete order.tierEarn;
   }
   await saveLedger(ledger);
