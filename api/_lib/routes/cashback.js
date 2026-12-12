@@ -15,7 +15,7 @@ import { getProducts, getOrders, getUsers, logActivity } from '../db.js';
 import { getUser } from '../auth.js';
 import { cors, requireAdmin, validPhone } from '../util.js';
 import * as db from '../db.js';
-import { flashConfig, flashLive, flashEligible, FLASH_GRACE_MS, inUaeBranch as inUae, inEgyptBranch as inEgypt } from '../flash.js';
+import { flashConfig, flashLive, flashEligible, withFlash, FLASH_GRACE_MS, inUaeBranch as inUae, inEgyptBranch as inEgypt } from '../flash.js';
 
 // 💰 مهرجان الكاش باك (من صفحة الفلاش سيل): كل طلب وقت المهرجان ياخد pct% من اللي دفعه رصيد
 async function festEarn(items, paid) {
@@ -151,12 +151,19 @@ function summarize(ledger, phone) {
 // ========== ربط مع الطلبات ==========
 // بيتنادى من orders.js جوه إنشاء الطلب (قبل الحفظ)
 // قيمة القطع اللي تنفع للرصيد ده في الطلب (بعد نسبة الخصومات)
+// 🚫 القطع اللي عليها خصم تاني (فلاش سيل) مابيتصرفش عليها رصيد كاش باك — بنحسب الرصيد على الباقي بس
+const promoItem = (i, products) => Boolean(i.flash) || Boolean(((products || []).find((x) => x.id === i.id) || {}).flash);
+function eligibleNet(items, products, net) {
+  const sub = items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 1), 0) || 1;
+  const ok = items.reduce((s, i) => s + (promoItem(i, products) ? 0 : (Number(i.price) || 0) * (Number(i.qty) || 1)), 0);
+  return ok * Math.min(1, net / sub);
+}
 function makeNetFor(items, products, net) {
   const sub = items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 1), 0) || 1;
   const ratio = Math.min(1, net / sub);
   return (lot) => items.reduce((s, i) => {
     const p = products.find((x) => x.id === i.id) || i;
-    return s + (scopeOk({ condition: lot.useCond, market: lot.useMarket }, p) ? (Number(i.price) || 0) * (Number(i.qty) || 1) : 0);
+    return s + (!promoItem(i, products) && scopeOk({ condition: lot.useCond, market: lot.useMarket }, p) ? (Number(i.price) || 0) * (Number(i.qty) || 1) : 0);
   }, 0) * ratio;
 }
 export async function applyToNewOrder(order, { redeem, phone }) {
@@ -165,7 +172,8 @@ export async function applyToNewOrder(order, { redeem, phone }) {
   const p = normPhone(phone || order.customer.phone);
   let cashbackUsed = 0;
   if (redeem) {
-    const plan = redeemPlan(ledger, p, order.total, makeNetFor(order.items, await getProducts(), order.total));
+    const prods = await getProducts();
+    const plan = redeemPlan(ledger, p, eligibleNet(order.items, prods, order.total), makeNetFor(order.items, prods, order.total));
     for (const t of plan.take) {
       const lot = ledger.find((l) => l.id === t.id);
       lot.remaining -= t.amt;
@@ -176,7 +184,9 @@ export async function applyToNewOrder(order, { redeem, phone }) {
         orderNumber: order.number, at: new Date().toISOString(), take: plan.take });
     }
   }
-  const earn = computeEarn(order.items, campaigns, Date.now(), await getProducts()) || await festEarn(order.items, order.total);
+  // 🚫 عرض واحد بس: الطلب اللي اتصرف فيه رصيد كاش باك مابيكسبش كاش باك جديد
+  const earn = cashbackUsed > 0 ? null : (computeEarn(order.items, campaigns, Date.now(), await getProducts()) || await festEarn(order.items, order.total));
+  if (cashbackUsed > 0) delete order.tierEarn;
   if (earn) {
     const c = earn.campaign;
     ledger.push({ id: 'cl' + Date.now() + Math.random().toString(36).slice(2, 5), kind: 'lot', source: 'order', status: 'pending',
@@ -201,6 +211,20 @@ export async function applyToNewOrder(order, { redeem, phone }) {
 }
 
 // بيتنادى لما حالة الطلب تتغير
+// ↩️ الطلب رجع: الكاش باك اللي اتكسب منه بيتلغي، والرصيد اللي اتصرف فيه بيرجع للعميل
+export async function onOrderReturn(order) {
+  const ledger = await getLedger();
+  let changed = false;
+  for (const e of ledger) {
+    if (e.orderNumber !== order.number) continue;
+    if (e.kind === 'lot' && e.source === 'order' && e.status !== 'cancelled') { e.status = 'cancelled'; e.remaining = 0; e.cancelReason = 'return'; changed = true; }
+    if (e.kind === 'redeem' && !e.reversed) {
+      for (const t of e.take || []) { const lot = ledger.find((l) => l.id === t.id); if (lot) lot.remaining += t.amt; }
+      e.reversed = true; changed = true;
+    }
+  }
+  if (changed) { await saveLedger(ledger); await logActivity('credit', `↩️ إلغاء كاش باك طلب مرتجع ${order.number}`); }
+}
 export async function onOrderStatus(order, status) {
   const ledger = await getLedger();
   let changed = false;
@@ -269,7 +293,9 @@ export default async function handler(req, res) {
       if (s) {
         const u = (await getUsers()).find((x) => x.id === s.uid);
         const nt = Math.max(0, Number(body.net) || 0);
-        if (u && u.phone) Object.assign(out, { redeem: redeemPlan(await getLedger(), normPhone(u.phone), nt, makeNetFor(items, products, nt)) });
+        let fc = null; try { fc = flashConfig(await db.getSettings()); } catch {}
+        const pitems = items.map((i) => { const p0 = products.find((x) => x.id === i.id); const fp = fc && p0 ? withFlash(p0, fc) : null; return { ...i, flash: fp && fp.flash ? 1 : undefined }; });
+        if (u && u.phone) Object.assign(out, { redeem: redeemPlan(await getLedger(), normPhone(u.phone), eligibleNet(pitems, products, nt), makeNetFor(pitems, products, nt)) });
         if (out.redeem) delete out.redeem.take;
       }
       return res.status(200).json(out);

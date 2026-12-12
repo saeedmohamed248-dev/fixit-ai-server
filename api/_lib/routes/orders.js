@@ -8,7 +8,7 @@ import { getUser } from '../auth.js';
 import { findCoupon, calcDiscount, markCouponUsed } from './coupons.js';
 import { generateFromOrder } from './maintenance.js';
 import { markRecovered } from './carts.js';
-import { applyToNewOrder, onOrderStatus } from './cashback.js';
+import { applyToNewOrder, onOrderStatus, onOrderReturn } from './cashback.js';
 import { pushAdmins } from '../push.js';
 import { pushOrderStatus } from '../autopush.js';
 
@@ -94,7 +94,8 @@ export default async function handler(req, res) {
       // 🎯 «اختار عرضك»: خصم فوري (disc) أو كاش باك أكبر (cash) — اختيار واحد للطلب كله
       let tcfg = null;
       try { tcfg = tierConfig(await getSettings()); } catch {}
-      const tierOn = tcfg && body.mode !== 'wholesale' && body.offerChoice !== 'none' && tierLive(tcfg, Date.now(), FLASH_GRACE_MS);
+      // 🚫 عرض واحد بس في الطلب: لو العميل بيصرف رصيد كاش باك → مفيش «اختار عرضك» على الطلب ده
+      const tierOn = tcfg && body.mode !== 'wholesale' && body.offerChoice !== 'none' && !body.useCashback && tierLive(tcfg, Date.now(), FLASH_GRACE_MS);
       const offerChoice = body.offerChoice === 'cash' ? 'cash' : 'disc';
       // لو الاختيار مش متاح للقطعة دي (الخصم خلص وقته مثلاً) ناخد التاني
       const pickFor = (o) => (offerChoice === 'disc' ? (o.disc ? 'disc' : o.cash ? 'cash' : null) : (o.cash ? 'cash' : o.disc ? 'disc' : null));
@@ -204,6 +205,13 @@ export default async function handler(req, res) {
       }
       const subtotal = orderItems.reduce((sum, i) => sum + i.price * i.qty, 0);
 
+      // 🚫 قاعدة «عرض واحد في الطلب» — بتتطبّق هنا في السيرفر (محدش يقدر يلفّ عليها من المتصفح)
+      const wantsPoints = Number(body.usePoints) > 0;
+      if (body.useCashback && (body.coupon || wantsPoints)) return res.status(400).json({ error: '💰 رصيد الكاش باك مش بيتجمع مع كود خصم أو نقاط — اختار واحد بس' });
+      if (body.coupon && wantsPoints) return res.status(400).json({ error: '🎟️ كود الخصم مش بيتجمع مع النقاط — اختار واحد بس' });
+      if (usedChoices.size && (body.coupon || wantsPoints)) return res.status(400).json({ error: '🎯 عرض «اختار عرضك» مش بيتجمع مع كود خصم أو نقاط — شيل الكود/النقاط أو كمّل بالعرض' });
+      const noAutoDisc = Boolean(body.useCashback) || usedChoices.size > 0; // الترحيب/الدعوة مش بيتجمعوا مع عرض تاني
+
       // الكوبون يُتحقق منه في السيرفر
       let discount = 0;
       let couponCode = '';
@@ -242,13 +250,13 @@ export default async function handler(req, res) {
       let creditUsed = 0;
       // 🤝 خصم الدعوة: أول طلب للعميل اللي جه بدعوة صاحبه
       let refDiscount = 0, referrerId = null;
-      if (user && user.referredBy && !user.refUsed && loyalty.refDiscount > 0 && subtotal - discount >= loyalty.refMin) {
+      if (!noAutoDisc && user && user.referredBy && !user.refUsed && loyalty.refDiscount > 0 && subtotal - discount >= loyalty.refMin) {
         refDiscount = Math.max(0, Math.min(loyalty.refDiscount, subtotal - discount - pointsUsed));
         referrerId = user.referredBy;
       }
       // 🎁 خصم الترحيب لأول طلب (لو مسجّل بإيميل) — بياخد الأكبر بينه وبين خصم الدعوة، مش الاتنين
       let welcomeDiscount = 0;
-      if (user && welcomeEligible(user, await getOrders(), loyalty)) {
+      if (!noAutoDisc && user && welcomeEligible(user, await getOrders(), loyalty)) {
         const w = Math.min(welcomeAmount(subtotal - discount, loyalty), subtotal - discount - pointsUsed);
         if (w > refDiscount) { welcomeDiscount = w; refDiscount = 0; referrerId = null; }
       }
@@ -499,6 +507,7 @@ export default async function handler(req, res) {
             await saveUsers(users);
           }
           await saveOrders(orders);
+          try { await onOrderReturn(order); } catch {}
           await logActivity('credit', `💳 موافقة إرجاع ${order.number} — رصيد استبدال ${amount} ج.م لـ ${order.customer.name}`);
           return res.status(200).json({ ok: true, credited: amount, hasAccount: Boolean(u) });
         }
