@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261212c">
+  <link rel="stylesheet" href="/css/style.css?v=20261212d">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,9 +29,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261212c"></script>
-  <script src="/js/i18n.js?v=20261212c"></script>
-  <script src="/js/app.js?v=20261212c"></script>
+  <script src="/js/config.js?v=20261212d"></script>
+  <script src="/js/i18n.js?v=20261212d"></script>
+  <script src="/js/app.js?v=20261212d"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -59,7 +59,9 @@
     const dOk = (p) => !optLock.disc && tierOptOk(p, 'disc');
     const cOk = (p) => !optLock.cash && tierOptOk(p, 'cash');
     // نفس منطق السيرفر: لو اختيار العميل مش متاح للقطعة ناخد التاني
-    const itemChoice = (p) => (!p.tier ? null : offerChoice === 'disc' ? (dOk(p) ? 'disc' : cOk(p) ? 'cash' : null) : (cOk(p) ? 'cash' : dOk(p) ? 'disc' : null));
+    // 🚫 عرض واحد بس في الطلب: لو بيصرف رصيد كاش باك → مفيش «اختار عرضك» (نفس قاعدة السيرفر)
+    let tierActiveNow = false;
+    const itemChoice = (p) => (!p.tier || useCashback ? null : offerChoice === 'disc' ? (dOk(p) ? 'disc' : cOk(p) ? 'cash' : null) : (cOk(p) ? 'cash' : dOk(p) ? 'disc' : null));
     const tierDisc = (p) => (dOk(p) ? (p._var ? Math.round(p.price * (1 - p.tier.disc / 100)) : p.tier.discPrice) : p.price);
     const tierCashOf = (p) => (cOk(p) ? (p._var ? Math.round(p.price * p.tier.cash / 100) : p.tier.cashAmt) : 0);
     const effPrice = (p) => (itemChoice(p) === 'disc' ? tierDisc(p) : p.price);
@@ -501,9 +503,10 @@
       if (tItems.length && !tSave && tCash) offerChoice = 'cash';
       if (tItems.length && !tCash && tSave) offerChoice = 'disc';
       const tNone = tItems.length > 0 && !tSave && !tCash;
+      tierActiveNow = !useCashback && tItems.some((p) => itemChoice(p));
       // 💳 طرق الدفع المسموحة: دفع مقدّم للعرض + شرط الاختيار اللي اتاخد
       { const usedC = new Set(tItems.map(itemChoice).filter(Boolean));
-        let ap = tItems.length && !tNone && TT0.payOnly !== false ? ['card', 'instapay', 'wallet', 'deposit'] : null;
+        let ap = tItems.length && !tNone && !useCashback && TT0.payOnly !== false ? ['card', 'instapay', 'wallet', 'deposit'] : null;
         usedC.forEach((k) => { const ps = ((k === 'disc' ? TT0.discCond : TT0.cashCond) || {}).pays || []; if (ps.length) ap = (ap || ['card', 'instapay', 'wallet', 'deposit', 'cod', 'installments']).filter((x) => ps.includes(x)); });
         allowedPays = ap; }
       const optCd = (k) => { const e = tItems.map((p) => p.tier[k === 'disc' ? 'discEndsAt' : 'cashEndsAt']).filter(Boolean).sort()[0]; return e && Date.parse(e) - nowSrv() < 2 * 864e5 ? `<small class="op-cd">⏳ ${LANG === 'en' ? 'ends in' : 'باقي'} <b data-op-cd="${esc(e)}">${cdText(Date.parse(e) - nowSrv())}</b></small>` : ''; };
@@ -513,12 +516,14 @@
         return `<button type="button" class="op-o ${isD ? 'd' : 'c'} ${offerChoice === k && !lock ? 'on' : ''} ${lock ? 'locked' : ''}" data-offer="${k}" ${lock ? 'disabled' : ''}>${!isD && !lock && tSave && tCash > tSave ? `<span class="op-best">${LANG === 'en' ? `${Math.round(tCash / tSave * 10) / 10}× more` : `قيمة أكبر ${Math.round(tCash / tSave * 10) / 10}×`}</span>` : ''}<span class="op-r"></span><span><b>${lock ? '🔒 ' : ''}${isD ? (LANG === 'en' ? 'Save now' : 'وفّر دلوقتي') : (LANG === 'en' ? 'Get more back' : 'خد أكتر رصيد')}</b><small>${lock ? esc(lock) : isD ? (LANG === 'en' ? 'instant discount' : 'خصم فوري من الفاتورة') : (LANG === 'en' ? `credit over your next ${TT0.cashSplit || 3} orders` : `رصيد تصرفه على ${TT0.cashSplit || 3} طلبات جاية`)}</small>${cond ? `<small class="op-cond">${esc(cond)}</small>` : ''}${optCd(k)}</span><em>${isD ? '- ' : '+ '}${money(lock ? (isD ? tItems.reduce((s, p) => s + (tierOptOk(p, 'disc') ? p.price - (p._var ? Math.round(p.price * (1 - p.tier.disc / 100)) : p.tier.discPrice) : 0) * cart[p.id], 0) : tItems.reduce((s, p) => s + (tierOptOk(p, 'cash') ? (p._var ? Math.round(p.price * p.tier.cash / 100) : p.tier.cashAmt) : 0) * cart[p.id], 0)) : amt)}</em></button>`;
       };
       const subtotal = items.reduce((s, p) => s + effPrice(p) * cart[p.id], 0);
+      if (tierActiveNow || useCashback) { if (appliedCoupon && tierActiveNow) appliedCoupon = null; if (tierActiveNow) usePoints = false; }
       const discount = appliedCoupon ? appliedCoupon.discount : 0;
       const ptsMax = ptsCap(subtotal - discount);
+      const noAuto = useCashback || tierActiveNow; // الترحيب/الدعوة مش بيتجمعوا مع عرض تاني
       const pointsDiscount = usePoints ? ptsMax : 0;
-      let refDisc = myRef && subtotal - discount >= myRef.refMin ? Math.max(0, Math.min(myRef.refDiscount, subtotal - discount - pointsDiscount)) : 0;
+      let refDisc = !noAuto && myRef && subtotal - discount >= myRef.refMin ? Math.max(0, Math.min(myRef.refDiscount, subtotal - discount - pointsDiscount)) : 0;
       // 🎁 الترحيب: نفس قاعدة السيرفر — الأكبر بينه وبين خصم الدعوة
-      let welDisc = myWelcome ? Math.min(Math.floor((subtotal - discount) * myWelcome.pct / 100), myWelcome.max, subtotal - discount - pointsDiscount) : 0;
+      let welDisc = !noAuto && myWelcome ? Math.min(Math.floor((subtotal - discount) * myWelcome.pct / 100), myWelcome.max, subtotal - discount - pointsDiscount) : 0;
       if (welDisc > refDisc) refDisc = 0; else welDisc = 0;
       const netBeforeCredit = subtotal - discount - pointsDiscount - refDisc - welDisc;
       // رصيد الاستبدال يُستخدم فقط لو الطلب أكبر من الرصيد (شرط الحد الأدنى)
@@ -539,7 +544,7 @@
       const grand = total + (shipFee || 0);
       const depOk = !SITE.depositOff && grand >= (SITE.depositOptionalOver ?? 0);
       // 💳 قطع العرض: دفع مقدّم بس (انستاباي/فيزا/عربون)
-      const tPrepay = tItems.length > 0 && TT.payOnly !== false;
+      const tPrepay = tItems.length > 0 && !useCashback && TT.payOnly !== false;
       if (formDraft.pay === 'deposit' && !depOk && !tPrepay) formDraft.pay = 'cod';
       if (tPrepay && !['card', 'instapay', 'wallet', 'deposit'].includes(formDraft.pay)) formDraft.pay = 'instapay';
 
@@ -571,7 +576,8 @@
 
         <div class="summary">
           <h3>${t('order_summary')}</h3>
-          ${tItems.length ? `<div class="offer-pick">
+          ${tItems.length && useCashback ? `<div class="one-offer">🔒 ${LANG === 'en' ? 'You\'re paying with cashback credit — deals don\'t stack, so this order is at regular prices. Uncheck it to get the deal instead.' : 'انت بتستخدم رصيد الكاش باك — العروض مش بتتجمع، فالطلب ده بالسعر العادي. شيل علامة الرصيد لو عاوز تاخد العرض بدله.'}</div>` : ''}
+          ${tItems.length && !useCashback ? `<div class="offer-pick">
             <div class="op-h">🎯 ${esc(TT.title || (LANG === 'en' ? 'Pick your deal' : 'اختار عرضك'))} <small>${LANG === 'en' ? `on ${tItems.length} item(s)` : `على ${tItems.length} قطعة`}</small></div>
             ${optBtn('disc')}${optBtn('cash')}
             ${tSave && tCash ? `<div class="op-guide">💡 ${LANG === 'en' ? '<b>One-off buy?</b> take the discount 🟠 · <b>Your car needs more work soon?</b> take the cashback 🔵' : '<b>مش هتشتري تاني قريب؟</b> خد الخصم 🟠 · <b>عربيتك محتاجة حاجات تانية؟</b> خد الكاش باك 🔵'}</div>` : ''}
@@ -637,7 +643,8 @@
           </label>
           ${cbUsable < cbR.balance ? `<div style="font-size: 12px; color: var(--muted);">${LANG === 'en' ? `To use your full balance, the order must be at least ${money(cbR.needForFull)}` : `عشان تستخدم رصيدك كله، الفاتورة لازم تكون ${money(cbR.needForFull)} على الأقل`}</div>` : ''}` : `
           <div class="cb-note">💰 ${LANG === 'en' ? `You have ${money(cbR.balance)} cashback — pay up to ${Math.round(100 / cbR.multiplier)}% of ${cbR.scope === 'used' ? 'the used-import parts in your order' : cbR.scope === 'new' ? 'the new parts in your order' : 'the order'} with it` : `عندك ${money(cbR.balance)} كاش باك — تقدر تدفع بيه لحد ${Math.round(100 / cbR.multiplier) === 50 ? 'نص' : Math.round(100 / cbR.multiplier) + '%'} تمن ${cbR.scope === 'used' ? 'قطع الاستيراد (المستعمل الوارد) في طلبك' : cbR.scope === 'new' ? 'القطع الجديدة في طلبك' : 'الطلب'}${cbR.scope === 'used' ? ' — ضيف قطعة استيراد للسلة وهتقدر تستخدمه' : ''}`}</div>`) : ''}
-          ${cbInfo && cbInfo.earn > 0 ? `
+          ${(tierActiveNow || appliedCoupon || usePoints || useCashback) ? `<div class="one-offer slim">ℹ️ ${LANG === 'en' ? 'One offer per order: deal, coupon, points and cashback credit don\'t combine.' : 'عرض واحد بس في الطلب: العرض والكوبون والنقاط ورصيد الكاش باك مش بيتجمعوا مع بعض.'}</div>` : ''}
+          ${cbInfo && cbInfo.earn > 0 && !useCashback ? `
           <div class="cb-earn">🎁 ${LANG === 'en'
             ? `This order earns you <b>${money(cbInfo.earn)}</b> cashback to spend on your next order${cbInfo.validDays ? ` (valid ${cbInfo.validDays} days after delivery)` : ''}. ${!user ? 'Log in so it is saved to your account.' : ''}`
             : `الطلب ده هيكسبك <b>${money(cbInfo.earn)}</b> كاش باك تشتري بيهم المرة الجاية${cbInfo.validDays ? ` (صالح ${cbInfo.validDays} يوم من الاستلام)` : ''}. ${!user ? 'سجّل دخول عشان يتسجل على حسابك.' : ''}`}
@@ -756,7 +763,9 @@
       });
 
       document.getElementById('use-points')?.addEventListener('change', (e) => {
+        if (e.target.checked && tierActiveNow) { e.target.checked = false; return toast(LANG === 'en' ? '🎯 Points don\'t combine with the deal' : '🎯 النقاط مش بتتجمع مع العرض'); }
         usePoints = e.target.checked;
+        if (usePoints) { appliedCoupon = null; useCashback = false; }
         render();
       });
       // 💳 نشيل طرق الدفع اللي مش مسموحة مع العرض/الاختيار
@@ -773,7 +782,11 @@
         if (ended) { clearInterval(opCdIv); render(); }
       }, 1000);
       container.querySelectorAll('[data-offer]').forEach((b) => b.addEventListener('click', () => { offerChoice = b.dataset.offer; try { localStorage.setItem('offer_choice', offerChoice); } catch {} appliedCoupon = null; render(); }));
-      document.getElementById('use-cashback')?.addEventListener('change', (e) => { useCashback = e.target.checked; render(); });
+      document.getElementById('use-cashback')?.addEventListener('change', (e) => {
+        useCashback = e.target.checked;
+        if (useCashback) { appliedCoupon = null; usePoints = false; toast(LANG === 'en' ? '💰 Cashback applied — other offers are removed from this order' : '💰 اتطبّق الرصيد — العروض التانية اتشالت من الطلب ده'); }
+        render();
+      });
       document.getElementById('use-credit')?.addEventListener('change', (e) => {
         useCredit = e.target.checked;
         render();
@@ -789,6 +802,8 @@
         if (appliedCoupon) { appliedCoupon = null; return render(); }
         const code = document.getElementById('c-coupon').value.trim();
         if (!code) return;
+        if (tierActiveNow) return toast(LANG === 'en' ? '🎯 Coupons don\'t combine with the deal' : '🎯 الكوبون مش بيتجمع مع العرض — اختار واحد');
+        if (useCashback || usePoints) { useCashback = false; usePoints = false; }
         try {
           const data = await api('/coupons', {
             method: 'POST',

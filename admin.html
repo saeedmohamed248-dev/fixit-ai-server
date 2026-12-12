@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261212c">
+  <link rel="stylesheet" href="/css/style.css?v=20261212d">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -109,9 +109,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261212c"></script>
-  <script src="/js/i18n.js?v=20261212c"></script>
-  <script src="/js/app.js?v=20261212c"></script>
+  <script src="/js/config.js?v=20261212d"></script>
+  <script src="/js/i18n.js?v=20261212d"></script>
+  <script src="/js/app.js?v=20261212d"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -2932,6 +2932,8 @@ ${items}
       if (!keepTab) body.innerHTML = '<div class="spinner">جاري التحميل...</div>';
       let d;
       try { d = await api('/mycar?admin=' + encodeURIComponent(id), { headers: authHeaders() }); } catch (e) { body.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      // 💰 محفظة الكاش باك بتاعة العميل (بالموبايل)
+      try { d.cb = d.user && d.user.phone ? await api('/cashback?phone=' + encodeURIComponent(d.user.phone), { headers: authHeaders() }) : null; } catch { d.cb = null; }
       const act = async (payload, msg) => {
         try { d = await api('/mycar?admin=' + encodeURIComponent(id), { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) }); toast(msg || '✓ اتحفظ'); draw(); }
         catch (e) { toast('⚠️ ' + e.message); }
@@ -2956,7 +2958,37 @@ ${items}
           ...d.reviews.map((r) => ({ t: r.createdAt || r.at, i: '⭐', x: `قيّم ${r.rating || ''}★: ${esc((r.comment || '').slice(0, 60))}` })),
           ...(u.pointsHistory || []).filter((h) => ['admin', 'receipt', 'referral'].includes(h.source)).map((h) => ({ t: h.earnedAt, i: '⭐', x: `+${h.amount} نقطة (${{ admin: 'من الإدارة', receipt: 'رفع فاتورة', referral: 'دعوة صاحب' }[h.source]})` })),
         ].filter((x) => x.t).sort((a, b) => String(b.t).localeCompare(String(a.t)));
-        const T = [['sum', '📋 ملخص'], ['tl', '🕓 كل اللي عمله'], ['car', '🚗 العربية والسجل'], ['orders', `📦 الطلبات (${d.orders.length})`], ['pts', '⭐ النقاط والتحكم']];
+        // 💰 الكاش باك + 🛡️ الضمانات (الضمان بيبدأ من يوم الاستلام)
+        const cb = d.cb || { balance: 0, pending: 0, earned: 0, used: 0, entries: [] };
+        const now2 = Date.now();
+        const lots = (cb.entries || []).filter((e) => e.kind === 'lot');
+        const liveLots = lots.filter((e) => e.status === 'active' && e.remaining > 0 && (!e.validUntil || Date.parse(e.validUntil) > now2));
+        const perNext = liveLots.reduce((s2, e) => s2 + Math.min(e.remaining, (e.split || 1) > 1 ? Math.ceil(e.amount / e.split) : e.remaining), 0);
+        const needNext = liveLots.reduce((m, e) => Math.max(m, e.multiplier || 1), 1) * perNext;
+        const wMonths = (w) => { w = String(w || '').replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)); if (!w.trim() || /بدون|مفيش|no warranty/i.test(w)) return 0; if (/سنتين/.test(w)) return 24; const n = Number((w.match(/\d+(\.\d+)?/) || [])[0]) || 1; if (/سن|year/i.test(w)) return n * 12; if (/يوم|day/i.test(w)) return n / 30.4; if (/اسبوع|أسبوع|week/i.test(w)) return n / 4.3; return n; };
+        const wRows = [];
+        d.orders.filter((o) => o.status !== 'cancelled').forEach((o) => (o.items || []).forEach((i) => {
+          const m = wMonths(i.warranty); if (!m) return;
+          if (o.status !== 'delivered') return wRows.push({ n: i.name, w: i.warranty, o: o.number, wait: true });
+          const st0 = Date.parse(o.deliveredAt || o.createdAt), en = st0 + m * 30.4 * 864e5;
+          wRows.push({ n: i.name, w: i.warranty, o: o.number, st0, en, left: Math.ceil((en - now2) / 864e5) });
+        }));
+        const cbPane = () => `
+          <div class="cd-stats">${[['💰', 'رصيد متاح', money(cb.balance)], ['⏳', 'معلّق (لحد الاستلام)', money(cb.pending)], ['🎁', 'كسب إجمالي', money(cb.earned)], ['🛒', 'صرف', money(cb.used)]].map(([i, l, v]) => `<div class="cd-tile"><span class="cd-ic">${i}</span><small>${l}</small><b>${v}</b></div>`).join('')}</div>
+          ${perNext ? `<div class="note" style="margin:10px 0;">🧮 <b>في طلبه الجاي يقدر يصرف لحد ${money(perNext)}</b> — بشرط الطلب يبقى ${money(needNext)} أو أكتر، ومن غير أي كوبون أو نقاط أو عرض تاني.</div>` : ''}
+          ${lots.length ? `<h3 style="margin:12px 0 6px;">🧾 دفعات الرصيد</h3><div class="table-wrap"><table class="table" style="font-size:13px;"><tr><th>المصدر</th><th>المبلغ / الباقي</th><th>الحالة</th><th>حدود الصرف</th><th>الصلاحية</th></tr>
+            ${lots.map((e) => `<tr><td>${esc(e.campaignName || (e.source === 'adjust' ? 'إضافة يدوي' : 'كاش باك'))}${e.orderNumber ? `<br><small class="muted">${esc(e.orderNumber)}</small>` : ''}</td>
+              <td><b>${money(e.remaining)}</b> / ${money(e.amount)}</td>
+              <td>${e.status === 'pending' ? '⏳ مستني الاستلام' : e.status === 'cancelled' ? (e.cancelReason === 'return' ? '↩️ اتلغى (مرتجع)' : '❌ اتلغى') : e.validUntil && Date.parse(e.validUntil) < now2 ? '⌛ انتهى' : e.remaining > 0 ? '✅ شغّال' : '✔️ اتصرف كله'}</td>
+              <td>${(e.split || 1) > 1 ? `على ${e.split} مرات (لحد ${money(Math.ceil(e.amount / e.split))} كل مرة)` : 'مرة واحدة'} · الطلب ≥ ${e.multiplier || 1}× المصروف${e.useCond === 'used' ? ' · استيراد بس' : e.useCond === 'new' ? ' · جديد بس' : ''}</td>
+              <td>${e.validUntil ? new Date(e.validUntil).toLocaleDateString('ar-EG') : e.status === 'pending' ? `${e.validDays || '—'} يوم من الاستلام` : '—'}</td></tr>`).join('')}</table></div>` : '<div class="muted" style="margin:10px 0;">مفيش كاش باك للعميل ده لسه</div>'}
+          ${(cb.entries || []).some((e) => e.kind === 'redeem') ? `<h3 style="margin:12px 0 6px;">🛒 صرف فين</h3>${cb.entries.filter((e) => e.kind === 'redeem').map((e) => `<div class="cd-mini">−${money(e.amount)} في ${esc(e.orderNumber)} · ${new Date(e.at).toLocaleDateString('ar-EG')}${e.reversed ? ' <small>(رجع لرصيده)</small>' : ''}</div>`).join('')}` : ''}
+          <details style="margin-top:10px;"><summary><b>📜 القواعد اللي العميل شايفها (والسيستم بيطبّقها)</b></summary><ul style="font-size:13px;line-height:1.8;">
+            <li>بيتفعّل بعد الاستلام، وليه تاريخ انتهاء.</li><li>بيتصرف على عدد مرات محدد، وأقصى مبلغ في الطلب، والطلب لازم يبقى أضعاف المصروف.</li>
+            <li>🚫 مش بيتجمع مع كوبون أو نقاط أو «اختار عرضك» أو خصم الترحيب/الدعوة.</li><li>⚡ مش بيتصرف على قطع الفلاش سيل.</li><li>🔁 الطلب اللي اتصرف فيه رصيد مابيكسبش كاش باك جديد.</li><li>❌ لو الطلب اتلغى أو رجع: الكاش باك بتاعه بيتلغي، والرصيد اللي اتصرف فيه بيرجع.</li></ul></details>
+          <h3 style="margin:16px 0 6px;">🛡️ ضمانات القطع اللي اشتراها <small class="muted">(بيبدأ من يوم الاستلام)</small></h3>
+          ${wRows.length ? wRows.map((r) => `<div class="cd-mini"><b>${esc(r.n)}</b> · ${esc(r.w)} · ${esc(r.o)} — ${r.wait ? '⏳ هيبدأ لما يستلم' : r.left > 0 ? `من ${new Date(r.st0).toLocaleDateString('ar-EG')} لحد ${new Date(r.en).toLocaleDateString('ar-EG')}${r.left <= 21 ? ` <b style="color:#b45309;">(باقي ${r.left} يوم)</b>` : ''}` : '<span style="color:#b42318;">انتهى</span>'}</div>`).join('') : '<div class="muted">مفيش قطع عليها ضمان متسجل</div>'}`;
+        const T = [['sum', '📋 ملخص'], ['cb', `💰 الكاش باك والضمان${cb.balance + cb.pending ? ' (' + money(cb.balance + cb.pending) + ')' : ''}`], ['tl', '🕓 كل اللي عمله'], ['car', '🚗 العربية والسجل'], ['orders', `📦 الطلبات (${d.orders.length})`], ['pts', '⭐ النقاط والتحكم']];
         body.innerHTML = `
           <div class="cu-head"><div><h2 style="margin:0;">${esc(u.name)} ${u.blocked ? '<span class="status-pill st-cancelled">موقوف</span>' : ''}</h2>
             <div class="muted" style="font-size:13px;"><span dir="ltr">${esc(u.phone)}</span>${u.email ? ' · ' + esc(u.email) : ''} · ${u.account === 'wholesale' ? '🇦🇪 جملة' : '🇪🇬 قطاعي'} · من ${fd(u.createdAt)}</div></div>
@@ -2964,7 +2996,7 @@ ${items}
           <div class="cu-tabs">${T.map(([k, l]) => `<button data-cut="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
           <div class="cu-pane">${tab === 'sum' ? `
             <div class="cd-stats">
-              ${[['🛒', 'اشترى من فيكست', money(spentFx)], ['🏪', 'صرف بره', money(spentOut)], ['📦', 'طلبات', `${ok.length} / ${d.orders.length}`], ['⭐', 'نقاط', u.points || 0], ['💳', 'رصيد', money(u.credit || 0)], ['⚠️', 'مشاكل مفتوحة', openIss.length], ['🤝', 'دعا', d.invited.length], ['🚗', 'العربية', car.model ? `${esc(car.model)} ${car.year || ''}` : '—']]
+              ${[['🛒', 'اشترى من فيكست', money(spentFx)], ['🏪', 'صرف بره', money(spentOut)], ['📦', 'طلبات', `${ok.length} / ${d.orders.length}`], ['⭐', 'نقاط', u.points || 0], ['💰', 'كاش باك', money(cb.balance) + (cb.pending ? ` <small>(+${money(cb.pending)} معلّق)</small>` : '')], ['💳', 'رصيد', money(u.credit || 0)], ['⚠️', 'مشاكل مفتوحة', openIss.length], ['🤝', 'دعا', d.invited.length], ['🚗', 'العربية', car.model ? `${esc(car.model)} ${car.year || ''}` : '—']]
                 .map(([i, l, v]) => `<div class="cd-tile"><span class="cd-ic">${i}</span><small>${l}</small><b>${v}</b></div>`).join('')}
             </div>
             ${openIss.length ? `<div class="cd-issues"><b>⚠️ مشاكل عربيته دلوقتي:</b> ${openIss.map((e) => `<span>${esc(e.title)}</span>`).join('')}
@@ -2973,7 +3005,7 @@ ${items}
             <button class="btn btn-sm" id="cu-note-save" style="margin-top:6px;">حفظ الملاحظة</button>
             ${d.maintenance.length ? `<h4 style="margin:14px 0 6px;">🛠️ مواعيد صيانته</h4>${d.maintenance.map((m) => `<div style="font-size:13px;">${m.done ? '✅' : '⏰'} ${esc(m.title)} — ${fd(m.dueDate)}</div>`).join('')}` : ''}
           ` : tab === 'tl' ? `<div class="cu-tl">${tl.map((x) => `<div><small>${fd(x.t)}</small><span>${x.i} ${x.x}</span></div>`).join('') || '<p class="muted">مفيش نشاط</p>'}</div>
-          ` : tab === 'car' ? `
+          ` : tab === 'cb' ? cbPane() : tab === 'car' ? `
             <div class="form-grid">
               <div><label>الموديل</label><input id="cuc-model" value="${esc(car.model || '')}" dir="ltr"></div>
               <div><label>السنة</label><input id="cuc-year" type="number" value="${esc(car.year || '')}"></div>
