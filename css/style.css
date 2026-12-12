@@ -2860,3 +2860,18 @@ body.fest-tier .nav-sale{color:#ea580c!important;font-weight:800}
 .cbw-rules{margin-top:10px;background:#f8fafc;border-radius:12px;padding:8px 12px}.cbw-rules summary{font-weight:800;cursor:pointer}
 .cbw-steps,.cbw-terms{font-size:13px;line-height:1.8;margin:8px 0;padding-inline-start:20px}.cbw-terms{list-style:none;padding-inline-start:0}
 .cd-mini{font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}
+/* 🧠 ذكاء ملف العميل */
+.ci-wrap{display:grid;gap:10px;margin:12px 0}
+.ci-seg{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:2px solid var(--sc);border-radius:14px;padding:10px 14px;background:#fff}
+.ci-seg>div:first-child{display:grid}.ci-seg>div:first-child b{font-size:18px;color:var(--sc)}.ci-seg small{color:var(--muted);font-size:12px}
+.ci-score{position:relative;width:62px;height:62px;display:grid;place-items:center}.ci-score svg{position:absolute;inset:0;transform:rotate(-90deg)}.ci-score b{font-size:17px;line-height:1}.ci-score small{font-size:10px;margin-top:22px;position:absolute}
+.ci-kv{display:flex;gap:14px;flex-wrap:wrap;margin-inline-start:auto}.ci-kv span{display:grid;font-size:12px;color:var(--muted)}.ci-kv b{color:#0f172a;font-size:14px}
+.ci-alerts{display:grid;gap:5px;background:#fff7ed;border-radius:12px;padding:8px 10px}.ci-alerts.ok{background:#ecfdf3}
+.ci-alerts div{font-size:13px;display:flex;gap:6px;align-items:flex-start}
+.ci-recs,.ci-tpl{background:#f8fafc;border-radius:12px;padding:8px 10px}.ci-recs h4,.ci-tpl h4{margin:0 0 6px}.ci-recs h4 small{font-weight:400;color:var(--muted);font-size:12px}
+.ci-due{font-size:13px;background:#fffbeb;border-radius:8px;padding:6px 8px;margin-bottom:8px}
+.ci-rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.ci-rgrid a{display:grid;gap:3px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;text-decoration:none;color:inherit;font-size:12px}
+.ci-rgrid img,.ci-rgrid span{width:100%;height:80px;object-fit:cover;border-radius:8px;display:grid;place-items:center;background:#f1f5f9;font-size:26px}
+.ci-rgrid small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ci-tpl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ci-tpl h4{width:100%}
