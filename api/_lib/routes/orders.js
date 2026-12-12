@@ -207,9 +207,14 @@ export default async function handler(req, res) {
 
       // 🚫 قاعدة «عرض واحد في الطلب» — بتتطبّق هنا في السيرفر (محدش يقدر يلفّ عليها من المتصفح)
       const wantsPoints = Number(body.usePoints) > 0;
-      if (body.useCashback && (body.coupon || wantsPoints)) return res.status(400).json({ error: '💰 رصيد الكاش باك مش بيتجمع مع كود خصم أو نقاط — اختار واحد بس' });
-      if (body.coupon && wantsPoints) return res.status(400).json({ error: '🎟️ كود الخصم مش بيتجمع مع النقاط — اختار واحد بس' });
-      if (usedChoices.size && (body.coupon || wantsPoints)) return res.status(400).json({ error: '🎯 عرض «اختار عرضك» مش بيتجمع مع كود خصم أو نقاط — شيل الكود/النقاط أو كمّل بالعرض' });
+      // بنسجّل محاولات جمع العروض على حساب العميل (بتظهر تنبيه في ملفه عند الإدارة)
+      const promoBlock = async (msg) => {
+        try { const ss = getUser(req); if (ss) { const us = await getUsers(); const uu = us.find((x) => x.id === ss.uid); if (uu) { uu.promoBlocks = (uu.promoBlocks || 0) + 1; await saveUsers(us); } } } catch {}
+        return res.status(400).json({ error: msg });
+      };
+      if (body.useCashback && (body.coupon || wantsPoints)) return promoBlock('💰 رصيد الكاش باك مش بيتجمع مع كود خصم أو نقاط — اختار واحد بس');
+      if (body.coupon && wantsPoints) return promoBlock('🎟️ كود الخصم مش بيتجمع مع النقاط — اختار واحد بس');
+      if (usedChoices.size && (body.coupon || wantsPoints)) return promoBlock('🎯 عرض «اختار عرضك» مش بيتجمع مع كود خصم أو نقاط — شيل الكود/النقاط أو كمّل بالعرض');
       const noAutoDisc = Boolean(body.useCashback) || usedChoices.size > 0; // الترحيب/الدعوة مش بيتجمعوا مع عرض تاني
 
       // الكوبون يُتحقق منه في السيرفر

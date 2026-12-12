@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261212d">
+  <link rel="stylesheet" href="/css/style.css?v=20261212e">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -109,9 +109,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261212d"></script>
-  <script src="/js/i18n.js?v=20261212d"></script>
-  <script src="/js/app.js?v=20261212d"></script>
+  <script src="/js/config.js?v=20261212e"></script>
+  <script src="/js/i18n.js?v=20261212e"></script>
+  <script src="/js/app.js?v=20261212e"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -2934,6 +2934,8 @@ ${items}
       try { d = await api('/mycar?admin=' + encodeURIComponent(id), { headers: authHeaders() }); } catch (e) { body.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
       // 💰 محفظة الكاش باك بتاعة العميل (بالموبايل)
       try { d.cb = d.user && d.user.phone ? await api('/cashback?phone=' + encodeURIComponent(d.user.phone), { headers: authHeaders() }) : null; } catch { d.cb = null; }
+      // 🎯 كتالوج القطع (مرة واحدة) علشان اقتراحات «اعرض عليه إيه»
+      if (!window._cuProds) { try { window._cuProds = await api('/products'); } catch { window._cuProds = []; } }
       const act = async (payload, msg) => {
         try { d = await api('/mycar?admin=' + encodeURIComponent(id), { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) }); toast(msg || '✓ اتحفظ'); draw(); }
         catch (e) { toast('⚠️ ' + e.message); }
@@ -2988,6 +2990,73 @@ ${items}
             <li>🚫 مش بيتجمع مع كوبون أو نقاط أو «اختار عرضك» أو خصم الترحيب/الدعوة.</li><li>⚡ مش بيتصرف على قطع الفلاش سيل.</li><li>🔁 الطلب اللي اتصرف فيه رصيد مابيكسبش كاش باك جديد.</li><li>❌ لو الطلب اتلغى أو رجع: الكاش باك بتاعه بيتلغي، والرصيد اللي اتصرف فيه بيرجع.</li></ul></details>
           <h3 style="margin:16px 0 6px;">🛡️ ضمانات القطع اللي اشتراها <small class="muted">(بيبدأ من يوم الاستلام)</small></h3>
           ${wRows.length ? wRows.map((r) => `<div class="cd-mini"><b>${esc(r.n)}</b> · ${esc(r.w)} · ${esc(r.o)} — ${r.wait ? '⏳ هيبدأ لما يستلم' : r.left > 0 ? `من ${new Date(r.st0).toLocaleDateString('ar-EG')} لحد ${new Date(r.en).toLocaleDateString('ar-EG')}${r.left <= 21 ? ` <b style="color:#b45309;">(باقي ${r.left} يوم)</b>` : ''}` : '<span style="color:#b42318;">انتهى</span>'}</div>`).join('') : '<div class="muted">مفيش قطع عليها ضمان متسجل</div>'}`;
+        // ================= 🧠 ذكاء ملف العميل: تقييم · اعرض عليه إيه · تنبيهات · رسايل جاهزة =================
+        const insightsHtml = () => {
+          const DAY = 864e5, nowI = Date.now();
+          const okO = d.orders.filter((o) => o.status !== 'cancelled');
+          const canc = d.orders.filter((o) => o.status === 'cancelled').length;
+          const rets = d.orders.filter((o) => o.returnRequest).length;
+          const lastAt = okO.length ? Math.max(...okO.map((o) => Date.parse(o.createdAt))) : 0;
+          const since = lastAt ? Math.floor((nowI - lastAt) / DAY) : null;
+          const spent = okO.reduce((s2, o) => s2 + (Number(o.total) || 0), 0);
+          const aov = okO.length ? Math.round(spent / okO.length) : 0;
+          // 1️⃣ التقييم (RFM مبسّط)
+          let seg, segC, segWhy;
+          if (!okO.length) { seg = (d.carts.length || d.requests.length) ? '👀 مهتم ومااشتراش' : '🆕 جديد'; segC = '#64748b'; segWhy = d.carts.length ? `ساب سلة ${money(d.carts[0].total || 0)}` : 'لسه ماطلبش'; }
+          else if (spent >= 20000 || okO.length >= 4) { seg = '🥇 VIP'; segC = '#b45309'; segWhy = `${okO.length} طلبات بـ ${money(spent)}`; }
+          else if (since > 180) { seg = '😴 نايم'; segC = '#94a3b8'; segWhy = `آخر طلب من ${since} يوم`; }
+          else if (since > 90) { seg = '⚠️ في خطر يروح'; segC = '#dc2626'; segWhy = `آخر طلب من ${since} يوم`; }
+          else if (okO.length === 1 && since <= 30) { seg = '🌱 عميل جديد'; segC = '#16a34a'; segWhy = 'أول طلب قريب'; }
+          else { seg = '✅ نشط'; segC = '#2563eb'; segWhy = `آخر طلب من ${since} يوم`; }
+          const score = Math.max(0, Math.min(100, Math.round(Math.min(40, spent / 750) + Math.min(30, okO.length * 8) + (since == null ? 0 : since <= 30 ? 30 : since <= 90 ? 18 : since <= 180 ? 6 : 0) - canc * 8 - rets * 6)));
+          // 2️⃣ اعرض عليه إيه: مواعيد تغيير القطع المستهلكة + قطع لعربيته
+          const WEAR = [[/تيل|فحمات|pads?/i, 8, 'تيل الفرامل'], [/فلتر زيت|oil filter/i, 5, 'فلتر الزيت'], [/فلتر (هوا|هواء)|air filter/i, 10, 'فلتر الهوا'], [/فلتر (تكييف|مكيف)|cabin/i, 10, 'فلتر التكييف'], [/بوجي|spark/i, 20, 'البوجيهات'], [/مساح|wiper/i, 10, 'المساحات'], [/بطاري|battery/i, 30, 'البطارية'], [/ديسك|طنبور|disc|rotor/i, 20, 'الديسكات'], [/مساعد|shock/i, 36, 'المساعدين']];
+          const due = [];
+          okO.forEach((o) => (o.items || []).forEach((i) => { const w = WEAR.find(([re]) => re.test(i.name || '')); if (!w) return; const m = (nowI - Date.parse(o.deliveredAt || o.createdAt)) / (30.4 * DAY); if (m >= w[1] * 0.85) due.push({ part: w[2], m: Math.round(m), name: i.name }); }));
+          const model = String(car.model || '').toUpperCase();
+          const boughtIds = new Set(okO.flatMap((o) => (o.items || []).map((i) => i.id)));
+          const boughtCats = new Set(okO.flatMap((o) => (o.items || []).map((i) => i.category)).filter(Boolean));
+          const pool = (window._cuProds || []).filter((p) => p.stock > 0 && !boughtIds.has(p.id) && (!model || (p.models || []).some((x) => String(x).toUpperCase().includes(model)) || String(p.name).toUpperCase().includes(model)));
+          const dueRe = due.map((x) => (WEAR.find((w) => w[2] === x.part) || [])[0]).filter(Boolean);
+          const recs = [...pool.filter((p) => dueRe.some((re) => re.test(p.name))), ...pool.filter((p) => boughtCats.has(p.category)), ...pool.sort((a, b) => (b.sold || 0) - (a.sold || 0))]
+            .filter((p, i, a) => a.indexOf(p) === i).slice(0, 4);
+          // 3️⃣ تنبيهات
+          const al = [];
+          if (canc >= 2 && canc / Math.max(1, d.orders.length) >= 0.3) al.push(['🔴', `بيلغي كتير: ${canc} من ${d.orders.length} طلبات اتلغت — خلّي دفعه مقدّم`]);
+          if (rets) al.push(['↩️', `عنده ${rets} طلب إرجاع — اتأكد من القطعة قبل الشحن`]);
+          if (u.promoBlocks) al.push(['🚫', `حاول يجمع عروض مع بعض ${u.promoBlocks} مرة (السيستم رفض)`]);
+          const unpaid = d.orders.filter((o) => ['instapay', 'wallet', 'deposit'].includes(o.payment) && !o.paid && !['cancelled', 'delivered'].includes(o.status));
+          if (unpaid.length) al.push(['💳', `${unpaid.length} طلب تحويل لسه ماتأكدش دفعه: ${unpaid.map((o) => o.number).join('، ')}`]);
+          const cbSoon = liveLots.filter((e) => e.validUntil && Date.parse(e.validUntil) - nowI < 14 * DAY);
+          if (cbSoon.length) al.push(['⏰', `${money(cbSoon.reduce((s2, e) => s2 + e.remaining, 0))} كاش باك هيخلص خلال أسبوعين ولسه ماصرفوش`]);
+          const wSoon = wRows.filter((r) => !r.wait && r.left > 0 && r.left <= 14);
+          if (wSoon.length) al.push(['🛡️', `ضمان ${wSoon.map((r) => r.n).join('، ')} هيخلص خلال ${Math.min(...wSoon.map((r) => r.left))} يوم`]);
+          const cart0 = d.carts.find((c) => nowI - Date.parse(c.updatedAt) < 7 * DAY && c.status !== 'recovered');
+          if (cart0) al.push(['🛒', `ساب سلة بـ ${money(cart0.total || 0)} من ${Math.floor((nowI - Date.parse(cart0.updatedAt)) / DAY) || 'أقل من'} يوم`]);
+          if (seg.includes('خطر') || seg.includes('نايم')) al.push(['📉', `بقاله ${since} يوم مااشتراش — ابعتله عرض يرجّعه`]);
+          // 4️⃣ رسايل واتساب جاهزة
+          const ph = u.account === 'wholesale' ? String(u.phone).replace(/\D/g, '') : '2' + String(u.phone).replace(/\D/g, '');
+          const first = String(u.name || '').split(' ')[0];
+          const recTxt = recs.length ? '\n' + recs.slice(0, 3).map((p) => `• ${p.name} — ${money(p.price)}\n${location.origin}/product.html?id=${encodeURIComponent(p.id)}`).join('\n') : '';
+          const tpl = [];
+          if (cb.balance > 0) tpl.push(['💰 فكّره برصيده', `أهلاً ${first} 👋 عندك ${money(cb.balance)} رصيد كاش باك في ${SITE.name}${perNext ? ` — تقدر تخصم منه لحد ${money(perNext)} في طلبك الجاي` : ''}${cbSoon.length ? ` ⏰ وجزء منه بيخلص قريب` : ''}. محتاج حاجة لعربيتك؟${recTxt}`]);
+          if (wSoon.length) tpl.push(['🛡️ الضمان قرّب يخلص', `أهلاً ${first} 👋 حابين نفكّرك إن ضمان ${wSoon[0].n} فاضل عليه ${wSoon[0].left} يوم. لو حاسس بأي حاجة فيها ابعتلنا دلوقتي ونشوفها تحت الضمان 🙏`]);
+          if (due.length) tpl.push(['🔧 وقت الصيانة', `أهلاً ${first} 👋 ${due[0].part} اللي ركبته معانا بقاله حوالي ${due[0].m} شهر — غالباً قرّب ميعاد تغييره. تحب نجهزلك واحد${model ? ' لـ ' + model : ''}؟${recTxt}`]);
+          if (cart0) tpl.push(['🛒 سلة متروكة', `أهلاً ${first} 👋 شفنا إنك سبت قطع في السلة على ${SITE.name} (${(cart0.items || []).map((i) => i.name).slice(0, 2).join('، ')}). محتاج مساعدة تكمّل الطلب أو تتأكد إنها تركب؟`]);
+          if (seg.includes('خطر') || seg.includes('نايم')) tpl.push(['📉 رجّعه', `أهلاً ${first} 👋 وحشتنا في ${SITE.name}! عربيتك${model ? ' الـ ' + model : ''} محتاجة حاجة؟ عندنا قطع جديدة ومستعملة بضمان${recTxt}`]);
+          if (seg.includes('VIP')) tpl.push(['🥇 شكر VIP', `أهلاً ${first} 👋 شكراً إنك من أهم عملاء ${SITE.name} 🙏 أي قطعة محتاجها كلّمنا مباشرة وهنجهزهالك بأولوية.`]);
+          if (!tpl.length) tpl.push(['👋 سلام', `أهلاً ${first} 👋 معاك ${SITE.name}. لو عربيتك${model ? ' الـ ' + model : ''} محتاجة أي قطعة إحنا موجودين.${recTxt}`]);
+          return `<div class="ci-wrap">
+            <div class="ci-seg" style="--sc:${segC}"><div><b>${seg}</b><small>${esc(segWhy)}</small></div>
+              <div class="ci-score"><svg viewBox="0 0 36 36"><path d="M18 2a16 16 0 1 1 0 32 16 16 0 1 1 0-32" fill="none" stroke="#e2e8f0" stroke-width="4"/><path d="M18 2a16 16 0 1 1 0 32 16 16 0 1 1 0-32" fill="none" stroke="${segC}" stroke-width="4" stroke-dasharray="${score} 100" stroke-linecap="round"/></svg><b>${score}</b><small>تقييم</small></div>
+              <div class="ci-kv"><span>متوسط الطلب<b>${money(aov)}</b></span><span>آخر طلب<b>${since == null ? '—' : since === 0 ? 'النهارده' : since + ' يوم'}</b></span><span>إلغاء/مرتجع<b>${canc}/${rets}</b></span></div></div>
+            ${al.length ? `<div class="ci-alerts">${al.map(([i, x]) => `<div><span>${i}</span>${esc(x)}</div>`).join('')}</div>` : '<div class="ci-alerts ok"><div><span>✅</span>مفيش أي تنبيهات على العميل ده</div></div>'}
+            <div class="ci-recs"><h4>🎯 اعرض عليه إيه؟ ${model ? `<small>(لعربيته ${esc(model)})</small>` : '<small>(سجّل عربيته علشان الاقتراحات تبقى أدق)</small>'}</h4>
+              ${due.length ? `<div class="ci-due">${due.slice(0, 3).map((x) => `🔧 <b>${x.part}</b> — اشتراه من ${x.m} شهر، قرّب ميعاد تغييره`).join('<br>')}</div>` : ''}
+              ${recs.length ? `<div class="ci-rgrid">${recs.map((p) => `<a href="/product.html?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${firstImage(p) ? `<img src="${esc(firstImage(p))}" loading="lazy">` : '<span>🔧</span>'}<small>${esc(p.name)}</small><b>${money(p.price)}</b></a>`).join('')}</div>` : '<div class="muted" style="font-size:13px;">مفيش اقتراحات كفاية لسه</div>'}</div>
+            <div class="ci-tpl"><h4>💬 رسايل جاهزة</h4>${tpl.map(([l, m]) => `<a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(m)}">${l}</a>`).join('')}</div>
+          </div>`;
+        };
         const T = [['sum', '📋 ملخص'], ['cb', `💰 الكاش باك والضمان${cb.balance + cb.pending ? ' (' + money(cb.balance + cb.pending) + ')' : ''}`], ['tl', '🕓 كل اللي عمله'], ['car', '🚗 العربية والسجل'], ['orders', `📦 الطلبات (${d.orders.length})`], ['pts', '⭐ النقاط والتحكم']];
         body.innerHTML = `
           <div class="cu-head"><div><h2 style="margin:0;">${esc(u.name)} ${u.blocked ? '<span class="status-pill st-cancelled">موقوف</span>' : ''}</h2>
@@ -2999,6 +3068,7 @@ ${items}
               ${[['🛒', 'اشترى من فيكست', money(spentFx)], ['🏪', 'صرف بره', money(spentOut)], ['📦', 'طلبات', `${ok.length} / ${d.orders.length}`], ['⭐', 'نقاط', u.points || 0], ['💰', 'كاش باك', money(cb.balance) + (cb.pending ? ` <small>(+${money(cb.pending)} معلّق)</small>` : '')], ['💳', 'رصيد', money(u.credit || 0)], ['⚠️', 'مشاكل مفتوحة', openIss.length], ['🤝', 'دعا', d.invited.length], ['🚗', 'العربية', car.model ? `${esc(car.model)} ${car.year || ''}` : '—']]
                 .map(([i, l, v]) => `<div class="cd-tile"><span class="cd-ic">${i}</span><small>${l}</small><b>${v}</b></div>`).join('')}
             </div>
+            ${insightsHtml()}
             ${openIss.length ? `<div class="cd-issues"><b>⚠️ مشاكل عربيته دلوقتي:</b> ${openIss.map((e) => `<span>${esc(e.title)}</span>`).join('')}
               <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/2${esc(u.phone)}?text=${encodeURIComponent(`أهلاً ${u.name} 👋 شفنا إن عربيتك ${car.model || ''} فيها: ${openIss.map((e) => e.title).join('، ')} — نجهّزلك القطع؟`)}">💬 اعرض عليه القطع</a></div>` : ''}
             <label>📝 ملاحظة داخلية عن العميل</label><textarea id="cu-note" rows="2">${esc(u.adminNote || '')}</textarea>
