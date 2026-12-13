@@ -144,11 +144,15 @@ export default async function handler(req, res) {
         if (!(Number(product.price) > 0)) {
           return res.status(400).json({ error: `"${product.name}" سعره بيتحدد عند الطلب — كلّمنا واتساب` });
         }
-        if (product.stock < qty) {
-          return res.status(400).json({ error: `الكمية المتاحة من "${product.name}" هي ${product.stock} فقط` });
+        // 🚚 القطعة خلصت بس فيه شحنة جاية: بتتحجز من الشحنة (دفع مقدّم)
+        const inc = product.incoming && Date.parse(product.incoming.eta) ? product.incoming : null;
+        const preAv = inc ? Math.max(0, inc.qty - (inc.reserved || 0)) : 0;
+        const isPre = !(Number(product.stock) > 0) && preAv >= qty && body.mode !== 'wholesale';
+        if (product.stock < qty && !isPre) {
+          return res.status(400).json({ error: preAv && !(Number(product.stock) > 0) ? `متاح حجز ${preAv} بس من "${product.name}" من الشحنة الجاية` : `الكمية المتاحة من "${product.name}" هي ${product.stock} فقط` });
         }
         // 🔒 وقت المهرجان: فيه قطع محجوزة لعملاء تانيين لسه في السلة
-        if (flashOn && fcfg.boost.reserveMin) {
+        if (!isPre && flashOn && fcfg.boost.reserveMin) {
           const held = await heldByOthers(product.id, String(body.sid || ''));
           if (product.stock - held < qty) {
             return res.status(409).json({ error: `«${product.name}» محجوزة دلوقتي في سلة عميل تاني — لو ما كمّلش هترجع خلال دقايق، جرّب تاني` });
@@ -175,6 +179,7 @@ export default async function handler(req, res) {
           positions: cleanPosMap(item.positions, product.positions),
         });
         fullSub += Number(product.price) * qty;
+        if (isPre) orderItems[orderItems.length - 1].preorder = { eta: inc.eta };
         if (tierOn && flashFor0(product) === Number(product.price) && !festOn(product)) {
           const o = tierOffer(product, tcfg, Date.now(), FLASH_GRACE_MS);
           const ch = o && pickFor(o);
@@ -188,6 +193,10 @@ export default async function handler(req, res) {
         }
       }
 
+      // 🚚 الحجز من شحنة جاية بالدفع المقدّم بس
+      if (orderItems.some((i) => i.preorder) && !['card', 'instapay', 'wallet', 'deposit'].includes(body.payment)) {
+        return res.status(400).json({ error: '🚚 حجز القطع اللي جاية بيكون بالدفع المقدّم أو بعربون (انستاباي · محفظة · فيزا · عربون)' });
+      }
       // 💳 قطع «اختار عرضك» بالدفع المقدّم بس (انستاباي / فيزا / عربون)
       // 📋 شروط الاختيار (أقل طلب / مسجّل / أول طلب / طرق الدفع)
       if (usedChoices.size) {
@@ -275,6 +284,12 @@ export default async function handler(req, res) {
       // خصم المخزون + عدّاد المبيعات
       for (const item of orderItems) {
         const product = products.find((p) => p.id === item.id);
+        if (item.preorder && product.incoming) {
+          // 🚚 حجز من الشحنة الجاية: بيتخصم من الشحنة مش من المخزون
+          product.incoming.reserved = (Number(product.incoming.reserved) || 0) + item.qty;
+          product.sold = (product.sold || 0) + item.qty;
+          continue;
+        }
         product.stock -= item.qty;
         product.sold = (product.sold || 0) + item.qty;
         if (item.variant && Array.isArray(product.variants)) {
@@ -367,6 +382,8 @@ export default async function handler(req, res) {
       }
 
       // ⏳ مهلة دفع قطع العرض (القطعة محجوزة للعميل لحد المعاد ده)
+      // 🚚 حجز من شحنة جاية: نسجّل أبعد ميعاد وصول في الطلب
+      { const etas = orderItems.filter((i) => i.preorder).map((i) => i.preorder.eta).sort(); if (etas.length) order.preorderEta = etas[etas.length - 1]; }
       if (tierPrepay && order.payment !== 'card') order.payBy = new Date(Date.now() + tcfg.payMins * 6e4).toISOString();
       // 💵 عربون والباقي عند الاستلام — المبلغ بيتحسب هنا (مش من المتصفح) عشان محدش يغيّره
       if (order.payment === 'deposit') {
@@ -548,6 +565,7 @@ export default async function handler(req, res) {
           for (const it of order.items || []) {
             const p = products.find((x) => x.id === it.id);
             if (!p) continue;
+            if (it.preorder && p.incoming) { p.incoming.reserved = Math.max(0, (Number(p.incoming.reserved) || 0) - it.qty); p.sold = Math.max(0, (p.sold || 0) - it.qty); continue; }
             p.stock = (Number(p.stock) || 0) + it.qty;
             p.sold = Math.max(0, (p.sold || 0) - it.qty);
             if (hasSideStock(p) && it.positions) for (const [k, q] of Object.entries(it.positions)) p.positionStock[k] = (Number(p.positionStock[k]) || 0) + q;

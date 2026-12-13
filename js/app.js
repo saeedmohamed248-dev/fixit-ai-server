@@ -1494,9 +1494,27 @@ function wsCard(p) {
   </a>`;
 }
 
+// 🚚 شحنة جاية: القطعة خلصت بس تقدر تتحجز من الشحنة اللي جاية
+function incomingOf(p) {
+  const i = p && p.incoming;
+  if (!i || !Date.parse(i.eta)) return null;
+  const left = Math.max(0, (Number(i.qty) || 0) - (Number(i.reserved) || 0));
+  return { ...i, left, days: Math.ceil((new Date(i.eta).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5) };
+}
+function preorderable(p) { const i = incomingOf(p); return Boolean(!isWholesale() && !(Number(p.stock) > 0) && i && i.left > 0); }
+function etaText(i) {
+  const en = LANG === 'en';
+  if (!i) return { d: '', rel: '' };
+  const d = new Date(i.eta).toLocaleDateString(en ? 'en-GB' : 'ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+  const rel = i.days <= 0 ? (en ? 'today' : 'النهارده') : i.days === 1 ? (en ? 'tomorrow' : 'بكره') : en ? `in ${i.days} days` : `بعد ${i.days} يوم`;
+  return { d, rel };
+}
+// عميل بيحجز من شحنة جاية: نعامل «المتاح للحجز» كأنه المخزون (السيرفر بيتأكد تاني)
+function asPreorder(p) { if (!preorderable(p)) return p; const i = incomingOf(p); return { ...p, stock: i.left, _pre: i }; }
 function productCard(p) {
   if (isWholesale()) return wsCard(p);
-  const out = p.stock <= 0;
+  const pre = preorderable(p) ? incomingOf(p) : null;
+  const out = p.stock <= 0 && !pre;
   const discount = !isWholesale() && p.oldPrice > p.price ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
   return `
   <a class="card ${out ? 'card-out' : ''}" href="${productUrl(p)}">
@@ -1507,6 +1525,7 @@ function productCard(p) {
       ${isNewArrival(p) && !p.cashFest && !p.flash ? `<span class="new-ribbon">${t('new_arrival')}</span>` : ''}
       ${productMedia(p).some((m) => m.type === 'video') ? `<span class="video-tag">▶ ${LANG === 'en' ? 'Video' : 'فيديو'}</span>` : ''}
       <button type="button" class="card-wish ${inWishlist(p.id) ? 'on' : ''}" data-wish="${esc(p.id)}" aria-label="${LANG === 'en' ? 'Save' : 'المفضلة'}">${inWishlist(p.id) ? '❤️' : '🤍'}</button>
+      ${pre ? `<span class="pre-tag">🚚 ${LANG === 'en' ? `Pre-order · arrives ${etaText(pre).rel}` : `احجزها · توصل ${etaText(pre).rel}`}</span>` : ''}
     </div>
     <div class="card-body">
       <div class="card-badges">

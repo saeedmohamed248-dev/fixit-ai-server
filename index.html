@@ -20,7 +20,7 @@
   <meta name="theme-color" content="#101828">
   <!-- 🇪🇬 الرئيسية = قطاعي مصر. تاجر جملة مسجّل بس هو اللي بيتحوّل لمكتب التجارة؛ أي حد تاني بيرجع للقطاعي -->
   <script>try{if(localStorage.getItem('mode')==='wholesale'){var u=JSON.parse(localStorage.getItem('user')||'null');if(u&&u.account==='wholesale')location.replace('/trade.html');else localStorage.setItem('mode','retail');}}catch(e){}</script>
-  <link rel="stylesheet" href="/css/style.css?v=20261214a">
+  <link rel="stylesheet" href="/css/style.css?v=20261214b">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"AutoPartsStore","name":"Fixit Spare Parts","alternateName":"FixIt","url":"https://fixitauto.parts/","telephone":"+201125157767","address":{"@type":"PostalAddress","streetAddress":"الحي العاشر، مدينة نصر","addressLocality":"Nasr City","addressRegion":"Cairo","addressCountry":"EG"},"hasMap":"https://share.google/InODxiIyOGIAOBHaM","priceRange":"$$","logo":"https://fixitauto.parts/assets/fixit-logo-square.png","image":"https://fixitauto.parts/assets/fixit-logo-square.png","areaServed":{"@type":"Country","name":"Egypt"},"currenciesAccepted":"EGP","openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],"opens":"12:00","closes":"23:00"}],"brand":[{"@type":"Brand","name":"BMW"},{"@type":"Brand","name":"MINI"}]}</script>
   <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebSite", "name": "FixIt", "url": "https://fixitauto.parts/", "inLanguage": ["ar", "en"], "potentialAction": {"@type": "SearchAction", "target": "https://fixitauto.parts/shop.html?q={search_term_string}", "query-input": "required name=search_term_string"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "منين أشتري قطع غيار BMW أصلية في مصر؟", "acceptedAnswer": {"@type": "Answer", "text": "FixIt متخصص في قطع غيار BMW وميني كوبر بس — جديد ومستعمل وارد أوروبا وأمريكا، كل قطعة بتتفحص قبل البيع وعليها ضمان، ومحلنا في الحي العاشر بمدينة نصر بالقاهرة مع شحن لكل المحافظات."}}, {"@type": "Question", "name": "هل قطع الغيار المستعملة عليها ضمان؟", "acceptedAnswer": {"@type": "Answer", "text": "أيوه، القطع المستعملة الوارد بتتفحص وبتتباع بضمان. تفاصيل مدة الضمان والاستبدال موجودة في صفحة السياسات."}}, {"@type": "Question", "name": "إزاي أعرف القطعة المناسبة لعربيتي؟", "acceptedAnswer": {"@type": "Answer", "text": "اختار موديل عربيتك (زي F30 أو E90 أو R56) من “عربيتي”، أو ابعتلنا رقم الشاسيه (VIN) على واتساب ونحدد لك رقم القطعة الصح."}}, {"@type": "Question", "name": "لو القطعة مش موجودة على الموقع أعمل إيه؟", "acceptedAnswer": {"@type": "Answer", "text": "اطلبها من صفحة “اطلب قطعتك” بالاسم أو رقم القطعة، وهنكلمك خلال ٥ دقايق في مواعيد العمل (١٢ الظهر – ١١ بالليل) بالسعر والمدة."}}, {"@type": "Question", "name": "بتشحنوا لكل محافظات مصر؟", "acceptedAnswer": {"@type": "Answer", "text": "أيوه، بنشحن لكل المحافظات، وممكن تستلم من المحل في مدينة نصر."}}, {"@type": "Question", "name": "إيه موديلات BMW وميني اللي بتوفروا قطعها؟", "acceptedAnswer": {"@type": "Answer", "text": "كل فئات BMW (الفئة 1 و3 و5 و7 و X1 و X3 و X5 و X6) من E36 لحد G20 و G30، وميني كوبر R56 و R55 و R60 و F56 و F55 و F54 و F60."}}]}]</script>
   <link rel="manifest" href="/manifest.json">
@@ -82,6 +82,15 @@
     </section>
 
     <!-- عروض -->
+    <!-- 🚚 جاية قريب: قطع في الشحنة الجاية تتحجز من دلوقتي -->
+    <section class="ds-sec pre-sec" style="display: none;" id="incoming-section">
+      <div class="container">
+        <div class="section-head"><h2 id="incoming-title">🚚 جاية قريب — احجزها قبل ما توصل</h2></div>
+        <p class="muted" id="incoming-sub" style="margin:-6px 0 12px;"></p>
+        <div class="hscroll ds-rail" id="incoming-grid"></div>
+      </div>
+    </section>
+
     <section class="ds-sec" style="display: none;" id="deals-section">
       <div class="container">
         <div class="section-head"><h2 data-i18n="sec_deals">عروض وخصومات</h2><a href="/shop.html" data-i18n="view_all">عرض الكل ←</a></div>
@@ -183,9 +192,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261214a"></script>
-  <script src="/js/i18n.js?v=20261214a"></script>
-  <script src="/js/app.js?v=20261214a"></script>
+  <script src="/js/config.js?v=20261214b"></script>
+  <script src="/js/i18n.js?v=20261214b"></script>
+  <script src="/js/app.js?v=20261214b"></script>
   <script>
     renderLayout('home');
     document.title = t('title_home');
@@ -292,6 +301,16 @@
         <small>${b}</small><b>${m}</b><span>${n}</span><em>${y}</em>
       </a>`).join('');
 
+    // 🚚 جاية قريب
+    api('/products?incoming=1').then((list) => {
+      const items = (list || []).filter(preorderable).sort((a, b) => Date.parse(a.incoming.eta) - Date.parse(b.incoming.eta)).slice(0, 12);
+      if (!items.length) return;
+      const en = LANG === 'en';
+      document.getElementById('incoming-title').textContent = en ? '🚚 Arriving soon — reserve before it lands' : '🚚 جاية قريب — احجزها قبل ما توصل';
+      document.getElementById('incoming-sub').textContent = en ? 'Parts on their way to us. Reserve now with a deposit — we ship the moment they arrive, and refund in full if the shipment is delayed.' : 'قطع في الطريق لينا. احجز دلوقتي بعربون — أول ما توصل بنشحنهالك، ولو الشحنة اتأخرت فلوسك بترجع كاملة.';
+      document.getElementById('incoming-grid').innerHTML = items.map(productCard).join('');
+      document.getElementById('incoming-section').style.display = '';
+    }).catch(() => {});
     api('/products').then((products) => {
       products = wsCatalogFilter(products);
       // 🖼️ موزاييك الهيرو: قطع حقيقية بصورها (من اختيار الأدمن، وإلا الأكثر مبيعاً اللي ليها صور)
