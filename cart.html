@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261214a">
+  <link rel="stylesheet" href="/css/style.css?v=20261214b">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,9 +29,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261214a"></script>
-  <script src="/js/i18n.js?v=20261214a"></script>
-  <script src="/js/app.js?v=20261214a"></script>
+  <script src="/js/config.js?v=20261214b"></script>
+  <script src="/js/i18n.js?v=20261214b"></script>
+  <script src="/js/app.js?v=20261214b"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -172,7 +172,7 @@
         return;
       }
       try {
-        allProducts = await api('/products');
+        allProducts = (await api('/products')).map(asPreorder); // 🚚 القطع اللي بتتحجز من شحنة جاية
         // 🧹 نشيل من السلة اللي خلص أو اتشال أو سعره عند الطلب، ونظبط الكميات على المخزون —
         //    غير كده السلة كانت بتلف في حلقة تحميل لا نهائية، والطلب بيترفض من غير ما العميل يعرف ليه
         const removed = [], moved = [];
@@ -301,6 +301,7 @@
             <div>
               <h4><a href="${productUrl(p)}">${esc(pname(p))}</a>${p._var ? ` <span class="var-chip">🎨 ${esc(p._var)}</span>` : ''}</h4>
               ${choiceLine(p)}
+              ${p._pre ? `<div class="pre-line">🚚 ${LANG === 'en' ? `Pre-order · arrives ${etaText(p._pre).rel} (${etaText(p._pre).d})` : `حجز · بتوصل ${etaText(p._pre).rel} (${etaText(p._pre).d})`}</div>` : ''}
               <div class="sub">${conditionBadge(p)} <span class="sku">${esc(p.sku)}</span> ${off > 0 ? `<span class="badge badge-new">−${off}%</span>` : ''}</div>
               ${deliveryBadge(p, 'cart-delivery')}
               <div class="price" style="font-size: 15px;">${d === null ? t('price_request') : money(d)} ${d !== null ? `<small style="color:var(--muted);">× ${cart[p.id]} = <b>${line}</b></small>` : ''}</div>
@@ -504,10 +505,12 @@
       if (tItems.length && !tCash && tSave) offerChoice = 'disc';
       const tNone = tItems.length > 0 && !tSave && !tCash;
       tierActiveNow = !useCashback && tItems.some((p) => itemChoice(p));
+      const preItems = items.filter((p) => p._pre);
       // 💳 طرق الدفع المسموحة: دفع مقدّم للعرض + شرط الاختيار اللي اتاخد
       { const usedC = new Set(tItems.map(itemChoice).filter(Boolean));
         let ap = tItems.length && !tNone && !useCashback && TT0.payOnly !== false ? ['card', 'instapay', 'wallet', 'deposit'] : null;
         usedC.forEach((k) => { const ps = ((k === 'disc' ? TT0.discCond : TT0.cashCond) || {}).pays || []; if (ps.length) ap = (ap || ['card', 'instapay', 'wallet', 'deposit', 'cod', 'installments']).filter((x) => ps.includes(x)); });
+        if (preItems.length) ap = (ap || ['card', 'instapay', 'wallet', 'deposit']).filter((x) => ['card', 'instapay', 'wallet', 'deposit'].includes(x)); // 🚚 الحجز بالدفع المقدّم
         allowedPays = ap; }
       const optCd = (k) => { const e = tItems.map((p) => p.tier[k === 'disc' ? 'discEndsAt' : 'cashEndsAt']).filter(Boolean).sort()[0]; return e && Date.parse(e) - nowSrv() < 2 * 864e5 ? `<small class="op-cd">⏳ ${LANG === 'en' ? 'ends in' : 'باقي'} <b data-op-cd="${esc(e)}">${cdText(Date.parse(e) - nowSrv())}</b></small>` : ''; };
       const optBtn = (k) => {
@@ -561,6 +564,7 @@
               <h4><a href="${productUrl(p)}">${esc(pname(p))}</a>${p._var ? ` <span class="var-chip">🎨 ${esc(p._var)}</span>` : ''}</h4>
               <div class="sub">${conditionBadge(p)} ${esc(p.sku)}</div>
               ${choiceLine(p)}
+              ${p._pre ? `<div class="pre-line">🚚 ${LANG === 'en' ? `Pre-order · arrives ${etaText(p._pre).rel} (${etaText(p._pre).d})` : `حجز · بتوصل ${etaText(p._pre).rel} (${etaText(p._pre).d})`}</div>` : ''}
               <div class="price" style="font-size: 15px;">${effPrice(p) !== p.price ? `<s style="color:var(--muted);font-weight:400;font-size:13px;">${money(p.price)}</s> ` : ''}${money(effPrice(p))}${p.tier ? ` ${itemChoice(p) ? `<span class="tier-mini ${itemChoice(p)}">${itemChoice(p) === 'disc' ? `🟠 -${p.tier.disc}%` : `🔵 +${money(tierCashOf(p) * cart[p.id])}`}</span>` : ''}` : ''}</div>
             </div>
             <div class="actions">

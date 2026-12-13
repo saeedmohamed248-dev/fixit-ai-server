@@ -6,7 +6,7 @@
 // DELETE /api/products?id=p1      → حذف منتج (إدارة)
 import { flashConfig, withFlash } from '../flash.js';
 import { tierConfig, withTier } from '../tiers.js';
-import { getSettings, getProducts, saveProducts, logActivity, getNotify, getUsers } from '../db.js';
+import { getSettings, getProducts, saveProducts, logActivity, getNotify, getUsers, getOrders } from '../db.js';
 import { autoPush } from '../autopush.js';
 import { adminIdentity, cors, requireAdmin, productCategory, productBrand, productSupplier, searchScore, carCodes, PRIORITY_MAKES } from '../util.js';
 
@@ -64,12 +64,15 @@ export default async function handler(req, res) {
       // 🚫 إخفاء المنتجات اللي مخزونها صفر من المتجر تلقائياً (المتجر يعرض المتاح بس).
       //    ?all=1 بيرجّع الكل (للإدارة/الأدوات). المنتج بيفضل محفوظ — بس مش بيظهر
       //    في القوايم، ويرجع لوحده أول ما مخزونه يزيد من مزامنة موس تك.
-      if (!all) list = list.filter((p) => Number(p.stock) > 0);
+      // 🚚 القطعة اللي خلصت بس عليها شحنة جاية متاح منها حجز بتفضل ظاهرة (للحجز)
+      const preOk = (p) => p.incoming && Number(p.incoming.qty) > (Number(p.incoming.reserved) || 0) && Date.parse(p.incoming.eta);
+      if (!all) list = list.filter((p) => Number(p.stock) > 0 || preOk(p));
       if (brand === 'OTHER') list = list.filter((p) => !PRIORITY_MAKES.includes(p.brand));
       else if (brand) list = list.filter((p) => p.brand === brand);
       if (category) list = list.filter((p) => p.category === category);
       if (condition) list = list.filter((p) => p.condition === condition);
       // 🏷️ ?sale=1 → المنتجات اللي عليها خصم بس (فلاش أو سعر قديم مشطوب)
+      if (req.query.incoming) list = list.filter((p) => p.incoming && p.incoming.qty > (p.incoming.reserved || 0) && Date.parse(p.incoming.eta) > Date.now() - 864e5);
       if (req.query.sale) list = list.filter((p) => p.flash || p.cashFest || p.tier || p.tierSoon || Number(p.oldPrice) > Number(p.price));
       if (model) { const M = String(model).toUpperCase(); list = list.filter((p) => p.fits.includes(M)); }
       if (q) {
@@ -135,6 +138,7 @@ export default async function handler(req, res) {
         positionStock: cleanPosStock(body.positionStock, body.positions),
         partNumbers: cleanBundle(body.partNumbers),
         variants: cleanVariants(body.variants), variantLabel: String(body.variantLabel || '').slice(0, 30),
+        incoming: cleanIncoming(body.incoming, null),
         description: body.description || '',
         // 🏬 توزيع الفروع + الفرع الافتراضي للشحن (بيتملّي من مزامنة موس تك)
         branches: Array.isArray(body.branches) ? body.branches : [],
@@ -168,6 +172,22 @@ export default async function handler(req, res) {
       if (updated.positionStock && Object.keys(updated.positionStock).length) updated.stock = Object.values(updated.positionStock).reduce((a, b) => a + b, 0);
       if ('partNumbers' in body) updated.partNumbers = cleanBundle(body.partNumbers);
       if ('variants' in body) updated.variants = cleanVariants(body.variants);
+      if ('incoming' in body) updated.incoming = cleanIncoming(body.incoming, before.incoming);
+      // 🚚 الشحنة وصلت: اللي مش محجوز ينزل في المخزون، والمحجوز خلاص متباع لأصحاب الحجوزات
+      if (body.arrived && before.incoming) {
+        const free = Math.max(0, (Number(before.incoming.qty) || 0) - (Number(before.incoming.reserved) || 0));
+        updated.stock = (Number(before.stock) || 0) + free;
+        updated.incoming = null;
+        updated.arrivedAt = new Date().toISOString();
+        delete updated.arrived;
+        // 🔔 إشعار لكل عميل حاجز القطعة دي إنها وصلت
+        try {
+          const uids = [...new Set((await getOrders()).filter((o) => o.status !== 'cancelled' && o.userId && (o.items || []).some((i) => i.id === before.id && i.preorder)).map((o) => o.userId))];
+          await Promise.all(uids.map((uid) => autoPush('stock', { uid }, { title: '🎉 القطعة اللي حجزتها وصلت!', body: `${before.name} وصلت — بنجهز طلبك ونبعتهولك`, url: '/account.html' })));
+        } catch {}
+        await logActivity('product', `🚚 وصلت شحنة "${before.name}": ${before.incoming.qty} قطعة (${before.incoming.reserved || 0} محجوزة + ${free} للمخزون)`);
+      }
+      delete updated.arrived;
       if ('variantLabel' in body) updated.variantLabel = String(body.variantLabel || '').slice(0, 30);
       updated.price = Number(updated.price) || 0;
       updated.oldPrice = Number(updated.oldPrice) || 0;
@@ -304,6 +324,14 @@ export function autoDescription(p) {
 }
 
 // 🎨 اختيارات القطعة (ألوان/أنواع): [{ name, price (0 = نفس السعر), stock ('' = من مخزون القطعة), image }]
+// 🚚 شحنة جاية: تاريخ الوصول + الكمية + المحجوز منها (reserved بيتعدّل من الطلبات بس)
+export function cleanIncoming(x, prev) {
+  if (!x || typeof x !== 'object') return null;
+  const eta = String(x.eta || '').slice(0, 25);
+  const qty = Math.max(0, Math.floor(Number(x.qty) || 0));
+  if (!eta || !Date.parse(eta) || !qty) return null;
+  return { eta, qty, reserved: Math.min(qty, Math.max(0, Math.floor(Number(prev && prev.reserved) || 0))), note: String(x.note || '').slice(0, 120) };
+}
 function cleanVariants(v) {
   if (!Array.isArray(v)) return [];
   const seen = new Set();

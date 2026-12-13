@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261214a">
+  <link rel="stylesheet" href="/css/style.css?v=20261214b">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -68,9 +68,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261214a"></script>
-  <script src="/js/i18n.js?v=20261214a"></script>
-  <script src="/js/app.js?v=20261214a"></script>
+  <script src="/js/config.js?v=20261214b"></script>
+  <script src="/js/i18n.js?v=20261214b"></script>
+  <script src="/js/app.js?v=20261214b"></script>
   <script>
     window.SKIP_AUTOVIEW = true; // نسجّل زيارة المنتج بنفسنا مع رقم القطعة
     renderLayout('shop');
@@ -131,7 +131,8 @@
         return;
       }
       try {
-        const p = product = await api('/products?id=' + encodeURIComponent(id));
+        // 🚚 لو خلصت وفيه شحنة جاية: «المتاح للحجز» بيبقى هو المخزون، والصفحة بتتحول لحجز
+        const p = product = asPreorder(await api('/products?id=' + encodeURIComponent(id)));
         // 🇦🇪 قطعة فرع الإمارات بتتباع جملة بس — لو اتفتحت من المتجر المصري نوضّح ونحوّل
         if (!isWholesale() && !wsCatalogFilter([p]).length) {
           container.innerHTML = `<div class="empty-state"><span class="icon">🇦🇪</span>
@@ -170,6 +171,15 @@
               <div class="tb-opts">${p.tier.disc ? `<div class="tb-o d"><small>${LANG === 'en' ? 'Instant discount' : 'خصم فوري'} ${p.tier.disc}%</small><b>${money(p.tier.discPrice)}</b><span>${LANG === 'en' ? 'you save' : 'توفّر'} ${money(p.price - p.tier.discPrice)}</span>${p.tier.discEndsAt && p.tier.discEndsAt !== p.tier.endsAt ? `<i class="tb-cd2">⏳ <b data-flash-cd-tier="${esc(p.tier.discEndsAt)}">${cdText(Date.parse(p.tier.discEndsAt) - nowSrv())}</b></i>` : ''}${tierCondText((window.TIERS || {}).discCond) ? `<i class="tb-cond">${tierCondText(TIERS.discCond)}</i>` : ''}</div>` : ''}
               ${p.tier.cash ? `<div class="tb-o c"><small>${LANG === 'en' ? 'Cashback' : 'كاش باك'} ${p.tier.cash}%</small><b>+${money(p.tier.cashAmt)}</b><span>${LANG === 'en' ? 'credit for your next orders' : 'رصيد لطلباتك الجاية'}</span>${tierNet(p, p.tier)}${p.tier.cashEndsAt && p.tier.cashEndsAt !== p.tier.endsAt ? `<i class="tb-cd2">⏳ <b data-flash-cd-tier="${esc(p.tier.cashEndsAt)}">${cdText(Date.parse(p.tier.cashEndsAt) - nowSrv())}</b></i>` : ''}${tierCondText((window.TIERS || {}).cashCond) ? `<i class="tb-cond">${tierCondText(TIERS.cashCond)}</i>` : ''}</div>` : ''}</div>
               ${p.tier.endsAt ? `<div class="tb-cd">⏳ ${LANG === 'en' ? 'ends in' : 'العرض بيخلص بعد'} <b data-flash-cd-tier="${esc(p.tier.endsAt)}">${cdText(Date.parse(p.tier.endsAt) - nowSrv())}</b></div>` : ''}${tierHowTo()}</div>` : ''}
+            ${p._pre ? (() => { const e = etaText(p._pre); return `<div class="pre-box">
+              <div class="pb-h">🚚 ${LANG === 'en' ? 'Arriving in the next shipment' : 'جاية في الشحنة الجاية'}</div>
+              <div class="pb-eta"><b>${e.d}</b><span>${e.rel}</span></div>
+              <ul>
+                <li>📦 ${LANG === 'en' ? `${p._pre.left} available to reserve${p._pre.reserved ? ` · ${p._pre.reserved} already reserved` : ''}` : `متاح للحجز ${p._pre.left} قطعة${p._pre.reserved ? ` · اتحجز منها ${p._pre.reserved}` : ''}`}</li>
+                <li>🔒 ${LANG === 'en' ? 'Reserve now with a deposit or prepayment — it\'s held in your name' : 'احجزها دلوقتي بعربون أو دفع مقدّم — بتتشال باسمك'}</li>
+                <li>⚡ ${LANG === 'en' ? 'We prepare and ship it the moment it lands' : 'أول ما توصل بنجهزهالك ونشحنها على طول'}</li>
+                <li>🛡️ ${LANG === 'en' ? 'If the shipment is delayed or cancelled, your money is refunded in full' : 'لو الشحنة اتأخرت أو اتلغت فلوسك بترجعلك كاملة'}</li>
+              </ul>${p._pre.note ? `<small>${esc(p._pre.note)}</small>` : ''}</div>`; })() : ''}
             ${!isWholesale() && !out ? `${tierPromise()}<div class="px-week" id="px-week"></div>${fitCheckBox(p)}` : ''}
             ${p.cashFest ? `<div class="px-flash cash"><span>💰 ${LANG === 'en' ? `Get ${money(Math.round(p.price * p.cashFest.pct / 100))} back as credit (${p.cashFest.pct}%)` : `هتاخد <b>${money(Math.round(p.price * p.cashFest.pct / 100))}</b> رصيد كاش باك (${p.cashFest.pct}%)`}</span>
               <span>${LANG === 'en' ? 'ends in' : 'العرض بيخلص بعد'} <b data-flash-cd>${cdText(Date.parse(p.cashFest.endsAt) - nowSrv())}</b></span></div>${cashHowTo()}` : ''}
@@ -181,14 +191,14 @@
               <span class="pxf-left">${LANG === 'en' ? 'Sale on hold until then' : 'البيع واقف لحد ما يبدأ'}</span>${notifyMeBtn('pxf-notify')}</div>` : ''}
             ${p.flash && p.flash.endsAt ? `<div class="px-flash"><span>⚡ ${LANG === 'en' ? `Flash price — ${p.flash.pct}% off` : `سعر المهرجان — خصم ${p.flash.pct}%`}</span>
               <span>${LANG === 'en' ? 'ends in' : 'بيخلص بعد'} <b data-flash-cd>${cdText(Date.parse(p.flash.endsAt) - nowSrv())}</b></span>
-              ${p.stock <= 5 ? `<span class="pxf-left">🔥 ${LANG === 'en' ? `only ${p.stock} left` : `باقي ${p.stock} بس`}</span>` : ''}</div>
+              ${p.stock <= 5 && !p._pre ? `<span class="pxf-left">🔥 ${LANG === 'en' ? `only ${p.stock} left` : `باقي ${p.stock} بس`}</span>` : ''}</div>
             ${boostOn('proof') ? `<div class="px-proof" id="px-proof"></div>` : ''}` : ''}
             ${wsLocked()
               ? `<div class="note" style="margin:8px 0;">${t('ws_login_required')}<br><a class="btn btn-sm" style="margin-top:8px;" href="/account.html?mode=register&next=${encodeURIComponent(location.pathname + location.search)}">${t('ws_login_cta')}</a></div>`
               : (isWholesale() && wsConf().minOrderNote ? `<div class="note" style="margin:8px 0;">${t('ws_min_note')}</div>` : '')}
             ${deliveryBadge(p)}
             ${!isWholesale() && !out ? cashbackBadge(p, true) : ''}
-            ${!isWholesale() && !out ? (() => { const w = deliveryWindow(); return `<div class="eta-box">${uiIc('truck')}<span>${LANG === 'en' ? `Cairo & Giza: get it <b>${w.label}</b>` : `القاهرة والجيزة: يوصلك <b>${w.label}</b>`}${w.today ? `<small>${LANG === 'en' ? `Order within ${[w.cutoffH && w.cutoffH + 'h', w.cutoffM && w.cutoffM + 'm'].filter(Boolean).join(' ')} for same-day delivery` : `اطلب خلال ${[w.cutoffH && w.cutoffH + ' ساعة', w.cutoffM && w.cutoffM + ' دقيقة'].filter(Boolean).join(' و')} عشان يوصلك في نفس اليوم`}</small>` : ''}<small>${LANG === 'en' ? `Other governorates: ${w.farFrom} or ${w.farTo}` : `باقي المحافظات: ${w.farFrom} أو ${w.farTo}`}</small></span></div>`; })() : ''}
+            ${!isWholesale() && !out && !p._pre ? (() => { const w = deliveryWindow(); return `<div class="eta-box">${uiIc('truck')}<span>${LANG === 'en' ? `Cairo & Giza: get it <b>${w.label}</b>` : `القاهرة والجيزة: يوصلك <b>${w.label}</b>`}${w.today ? `<small>${LANG === 'en' ? `Order within ${[w.cutoffH && w.cutoffH + 'h', w.cutoffM && w.cutoffM + 'm'].filter(Boolean).join(' ')} for same-day delivery` : `اطلب خلال ${[w.cutoffH && w.cutoffH + ' ساعة', w.cutoffM && w.cutoffM + ' دقيقة'].filter(Boolean).join(' و')} عشان يوصلك في نفس اليوم`}</small>` : ''}<small>${LANG === 'en' ? `Other governorates: ${w.farFrom} or ${w.farTo}` : `باقي المحافظات: ${w.farFrom} أو ${w.farTo}`}</small></span></div>`; })() : ''}
             ${tierTableHtml(p)}
             ${isWholesale() ? '' : compatBadge(p)}
             ${!out && dispPrice(p) !== null ? earnBox(Number(dispPrice(p)) || 0) : ''}
@@ -233,7 +243,7 @@
                     <button type="button" data-q="1" aria-label="+">+</button>
                   </div>
                   ${p.flash && boostOn('buyNow') ? `<button class="btn px-buynow" id="buy-now" type="button">⚡ ${LANG === 'en' ? 'Buy now' : 'اشتري دلوقتي'}</button>` : ''}
-                  <button class="btn px-add" id="add-cart">${p.flashSoon || p.tierSoon ? (LANG === 'en' ? '🛒 Add to cart' : '🛒 حطها في السلة') : t('add_cart')}</button>
+                  <button class="btn px-add" id="add-cart">${p._pre ? (LANG === 'en' ? '🚚 Reserve it now' : '🚚 احجزها دلوقتي') : p.flashSoon || p.tierSoon ? (LANG === 'en' ? '🛒 Add to cart' : '🛒 حطها في السلة') : t('add_cart')}</button>
                 </div>
                 <a class="btn btn-green px-wa" target="_blank" rel="noopener"
                    href="${waLink(t('wa_part') + ': ' + pname(p) + ' (' + p.sku + ')')}">${t('ask_wa')}</a>
@@ -261,7 +271,7 @@
               ${warrantyText(p) ? `<tr><td>${LANG === 'en' ? 'Warranty' : 'الضمان'}</td><td>🛡️ ${esc(warrantyText(p))}</td></tr>` : ''}
               <tr><td>${t('condition')}</td><td>${p.condition === 'used' ? t('used_checked') : t('cond_new')}</td></tr>
               <tr><td>${t('fits')}</td><td>${p.models.map((m) => `<span class="model-chip">${esc(m)}</span>`).join('')}</td></tr>
-              <tr><td>${t('available')}</td><td>${out ? `<span style="color: var(--red);">${t('out_stock')}</span>` : p.stock <= 2 ? `<span style="color: var(--amber);">${t('low_stock', { n: p.stock })}</span>` : p.stock + ' ' + t('pieces')}</td></tr>
+              <tr><td>${t('available')}</td><td>${p._pre ? `<span style="color:#1d4ed8;">🚚 ${LANG === 'en' ? `pre-order — arrives ${etaText(p._pre).rel}` : `حجز — بتوصل ${etaText(p._pre).rel}`}</span>` : out ? `<span style="color: var(--red);">${t('out_stock')}</span>` : p.stock <= 2 ? `<span style="color: var(--amber);">${t('low_stock', { n: p.stock })}</span>` : p.stock + ' ' + t('pieces')}</td></tr>
               ${isWholesale() && p.cbm ? `<tr><td>${t('spec_cbm')}</td><td dir="ltr" style="text-align:start;">${Number(p.cbm).toFixed(3)} ${t('cbm_unit')}</td></tr>` : ''}
               ${isWholesale() && p.weightKg ? `<tr><td>${t('spec_weight')}</td><td dir="ltr" style="text-align:start;">${p.weightKg} kg</td></tr>` : ''}
               ${isWholesale() && p.lengthCm ? `<tr><td>${t('spec_dims')}</td><td dir="ltr" style="text-align:start;">${p.lengthCm}×${p.widthCm}×${p.heightCm} cm</td></tr>` : ''}
