@@ -17,6 +17,8 @@ export function flashConfig(settings = {}) {
     // 💎 الرصيد الكبير: لو الكاش باك ≥ المبلغ ده بيتصرف على عدد مرات أكتر
     cashBigAt: Math.max(0, Number(f.cashBigAt != null ? f.cashBigAt : 10000) || 0),
     cashBigSplit: Math.min(10, Math.max(1, Number(f.cashBigSplit) || 3)),
+    // 🧾 رصيد المهرجان بيتصرف على إيه: used = الاستيراد بس (الافتراضي) · all = الجديد والاستيراد
+    cashUseOn: f.cashUseOn === 'all' ? 'all' : 'used',
     title: String(f.title || '').slice(0, 80),
     titleEn: String(f.titleEn || '').slice(0, 80),
     startsAt: f.startsAt || '',

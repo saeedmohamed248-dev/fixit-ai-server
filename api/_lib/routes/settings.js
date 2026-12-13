@@ -72,7 +72,7 @@ export default async function handler(req, res) {
           const hist = await getKV('flash_history', []);
           const last = hist[hist.length - 1];
           const snap = { mode: f.mode, pct: f.pct, title: f.title, conditions: f.conditions, market: f.market, categories: f.categories, brands: f.brands,
-            minPrice: f.minPrice, maxOff: f.maxOff, cashDays: f.cashDays, cashSplit: f.cashSplit, cashOrderPct: f.cashOrderPct, cashBigAt: f.cashBigAt, cashBigSplit: f.cashBigSplit,
+            minPrice: f.minPrice, maxOff: f.maxOff, cashDays: f.cashDays, cashSplit: f.cashSplit, cashOrderPct: f.cashOrderPct, cashBigAt: f.cashBigAt, cashBigSplit: f.cashBigSplit, cashUseOn: f.cashUseOn,
             startsAt: f.startsAt, endsAt: f.endsAt };
           if (f.active && last && last.startsAt === f.startsAt && !last.stoppedAt) Object.assign(last, snap); // تمديد/تعديل لنفس العرض
           else if (f.active) hist.push({ id: 'fx' + Date.now(), ...snap, by: (req.adminWho && req.adminWho.name) || 'المالك', createdAt: new Date().toISOString() });
