@@ -1230,7 +1230,7 @@ function compatBadge(p) {
 function pushRecent(id) {
   let list = [];
   try { list = JSON.parse(localStorage.getItem('recent')) || []; } catch {}
-  list = [id, ...list.filter((x) => x !== id)].slice(0, 8);
+  list = [id, ...list.filter((x) => x !== id)].slice(0, 40); // 👀 بتظهر في صفحة المفضلة تحت «شفتها مؤخراً»
   localStorage.setItem('recent', JSON.stringify(list));
 }
 function getRecent() {
@@ -1506,6 +1506,7 @@ function productCard(p) {
       ${p.cashFest ? `<span class="discount-tag flash-tag cash-tag">💰 ${p.cashFest.pct}% ${LANG === 'en' ? 'cashback' : 'كاش باك'}</span>` : p.cashSoon ? `<span class="discount-tag flash-tag soon">💰 ${p.cashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flashSoon ? `<span class="discount-tag flash-tag soon">⏳ -${p.flashSoon.pct}% ${LANG === 'en' ? 'soon' : 'قريب'}</span>` : p.flash ? `<span class="discount-tag flash-tag">⚡ -${p.flash.pct}%</span>` : p.tier || p.tierSoon ? tierTag(p) : discount ? `<span class="discount-tag">${LANG === 'en' ? discount + '% ' + t('discount') : t('discount') + ' ' + discount + '%'}</span>` : ''}
       ${isNewArrival(p) && !p.cashFest && !p.flash ? `<span class="new-ribbon">${t('new_arrival')}</span>` : ''}
       ${productMedia(p).some((m) => m.type === 'video') ? `<span class="video-tag">▶ ${LANG === 'en' ? 'Video' : 'فيديو'}</span>` : ''}
+      <button type="button" class="card-wish ${inWishlist(p.id) ? 'on' : ''}" data-wish="${esc(p.id)}" aria-label="${LANG === 'en' ? 'Save' : 'المفضلة'}">${inWishlist(p.id) ? '❤️' : '🤍'}</button>
     </div>
     <div class="card-body">
       <div class="card-badges">
@@ -1536,6 +1537,14 @@ function productCard(p) {
   </a>`;
 }
 
+// ❤️ زرار المفضلة على كارت القطعة
+document.addEventListener('click', (e) => {
+  const w = e.target.closest('.card-wish');
+  if (!w) return;
+  e.preventDefault(); e.stopPropagation();
+  const on = toggleWishlist(w.dataset.wish);
+  document.querySelectorAll(`.card-wish[data-wish="${CSS.escape(w.dataset.wish)}"]`).forEach((b) => { b.classList.toggle('on', on); b.textContent = on ? '❤️' : '🤍'; });
+});
 // زرار الإضافة للسلة داخل الكروت
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('.add-btn');

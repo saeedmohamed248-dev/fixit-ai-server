@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261212f">
+  <link rel="stylesheet" href="/css/style.css?v=20261214a">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,36 +27,47 @@
       <div class="products-grid" id="wish-grid">
         <div class="spinner" data-i18n="loading">جاري التحميل...</div>
       </div>
+      <div id="seen-wrap" style="display:none;margin-top:34px;">
+        <div class="seen-head"><h2 id="seen-title" style="margin:0;"></h2><button type="button" class="btn btn-sm btn-outline" id="seen-clear"></button></div>
+        <p class="muted" id="seen-sub" style="margin:4px 0 14px;"></p>
+        <div class="products-grid" id="seen-grid"></div>
+      </div>
     </div>
   </main>
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261212f"></script>
-  <script src="/js/i18n.js?v=20261212f"></script>
-  <script src="/js/app.js?v=20261212f"></script>
+  <script src="/js/config.js?v=20261214a"></script>
+  <script src="/js/i18n.js?v=20261214a"></script>
+  <script src="/js/app.js?v=20261214a"></script>
   <script>
     renderLayout('');
     document.title = t('title_wish');
     const grid = document.getElementById('wish-grid');
 
+    const L = (ar, en) => (LANG === 'en' ? en : ar);
     async function load() {
       const ids = getWishlist();
-      if (ids.length === 0) {
-        grid.innerHTML = `<div class="empty-state" style="grid-column: 1/-1;"><span class="icon">🤍</span>
-          ${t('wish_empty')}<br><br>
-          <a class="btn" href="/shop.html">${t('browse')}</a></div>`;
-        return;
-      }
-      try {
-        const all = await api('/products');
-        const items = wsCatalogFilter(all.filter((p) => ids.includes(p.id)));
-        grid.innerHTML = items.map(productCard).join('') ||
-          `<div class="empty-state" style="grid-column: 1/-1;"><span class="icon">🤍</span>${t('wish_empty')}</div>`;
-      } catch (e) {
-        grid.innerHTML = `<div class="spinner">${esc(e.message)}</div>`;
-      }
+      let all = [];
+      try { all = await api('/products'); } catch (e) { grid.innerHTML = `<div class="spinner">${esc(e.message)}</div>`; return; }
+      const items = ids.length ? wsCatalogFilter(all.filter((p) => ids.includes(p.id))) : [];
+      grid.innerHTML = items.map(productCard).join('') ||
+        `<div class="empty-state" style="grid-column: 1/-1;"><span class="icon">🤍</span>${t('wish_empty')}<br><br><a class="btn" href="/shop.html">${t('browse')}</a></div>`;
+      // 👀 القطع اللي العميل فتحها — بتتحفظ لوحدها هنا علشان يرجعلها بسهولة
+      const seenIds = getRecent().filter((id) => !ids.includes(id));
+      const byId = Object.fromEntries(all.map((p) => [p.id, p]));
+      const seen = wsCatalogFilter(seenIds.map((id) => byId[id]).filter(Boolean));
+      const wrap = document.getElementById('seen-wrap');
+      if (!seen.length) { wrap.style.display = 'none'; return; }
+      wrap.style.display = '';
+      document.getElementById('seen-title').textContent = L(`👀 شفتها مؤخراً (${seen.length})`, `👀 Recently viewed (${seen.length})`);
+      document.getElementById('seen-sub').textContent = L('القطع اللي فتحتها بتتحفظ هنا لوحدها — دوس ❤️ على أي واحدة علشان تثبّتها في المفضلة.', 'Parts you open are saved here automatically — tap ❤️ to pin any of them to your favourites.');
+      document.getElementById('seen-clear').textContent = L('🗑️ امسح السجل', '🗑️ Clear history');
+      document.getElementById('seen-grid').innerHTML = seen.map(productCard).join('');
     }
+    document.getElementById('seen-clear').addEventListener('click', () => { try { localStorage.removeItem('recent'); } catch {} load(); });
+    // لما يدوس ❤️ على قطعة من «شفتها مؤخراً» تتنقل فوق للمفضلة
+    document.addEventListener('click', (e) => { if (e.target.closest('[data-wish], .wish-btn, .p-wish')) setTimeout(load, 250); });
     load();
   </script>
 </body>
