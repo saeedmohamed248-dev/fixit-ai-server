@@ -814,8 +814,9 @@ function cashFestLine(en) {
 // 💡 إزاي بتاخد الكاش باك — ٣ خطوات واضحة قبل الشرا
 function cashHowTo() {
   if (!isCashFest() || !(flashLiveNow() || flashUpcoming())) return '';
-  const f = window.FLASH, en = LANG === 'en', months = Math.max(1, Math.round((f.cashDays || 90) / 30)), half = f.cashOrderPct || 50;
-  const onlyUsed = (f.conditions || []).length === 1 && f.conditions[0] === 'used', onlyNew = (f.conditions || []).length === 1 && f.conditions[0] === 'new';
+  const f = window.FLASH, en = LANG === 'en', months = Math.max(1, Math.round((f.cashDays || 90) / 30)), half = Math.round(f.cashOrderPct || 50);
+  // الرصيد بيتصرف على الاستيراد بس، إلا لو المهرجان متظبط «الجديد والاستيراد»
+  const onlyUsed = f.cashUseOn !== 'all', onlyNew = false;
   return `<div class="cash-how"><b>💡 ${en ? 'How does the cashback work?' : 'إزاي بتاخد الكاش باك؟'}</b><ol>
     <li><span>🛒</span>${en ? `<b>Buy now</b> and get ${f.pct}% of your order back as credit.` : `<b>اشتري دلوقتي</b> وخد ${f.pct}% من طلبك رصيد.`}</li>
     <li><span>📦</span>${en ? '<b>Your credit activates</b> as soon as your order is delivered.' : '<b>الرصيد يتفعّل</b> أول ما طلبك يوصلك.'}</li>

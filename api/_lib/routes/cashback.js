@@ -31,7 +31,7 @@ async function festEarn(items, paid) {
     if (amount <= 0) return null;
     return { amount, campaign: { id: 'fest', name: cfg.title || 'مهرجان الكاش باك', multiplier: 100 / cfg.cashOrderPct, validDays: cfg.cashDays,
       split: cfg.cashBigAt > 0 && amount >= cfg.cashBigAt ? Math.max(cfg.cashSplit, cfg.cashBigSplit) : cfg.cashSplit,
-      condition: cfg.conditions.length === 1 ? cfg.conditions[0] : '', market: cfg.market || '' } };
+      condition: cfg.conditions.length === 1 ? cfg.conditions[0] : '', market: cfg.market || '', useAll: cfg.cashUseOn === 'all' } };
   } catch { return null; }
 }
 
@@ -107,7 +107,8 @@ function liveLots(ledger, phone, now = Date.now()) {
 // netFor(lot) → قيمة القطع في الطلب اللي الرصيد ده يتصرف عليها (رصيد الاستيراد يتصرف على الاستيراد بس)
 // 📦 قاعدة ثابتة: رصيد الكاش باك (أي رصيد، قديم أو جديد) بيتصرف على قطع الاستيراد (المستعمل الوارد) بس
 export const CB_ONLY_USED = true;
-const lotCond = (l) => (CB_ONLY_USED ? 'used' : l.useCond || '');
+// استثناء: رصيد اتكسب من مهرجان متظبط «الجديد والاستيراد» (useCond = 'all') بيتصرف على أي قطعة
+const lotCond = (l) => (l.useCond === 'all' ? '' : CB_ONLY_USED ? 'used' : l.useCond || '');
 export function redeemPlan(ledger, phone, net, netFor = null) {
   const lots = liveLots(ledger, phone);
   const balance = lots.reduce((s, l) => s + l.remaining, 0);
@@ -197,7 +198,7 @@ export async function applyToNewOrder(order, { redeem, phone }) {
       campaignId: c.id, campaignName: c.name, orderNumber: order.number,
       multiplier: Number(c.multiplier) || 1, validDays: Number(c.validDays) || 0, split: Number(c.split) || 1,
       // 📦 رصيد اتكسب على الاستيراد (أو فرع معيّن) → يتصرف على نفس النوع بس
-      useCond: CB_ONLY_USED ? 'used' : ['new', 'used'].includes(c.condition) ? c.condition : '', useMarket: ['eg', 'uae'].includes(c.market) ? c.market : '',
+      useCond: c.useAll ? 'all' : CB_ONLY_USED ? 'used' : ['new', 'used'].includes(c.condition) ? c.condition : '', useMarket: ['eg', 'uae'].includes(c.market) ? c.market : '',
       at: new Date().toISOString() });
   }
   // 🎯 كاش باك «اختار عرضك» (العميل اختار الكاش باك بدل الخصم)

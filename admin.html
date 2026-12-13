@@ -671,6 +671,7 @@
         cashOrderPct: Number(document.getElementById('fl-corder').value) || 50,
         cashBigAt: Number(document.getElementById('fl-cbig').value) || 0,
         cashBigSplit: Number(document.getElementById('fl-cbigsplit').value) || 3,
+        cashUseOn: document.getElementById('fl-cuse').value === 'all' ? 'all' : 'used',
         conditions: [...box.querySelectorAll('[data-fl-cond]:checked')].map((c) => c.value),
         market: document.getElementById('fl-market').value,
         categories: [...box.querySelectorAll('[data-fl-cat]:checked')].map((c) => c.value),
@@ -720,6 +721,7 @@
               <div><label>📏 أقصى صرف من الرصيد = % من قيمة الطلب</label><input id="fl-corder" type="number" min="10" max="100" value="${f.cashOrderPct || 50}"></div>
               <div><label>💎 الرصيد الكبير من (ج.م) — 0 = مفيش</label><input id="fl-cbig" type="number" min="0" step="1000" value="${f.cashBigAt ?? 10000}"></div>
               <div><label>💎 الرصيد الكبير بيتصرف على كام مرة</label><input id="fl-cbigsplit" type="number" min="1" max="10" value="${f.cashBigSplit || 3}"></div>
+              <div><label>🧾 الرصيد بيتصرف على</label><select id="fl-cuse"><option value="used" ${f.cashUseOn !== 'all' ? 'selected' : ''}>🚢 قطع الاستيراد بس</option><option value="all" ${f.cashUseOn === 'all' ? 'selected' : ''}>🆕🚢 الجديد والاستيراد</option></select></div>
               <div class="muted" style="font-size:13px;align-self:center;" id="fl-cash-ex"></div>
             </div>
             <div class="form-grid">
