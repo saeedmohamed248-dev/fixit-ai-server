@@ -114,6 +114,7 @@ export default async function handler(req, res) {
         warranty: String(body.warranty || '').trim().slice(0, 60),
         warrantyEn: String(body.warrantyEn || '').trim().slice(0, 60),
         deliveryNote: body.deliveryNote || '',
+        leadDays: Math.min(60, Math.max(0, Math.floor(Number(body.leadDays) || 0))), // 🛠️ أيام تجهيز/تصنيع قبل الشحن
         deliveryNoteEn: body.deliveryNoteEn || '',
         brand: body.brand || 'BMW',
         models: Array.isArray(body.models) ? body.models : [],
@@ -172,6 +173,7 @@ export default async function handler(req, res) {
       if (updated.positionStock && Object.keys(updated.positionStock).length) updated.stock = Object.values(updated.positionStock).reduce((a, b) => a + b, 0);
       if ('partNumbers' in body) updated.partNumbers = cleanBundle(body.partNumbers);
       if ('variants' in body) updated.variants = cleanVariants(body.variants);
+      if ('leadDays' in body) updated.leadDays = Math.min(60, Math.max(0, Math.floor(Number(body.leadDays) || 0)));
       if ('incoming' in body) updated.incoming = cleanIncoming(body.incoming, before.incoming);
       // 🚚 الشحنة وصلت: اللي مش محجوز ينزل في المخزون، والمحجوز خلاص متباع لأصحاب الحجوزات
       if (body.arrived && before.incoming) {

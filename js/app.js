@@ -1414,14 +1414,17 @@ function cashbackBadge(p, big) {
 const SAME_DAY_CUTOFF = 18;
 const SAME_DAY_GOVS = ['القاهرة', 'الجيزة'];
 function isSameDayGov(gov) { return SAME_DAY_GOVS.includes(String(gov || '').trim()); }
-function deliveryWindow() {
+// lead = أيام تجهيز/تصنيع القطعة قبل الشحن (من إعداد المنتج) — بتتحسب أيام شغل (من غير الأحد)
+function deliveryWindow(lead = 0) {
   const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
   const offDay = (x) => x.getDay() === 0; // الأحد إجازة
   const fmt = (x) => x.toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+  lead = Math.max(0, Math.floor(Number(lead) || 0));
   // القاهرة والجيزة
-  const today = !offDay(now) && now.getHours() < SAME_DAY_CUTOFF;
+  const today = !lead && !offDay(now) && now.getHours() < SAME_DAY_CUTOFF;
   const d = new Date(now);
-  if (!today) { do { d.setDate(d.getDate() + 1); } while (offDay(d)); }
+  if (lead) { let n = 0; while (n < lead) { d.setDate(d.getDate() + 1); if (!offDay(d)) n++; } }
+  else if (!today) { do { d.setDate(d.getDate() + 1); } while (offDay(d)); }
   const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1);
   const rel = (x) => x.toDateString() === now.toDateString() ? (LANG === 'en' ? 'today' : 'النهارده')
     : x.toDateString() === tomorrow.toDateString() ? (LANG === 'en' ? 'tomorrow' : 'بكرة') : fmt(x);
@@ -1430,7 +1433,7 @@ function deliveryWindow() {
   // باقي المحافظات: نفس يوم القاهرة أو أول يوم توصيل بعده
   const d2 = new Date(d); do { d2.setDate(d2.getDate() + 1); } while (offDay(d2));
   return {
-    today, label, cutoffH: today ? Math.floor(mins / 60) : 0, cutoffM: today ? mins % 60 : 0,
+    today, label, lead, cutoffH: today ? Math.floor(mins / 60) : 0, cutoffM: today ? mins % 60 : 0,
     farFrom: label, farTo: rel(d2),
   };
 }
