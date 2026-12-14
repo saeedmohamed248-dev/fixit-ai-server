@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261214b">
+  <link rel="stylesheet" href="/css/style.css?v=20261214c">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -71,6 +71,7 @@
         <div class="full"><label>🚚 ملاحظة التوصيل/الوصول (بتظهر للتاجر)</label><input id="m-deliveryNote" placeholder="مثال: يوصل مصر خلال شهر و10 أيام"></div>
         <div class="full"><label>🚚 ملاحظة التوصيل بالإنجليزي (اختياري)</label><input id="m-deliveryNoteEn" dir="ltr" placeholder="e.g. Arrives to Egypt in ~40 days"></div>
         <div><label>الكمية المتاحة</label><input id="m-stock" type="number" min="0" value="1"></div>
+        <div><label>🛠️ أيام تجهيز/تصنيع قبل الشحن (0 = جاهزة)</label><input id="m-leadDays" type="number" min="0" max="60" placeholder="0"></div>
         <div class="full inc-box"><label>🚚 شحنة جاية (الناس تشوفها وتحجزها قبل ما توصل)</label>
           <div class="inc-row"><span>بتوصل يوم <input id="m-incEta" type="date"></span><span>الكمية <input id="m-incQty" type="number" min="0" placeholder="0"></span><span id="m-incRes" class="muted"></span></div>
           <input id="m-incNote" placeholder="ملاحظة للعميل (اختياري) — مثال: شحنة ألمانيا، أصلي بالكرتونة">
@@ -113,9 +114,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261214b"></script>
-  <script src="/js/i18n.js?v=20261214b"></script>
-  <script src="/js/app.js?v=20261214b"></script>
+  <script src="/js/config.js?v=20261214c"></script>
+  <script src="/js/i18n.js?v=20261214c"></script>
+  <script src="/js/app.js?v=20261214c"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -2168,7 +2169,7 @@ ${items}
       draw();
     }
 
-    const FIELDS = ['name', 'nameEn', 'sku', 'oem', 'brand', 'condition', 'originBranch', 'category', 'models', 'price', 'oldPrice', 'cost', 'wholesalePrice', 'customsPct', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'deliveryNote', 'deliveryNoteEn', 'warranty', 'warrantyEn', 'stock', 'description', 'descriptionEn', 'bundle', 'partNumbers'];
+    const FIELDS = ['name', 'nameEn', 'sku', 'oem', 'brand', 'condition', 'originBranch', 'category', 'models', 'price', 'oldPrice', 'cost', 'wholesalePrice', 'customsPct', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'leadDays', 'deliveryNote', 'deliveryNoteEn', 'warranty', 'warrantyEn', 'stock', 'description', 'descriptionEn', 'bundle', 'partNumbers'];
     // 🎨 محرر الألوان/الاختيارات
     function drawVariants(list) {
       const box = document.getElementById('m-variants');
