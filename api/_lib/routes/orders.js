@@ -13,6 +13,13 @@ import { pushAdmins } from '../push.js';
 import { pushOrderStatus } from '../autopush.js';
 
 // 📣 مصدر الطلب (أول إعلان/لينك جاب العميل) — علشان تقرير «أنهي إعلان بيجيب فلوس»
+// 🔎 رقم الطلب والموبايل زي ما العميل بيكتبهم: «Ord- 335193» أو «335193» أو «ord335193» كلهم = ORD-335193
+//    والموبايل: مسافات، +20، أرقام عربي (٠١١...) — كله بيتظبط قبل المقارنة
+const AR_DIG = '٠١٢٣٤٥٦٧٨٩', FA_DIG = '۰۱۲۳۴۵۶۷۸۹';
+const toLatin = (x) => String(x || '').replace(/[٠-٩]/g, (d) => AR_DIG.indexOf(d)).replace(/[۰-۹]/g, (d) => FA_DIG.indexOf(d));
+export function normOrderNo(x) { const d = toLatin(x).toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/^ORD/, ''); return d ? 'ORD-' + d : ''; }
+export function normPhoneIn(x) { let d = toLatin(x).replace(/\D/g, ''); if (/^20(1\d{9})$/.test(d)) d = '0' + d.slice(2); if (/^1\d{9}$/.test(d)) d = '0' + d; return d; }
+const sameOrder = (o, number, phone) => o.number === normOrderNo(number) && normPhoneIn(o.customer && o.customer.phone) === normPhoneIn(phone) && normPhoneIn(phone).length >= 8;
 function cleanAttr(a) {
   if (!a || typeof a !== 'object') return undefined;
   const c = (v, n) => String(v || '').replace(/[^\w\u0600-\u06FF .:/-]/g, '').trim().slice(0, n);
@@ -44,7 +51,7 @@ export default async function handler(req, res) {
         const img = String(body.image || '');
         if (!/^data:image\/(jpeg|png|webp);base64,/.test(img) || img.length > 900000) return res.status(400).json({ error: 'الصورة مش مظبوطة أو كبيرة — جرّب تاني' });
         const orders = await getOrders();
-        const order = orders.find((o) => o.number === String(body.number || '').trim().toUpperCase() && o.customer.phone === String(body.phone || '').trim());
+        const order = orders.find((o) => sameOrder(o, body.number, body.phone));
         if (!order) return res.status(404).json({ error: 'الطلب غير موجود' });
         await setKV('payproof:' + order.number, { image: img, at: new Date().toISOString() });
         order.proofAt = new Date().toISOString();
@@ -57,10 +64,7 @@ export default async function handler(req, res) {
       if (body.action === 'return_request') {
         if (!rateLimit(req, res, 'returns', 5)) return;
         const orders = await getOrders();
-        const order = orders.find(
-          (o) => o.number === String(body.number || '').trim().toUpperCase() &&
-                 o.customer.phone === String(body.phone || '').trim()
-        );
+        const order = orders.find((o) => sameOrder(o, body.number, body.phone));
         if (!order) return res.status(404).json({ error: 'الطلب غير موجود' });
         if (order.returnRequest) return res.status(400).json({ error: 'فيه طلب إرجاع قائم بالفعل على الطلب ده' });
         order.returnRequest = {
@@ -476,10 +480,7 @@ export default async function handler(req, res) {
       // تتبع طلب — عام برقم الطلب + رقم الموبايل
       if (req.query.track) {
         if (!rateLimit(req, res, 'track_order', 20)) return; // منع تخمين أرقام الطلبات
-        const order = orders.find(
-          (o) => o.number === req.query.track.trim().toUpperCase() &&
-                 o.customer.phone === (req.query.phone || '').trim()
-        );
+        const order = orders.find((o) => sameOrder(o, req.query.track, req.query.phone));
         if (!order) return res.status(404).json({ error: 'مفيش طلب بالرقم ده — اتأكد من رقم الطلب ورقم الموبايل' });
         return res.status(200).json({
           number: order.number, status: order.status, createdAt: order.createdAt,

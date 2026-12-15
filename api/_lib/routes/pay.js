@@ -7,6 +7,7 @@
 //
 // المتغيرات المطلوبة في Vercel:
 //   PAYMOB_API_KEY, PAYMOB_INTEGRATION_ID, PAYMOB_IFRAME_ID, PAYMOB_HMAC_SECRET
+import { normOrderNo, normPhoneIn } from './orders.js';
 import crypto from 'crypto';
 import { getOrders, saveOrders, logActivity } from '../db.js';
 import { cors } from '../util.js';
@@ -113,10 +114,7 @@ export default async function handler(req, res) {
       if (!cfg) return res.status(503).json({ error: 'الدفع بالبطاقة غير مفعّل حالياً' });
       const { number, phone } = body;
       const orders = await getOrders();
-      const order = orders.find(
-        (o) => o.number === String(number || '').trim().toUpperCase() &&
-               o.customer.phone === String(phone || '').trim()
-      );
+      const order = orders.find((o) => o.number === normOrderNo(number) && normPhoneIn(o.customer.phone) === normPhoneIn(phone));
       if (!order) return res.status(404).json({ error: 'الطلب غير موجود' });
       if (order.paid) return res.status(400).json({ error: 'الطلب ده مدفوع بالفعل ✓' });
       const installments = order.payment === 'installments';
