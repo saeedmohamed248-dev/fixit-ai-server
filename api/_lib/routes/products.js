@@ -154,7 +154,7 @@ export default async function handler(req, res) {
       if (product.positionStock && Object.keys(product.positionStock).length) product.stock = Object.values(product.positionStock).reduce((x, y) => x + y, 0);
       products.push(product);
       await saveProducts(products);
-      await logActivity('product', `🔧 إضافة منتج جديد: ${product.name} (مخزون ${product.stock})`);
+      await logActivity('product', `🔧 إضافة منتج جديد: ${product.name} (مخزون ${product.stock})`, (req.adminWho && req.adminWho.name) || 'المالك');
       return res.status(201).json(product);
     }
 
@@ -187,7 +187,7 @@ export default async function handler(req, res) {
           const uids = [...new Set((await getOrders()).filter((o) => o.status !== 'cancelled' && o.userId && (o.items || []).some((i) => i.id === before.id && i.preorder)).map((o) => o.userId))];
           await Promise.all(uids.map((uid) => autoPush('stock', { uid }, { title: '🎉 القطعة اللي حجزتها وصلت!', body: `${before.name} وصلت — بنجهز طلبك ونبعتهولك`, url: '/account.html' })));
         } catch {}
-        await logActivity('product', `🚚 وصلت شحنة "${before.name}": ${before.incoming.qty} قطعة (${before.incoming.reserved || 0} محجوزة + ${free} للمخزون)`);
+        await logActivity('product', `🚚 وصلت شحنة "${before.name}": ${before.incoming.qty} قطعة (${before.incoming.reserved || 0} محجوزة + ${free} للمخزون)`, (req.adminWho && req.adminWho.name) || 'المالك');
       }
       delete updated.arrived;
       if ('variantLabel' in body) updated.variantLabel = String(body.variantLabel || '').slice(0, 30);
@@ -216,9 +216,12 @@ export default async function handler(req, res) {
       }
       products[index] = updated;
       await saveProducts(products);
-      await logActivity('product', stockChanged
-        ? `📊 تعديل مخزون "${updated.name}": من ${before.stock} إلى ${updated.stock}`
-        : `✏️ تعديل بيانات المنتج: ${updated.name}`);
+      const priceChanged = Number(before.price) !== Number(updated.price);
+      await logActivity('product', priceChanged
+        ? `💲 تعديل سعر "${updated.name}": من ${before.price} إلى ${updated.price}${stockChanged ? ` · مخزون ${before.stock} ← ${updated.stock}` : ''}`
+        : stockChanged
+          ? `📊 تعديل مخزون "${updated.name}": من ${before.stock} إلى ${updated.stock}`
+          : `✏️ تعديل بيانات المنتج: ${updated.name}`, (req.adminWho && req.adminWho.name) || 'المالك');
       return res.status(200).json(updated);
     }
 
@@ -268,7 +271,7 @@ export default async function handler(req, res) {
       if (index === -1) return res.status(404).json({ error: 'المنتج غير موجود' });
       const [removed] = products.splice(index, 1);
       await saveProducts(products);
-      await logActivity('product', `🗑️ حذف المنتج: ${removed.name}`);
+      await logActivity('product', `🗑️ حذف المنتج: ${removed.name}`, (req.adminWho && req.adminWho.name) || 'المالك');
       return res.status(200).json({ ok: true });
     }
 

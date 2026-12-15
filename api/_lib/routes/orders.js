@@ -548,7 +548,7 @@ export default async function handler(req, res) {
         order.paidAt = new Date().toISOString();
         order.paidBy = (req.adminWho && req.adminWho.name) || 'المالك';
         order.paidAmount = order.payment === 'deposit' ? Number(order.deposit) || 0 : Number(order.total) || 0;
-        await logActivity('order', `✅ تأكيد دفع ${order.number} — ${order.paidAmount} ج.م (${order.payment}) بواسطة ${order.paidBy}`);
+        await logActivity('order', `✅ تأكيد دفع ${order.number} — ${order.paidAmount} ج.م (${order.payment}) بواسطة ${order.paidBy}`, order.paidBy);
         if (order.status !== 'new') { await saveOrders(orders); return res.status(200).json({ ok: true }); }
         req.body.status = 'confirmed';
       }
@@ -598,12 +598,14 @@ export default async function handler(req, res) {
       }
       const prevStatus = order.status;
       order.status = status;
+      // ⏱️ خط زمني للطلب (مين غيّر الحالة وإمتى) — لتقرير سرعة التنفيذ والموظفين
+      if (prevStatus !== status) { order.timeline = (order.timeline || []).concat({ s: status, at: new Date().toISOString(), by: (req.adminWho && req.adminWho.name) || 'المالك' }).slice(-20); }
       if (status === 'delivered' && !order.deliveredAt) order.deliveredAt = new Date().toISOString();
       const statusChanged = prevStatus !== status;
       try { await onOrderStatus(order, status); } catch {}
       if (typeof req.body.adminNote === 'string') order.adminNote = req.body.adminNote;
       await saveOrders(orders);
-      await logActivity('status', `📦 الطلب ${order.number} اتغيرت حالته إلى "${STATUS_AR[status]}"`);
+      await logActivity('status', `📦 الطلب ${order.number} اتغيرت حالته إلى "${STATUS_AR[status]}"`, (req.adminWho && req.adminWho.name) || 'المالك');
       // 📧 إيميل تحديث الحالة + 🔔 إشعار للعميل على موبايله
       try { await sendStatusUpdate(order, order.email); } catch {}
       if (statusChanged) try { await pushOrderStatus(order, status); } catch {}

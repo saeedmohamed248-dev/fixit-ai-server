@@ -11,6 +11,7 @@ import reviews from './_lib/routes/reviews.js';
 import coupons from './_lib/routes/coupons.js';
 import settings from './_lib/routes/settings.js';
 import activity from './_lib/routes/activity.js';
+import insights from './_lib/routes/insights.js';
 import requests from './_lib/routes/requests.js';
 import sitemap from './_lib/routes/sitemap.js';
 import questions from './_lib/routes/questions.js';
@@ -40,7 +41,7 @@ import flash from './_lib/routes/flash.js';
 
 const ROUTES = {
   products, orders, sync, diagnose, auth, reviews, coupons,
-  settings, activity, requests, sitemap, questions, notify, pay, maintenance, containers, estimate, leadtime, track, describe, alerts, savings, feed, car, bmw: car, mini: car, item, p: item, category, parts: category, oem, guide, cashback, carts, mycar, staff, flash, push: pushRoute, care,
+  settings, activity, insights, requests, sitemap, questions, notify, pay, maintenance, containers, estimate, leadtime, track, describe, alerts, savings, feed, car, bmw: car, mini: car, item, p: item, category, parts: category, oem, guide, cashback, carts, mycar, staff, flash, push: pushRoute, care,
 };
 
 export default async function handler(req, res) {
