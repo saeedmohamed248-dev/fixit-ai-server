@@ -321,8 +321,9 @@ async function missingReport(n) {
   return { days: n, total: list.length, items: list.slice(0, 200) };
 }
 
-async function report(n) {
-  const cur = lastDays(n), prev = lastDays(n, n);
+// off = كام يوم قبل النهارده الفترة بتخلص (0 = لحد النهارده، 1 = لحد امبارح...)
+async function report(n, off = 0) {
+  const cur = lastDays(n, off), prev = lastDays(n, n + off);
   const all = [...prev, ...cur];
   const cmds = [
     ...all.map((d) => ['HGETALL', `an:d:${d}`]),
@@ -377,7 +378,7 @@ async function report(n) {
   try { const a = await getAnalytics(); if (a && a.totalViews) legacy = { totalViews: a.totalViews, totalVisitors: a.totalVisitors }; } catch {}
 
   return {
-    persistent: hasPersistence, tz: TZ, range: { from: cur[0], to: cur[cur.length - 1], days: n },
+    persistent: hasPersistence, tz: TZ, range: { from: cur[0], to: cur[cur.length - 1], days: n, off, prevFrom: prev[0], prevTo: prev[prev.length - 1] },
     online, totals, prev: prevTotals, daily, hours,
     pages: group(rows, 'pg:'), landing: group(rows, 'land:', 10),
     pageTime: group(rows, 'durn:', 15).map(([p, n]) => [p, Math.round(sumField(rows, 'dur:' + p) / Math.max(1, n)), n]),
@@ -477,7 +478,18 @@ export default async function handler(req, res) {
         res.setHeader('Cache-Control', 'no-store');
         return res.status(200).json(await sessionsReport(d));
       }
-      const n = Math.min(90, Math.max(1, parseInt((req.query && req.query.days) || '14', 10) || 14));
+      // 📅 فترة مخصوصة: from/to بتاريخ القاهرة (YYYY-MM-DD) — مثلاً من امبارح للنهارده أو من يوم كذا لكذا
+      const q = req.query || {};
+      if (/^\d{4}-\d{2}-\d{2}$/.test(q.from || '') && /^\d{4}-\d{2}-\d{2}$/.test(q.to || '')) {
+        const dayN = (s) => Math.round(Date.parse(s + 'T00:00:00Z') / 864e5);
+        const today = dayN(cairoDate(new Date()));
+        let a = dayN(q.from), b = dayN(q.to); if (a > b) [a, b] = [b, a];
+        b = Math.min(b, today);
+        const n = Math.min(180, Math.max(1, b - a + 1)), off = Math.min(400, Math.max(0, today - b));
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json(await report(n, off));
+      }
+      const n = Math.min(90, Math.max(1, parseInt(q.days || '14', 10) || 14));
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json(await report(n));
     }
