@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261215a">
+  <link rel="stylesheet" href="/css/style.css?v=20261215b">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -114,9 +114,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261215a"></script>
-  <script src="/js/i18n.js?v=20261215a"></script>
-  <script src="/js/app.js?v=20261215a"></script>
+  <script src="/js/config.js?v=20261215b"></script>
+  <script src="/js/i18n.js?v=20261215b"></script>
+  <script src="/js/app.js?v=20261215b"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -127,6 +127,7 @@
     // 🛍️ خريطة الأقسام: المفتاح ← الأيقونة + الاسم (على طراز Shopify)
     const NAV = [
       { tab: 'dashboard', ic: '🏠', label: 'نظرة عامة' },
+      { tab: 'command', ic: '🧠', label: 'مركز القيادة (مكسب · مخزون · فريق)' },
       { tab: 'analytics', ic: '📈', label: 'التحليلات والزيارات' },
       { tab: 'pwa', ic: '📱', label: 'التطبيق والإشعارات' },
       { sep: '🇪🇬 متجر مصر (قطاعي)' },
@@ -158,7 +159,7 @@
       { tab: 'staff', ic: '👤', label: 'الموظفين والصلاحيات' },
     ];
     // 👥 كل قسم محتاج صلاحية إيه (المالك بيشوف كله)
-    const TAB_PERM = { flash: 'marketing', tiers: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', care: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', photos: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
+    const TAB_PERM = { command: 'analytics', flash: 'marketing', tiers: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', care: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', photos: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
     let ME = { owner: true, perms: [] };
     const can = (tab) => ME.owner || (TAB_PERM[tab] ? ME.perms.includes(TAB_PERM[tab]) : true);
     const NAV_LABEL = Object.fromEntries(NAV.filter((n) => n.tab).map((n) => [n.tab, n.label]));
@@ -339,7 +340,7 @@
     }
 
     function showTab(tab) {
-      const fns = { dashboard: loadDashboard, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, care: loadCare, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, photos: loadPhotos, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, tiers: loadTiers, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
+      const fns = { dashboard: loadDashboard, command: loadCommand, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, care: loadCare, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, photos: loadPhotos, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, tiers: loadTiers, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
       fns[tab]?.();
     }
 
@@ -3708,6 +3709,100 @@ ${items}
             <td>${gone ? '<span class="status-pill st-cancelled">غالباً اتمسح</span>' : Date.now() - d.last < 7 * 864e5 ? '<span class="status-pill st-delivered">نشط</span>' : '<span class="status-pill st-new">هادي</span>'}</td></tr>`; }).join('')}
         </table></div>` : '<div class="note">لسه محدش نزّل التطبيق — البانر بيظهر للزوار على الموبايل بعد ما يتفرّجوا شوية.</div>'}
         <small class="muted" style="display:block;margin-top:8px;">ℹ️ الموبايلات مابتبلّغش المواقع لما حد يمسح التطبيق — فـ«غالباً اتمسح» معناها نزّله ومافتحوش من 30 يوم.</small>`;
+    }
+
+    // ================= 🧠 مركز القيادة =================
+    let cmdRange = null; // { from, to }
+    async function loadCommand() {
+      const box = document.getElementById('tab-content');
+      box.innerHTML = '<div class="spinner">بنحسب كل حاجة...</div>';
+      let d;
+      try { d = await api('/insights' + (cmdRange ? `?from=${cmdRange.from}&to=${cmdRange.to}` : ''), { headers: authHeaders() }); }
+      catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      const P = d.profit, C = d.cashback, I = d.inventory, O = d.ops, R = d.retention, G = d.goal;
+      const cDay = (off) => new Date(Date.now() - off * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+      const fd = (s) => new Date(s + 'T12:00:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+      const quick = [['النهارده', cDay(0), cDay(0)], ['امبارح', cDay(1), cDay(1)], ['7 أيام', cDay(6), cDay(0)], ['30 يوم', cDay(29), cDay(0)], ['الشهر ده', cDay(0).slice(0, 8) + '01', cDay(0)], ['90 يوم', cDay(89), cDay(0)]];
+      const kp = (ic, l, v, sub, cls = '') => `<div class="cc-kp ${cls}"><small>${ic} ${l}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+      const h = (x) => (x == null ? '—' : x < 1 ? Math.round(x * 60) + ' دقيقة' : x < 48 ? x + ' ساعة' : Math.round(x / 24 * 10) / 10 + ' يوم');
+      const maxD = Math.max(1, ...P.daily.map((x) => Math.max(x.revenue, Math.abs(x.profit))));
+      const tbl = (rows, cols) => rows.length ? `<div class="table-wrap"><table class="table cc-t"><tr>${cols.map((c) => `<th>${c[0]}</th>`).join('')}</tr>${rows.map((r) => `<tr>${cols.map((c) => `<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</table></div>` : '<div class="muted cc-empty">مفيش حاجة هنا ✅</div>';
+      const goalBar = G.target ? Math.min(100, G.pct) : 0;
+      box.innerHTML = `
+        <div class="cc-head"><h2>🧠 مركز القيادة</h2>
+          <div class="cc-ranges">${quick.map(([l, f, t]) => `<button class="btn btn-sm ${(cmdRange ? cmdRange.from === f && cmdRange.to === t : l === '30 يوم') ? 'btn-primary' : 'btn-outline'}" data-cc="${f}|${t}">${l}</button>`).join('')}
+            <span class="an-custom">📅 <input type="date" id="cc-from" value="${d.range.from}" max="${cDay(0)}"> ← <input type="date" id="cc-to" value="${d.range.to}" max="${cDay(0)}"> <button class="btn btn-sm btn-primary" id="cc-go">اعرض</button></span></div>
+          <p class="muted" style="margin:4px 0 0;">الفترة: <b>${fd(d.range.from)} ← ${fd(d.range.to)}</b> · طلبات التجزئة بس (من غير الملغية)</p></div>
+
+        <section class="cc-sec cc-goal"><h3>🎯 هدف الشهر</h3>
+          ${G.target ? `<div class="cc-gbar"><div style="width:${goalBar}%"></div><span>${money(G.revenue)} من ${money(G.target)} (${G.pct}%)</span></div>
+            <div class="cc-row">${kp('📅', 'فاضل', G.daysLeft + ' يوم')}${kp('🏃', 'محتاج في اليوم', money(G.perDayNeeded), 'علشان توصل للهدف', G.perDayNeeded > G.revenue / Math.max(1, 31 - G.daysLeft) ? 'warn' : 'ok')}${kp('📈', 'لو كملت بنفس السرعة', money(G.pace), G.pace >= G.target ? '✅ هتعدّي الهدف' : '⚠️ مش هتوصل', G.pace >= G.target ? 'ok' : 'warn')}</div>`
+            : '<p class="muted">مفيش هدف للشهر لسه — حط رقم وابدأ تتابع.</p>'}
+          <div class="cc-inline">هدف الشهر (ج.م) <input type="number" id="cc-goal" min="0" step="1000" value="${G.target || ''}" placeholder="مثلاً 300000"> <button class="btn btn-sm btn-primary" id="cc-goal-save">احفظ</button></div></section>
+
+        <section class="cc-sec"><h3>💰 المكسب الصافي</h3>
+          <div class="cc-row">${kp('🧾', 'صافي المبيعات', money(P.revenue), `${P.orders} طلب · من غير الشحن`)}${kp('📦', 'تكلفة البضاعة المعروفة', money(P.cogs))}${kp('💵', 'مكسب مجمل (تقديري)', money(P.estGross), `هامش ${P.marginPct}%`, 'ok')}${kp('🔵', 'كاش باك اتوعد بيه', '−' + money(P.cashbackCost), 'تكلفة متأجلة')}${kp('✅', 'المكسب بعد الكاش باك', money(P.netAfterCashback), '', P.netAfterCashback >= 0 ? 'ok big' : 'warn big')}</div>
+          ${P.coveragePct < 100 ? `<div class="note cc-warn">⚠️ <b>${100 - P.coveragePct}% من المبيعات (${money(P.uncoveredRev)}) لقطع مالهاش تكلفة متسجلة</b> — المكسب ده محسوب بنفس هامش القطع المعروفة (تقدير). سجّل التكلفة علشان الرقم يبقى دقيق 100%.</div>` : ''}
+          <div class="cc-chart">${P.daily.map((x) => `<div class="cc-bar" title="${x.d}: مبيعات ${money(x.revenue)} · مكسب ${money(x.profit)} · ${x.orders} طلب"><i style="height:${Math.round(x.revenue / maxD * 100)}%"></i><b class="${x.profit < 0 ? 'neg' : ''}" style="height:${Math.round(Math.abs(x.profit) / maxD * 100)}%"></b><small>${x.d.slice(8)}</small></div>`).join('') || '<div class="muted cc-empty">مفيش طلبات في الفترة دي</div>'}</div>
+          <div class="cc-legend"><span class="r"></span>مبيعات <span class="p"></span>مكسب</div>
+          <div class="cc-2">
+            <div><h4>🏆 أكتر القطع كسب</h4>${tbl(P.topProducts.slice(0, 8), [['القطعة', (r) => esc(r.name)], ['اتباع', (r) => r.qty], ['مبيعات', (r) => money(r.revenue)], ['مكسب', (r) => (r.profit == null ? '<small class="muted">من غير تكلفة</small>' : `<b style="color:${r.profit >= 0 ? '#067647' : '#b42318'}">${money(r.profit)}</b>`)]])}</div>
+            <div><h4>🗂️ الفئات</h4>${tbl(P.categories, [['الفئة', (r) => esc(r.cat)], ['مبيعات', (r) => money(r.revenue)], ['الهامش', (r) => (r.marginPct == null ? '—' : r.marginPct + '%')]])}
+              ${P.losers.length ? `<h4 style="color:#b42318;">🔻 قطع اتباعت بخسارة</h4>${tbl(P.losers, [['القطعة', (r) => esc(r.name)], ['الخسارة', (r) => `<b style="color:#b42318">${money(r.loss)}</b>`]])}` : ''}</div>
+          </div></section>
+
+        <section class="cc-sec"><h3>🔵 التزامات الكاش باك (فلوس عليك للعملاء)</h3>
+          <div class="cc-row">${kp('💳', 'رصيد شغّال عند العملاء', money(C.outstanding), `${C.customers} عميل`, 'warn big')}${kp('⏳', 'معلّق (لحد التسليم)', money(C.pending))}${kp('⏰', 'بيخلص خلال 30 يوم', money(C.expiring30))}${kp('🛒', 'أقصى صرف في الطلب الجاي', money(C.nextOrderMax), 'لو كلهم طلبوا')}${kp('📊', 'نسبة الصرف الفعلي', C.redeemRate + '%', `اتصرف ${money(C.redeemed)} من ${money(C.earned)} · خلص ${money(C.expired)}`)}</div></section>
+
+        <section class="cc-sec"><h3>📦 ذكاء المخزون</h3>
+          <div class="cc-row">${kp('🏷️', 'قيمة المخزون بسعر البيع', money(I.stockRetail), `${I.skus} صنف · ${nf(I.units)} قطعة`)}${kp('📦', 'بالتكلفة (المعروفة)', money(I.stockCost))}${kp('💤', 'بضاعة راكدة (60 يوم من غير بيع)', money(I.deadValue), `${I.deadCount} صنف`, I.deadValue ? 'warn' : 'ok')}${kp('❓', 'قطع من غير تكلفة', I.noCostCount, 'المكسب مش دقيق عليها', I.noCostCount ? 'warn' : 'ok')}</div>
+          <div class="cc-2">
+            <div><h4>🔁 اطلب تاني (هتخلص قريب)</h4>${tbl(I.reorder, [['القطعة', (r) => esc(r.name)], ['باقي', (r) => r.stock], ['بتتباع/أسبوع', (r) => r.perWeek], ['هتخلص بعد', (r) => `<b style="color:${r.daysLeft <= 7 ? '#b42318' : '#b45309'}">${r.daysLeft} يوم</b>`]])}
+              ${I.outOfStockSelling.length ? `<h4>🔴 خلصت وكانت بتتباع</h4>${tbl(I.outOfStockSelling, [['القطعة', (r) => esc(r.name)], ['اتباع آخر 30 يوم', (r) => r.sold30]])}` : ''}</div>
+            <div><h4>💤 أكبر بضاعة راكدة <small class="muted">(اعملها عرض)</small></h4>${tbl(I.dead.slice(0, 10), [['القطعة', (r) => esc(r.name)], ['الكمية', (r) => r.stock], ['القيمة', (r) => money(r.value)], ['آخر بيع', (r) => r.lastSold || 'ولا مرة']])}
+              <h4>❓ سجّل تكلفة دول الأول (الأغلى)</h4>${tbl(I.noCost.slice(0, 8), [['القطعة', (r) => esc(r.name)], ['السعر', (r) => money(r.price)], ['الكمية', (r) => r.stock]])}</div>
+          </div></section>
+
+        <section class="cc-sec"><h3>⏱️ سرعة تنفيذ الطلبات</h3>
+          <div class="cc-row">${kp('✅', 'من الطلب للتأكيد', h(O.toConfirm))}${kp('🚚', 'من التأكيد للشحن', h(O.toShip))}${kp('🏁', 'من الطلب للتسليم', h(O.toDeliver))}${kp('❌', 'نسبة الإلغاء', O.cancelRate + '%', '', O.cancelRate > 20 ? 'warn' : 'ok')}</div>
+          ${O.tracked < 3 ? '<p class="muted" style="font-size:12.5px;">ℹ️ التوقيتات بتتسجّل من النهارده على كل تغيير حالة — الأرقام هتبقى أدق مع الوقت.</p>' : ''}
+          <h4>🚨 طلبات متأخرة</h4>${tbl(O.late, [['الطلب', (r) => esc(r.number)], ['العميل', (r) => esc(r.name || '')], ['المشكلة', (r) => esc(r.why)], ['من', (r) => `<b style="color:#b42318">${h(r.hours)}</b>`]])}</section>
+
+        <section class="cc-sec"><h3>👥 الموظفين وسجل التغييرات</h3>
+          ${tbl(d.staff, [['الموظف', (r) => `<b>${esc(r.name)}</b>`], ['كل العمليات', (r) => r.actions], ['أكّد طلبات', (r) => r.confirmed || 0], ['شحن', (r) => r.shipped || 0], ['سلّم', (r) => r.delivered || 0], ['أكّد دفع', (r) => r.paid || 0], ['غيّر أسعار', (r) => r.priceChanges || 0], ['آخر حاجة', (r) => (r.last ? new Date(r.last).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—')]])}
+          <h4>🔎 تغييرات حساسة (أسعار · حذف · خصومات · رصيد)</h4>
+          <div class="cc-log">${d.sensitive.map((a) => `<div><time>${new Date(a.at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</time><b>${esc(a.by)}</b><span>${esc(a.message)}</span></div>`).join('') || '<div class="muted">مفيش</div>'}</div></section>
+
+        <section class="cc-sec"><h3>📣 الطلبات جت منين</h3>
+          ${tbl(d.sources, [['المصدر / البوست', (r) => esc(r.source)], ['طلبات', (r) => r.orders], ['مبيعات', (r) => money(r.revenue)]])}
+          <div class="cc-link"><h4>🔗 اعمل لينك لبوست علشان تعرف جاب كام</h4>
+            <div class="cc-inline"><select id="cc-src"><option value="facebook">فيسبوك</option><option value="instagram">إنستجرام</option><option value="whatsapp">واتساب</option><option value="tiktok">تيك توك</option></select>
+              <input id="cc-camp" placeholder="اسم البوست — مثلاً ميكس-الناررر" style="min-width:200px;">
+              <input id="cc-path" placeholder="الصفحة (اختياري) — مثلاً /sale.html" style="min-width:160px;">
+              <button class="btn btn-sm btn-primary" id="cc-mk">اعمل اللينك</button></div>
+            <div id="cc-out"></div></div></section>
+
+        <section class="cc-sec"><h3>🔁 رجوع العملاء</h3>
+          <div class="cc-row">${kp('👥', 'كل العملاء', nf(R.customers))}${kp('🔁', 'اشتروا أكتر من مرة', R.repeatRate + '%', `${R.repeaters} عميل`, R.repeatRate >= 25 ? 'ok' : 'warn')}${kp('📅', 'بيرجعوا بعد', R.avgDaysToSecond == null ? '—' : R.avgDaysToSecond + ' يوم', 'متوسط الوقت للطلب التاني')}${kp('💎', 'العميل بيصرف معاك', money(R.ltv), `المتكرر: ${money(R.ltvRepeat)}`)}${kp('🆕', 'في الفترة دي', `${R.newInPeriod} جديد`, `${R.returningInPeriod} رجعوا`)}</div>
+          <h4>📆 العملاء حسب أول شهر اشتروا فيه — كام منهم رجع؟</h4>
+          <div class="cc-coh">${R.cohorts.map((x) => `<div><b>${x.rate}%</b><i style="height:${Math.max(4, x.rate)}%"></i><small>${x.month}</small><span>${x.returned}/${x.customers}</span></div>`).join('')}</div></section>
+
+        <p class="muted" style="font-size:12px;">🌙 كل يوم الساعة 11 بالليل بيوصلك إشعار بملخص اليوم (المبيعات · المكسب · الطلبات · أي حاجة محتاجة تدخّل) — لو مفعّل إشعارات الأدمن.</p>`;
+
+      box.querySelectorAll('[data-cc]').forEach((b) => b.addEventListener('click', () => { const [f, t] = b.dataset.cc.split('|'); cmdRange = { from: f, to: t }; loadCommand(); }));
+      document.getElementById('cc-go').addEventListener('click', () => { const f = document.getElementById('cc-from').value, t = document.getElementById('cc-to').value; if (f && t) { cmdRange = f <= t ? { from: f, to: t } : { from: t, to: f }; loadCommand(); } });
+      document.getElementById('cc-goal-save').addEventListener('click', async () => {
+        try { await api('/settings', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ monthGoal: Number(document.getElementById('cc-goal').value) || 0 }) }); toast('🎯 اتحفظ الهدف'); loadCommand(); }
+        catch (e) { toast('❌ ' + e.message); }
+      });
+      document.getElementById('cc-mk').addEventListener('click', () => {
+        const camp = document.getElementById('cc-camp').value.trim().replace(/\s+/g, '-');
+        if (!camp) return toast('اكتب اسم البوست');
+        const path = (document.getElementById('cc-path').value.trim() || '/').replace(/^(?!\/)/, '/');
+        const url = `${location.origin}${path}${path.includes('?') ? '&' : '?'}utm_source=${encodeURIComponent(document.getElementById('cc-src').value)}&utm_medium=post&utm_campaign=${encodeURIComponent(camp)}`;
+        document.getElementById('cc-out').innerHTML = `<div class="cc-url"><code>${esc(url)}</code><button class="btn btn-sm" id="cc-copy">📋 انسخ</button></div><small class="muted">حط اللينك ده في البوست — أي طلب ييجي منه هيظهر في الجدول فوق باسم «${esc(camp)}».</small>`;
+        document.getElementById('cc-copy').addEventListener('click', () => navigator.clipboard?.writeText(url).then(() => toast('✅ اتنسخ')));
+      });
     }
 
     async function loadAnalytics() {

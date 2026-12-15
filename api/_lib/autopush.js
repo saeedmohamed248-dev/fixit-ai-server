@@ -75,6 +75,19 @@ export async function runAutoJobs() {
   if (last && Date.now() - Number(last) < 10 * 60e3) return;
   await pexec([['SET', 'autopush:last', String(Date.now())]]);
   const now = Date.now(), H = 36e5, DAY = 864e5;
+  // 🌙 التقرير اليومي للإدارة: مرة واحدة كل يوم بعد الساعة 11 بالليل بتوقيت القاهرة
+  try {
+    const hr = Number(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo', hour: 'numeric', hour12: false }));
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+    if (hr >= 23) {
+      const [sent] = await pexec([['GET', 'daily_report:' + day]]);
+      if (!sent) {
+        await pexec([['SET', 'daily_report:' + day, '1', 'EX', String(3 * 86400)]]);
+        const { dailySummary } = await import('./insights.js');
+        await pushAdmins({ ...(await dailySummary()), perm: 'analytics' });
+      }
+    }
+  } catch (e) { console.warn('daily report', e.message); }
   // ⚠️ طلبات «جديد» من أكتر من ساعتين ومحدش أكّدها → إشعار للإدارة (مرة كل 3 ساعات للطلب)
   try {
     const orders = await getOrders();

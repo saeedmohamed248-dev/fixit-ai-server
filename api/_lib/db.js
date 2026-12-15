@@ -124,7 +124,7 @@ const activityCol = makeCollection('activity');
 export const getActivity = activityCol.get;
 
 // سجل العمليات: كل حاجة بتحصل في المتجر بتتسجل هنا (آخر 300 عملية)
-export async function logActivity(type, message) {
+export async function logActivity(type, message, by) {
   try {
     const list = await activityCol.get();
     list.unshift({
@@ -132,6 +132,7 @@ export async function logActivity(type, message) {
       at: new Date().toISOString(),
       type,
       message,
+      by: by ? String(by).slice(0, 40) : undefined, // 👤 مين عمل كده (الموظف/المالك)
     });
     await activityCol.save(list.slice(0, 300));
   } catch { /* السجل ميوقفش العملية الأساسية أبداً */ }
