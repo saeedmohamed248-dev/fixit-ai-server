@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261215c">
+  <link rel="stylesheet" href="/css/style.css?v=20261215d">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -114,9 +114,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261215c"></script>
-  <script src="/js/i18n.js?v=20261215c"></script>
-  <script src="/js/app.js?v=20261215c"></script>
+  <script src="/js/config.js?v=20261215d"></script>
+  <script src="/js/i18n.js?v=20261215d"></script>
+  <script src="/js/app.js?v=20261215d"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -1586,6 +1586,7 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <a class="btn btn-sm btn-green" target="_blank" rel="noopener" data-acwa="${c.status === 'new' ? esc(c.id) : ''}" href="https://wa.me/${esc(waNum(c))}?text=${encodeURIComponent(msg)}">💬 واتساب + رابط السلة</a>
               <a class="btn btn-sm btn-outline" href="tel:${esc(c.phone)}">📞 اتصال</a>
+              ${c.status !== 'ordered' && c.br !== 'ae' ? `<span class="ac-off"><select data-acp="${esc(c.id)}"><option value="5">5%</option><option value="7">7%</option><option value="10" selected>10%</option><option value="15">15%</option></select><select data-ach="${esc(c.id)}"><option value="2">ساعتين</option><option value="6">6 ساعات</option><option value="24" selected>24 ساعة</option><option value="48">يومين</option></select><button class="btn btn-sm btn-primary" data-acoff="${esc(c.id)}">🎁 ابعت كود خصم</button></span>` : ''}
               ${c.status === 'new' ? `<button class="btn btn-sm btn-outline" data-acs="${esc(c.id)}" data-st="contacted">✔ اتكلمت معاه</button>` : c.status === 'contacted' ? `<button class="btn btn-sm btn-outline" data-acs="${esc(c.id)}" data-st="new">↩ رجّعها جديدة</button>` : ''}
               <input data-acn="${esc(c.id)}" value="${esc(c.note || '')}" placeholder="ملاحظة (قال إيه؟)" style="flex:1;min-width:140px;">
               <button class="btn btn-sm btn-danger" data-acd="${esc(c.id)}">✕</button>
@@ -1596,6 +1597,22 @@
       box.querySelectorAll('[data-acs]').forEach((b) => b.addEventListener('click', async () => { try { await put({ id: b.dataset.acs, status: b.dataset.st }); loadCarts(filter); } catch (e) { toast(e.message); } }));
       // فتح الواتساب على سلة جديدة = اتكلمت معاه
       box.querySelectorAll('[data-acwa]').forEach((a) => a.addEventListener('click', () => { if (a.dataset.acwa) put({ id: a.dataset.acwa, status: 'contacted' }).then(() => setTimeout(() => loadCarts(filter), 800)).catch(() => {}); }));
+      // 🎁 كود خصم لمرة واحدة ولفترة محدودة لصاحب السلة + لينك يرجّع السلة والكود متطبّق لوحده
+      box.querySelectorAll('[data-acoff]').forEach((b) => b.addEventListener('click', async () => {
+        const c = shown.find((x) => x.id === b.dataset.acoff); if (!c) return;
+        const pct = Number(box.querySelector(`[data-acp="${CSS.escape(c.id)}"]`).value) || 10, hrs = Number(box.querySelector(`[data-ach="${CSS.escape(c.id)}"]`).value) || 24;
+        const code = 'BACK' + Math.random().toString(36).slice(2, 7).toUpperCase();
+        try {
+          await api('/coupons', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ code, type: 'percent', value: pct, maxUses: 1, expiresHours: hrs, gift: true, giftFor: `${c.name || ''} ${c.phone}`.trim(), source: 'سلة متروكة' }) });
+          const back = location.origin + '/cart.html?r=' + (c.items || []).filter((i) => i.id).map((i) => i.id + ':' + (i.qty || 1)).join(',') + '&c=' + code;
+          const save = c.total ? Math.round(c.total * pct / 100) : 0;
+          const msg = `أهلاً ${c.name || ''} 👋 شفنا إنك كنت بتطلب من ${SITE.name}: ${(c.items || []).map((i) => i.name).join('، ')}.\n🎁 عاملينلك خصم *${pct}%*${save ? ` (توفّر حوالي ${nf(save)} ج.م)` : ''} — كود *${code}*\n⏳ صالح ${hrs < 24 ? hrs + ' ساعة' : hrs === 24 ? '24 ساعة' : 'يومين'} بس ولمرة واحدة.\nسلتك محفوظة والكود متطبّق لوحده 👇\n${back}`;
+          window.open(`https://wa.me/${waNum(c)}?text=${encodeURIComponent(msg)}`, '_blank');
+          if (c.status === 'new') await put({ id: c.id, status: 'contacted', note: (c.note ? c.note + ' · ' : '') + `كود ${code} ${pct}%` });
+          else await put({ id: c.id, note: (c.note ? c.note + ' · ' : '') + `كود ${code} ${pct}%` });
+          toast('🎁 الكود اتعمل — ابعت الرسالة'); setTimeout(() => loadCarts(filter), 800);
+        } catch (e) { toast('⚠️ ' + e.message); }
+      }));
       box.querySelectorAll('[data-acn]').forEach((i) => i.addEventListener('change', async () => { try { await put({ id: i.dataset.acn, note: i.value }); toast('✓ اتحفظت'); } catch (e) { toast(e.message); } }));
       box.querySelectorAll('[data-acd]').forEach((b) => b.addEventListener('click', async () => {
         if (!confirm('تمسح السلة دي؟')) return;
@@ -1804,7 +1821,23 @@ ${items}
         }
         if (cancelled) { cls = 'muted'; btns = ''; }
         return `<div class="om-pay ${cls}"><div class="omp-st">${state}</div><div class="omp-btns">${btns}</div>
-          ${cls === 'bad' && !cancelled ? `<div class="omp-warn">⚠️ ${o.status === 'delivered' ? 'الطلب اتسلّم' : 'الطلب اتشحن'} والفلوس لسه ماتأكدتش — راجعها دلوقتي</div>` : ''}</div>`;
+          ${cls === 'bad' && !cancelled ? `<div class="omp-warn">⚠️ ${o.status === 'delivered' ? 'الطلب اتسلّم' : 'الطلب اتشحن'} والفلوس لسه ماتأكدتش — راجعها دلوقتي</div>` : ''}</div>
+          ${!o.paid && !cancelled && o.payment !== 'deposit' ? (() => {
+            const po = o.payOffer, live = po && !po.appliedAt && Date.now() < Date.parse(po.expiresAt);
+            const link = po ? `${location.origin}/pay-order.html?t=${po.token}` : '';
+            return `<div class="om-offer">
+              <div class="oo-h">⚡ ادفع دلوقتي ووفّر <small>خصم صغير لو العميل دفع انستاباي/محفظة خلال وقت محدد — بيقلّل الإلغاء ويجيبلك الفلوس بدري</small></div>
+              ${po ? `<div class="oo-st ${po.appliedAt ? 'ok' : live ? 'live' : 'exp'}">${po.appliedAt ? `✅ العميل دفع بدري وخد خصم ${money(po.amount)}` : live ? `🟢 شغّال: خصم ${money(po.amount)} لحد ${new Date(po.expiresAt).toLocaleString('ar-EG', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : `⌛ خلص (كان خصم ${money(po.amount)})`}${live ? ` <button class="btn btn-sm btn-green" id="oo-resend">💬 ابعته تاني</button>` : ''}</div>` : ''}
+              ${!po || !po.appliedAt ? `<div class="oo-row">
+                <select id="oo-kind"><option value="pct">%</option><option value="fixed">ج.م</option></select>
+                <input id="oo-val" type="number" min="1" value="${o.total >= 3000 ? 5 : 3}" style="width:70px;">
+                <span>لو دفع خلال</span>
+                <select id="oo-hours">${[[1, 'ساعة'], [2, 'ساعتين'], [6, '6 ساعات'], [24, '24 ساعة']].map(([h, l]) => `<option value="${h}" ${h === 2 ? 'selected' : ''}>${l}</option>`).join('')}</select>
+                <button class="btn btn-sm btn-primary" id="oo-send">⚡ ابعتله العرض</button>
+              </div><small class="muted" id="oo-preview"></small>` : ''}
+              ${link ? `<input type="hidden" id="oo-link" value="${esc(link)}">` : ''}
+            </div>`;
+          })() : ''}`;
       })()}
 
       <div class="om-grid">
@@ -1915,6 +1948,22 @@ ${items}
           openOrder(o.id); loadOrders();
         } catch (e) { b.disabled = false; toast('⚠️ ' + e.message); }
       }));
+      // ⚡ عرض «ادفع دلوقتي ووفّر»
+      const ooMsg = (ord) => {
+        const po = ord.payOffer, link = `${location.origin}/pay-order.html?t=${po.token}`;
+        const until = new Date(po.expiresAt).toLocaleString('ar-EG', { weekday: 'long', hour: 'numeric', minute: '2-digit' });
+        return `أهلاً ${(ord.customer.name || '').split(' ')[0]} 👋\nطلبك رقم ${ord.number} (${money(ord.total)}) جاهز ✅\n⚡ لو دفعت دلوقتي انستاباي أو محفظة هنخصملك *${money(po.amount)}* — يعني تدفع *${money(ord.total - po.amount)}* بس!\n⏳ العرض لحد ${until}\nادفع من هنا بضغطة 👇\n${link}`;
+      };
+      const ooOpen = (ord) => { const ph = String(ord.customer.phone || '').replace(/\D/g, '').replace(/^0/, '20'); window.open(`https://wa.me/${ph}?text=${encodeURIComponent(ooMsg(ord))}`, '_blank'); };
+      const ooPrev = () => { const k = document.getElementById('oo-kind'), v = Number(document.getElementById('oo-val')?.value) || 0, el = document.getElementById('oo-preview'); if (!k || !el) return; const amt = Math.min(Math.round(o.total * 0.3), Math.round(k.value === 'pct' ? o.total * v / 100 : v)); el.textContent = `العميل هيدفع ${money(o.total - amt)} بدل ${money(o.total)} (يوفّر ${money(amt)})`; };
+      ['oo-kind', 'oo-val'].forEach((id) => document.getElementById(id)?.addEventListener('input', ooPrev)); ooPrev();
+      document.getElementById('oo-send')?.addEventListener('click', async () => {
+        try {
+          const r = await api('/orders', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, payOffer: { kind: document.getElementById('oo-kind').value, value: Number(document.getElementById('oo-val').value) || 0, hours: Number(document.getElementById('oo-hours').value) || 2 } }) });
+          Object.assign(o, r); ooOpen(o); toast('⚡ العرض اتعمل — ابعت الرسالة'); openOrder(o.id);
+        } catch (e) { toast('⚠️ ' + e.message); }
+      });
+      document.getElementById('oo-resend')?.addEventListener('click', () => ooOpen(o));
       document.getElementById('om-cust')?.addEventListener('click', () => { modal.classList.remove('open'); openCustomer(o.userId); });
       document.getElementById('om-trk-save').addEventListener('click', async () => {
         try { const r = await api('/orders', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, tracking: { courier: document.getElementById('om-courier').value.trim(), code: document.getElementById('om-tcode').value.trim() } }) }); Object.assign(o, r); toast('🚚 اتحفظ'); }
@@ -3865,6 +3914,11 @@ ${items}
           ${O.tracked < 3 ? '<p class="muted" style="font-size:12.5px;">ℹ️ التوقيتات بتتسجّل من النهارده على كل تغيير حالة — الأرقام هتبقى أدق مع الوقت.</p>' : ''}
           <h4>🚨 طلبات متأخرة</h4>${tbl(O.late, [['الطلب', (r) => esc(r.number)], ['العميل', (r) => esc(r.name || '')], ['المشكلة', (r) => esc(r.why)], ['من', (r) => `<b style="color:#b42318">${h(r.hours)}</b>`]])}</section>
 
+        <section class="cc-sec"><h3>💵 فلوس لسه برّه</h3>
+          <div class="cc-row">${kp('💰', 'إجمالي لسه ماتحصّلش', money(d.receivables.total), '', d.receivables.total ? 'warn big' : 'ok')}${kp('🚚', 'عند المندوب (اتشحن/اتسلّم)', money(d.receivables.codOut), 'لازم تتحصّل', d.receivables.codOut ? 'warn' : 'ok')}${kp('📦', 'عند الاستلام (لسه ماتشحنش)', money(d.receivables.codUpcoming))}${kp('📲', 'تحويلات ماتأكدتش', money(d.receivables.transfers))}${kp('💵', 'عرابين/باقي عرابين', money(d.receivables.deposits))}</div>
+          ${tbl(d.receivables.list.slice(0, 12), [['الطلب', (r) => `<a href="#" data-cc-ord="${esc(r.id)}">${esc(r.number)}</a>`], ['العميل', (r) => esc(r.name || '')], ['المبلغ', (r) => `<b>${money(r.amount)}</b>`], ['الحالة', (r) => (STATUS_AR[r.status] || r.status) + ' · ' + (PAY_AR[r.payment] || r.payment)], ['من', (r) => r.days + ' يوم'], ['', (r) => (r.offer ? '⚡ عليه عرض' : '')]])}
+          <small class="muted">💡 افتح أي طلب وابعتله «⚡ ادفع دلوقتي ووفّر» — خصم صغير لو دفع خلال ساعتين.</small></section>
+
         <section class="cc-sec"><h3>👥 الموظفين وسجل التغييرات</h3>
           ${tbl(d.staff, [['الموظف', (r) => `<b>${esc(r.name)}</b>`], ['كل العمليات', (r) => r.actions], ['أكّد طلبات', (r) => r.confirmed || 0], ['شحن', (r) => r.shipped || 0], ['سلّم', (r) => r.delivered || 0], ['أكّد دفع', (r) => r.paid || 0], ['غيّر أسعار', (r) => r.priceChanges || 0], ['آخر حاجة', (r) => (r.last ? new Date(r.last).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—')]])}
           <h4>🔎 تغييرات حساسة (أسعار · حذف · خصومات · رصيد)</h4>
@@ -3887,6 +3941,7 @@ ${items}
         <p class="muted" style="font-size:12px;">🌙 كل يوم الساعة 11 بالليل بيوصلك إشعار بملخص اليوم (المبيعات · المكسب · الطلبات · أي حاجة محتاجة تدخّل) — لو مفعّل إشعارات الأدمن.</p>`;
 
       box.querySelectorAll('[data-cc]').forEach((b) => b.addEventListener('click', () => { const [f, t] = b.dataset.cc.split('|'); cmdRange = { from: f, to: t }; loadCommand(); }));
+      box.querySelectorAll('[data-cc-ord]').forEach((a) => a.addEventListener('click', async (e) => { e.preventDefault(); try { if (!ordersCache.length) ordersCache = await api('/orders', { headers: authHeaders() }); } catch {} openOrder(a.dataset.ccOrd); }));
       document.getElementById('cc-go').addEventListener('click', () => { const f = document.getElementById('cc-from').value, t = document.getElementById('cc-to').value; if (f && t) { cmdRange = f <= t ? { from: f, to: t } : { from: t, to: f }; loadCommand(); } });
       document.getElementById('cc-goal-save').addEventListener('click', async () => {
         try { await api('/settings', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ monthGoal: Number(document.getElementById('cc-goal').value) || 0 }) }); toast('🎯 اتحفظ الهدف'); loadCommand(); }

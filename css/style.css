@@ -2946,3 +2946,16 @@ body.fest-tier .nav-sale{color:#ea580c!important;font-weight:800}
 .om-prof{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:13px}.om-prof .tot{border-top:1px solid var(--line);padding-top:4px;font-size:15px}
 .om-cust{font-size:13px;line-height:1.7}
 .om-trk{display:flex;gap:6px;flex-wrap:wrap}.om-trk input{flex:1;min-width:110px}
+/* ⚡ ادفع دلوقتي ووفّر + 🎁 كود السلة المتروكة */
+.om-offer{border:2px dashed #a78bfa;background:#faf5ff;border-radius:14px;padding:10px 12px;margin-bottom:12px;display:grid;gap:6px}
+.oo-h{font-weight:800}.oo-h small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.oo-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px}.oo-row select,.oo-row input{width:auto;padding:4px 8px}
+.oo-st{font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.oo-st.ok{color:#067647}.oo-st.live{color:#6d28d9}.oo-st.exp{color:var(--muted)}
+.ac-off{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}.ac-off select{width:auto;padding:4px 6px}
+.po-card{border-radius:20px;padding:18px;margin-bottom:14px;text-align:center;color:#fff;background:linear-gradient(135deg,#6d28d9,#2563eb)}
+.po-card.exp{background:linear-gradient(135deg,#334155,#0f172a)}
+.po-k{display:inline-block;background:#ffffff26;border-radius:999px;padding:3px 12px;font-weight:800;font-size:12.5px}
+.po-card h1{margin:10px 0 2px;font-size:26px}.po-card p{margin:0 0 10px;opacity:.9}
+.po-items{background:#ffffff1a;border-radius:12px;padding:8px 12px;display:grid;gap:4px;text-align:start;font-size:14px}.po-items div{display:flex;justify-content:space-between;gap:8px}
+.po-price{margin:12px 0 6px;display:grid;gap:2px}.po-price s{opacity:.7}.po-price b{font-size:38px;font-weight:900}.po-price span{background:#22c55e;border-radius:999px;padding:2px 12px;font-weight:800;justify-self:center}.po-price span.exp{background:#ffffff33}
+.po-cd-l{font-weight:700;opacity:.9}.po-cd{font-size:40px;font-weight:900;letter-spacing:2px;font-variant-numeric:tabular-nums;direction:ltr}.po-cd.hurry{color:#fde68a;animation:phb 1s infinite}

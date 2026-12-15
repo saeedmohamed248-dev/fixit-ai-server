@@ -136,6 +136,18 @@ export async function buildInsights({ from, to } = {}) {
     cancelRate: (() => { const all = orders0.filter((o) => o.createdAt && inRange(o.createdAt) && o.mode !== 'wholesale'); return all.length ? Math.round(all.filter((o) => o.status === 'cancelled').length / all.length * 100) : 0; })(),
   };
 
+  // ================= 4.5) 💵 فلوس لسه برّه (اتباعت ولسه ماتحصّلتش) =================
+  const unpaid = live.filter((o) => !o.paid);
+  const owe = (o) => (o.payment === 'deposit' ? (o.depositPaidAt ? num(o.balanceDue) : num(o.deposit) + num(o.balanceDue)) : num(o.total));
+  const receivables = {
+    codOut: round(sum(unpaid.filter((o) => o.payment === 'cod' && ['shipped', 'delivered'].includes(o.status)), owe)),
+    codUpcoming: round(sum(unpaid.filter((o) => o.payment === 'cod' && !['shipped', 'delivered'].includes(o.status)), owe)),
+    transfers: round(sum(unpaid.filter((o) => ['instapay', 'wallet'].includes(o.payment)), owe)),
+    deposits: round(sum(unpaid.filter((o) => o.payment === 'deposit'), owe)),
+    list: unpaid.map((o) => ({ number: o.number, id: o.id, name: o.customer && o.customer.name, amount: round(owe(o)), status: o.status, payment: o.payment, days: Math.floor((now - Date.parse(o.createdAt)) / DAY), offer: o.payOffer && !o.payOffer.appliedAt && Date.parse(o.payOffer.expiresAt) > now })).sort((a, b) => b.amount - a.amount).slice(0, 25),
+  };
+  receivables.total = receivables.codOut + receivables.codUpcoming + receivables.transfers + receivables.deposits;
+
   // ================= 5) 👥 الموظفين وسجل التغييرات =================
   const staff = {};
   const bump = (who, k) => { if (!who) return; const s = staff[who] = staff[who] || { name: who, actions: 0, confirmed: 0, shipped: 0, delivered: 0, paid: 0, priceChanges: 0, stockChanges: 0, last: null }; s[k] = (s[k] || 0) + 1; };
@@ -200,7 +212,7 @@ export async function buildInsights({ from, to } = {}) {
     pace: round(mRev / dayOfMonth * dim), daysLeft,
   };
 
-  return { range: { from: fromStr, to: toStr }, profit, cashback, inventory, ops, staff: Object.values(staff).sort((a, b) => b.actions - a.actions), sensitive, sources, retention, goal, generatedAt: new Date().toISOString() };
+  return { range: { from: fromStr, to: toStr }, profit, cashback, inventory, ops, receivables, staff: Object.values(staff).sort((a, b) => b.actions - a.actions), sensitive, sources, retention, goal, generatedAt: new Date().toISOString() };
 }
 
 // 🌙 ملخص اليوم (للإشعار اليومي)

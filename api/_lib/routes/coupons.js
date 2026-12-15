@@ -31,6 +31,8 @@ export async function findCoupon(code) {
   if (!coupon) return null;
   // كوبون بعدد استخدامات محدود (الهدايا مرة واحدة)
   if (coupon.maxUses > 0 && (coupon.usedCount || 0) >= coupon.maxUses) return null;
+  // ⏳ كوبون لفترة محدودة (زي كود السلة المتروكة «خلال ساعتين»)
+  if (coupon.expiresAt && Date.now() > Date.parse(coupon.expiresAt)) return null;
   return coupon;
 }
 
@@ -72,7 +74,7 @@ export default async function handler(req, res) {
         }
         return res.status(400).json({ error: `الكوبون ده للطلبات أكتر من ${coupon.minTotal} ج.م` });
       }
-      return res.status(200).json({ code: coupon.code, discount });
+      return res.status(200).json({ code: coupon.code, discount, expiresAt: coupon.expiresAt || undefined });
     }
 
     if (!requireAdmin(req, res)) return;
@@ -100,6 +102,8 @@ export default async function handler(req, res) {
         productIds: Array.isArray(req.body.productIds) ? req.body.productIds.map(String).slice(0, 500) : [],
         productNames: Array.isArray(req.body.productNames) ? req.body.productNames.map((x) => String(x).slice(0, 120)).slice(0, 500) : [],
         usedCount: 0,
+        expiresAt: Number(req.body.expiresHours) > 0 ? new Date(Date.now() + Math.min(720, Number(req.body.expiresHours)) * 36e5).toISOString() : (Date.parse(req.body.expiresAt || '') ? new Date(req.body.expiresAt).toISOString() : undefined),
+        source: req.body.source ? String(req.body.source).slice(0, 30) : undefined, // مثلاً «سلة متروكة»
         active: true,
         createdAt: new Date().toISOString(),
       };

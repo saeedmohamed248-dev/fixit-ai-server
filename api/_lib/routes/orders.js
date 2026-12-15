@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 // POST /api/orders                          → إنشاء طلب جديد (من صفحة السلة)
 // GET  /api/orders?mine=1                   → طلبات العميل الحالي (بتوكن العميل)
 // GET  /api/orders?track=ORD-123&phone=010  → تتبع طلب (عام)
@@ -59,6 +60,30 @@ export default async function handler(req, res) {
         await logActivity('order', `📸 سكرين تحويل وصل على ${order.number} من ${order.customer.name}`);
         try { await pushAdmins({ kind: 'order', perm: 'orders', title: `📸 سكرين تحويل — ${order.number}`, body: `${order.customer.name} حوّل ${order.payment === 'deposit' ? order.deposit : order.total} ج.م — راجع وأكّد الطلب`, url: '/admin.html#orders' }); } catch {}
         return res.status(200).json({ ok: true });
+      }
+      // ⚡ العميل دفع من لينك «ادفع دلوقتي ووفّر»: بنحفظ السكرين، ولو لسه في الوقت بنطبّق الخصم على الفاتورة
+      if (body.action === 'pay_offer_proof') {
+        if (!rateLimit(req, res, 'payproof', 6)) return;
+        const img = String(body.image || '');
+        if (!/^data:image\/(jpeg|png|webp);base64,/.test(img) || img.length > 900000) return res.status(400).json({ error: 'الصورة مش مظبوطة أو كبيرة — جرّب تاني' });
+        const orders = await getOrders();
+        const order = orders.find((o) => o.payOffer && o.payOffer.token === String(body.token || ''));
+        if (!order || order.status === 'cancelled') return res.status(404).json({ error: 'اللينك ده مش صالح' });
+        if (order.paid) return res.status(400).json({ error: 'الطلب ده اتدفع خلاص ✅' });
+        const po = order.payOffer;
+        let applied = false;
+        if (!po.appliedAt && Date.now() < Date.parse(po.expiresAt)) {
+          order.total = Math.max(0, (Number(order.total) || 0) - po.amount);
+          po.appliedAt = new Date().toISOString(); applied = true;
+        }
+        if (order.payment === 'cod') order.payment = ['instapay', 'wallet'].includes(body.method) ? body.method : 'instapay';
+        await setKV('payproof:' + order.number, { image: img, at: new Date().toISOString() });
+        order.proofAt = new Date().toISOString();
+        order.timeline = (order.timeline || []).concat({ s: 'proof', at: order.proofAt, by: order.customer.name, amt: order.total }).slice(-20);
+        await saveOrders(orders);
+        await logActivity('order', `⚡ ${order.customer.name} دفع ${order.number} من لينك «ادفع دلوقتي»${applied ? ` وخد خصم ${po.amount}` : ''} — ${order.total} ج.م`);
+        try { await pushAdmins({ kind: 'order', perm: 'orders', title: `⚡ دفع بدري — ${order.number}`, body: `${order.customer.name} بعت سكرين ${order.total} ج.م${applied ? ` (خد خصم ${po.amount})` : ''} — راجع وأكّد`, url: '/admin.html#orders' }); } catch {}
+        return res.status(200).json({ ok: true, applied, total: order.total });
       }
       // ↩️ طلب إرجاع من العميل
       if (body.action === 'return_request') {
@@ -477,6 +502,20 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const orders = await getOrders();
 
+      // ⚡ صفحة «ادفع دلوقتي ووفّر» — عام بتوكن سري في اللينك اللي اتبعت للعميل
+      if (req.query.payToken) {
+        if (!rateLimit(req, res, 'pay_token', 30)) return;
+        const order = orders.find((o) => o.payOffer && o.payOffer.token === String(req.query.payToken));
+        if (!order) return res.status(404).json({ error: 'اللينك ده مش صالح' });
+        const po = order.payOffer, active = !order.paid && !po.appliedAt && Date.now() < Date.parse(po.expiresAt) && order.status !== 'cancelled';
+        return res.status(200).json({
+          number: order.number, status: order.status, name: (order.customer && order.customer.name || '').split(' ')[0],
+          items: order.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price })),
+          total: order.total, paid: Boolean(order.paid), proofAt: order.proofAt,
+          offer: { amount: po.amount, pct: po.pct, expiresAt: po.expiresAt, active, appliedAt: po.appliedAt },
+          payNow: active ? order.total - po.amount : order.total,
+        });
+      }
       // تتبع طلب — عام برقم الطلب + رقم الموبايل
       if (req.query.track) {
         if (!rateLimit(req, res, 'track_order', 20)) return; // منع تخمين أرقام الطلبات
@@ -543,6 +582,19 @@ export default async function handler(req, res) {
       }
 
       // ✅ الأدمن اتأكد إن فلوس التحويل (انستاباي/محفظة/عربون) وصلت فعلاً → مدفوع + مؤكد
+      // ⚡ عرض «ادفع دلوقتي ووفّر» على طلب لسه مادفعش: خصم لو دفع خلال وقت محدد
+      if (req.body.payOffer) {
+        if (order.paid || order.status === 'cancelled') return res.status(400).json({ error: 'الطلب ده مدفوع أو ملغي' });
+        if (order.payOffer && order.payOffer.appliedAt) return res.status(400).json({ error: 'العميل استخدم العرض خلاص' });
+        const x = req.body.payOffer, tot = Number(order.total) || 0;
+        const pct = x.kind === 'fixed' ? null : Math.min(30, Math.max(1, Number(x.value) || 0));
+        const amount = Math.max(1, Math.min(Math.round(tot * 0.3), Math.round(pct ? tot * pct / 100 : Number(x.value) || 0)));
+        const hours = Math.min(72, Math.max(0.5, Number(x.hours) || 2));
+        order.payOffer = { token: (order.payOffer && order.payOffer.token) || crypto.randomBytes(10).toString('hex'), amount, pct: pct || undefined, expiresAt: new Date(Date.now() + hours * 36e5).toISOString(), by: (req.adminWho && req.adminWho.name) || 'المالك', at: new Date().toISOString() };
+        await saveOrders(orders);
+        await logActivity('order', `⚡ عرض «ادفع دلوقتي» على ${order.number}: خصم ${amount} لو دفع خلال ${hours} ساعة`, order.payOffer.by);
+        return res.status(200).json(order);
+      }
       // 🚚 بيانات الشحن (شركة الشحن + رقم التتبع)
       if (req.body.tracking && typeof req.body.tracking === 'object' && !('status' in req.body) && !req.body.markPaid) {
         order.tracking = { courier: String(req.body.tracking.courier || '').slice(0, 40), code: String(req.body.tracking.code || '').slice(0, 60) };

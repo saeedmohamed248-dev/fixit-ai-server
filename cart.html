@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261215c">
+  <link rel="stylesheet" href="/css/style.css?v=20261215d">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,9 +29,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261215c"></script>
-  <script src="/js/i18n.js?v=20261215c"></script>
-  <script src="/js/app.js?v=20261215c"></script>
+  <script src="/js/config.js?v=20261215d"></script>
+  <script src="/js/i18n.js?v=20261215d"></script>
+  <script src="/js/app.js?v=20261215d"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -154,9 +154,11 @@
       return `<ol class="cx-steps">${st.map((x, i) => `<li class="${i + 1 < n ? 'done' : i + 1 === n ? 'on' : ''}"><b>${i + 1}</b><span>${x}</span></li>`).join('')}</ol>`;
     }
     // 🔁 رابط استرجاع السلة (من رسالة الواتساب للسلات المتروكة): ?r=id:qty,id:qty
+    // 🎁 كود خصم جاي من رسالة السلة المتروكة (?c=CODE) — بيتطبّق لوحده أول ما السلة تتحمّل
+    let pendingCoupon = (new URLSearchParams(location.search).get('c') || '').replace(/[^\w-]/g, '').slice(0, 30);
     (function restoreFromLink() {
       const r = new URLSearchParams(location.search).get('r');
-      if (!r) return;
+      if (!r) { if (pendingCoupon) history.replaceState(null, '', location.pathname); return; }
       const cart = getCart();
       r.split(',').forEach((pair) => {
         const [id, q] = pair.split(':');
@@ -817,10 +819,11 @@
             body: JSON.stringify({ action: 'validate', code, subtotal, items: items.map((p) => ({ id: p.id, qty: cart[p.id] })) }),
           });
           appliedCoupon = data;
-          toast(t('coupon_ok', { v: money(data.discount) }));
+          toast(t('coupon_ok', { v: money(data.discount) }) + (data.expiresAt ? ` · ⏳ ${LANG === 'en' ? 'valid until' : 'صالح لحد'} ${new Date(data.expiresAt).toLocaleString(LANG === 'en' ? 'en-GB' : 'ar-EG', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : ''));
           render();
         } catch (e) { toast('⚠️ ' + e.message); }
       });
+      if (pendingCoupon && !appliedCoupon) { const inp = document.getElementById('c-coupon'); if (inp) { inp.value = pendingCoupon; pendingCoupon = ''; setTimeout(() => document.getElementById('apply-coupon')?.click(), 300); } }
 
       document.getElementById('submit-order').addEventListener('click', async (e) => {
         trackEvent('checkout');
