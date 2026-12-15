@@ -170,6 +170,11 @@ function makeNetFor(items, products, net) {
     return s + (!promoItem(i, products) && scopeOk({ condition: lotCond(lot), market: lot.useMarket }, p) ? (Number(i.price) || 0) * (Number(i.qty) || 1) : 0);
   }, 0) * ratio;
 }
+// 🔎 هل الطلب ده هيكسب كاش باك (حملة أو مهرجان)؟ — علشان «عرض واحد في الطلب» يلغي الترحيب/الدعوة قبل الحساب
+export async function willEarnCashback(items, total) {
+  try { return Boolean(computeEarn(items, await getCampaigns(), Date.now(), await getProducts()) || await festEarn(items, total)); }
+  catch { return false; }
+}
 export async function applyToNewOrder(order, { redeem, phone }) {
   const ledger = await getLedger();
   const campaigns = await getCampaigns();

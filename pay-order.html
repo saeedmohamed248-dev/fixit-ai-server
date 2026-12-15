@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ادفع طلبك ووفّر | FixIt</title>
+  <meta name="robots" content="noindex">
+  <meta property="og:title" content="⚡ ادفع طلبك دلوقتي ووفّر | FixIt">
+  <meta property="og:description" content="عرض لفترة محدودة على طلبك من FixIt — ادفع انستاباي أو محفظة وخد الخصم.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FixIt">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="/favicon.png?v=2">
+  <meta name="theme-color" content="#101828">
+  <link rel="stylesheet" href="/css/style.css?v=20261215d">
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="section">
+    <div class="container" style="max-width: 620px;" id="po-box">
+      <div class="spinner">جاري التحميل...</div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+  <script src="/js/config.js?v=20261215d"></script>
+  <script src="/js/i18n.js?v=20261215d"></script>
+  <script src="/js/app.js?v=20261215d"></script>
+  <script>
+    // ⚡ صفحة «ادفع دلوقتي ووفّر» — العميل بيوصلها من لينك واتساب فيه توكن سري للطلب
+    renderLayout('');
+    const box = document.getElementById('po-box');
+    const token = new URLSearchParams(location.search).get('t') || '';
+    const en = LANG === 'en';
+    let d = null, iv = 0;
+
+    async function load() {
+      try { d = await api('/orders?payToken=' + encodeURIComponent(token)); }
+      catch (e) { box.innerHTML = `<div class="empty-state"><span class="icon">🔗</span>${esc(e.message)}<br><br><a class="btn" href="/track.html">${en ? 'Track your order' : 'تتبع طلبك'}</a></div>`; return; }
+      draw();
+    }
+    function draw() {
+      const o = d.offer, live = o.active;
+      if (d.paid) { box.innerHTML = `<div class="pay-hold done"><div class="ph-ok">✅ ${en ? 'Order paid — thank you!' : 'الطلب اتدفع — شكراً ليك!'}</div><div style="text-align:center;">${esc(d.number)}</div></div>`; return; }
+      if (d.proofAt && !live) {
+        box.innerHTML = `<div class="pay-hold done"><div class="ph-ok">✅ ${en ? 'Got your payment screenshot!' : 'السكرين وصلنا!'}</div><div style="text-align:center;">${en ? 'We\'re confirming it and will message you on WhatsApp.' : 'بنراجع التحويل وهنأكدلك على الواتساب خلال دقايق.'}${o.appliedAt ? `<br>🎉 ${en ? 'Discount applied' : 'الخصم اتطبّق'}: ${money(o.amount)}` : ''}</div></div>`; return;
+      }
+      const amt = d.payNow;
+      box.innerHTML = `
+        <div class="po-card ${live ? 'live' : 'exp'}">
+          <div class="po-k">${live ? (en ? '⚡ LIMITED-TIME OFFER ON YOUR ORDER' : '⚡ عرض لفترة محدودة على طلبك') : (en ? 'Complete your payment' : 'كمّل دفع طلبك')}</div>
+          <h1>${en ? 'Hi' : 'أهلاً'} ${esc(d.name || '')} 👋</h1>
+          <p>${en ? 'Order' : 'طلب رقم'} <b dir="ltr">${esc(d.number)}</b></p>
+          <div class="po-items">${d.items.map((i) => `<div><span>${esc(i.name)} × ${i.qty}</span><b>${money(i.price * i.qty)}</b></div>`).join('')}</div>
+          ${live ? `<div class="po-price"><s>${money(d.total)}</s><b>${money(amt)}</b><span>${en ? `You save ${money(o.amount)}` : `توفّر ${money(o.amount)}`}</span></div>
+            <div class="po-cd-l">${en ? 'Offer ends in' : 'العرض بيخلص بعد'}</div><div class="po-cd" id="po-cd">--:--:--</div>`
+            : `<div class="po-price"><b>${money(amt)}</b>${o.amount && !o.appliedAt ? `<span class="exp">${en ? 'The discount window has ended' : 'وقت الخصم خلص'}</span>` : ''}</div>`}
+        </div>
+        <div class="pay-hold" style="border-color:#2563eb;">
+          <div class="ph-steps">
+            <div><b>1</b> ${en ? 'Transfer' : 'حوّل'} <b>${money(amt)}</b> ${en ? 'via InstaPay to' : 'على انستاباي رقم'} <b dir="ltr" class="ph-num">${esc(SITE.instapay || '')}</b>${SITE.instapayAddr ? ` <small dir="ltr" style="color:var(--muted);">(${esc(SITE.instapayAddr)})</small>` : ''} <button type="button" class="btn btn-sm btn-outline" data-copy="${esc(SITE.instapay || '')}">📋 ${en ? 'Copy' : 'انسخ'}</button></div>
+            ${SITE.wallet ? `<div><b>·</b> ${en ? 'or e-wallet' : 'أو محفظة'} <b dir="ltr">${esc(SITE.wallet)}</b> <button type="button" class="btn btn-sm btn-outline" data-copy="${esc(SITE.wallet)}">📋</button></div>` : ''}
+            <div><b>2</b> ${en ? 'Upload the screenshot here' : 'ارفع سكرين التحويل هنا'}</div>
+          </div>
+          ${SITE.instapayLink ? `<a class="btn ph-ipn" href="${esc(SITE.instapayLink)}" target="_blank" rel="noopener">⚡ ${en ? 'Pay with InstaPay in one tap' : 'ادفع بانستاباي بضغطة'}</a>` : ''}
+          <label class="btn ph-up"><input type="file" accept="image/*" id="po-file" hidden>📤 ${en ? 'Upload the screenshot' : 'ارفع السكرين'}</label>
+          <a class="btn btn-green ph-wa" target="_blank" rel="noopener" href="${waLink((en ? `Payment for order ${d.number}: ${amt} EGP 📸` : `دفعت طلب رقم ${d.number}: ${amt} جنيه 📸`))}">💬 ${en ? 'or send it on WhatsApp' : 'أو ابعته على الواتساب'}</a>
+          <div class="ph-safe">🛡️ ${tierPromise(true)}</div>
+        </div>`;
+      box.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => navigator.clipboard?.writeText(b.dataset.copy).then(() => toast('✅ ' + (en ? 'Copied' : 'اتنسخ')))));
+      if (live) {
+        const end = Date.parse(o.expiresAt);
+        clearInterval(iv);
+        const tick = () => {
+          const ms = end - Date.now(), el = document.getElementById('po-cd'); if (!el) return;
+          if (ms <= 0) { clearInterval(iv); load(); return; }
+          const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4), s = Math.floor(ms % 6e4 / 1e3), p = (x) => String(x).padStart(2, '0');
+          el.textContent = `${p(h)}:${p(m)}:${p(s)}`; el.classList.toggle('hurry', ms < 15 * 6e4);
+        };
+        iv = setInterval(tick, 1000); tick();
+      }
+      document.getElementById('po-file').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        const lbl = box.querySelector('.ph-up'); lbl.classList.add('busy');
+        try {
+          const img = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = r.result; }; r.onerror = no; r.readAsDataURL(f); });
+          const sc = Math.min(1, 1100 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+          cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          let data = cv.toDataURL('image/jpeg', 0.72); if (data.length > 880000) data = cv.toDataURL('image/jpeg', 0.5);
+          const r = await api('/orders', { method: 'POST', body: JSON.stringify({ action: 'pay_offer_proof', token, image: data, method: 'instapay' }) });
+          clearInterval(iv);
+          box.innerHTML = `<div class="pay-hold done"><div class="ph-ok">✅ ${en ? 'Got your screenshot!' : 'السكرين وصلنا!'}</div><div style="text-align:center;">${r.applied ? `🎉 ${en ? 'Discount applied — your total is' : 'الخصم اتطبّق — المطلوب بقى'} <b>${money(r.total)}</b><br>` : ''}${en ? 'We\'re confirming the transfer and will message you on WhatsApp in minutes.' : 'بنراجع التحويل وهنأكدلك على الواتساب خلال دقايق.'}</div></div>`;
+          try { trackEvent('pay_offer', { ord: d.number }); } catch {}
+        } catch (err) { lbl.classList.remove('busy'); toast('⚠️ ' + (err.message || (en ? 'Upload failed' : 'الرفع ما نفعش'))); }
+      });
+    }
+    load();
+  </script>
+</body>
+</html>
