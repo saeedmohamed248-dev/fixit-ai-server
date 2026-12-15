@@ -9,7 +9,7 @@ import { getUser } from '../auth.js';
 import { findCoupon, calcDiscount, markCouponUsed } from './coupons.js';
 import { generateFromOrder } from './maintenance.js';
 import { markRecovered } from './carts.js';
-import { applyToNewOrder, onOrderStatus, onOrderReturn } from './cashback.js';
+import { applyToNewOrder, onOrderStatus, onOrderReturn, willEarnCashback } from './cashback.js';
 import { pushAdmins } from '../push.js';
 import { pushOrderStatus } from '../autopush.js';
 
@@ -253,7 +253,8 @@ export default async function handler(req, res) {
       if (body.useCashback && (body.coupon || wantsPoints)) return promoBlock('💰 رصيد الكاش باك مش بيتجمع مع كود خصم أو نقاط — اختار واحد بس');
       if (body.coupon && wantsPoints) return promoBlock('🎟️ كود الخصم مش بيتجمع مع النقاط — اختار واحد بس');
       if (usedChoices.size && (body.coupon || wantsPoints)) return promoBlock('🎯 عرض «اختار عرضك» مش بيتجمع مع كود خصم أو نقاط — شيل الكود/النقاط أو كمّل بالعرض');
-      const noAutoDisc = Boolean(body.useCashback) || usedChoices.size > 0; // الترحيب/الدعوة مش بيتجمعوا مع عرض تاني
+      // الترحيب/الدعوة مش بيتجمعوا مع عرض تاني: صرف رصيد، «اختار عرضك»، أو طلب هيكسب كاش باك من حملة/مهرجان
+      const noAutoDisc = Boolean(body.useCashback) || usedChoices.size > 0 || (!body.useCashback && await willEarnCashback(orderItems, subtotal));
 
       // الكوبون يُتحقق منه في السيرفر
       let discount = 0;

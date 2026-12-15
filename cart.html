@@ -527,7 +527,7 @@
       if (tierActiveNow || useCashback) { if (appliedCoupon && tierActiveNow) appliedCoupon = null; if (tierActiveNow) usePoints = false; }
       const discount = appliedCoupon ? appliedCoupon.discount : 0;
       const ptsMax = ptsCap(subtotal - discount);
-      const noAuto = useCashback || tierActiveNow; // الترحيب/الدعوة مش بيتجمعوا مع عرض تاني
+      const noAuto = useCashback || tierActiveNow || Boolean(cbInfo && cbInfo.earn > 0); // الترحيب/الدعوة مش بيتجمعوا مع عرض تاني (ولا مع كسب كاش باك)
       const pointsDiscount = usePoints ? ptsMax : 0;
       let refDisc = !noAuto && myRef && subtotal - discount >= myRef.refMin ? Math.max(0, Math.min(myRef.refDiscount, subtotal - discount - pointsDiscount)) : 0;
       // 🎁 الترحيب: نفس قاعدة السيرفر — الأكبر بينه وبين خصم الدعوة
