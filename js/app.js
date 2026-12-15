@@ -599,6 +599,59 @@ function addToCart(id, qty = 1) {
     api('/flash', { method: 'POST', body: JSON.stringify({ action: 'reserve', id, qty: cart[id], sid: fxSid() }) })
       .then((r) => { if (r && r.until) { const h = fxHolds(); h[id] = r.until; try { localStorage.setItem('fx_holds', JSON.stringify(h)); } catch {} } }).catch(() => {});
   }
+  // 📲 أول ما يحط حاجة في السلة: نطلب رقم الواتساب (مرة واحدة) — عشان لو ما كمّلش نقدر نكلّمه
+  //    (قبل كده الرقم كان بيتاخد بس لو وصل لفورم الدفع، فاللي بيمشي من السلة مكانش بيسيب أي وسيلة تواصل)
+  if (!window._fxBuyNow) setTimeout(waAskSheet, 900);
+}
+
+/* ==================== 📲 رقم الواتساب بعد «أضف للسلة» ==================== */
+function savedPhone() { try { return localStorage.getItem('fx_phone') || ''; } catch { return ''; } }
+function normEgPhone(v) {
+  return String(v || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/^\+?20(?=1)/, '0').replace(/[^\d]/g, '');
+}
+// بنبعت السلة الحالية مع الرقم → بتظهر في «السلات المتروكة» في لوحة التحكم (السيرفر بيكمّل أسماء وأسعار القطع)
+function saveCartPhone(phone, name) {
+  const items = Object.entries(getCart()).map(([id, qty]) => ({ id, qty }));
+  if (!items.length || !/^01[0125]\d{8}$/.test(phone)) return Promise.resolve();
+  return api('/carts', { method: 'POST', headers: userHeaders(), body: JSON.stringify({ br: 'eg', phone, name: name || '', items, vid: anonId(), src: 'atc' }) }).catch(() => {});
+}
+function waAskSheet() {
+  if (isWholesale() || userToken() || savedPhone() || /cart\.html|admin/.test(location.pathname) || !Object.keys(getCart()).length) return;
+  try { if (sessionStorage.getItem('fx_wa_ask')) return; sessionStorage.setItem('fx_wa_ask', '1'); } catch {}
+  if (document.querySelector('.wa-ask')) return;
+  const en = LANG === 'en';
+  const el = document.createElement('div');
+  el.className = 'wa-ask';
+  el.setAttribute('role', 'dialog');
+  el.innerHTML = `<button type="button" class="wa-ask-x" aria-label="${en ? 'Close' : 'اقفل'}">✕</button>
+    <b>📲 ${en ? 'Leave your WhatsApp number' : 'سيب رقم الواتساب بتاعك'}</b>
+    <small>${en ? 'If anything stops you while ordering, we message you and finish it together.' : 'لو وقفت في أي خطوة وانت بتطلب، نكلّمك واتساب ونكمّل معاك الطلب.'}</small>
+    <form class="wa-ask-f"><input type="tel" inputmode="numeric" dir="ltr" autocomplete="tel" placeholder="01xxxxxxxxx" aria-label="${en ? 'WhatsApp number' : 'رقم الواتساب'}">
+    <button type="submit" class="btn btn-green btn-sm">${en ? 'Save' : 'احفظ'}</button></form>
+    <small class="wa-ask-err" hidden></small>
+    <small class="wa-ask-note">${en ? 'We save it with your cart only to help you order.' : 'بنحفظه مع سلتك بس، عشان نساعدك تكمّل طلبك.'}</small>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('on'));
+  const close = () => { el.classList.remove('on'); setTimeout(() => el.remove(), 250); };
+  el.querySelector('.wa-ask-x').onclick = () => { track('event', { ev: 'wa_ask_skip' }); close(); };
+  el.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    const inp = el.querySelector('input'), err = el.querySelector('.wa-ask-err');
+    const ph = normEgPhone(inp.value);
+    inp.value = ph;
+    if (!/^01[0125]\d{8}$/.test(ph)) {
+      err.hidden = false;
+      err.textContent = en ? '11 digits starting with 010, 011, 012 or 015' : 'الرقم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015';
+      inp.focus();
+      return;
+    }
+    try { localStorage.setItem('fx_phone', ph); } catch {}
+    saveCartPhone(ph);
+    track('event', { ev: 'wa_capture' });
+    el.innerHTML = `<b>✅ ${en ? 'Saved — thanks!' : 'اتحفظ، شكراً!'}</b><a class="btn btn-sm" href="/cart.html#checkout">${en ? 'Complete my order' : 'كمّل طلبي'} ←</a>`;
+    setTimeout(close, 4000);
+  };
 }
 function removeFromCart(id) {
   const cart = getCart();
@@ -963,6 +1016,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-buynow]');
   if (!b) return;
   e.preventDefault(); e.stopPropagation();
+  window._fxBuyNow = true; // رايح للدفع على طول — مش هنوقفه بسؤال الواتساب
   addToCart(b.dataset.buynow, 1);
   setTimeout(() => { location.href = '/cart.html#checkout'; }, 250);
 }, true);
@@ -1021,11 +1075,14 @@ function setupExitIntent() {
   if (!flashLiveNow() || !boostOn('exitIntent') || isWholesale() || /admin/.test(location.pathname)) return;
   try { if (sessionStorage.getItem('fx_exit')) return; } catch {}
   const fire = () => {
-    if (!flashLiveNow() || !Object.keys(getCart()).length || /cart\.html/.test(location.pathname) && document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    // صفحة السلة نفسها مستثناة: العميل بيخرج منها لتطبيق إنستاباي/المحفظة/الواتساب ويرجع — مانطلعلوش بوب أب فوق الفورم
+    if (!flashLiveNow() || !Object.keys(getCart()).length || /cart\.html/.test(location.pathname)) return;
     try { if (sessionStorage.getItem('fx_exit')) return; sessionStorage.setItem('fx_exit', '1'); } catch {}
     const ov = document.createElement('div'); ov.className = 'fx-exit';
     ov.innerHTML = `<div class="fx-exit-box"><div style="font-size:40px;">⏰</div><h3>${LANG === 'en' ? 'Wait! The sale ends in' : 'استنى! المهرجان بيخلص بعد'} <b data-flash-cd>${cdText(Date.parse(FLASH.endsAt) - nowSrv())}</b></h3>
-      <p>${LANG === 'en' ? 'Your cart is still waiting at the sale price.' : 'سلتك لسه مستنياك بسعر المهرجان — بعد العداد الأسعار بترجع.'}</p>
+      <p>${isCashFest()
+        ? (LANG === 'en' ? `Your cart is still waiting — order before the timer ends to get ${FLASH.pct}% back as cashback.` : `سلتك لسه مستنياك — اطلب قبل ما العداد يخلص وخد ${FLASH.pct}% كاش باك.`)
+        : (LANG === 'en' ? 'Your cart is still waiting at the sale price.' : 'سلتك لسه مستنياك بسعر المهرجان — بعد العداد الأسعار بترجع.')}</p>
       <a class="btn" href="/cart.html#checkout">${LANG === 'en' ? 'Complete my order' : 'كمّل طلبي دلوقتي'} ←</a><button type="button" class="fx-exit-x">${LANG === 'en' ? 'Later' : 'بعدين'}</button></div>`;
     document.body.appendChild(ov);
     ov.addEventListener('click', (e) => { if (e.target === ov || e.target.classList.contains('fx-exit-x')) ov.remove(); });

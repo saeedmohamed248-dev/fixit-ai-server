@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261215b">
+  <link rel="stylesheet" href="/css/style.css?v=20261215c">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -31,7 +31,7 @@
 
   <script src="/js/config.js?v=20261215b"></script>
   <script src="/js/i18n.js?v=20261215b"></script>
-  <script src="/js/app.js?v=20261215b"></script>
+  <script src="/js/app.js?v=20261215c"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -91,6 +91,9 @@
     }
     function restoreDraft() {
       FORM_IDS.forEach((id) => { const el = document.getElementById(id); if (el && formDraft[id]) el.value = formDraft[id]; });
+      // 📲 الرقم اللي سابه بعد «أضف للسلة» → نكتبهوله بدل ما يكتبه تاني
+      const cp = document.getElementById('c-phone');
+      if (cp && !cp.value && typeof savedPhone === 'function' && savedPhone()) cp.value = savedPhone();
       if (formDraft.pay) { const r = document.querySelector(`input[name="pay"][value="${formDraft.pay}"]`); if (r) r.checked = true; }
       FORM_IDS.forEach((id) => document.getElementById(id)?.addEventListener('input', saveDraft));
       document.querySelectorAll('input[name="pay"]').forEach((r) => r.addEventListener('change', saveDraft));
@@ -593,7 +596,7 @@
           ${discount ? `<div class="row" style="color: var(--green);"><span>${t('discount_row')} (${esc(appliedCoupon.code)})</span><b>- ${money(discount)}</b></div>` : ''}
           ${pointsDiscount ? `<div class="row" style="color: var(--green);"><span>${t('points_row')} ⭐</span><b>- ${money(pointsDiscount)}</b></div>` : ''}
           ${welDisc ? `<div class="row" style="color: var(--green);"><span>🎁 ${LANG === 'en' ? `Welcome ${myWelcome.pct}% off` : `خصم الترحيب ${myWelcome.pct}%`}</span><b>- ${money(welDisc)}</b></div>` : ''}
-          ${!userToken() && !isWholesale() ? earnBox(subtotal - discount, LANG === 'en' ? 'this order' : 'الطلب ده') : myWelcomeNeedsEmail ? `<div class="pts-cart-note">🎁 ${LANG === 'en' ? 'Add your email in your account to get a first-order discount' : 'ضيف إيميلك في حسابك وخد خصم على أول طلب'} — <a href="/account.html">${LANG === 'en' ? 'add it' : 'ضيفه'}</a></div>` : ''}
+          ${!userToken() && !isWholesale() && !(cbInfo && cbInfo.earn > 0) ? earnBox(subtotal - discount, LANG === 'en' ? 'this order' : 'الطلب ده') : myWelcomeNeedsEmail ? `<div class="pts-cart-note">🎁 ${LANG === 'en' ? 'Add your email in your account to get a first-order discount' : 'ضيف إيميلك في حسابك وخد خصم على أول طلب'} — <a href="/account.html">${LANG === 'en' ? 'add it' : 'ضيفه'}</a></div>` : ''}
           ${(() => { const h = fxHolds(); const mine = items.filter((x) => h[x.id]); if (!mine.length || !flashLiveNow()) return ''; const until = Math.min(...mine.map((x) => h[x.id]));
             return `<div class="fx-hold">🔒 ${LANG === 'en' ? 'Your sale items are reserved for' : 'قطع المهرجان محجوزة ليك لمدة'} <b data-hold-until="${until}">${cdText(until - Date.now())}</b> — ${LANG === 'en' ? 'complete your order before it ends' : 'كمّل طلبك قبل ما الحجز يخلص'}</div>`; })()}
           ${FLASH && flashLiveNow() && boostOn('freeShip') ? `<div class="fx-hold" style="background:#ecfdf3;color:#067647;">🚚 ${LANG === 'en' ? 'Free shipping on every order during the sale' : 'شحن مجاني على أي طلب وقت المهرجان'}</div>` : ''}
@@ -653,16 +656,13 @@
           ${(tierActiveNow || appliedCoupon || usePoints || useCashback) ? `<div class="one-offer slim">ℹ️ ${LANG === 'en' ? 'One offer per order: deal, coupon, points and cashback credit don\'t combine.' : 'عرض واحد بس في الطلب: العرض والكوبون والنقاط ورصيد الكاش باك مش بيتجمعوا مع بعض.'}</div>` : ''}
           ${cbInfo && cbInfo.earn > 0 && !useCashback ? `
           <div class="cb-earn">🎁 ${LANG === 'en'
-            ? `This order earns you <b>${money(cbInfo.earn)}</b> cashback to spend on your next order${cbInfo.validDays ? ` (valid ${cbInfo.validDays} days after delivery)` : ''}. ${!user ? 'Log in so it is saved to your account.' : ''}`
-            : `الطلب ده هيكسبك <b>${money(cbInfo.earn)}</b> كاش باك تشتري بيهم المرة الجاية${cbInfo.validDays ? ` (صالح ${cbInfo.validDays} يوم من الاستلام)` : ''}. ${!user ? 'سجّل دخول عشان يتسجل على حسابك.' : ''}`}
+            ? `This order earns you <b>${money(cbInfo.earn)}</b> cashback to spend on your next order${cbInfo.validDays ? ` (valid ${cbInfo.validDays} days after delivery)` : ''}. ${!user ? 'No account needed: it is saved on your mobile number, and you can sign up later with the same number to use it.' : ''}`
+            : `الطلب ده هيكسبك <b>${money(cbInfo.earn)}</b> كاش باك تشتري بيهم المرة الجاية${cbInfo.validDays ? ` (صالح ${cbInfo.validDays} يوم من الاستلام)` : ''}. ${!user ? 'مش محتاج تعمل حساب دلوقتي: بيتحفظ على رقم موبايلك، ولما تسجّل بعدين بنفس الرقم تلاقيه.' : ''}`}
             <small>${LANG === 'en'
               ? `Activated on delivery · pay up to ${Math.round(100 / cbInfo.multiplier)}% of your next order with it`
               : `بيتفعّل بعد استلام الطلب · وتدفع بيه في طلبك الجاي لحد ${Math.round(100 / cbInfo.multiplier) === 50 ? 'نص' : Math.round(100 / cbInfo.multiplier) + '%'} تمنه`}</small>
           </div>
-          ${!user ? `<a class="cb-reg" href="/account.html?mode=register&next=${encodeURIComponent('/cart.html')}">
-            <span>🎁</span><span><b>${LANG === 'en' ? `Create your account to keep your ${money(cbInfo.earn)} cashback` : `سجّل حسابك علشان الـ ${money(cbInfo.earn)} كاش باك يتحفظلك`}</b>
-            <small>${LANG === 'en' ? 'Takes 30 seconds — your cart stays as it is' : '٣٠ ثانية بس — وسلتك هتفضل زي ما هي، وتتابع رصيدك وتصرفه من حسابك'}</small></span>
-            <span class="cb-reg-go">${LANG === 'en' ? 'Sign up' : 'سجّل'} ←</span></a>` : ''}` : ''}
+          <!-- 🧹 اتشال زرار «سجّل حسابك علشان الكاش باك يتحفظلك» من هنا: كان بيطلّع الزائر من صفحة الدفع قبل الفورم، والكاش باك أصلاً بيتحفظ على رقم الموبايل -->` : ''}
 
           <h3 class="cx-h">${LANG === 'en' ? 'Your details' : 'بياناتك'}</h3>
           ${!user ? `<div class="note" style="margin: 0;">${t('have_account')}</div>` : ''}
@@ -839,8 +839,16 @@
           document.getElementById('c-phone').focus();
           return;
         }
-        if (!customer.name || !customer.phone || !customer.address || !customer.city) {
-          errBox.textContent = t('fill_required');
+        // ✳️ نعلّم الخانات الناقصة بالأحمر ونوديه لأول واحدة، بدل رسالة عامة تحت الزرار
+        const need = [['c-name', LANG === 'en' ? 'name' : 'الاسم'], ['c-phone', LANG === 'en' ? 'mobile' : 'رقم الموبايل'], ['c-city', LANG === 'en' ? 'governorate' : 'المحافظة'], ['c-address', LANG === 'en' ? 'address' : 'العنوان']]
+          .filter(([id]) => !document.getElementById(id).value.trim());
+        document.querySelectorAll('.field-miss').forEach((el) => el.classList.remove('field-miss'));
+        if (need.length) {
+          need.forEach(([id]) => { const el = document.getElementById(id); el.classList.add('field-miss'); el.addEventListener('input', () => el.classList.remove('field-miss'), { once: true }); el.addEventListener('change', () => el.classList.remove('field-miss'), { once: true }); });
+          errBox.textContent = (LANG === 'en' ? 'Still missing: ' : 'ناقص: ') + need.map((x) => x[1]).join(LANG === 'en' ? ', ' : ' و');
+          const first = document.getElementById(need[0][0]);
+          first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => first.focus({ preventScroll: true }), 350);
           return;
         }
         btn.disabled = true;
@@ -888,6 +896,9 @@
               }), new Promise((_, rej) => setTimeout(() => rej(new Error(LANG === 'en' ? 'Payment page did not respond' : 'صفحة الدفع ماردّتش — طلبك اتسجّل وتقدر تدفع من الزرار تحت')), 20000))]);
               if (!pay || !pay.iframe_url) throw new Error(LANG === 'en' ? 'Payment unavailable' : 'الدفع بالبطاقة مش متاح دلوقتي');
               await careAfterOrder(order);
+              // 📣 الطلب اتسجّل → Purchase قبل التحويل لـ Paymob (قبل كده طلبات البطاقة ماكانتش بتتحسب خالص في فيسبوك)
+              trackEvent('order_placed', { ord: order.number, val: order.total });
+              await new Promise((r) => setTimeout(r, 400));
               location.href = pay.iframe_url;
               return;
             } catch (payErr) {

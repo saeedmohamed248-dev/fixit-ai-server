@@ -1,11 +1,11 @@
-// 🛒 السلات المتروكة — العميل كتب رقم موبايل صحيح في فورم السلة ومكمّلش الطلب.
+// 🛒 السلات المتروكة — العميل ساب رقم موبايل صحيح (بعد «أضف للسلة» أو في فورم السلة) ومكمّلش الطلب.
 // العميل بيتنبّه تحت خانة الرقم إننا بنحفظه عشان نساعده يكمّل طلبه.
 //
 // POST   /api/carts  { cid, br:'eg'|'ae', name, phone, items:[{id,name,qty,price}], total, cur }  (عام)
 // GET    /api/carts  → القائمة (إدارة)
 // PUT    /api/carts  { id, status:'contacted'|'new', note? }  (إدارة)
 // DELETE /api/carts?id=  (إدارة)
-import { getAbandonedCarts, saveAbandonedCarts } from '../db.js';
+import { getAbandonedCarts, saveAbandonedCarts, getProducts } from '../db.js';
 import { cors, requireAdmin, rateLimit, validPhone, validIntlPhone } from '../util.js';
 import { getUser } from '../auth.js';
 
@@ -36,6 +36,15 @@ export default async function handler(req, res) {
         id: clean(i.id, 40), name: clean(i.name, 120), qty: Math.max(1, Math.min(999, Number(i.qty) || 1)), price: Math.max(0, Number(i.price) || 0),
       })).filter((i) => i.id);
       if (!items.length) return res.status(400).json({ error: 'السلة فاضية' });
+      // 📲 الرقم ممكن ييجي بدري من «أضف للسلة» بأكواد القطع بس → نكمّل الاسم والسعر من الكتالوج
+      let total = Math.max(0, Number(b.total) || 0);
+      if (items.some((i) => !i.name || !i.price)) {
+        try {
+          const byId = new Map((await getProducts()).map((p) => [p.id, p]));
+          items.forEach((i) => { const p = byId.get(i.id); if (!p) return; if (!i.name) i.name = clean(p.name, 120); if (!i.price) i.price = Math.max(0, Number(p.price) || 0); });
+          if (!total) total = items.reduce((s, i) => s + i.price * i.qty, 0);
+        } catch {}
+      }
       const now = new Date().toISOString();
       const cutoff = Date.now() - KEEP_DAYS * 86400000;
       const list = (await getAbandonedCarts()).filter((c) => Date.parse(c.updatedAt) > cutoff);
@@ -43,8 +52,9 @@ export default async function handler(req, res) {
       let c = list.find((x) => x.phone === phone && x.br === br && x.status !== 'ordered');
       if (!c) { c = { id: 'ac' + Date.now() + Math.random().toString(36).slice(2, 6), phone, br, status: 'new', createdAt: now }; list.unshift(c); }
       Object.assign(c, {
-        name: clean(b.name, 60) || c.name || '', items, total: Math.max(0, Number(b.total) || 0), cur: br === 'ae' ? 'USD' : 'EGP',
+        name: clean(b.name, 60) || c.name || '', items, total, cur: br === 'ae' ? 'USD' : 'EGP',
         city: clean(b.city, 40) || c.city || '', updatedAt: now,
+        src: b.src === 'atc' ? (c.src || 'atc') : (c.src === 'atc' ? 'atc' : 'form'), // atc = الرقم اتساب بعد «أضف للسلة»
         vid: /^[a-z0-9-]{8,40}$/i.test(String(b.vid || '')) ? String(b.vid) : (c.vid || ''),
         uid: (() => { try { return getUser(req)?.uid || c.uid || ''; } catch { return c.uid || ''; } })(),
       });
