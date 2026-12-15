@@ -2892,3 +2892,6 @@ body.fest-tier .nav-sale{color:#ea580c!important;font-weight:800}
 .inc-pill{margin-top:4px;font-size:11.5px;background:#eff4ff;color:#1e3a8a;border-radius:8px;padding:3px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;white-space:normal}
 .inc-pill .btn{padding:1px 8px;font-size:11.5px}
 .lead-note{display:block;color:#b45309!important;font-weight:700}
+/* 📅 فترة مخصوصة في التحليلات */
+.an-custom{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13.5px;font-weight:600}
+.an-custom input[type=date]{width:auto;padding:5px 8px}

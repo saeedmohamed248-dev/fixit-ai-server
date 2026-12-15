@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261214c">
+  <link rel="stylesheet" href="/css/style.css?v=20261215a">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -114,9 +114,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261214c"></script>
-  <script src="/js/i18n.js?v=20261214c"></script>
-  <script src="/js/app.js?v=20261214c"></script>
+  <script src="/js/config.js?v=20261215a"></script>
+  <script src="/js/i18n.js?v=20261215a"></script>
+  <script src="/js/app.js?v=20261215a"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -3343,6 +3343,8 @@ ${items}
     const flag = (cc) => cc.replace(/./g, (c) => String.fromCodePoint(127397 + c.charCodeAt(0)));
     const nf = (n) => Number(n || 0).toLocaleString('ar-EG');
     let anDays = 14, anLiveTimer = null;
+    // 📅 فترة مخصوصة للتحليلات (من/لحد بتاريخ القاهرة) — لو متحددة بتغلب على أزرار الأيام
+    let anRange = null; // { from:'YYYY-MM-DD', to:'YYYY-MM-DD', label }
 
     function anDelta(cur, prev) {
       if (!prev) return cur ? '<span class="an-delta up">جديد</span>' : '';
@@ -3713,9 +3715,12 @@ ${items}
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
       clearInterval(anLiveTimer);
       let a;
-      try { a = await api('/track?days=' + anDays, { headers: authHeaders() }); }
+      try { a = await api(anRange ? `/track?from=${anRange.from}&to=${anRange.to}` : '/track?days=' + anDays, { headers: authHeaders() }); }
       catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
       const t = a.totals, p = a.prev;
+      const cDay = (off) => new Date(Date.now() - off * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+      const quick = [['y', 'امبارح', cDay(1), cDay(1)], ['yt', 'امبارح + النهارده', cDay(1), cDay(0)], ['wk', 'الأسبوع اللي فات', cDay(13), cDay(7)], ['mo', 'الشهر ده', cDay(0).slice(0, 8) + '01', cDay(0)]];
+      const fmtD = (s) => new Date(s + 'T12:00:00').toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short' });
       const maxV = Math.max(1, ...a.daily.map((d) => d.views));
       const maxH = Math.max(1, ...a.hours);
       const f = a.funnel, fSteps = [['جلسات', f.sessions], ['شافوا منتج', f.productViews], ['أضافوا للسلة', f.addCart], ['بدأوا يكتبوا بياناتهم', f.beginCheckout || 0], ['ضغطوا تأكيد الطلب', f.checkout], ['طلبات فعلية', f.orders]];
@@ -3725,13 +3730,15 @@ ${items}
 
       box.innerHTML = `
       <div class="an-toolbar">
-        <div class="an-ranges">${ranges.map(([d, l]) => `<button class="btn btn-sm ${d === anDays ? 'btn-primary' : 'btn-outline'}" data-an-days="${d}">${l}</button>`).join('')}</div>
+        <div class="an-ranges">${ranges.map(([d, l]) => `<button class="btn btn-sm ${!anRange && d === anDays ? 'btn-primary' : 'btn-outline'}" data-an-days="${d}">${l}</button>`).join('')}
+          ${quick.map(([k, l, f2, t2]) => `<button class="btn btn-sm ${anRange && anRange.from === f2 && anRange.to === t2 ? 'btn-primary' : 'btn-outline'}" data-an-q="${f2}|${t2}|${l}">${l}</button>`).join('')}</div>
+        <div class="an-custom">📅 من <input type="date" id="an-from" value="${anRange ? anRange.from : a.range.from}" max="${cDay(0)}"> لحد <input type="date" id="an-to" value="${anRange ? anRange.to : a.range.to}" max="${cDay(0)}"> <button class="btn btn-sm btn-primary" id="an-go">اعرض</button>${anRange ? ' <button class="btn btn-sm btn-outline" id="an-reset">✕</button>' : ''}</div>
         <div class="an-live"><span class="an-dot"></span> متصلين الآن: <b id="an-online">${nf(a.online)}</b></div>
         <button class="btn btn-sm btn-outline" id="an-csv">⬇️ تصدير CSV</button>
       </div>
       ${!a.persistent ? '<div class="note" style="margin-bottom:14px;">⚠️ مفيش قاعدة بيانات Redis متوصّلة — الأرقام بتتصفّر مع كل نشر.</div>' : ''}
       ${!t.views ? '<div class="note" style="margin-bottom:14px;">📊 نظام التتبّع الجديد بدأ يسجّل — الأرقام الحقيقية هتظهر أول ما الناس تدخل الموقع (زياراتك إنت كأدمن مش بتتحسب).</div>' : ''}
-      <p class="muted" style="margin:-4px 0 14px;font-size:13px;">الفترة: ${a.range.from} ← ${a.range.to} (توقيت القاهرة) • مقارنة بنفس المدة اللي قبلها • البوتات وزيارات الأدمن مستبعدة</p>
+      <p class="muted" style="margin:-4px 0 14px;font-size:13px;">الفترة: <b>${fmtD(a.range.from)}${a.range.to !== a.range.from ? ' ← ' + fmtD(a.range.to) : ''}</b> (${a.range.days} ${a.range.days > 2 && a.range.days < 11 ? 'أيام' : 'يوم'}، توقيت القاهرة) • مقارنة بـ ${a.range.prevFrom ? `${fmtD(a.range.prevFrom)}${a.range.prevTo !== a.range.prevFrom ? ' ← ' + fmtD(a.range.prevTo) : ''}` : 'نفس المدة اللي قبلها'} • البوتات وزيارات الأدمن مستبعدة</p>
 
       <div class="stats-grid an-kpis" style="margin-bottom:22px;">
         <div class="stat-card"><div class="label">👥 زوار فريدين (فعلي)</div><div class="value">${nf(t.visitors)}</div>${anDelta(t.visitors, p.visitors)}</div>
@@ -3798,7 +3805,14 @@ ${items}
       <button class="btn btn-sm btn-danger" id="an-reset" style="margin-top:16px;">🗑️ تصفير كل الإحصائيات</button>`;
       loadJourneys(Math.min(anDays, 30));
 
-      box.querySelectorAll('[data-an-days]').forEach((b) => b.addEventListener('click', () => { anDays = Number(b.dataset.anDays); loadAnalytics(); }));
+      box.querySelectorAll('[data-an-days]').forEach((b) => b.addEventListener('click', () => { anDays = Number(b.dataset.anDays); anRange = null; loadAnalytics(); }));
+      box.querySelectorAll('[data-an-q]').forEach((b) => b.addEventListener('click', () => { const [f2, t2, l] = b.dataset.anQ.split('|'); anRange = { from: f2, to: t2, label: l }; loadAnalytics(); }));
+      document.getElementById('an-go')?.addEventListener('click', () => {
+        const f2 = document.getElementById('an-from').value, t2 = document.getElementById('an-to').value;
+        if (!f2 || !t2) return toast('اختار التاريخين');
+        anRange = f2 <= t2 ? { from: f2, to: t2 } : { from: t2, to: f2 }; loadAnalytics();
+      });
+      document.getElementById('an-reset')?.addEventListener('click', () => { anRange = null; loadAnalytics(); });
       loadAdsReport();
       loadPwaStats();
       document.getElementById('an-csv').addEventListener('click', () => anCSV(a));
