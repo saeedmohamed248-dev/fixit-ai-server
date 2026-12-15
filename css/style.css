@@ -2932,3 +2932,17 @@ body.fest-tier .nav-sale{color:#ea580c!important;font-weight:800}
 .wa-ask-err{color:#dc2626!important}.wa-ask-note{font-size:11.5px!important;color:#94a3b8!important}
 .wa-ask a.btn{align-self:flex-start;margin-top:4px}
 .field-miss{border-color:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.15)!important}
+/* 🧾 شاشة الطلب: الدفع · رحلة الطلب · المكسب · العميل · الشحن */
+.om-pay{border-radius:14px;padding:10px 12px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:2px solid #e2e8f0;background:#f8fafc}
+.om-pay.ok{border-color:#86efac;background:#f0fdf4}.om-pay.mid{border-color:#93c5fd;background:#eff6ff}.om-pay.wait{border-color:#fcd34d;background:#fffbeb}.om-pay.bad{border-color:#fca5a5;background:#fef2f2}.om-pay.muted{opacity:.6}
+.omp-st{display:grid;gap:2px;font-size:14px}.omp-st small{color:var(--muted);font-size:12px}
+.omp-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.omp-warn{width:100%;color:#b42318;font-weight:700;font-size:13px}
+.om-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}@media (max-width:700px){.om-grid{grid-template-columns:1fr}}
+.om-box{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff}.om-box h4{margin:0 0 8px;font-size:14px}
+.om-tl{display:grid;gap:6px;border-inline-start:2px solid #cbd5e1;padding-inline-start:10px}
+.om-tl div{display:grid;font-size:12.5px;position:relative}.om-tl div::before{content:'';position:absolute;inset-inline-start:-15px;top:5px;width:8px;height:8px;border-radius:50%;background:#2563eb}
+.om-tl span{color:var(--muted)}.om-tl small{color:#b45309;font-size:11px}
+.om-prof{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:13px}.om-prof .tot{border-top:1px solid var(--line);padding-top:4px;font-size:15px}
+.om-cust{font-size:13px;line-height:1.7}
+.om-trk{display:flex;gap:6px;flex-wrap:wrap}.om-trk input{flex:1;min-width:110px}

@@ -542,14 +542,41 @@ export default async function handler(req, res) {
       }
 
       // ✅ الأدمن اتأكد إن فلوس التحويل (انستاباي/محفظة/عربون) وصلت فعلاً → مدفوع + مؤكد
+      // 🚚 بيانات الشحن (شركة الشحن + رقم التتبع)
+      if (req.body.tracking && typeof req.body.tracking === 'object' && !('status' in req.body) && !req.body.markPaid) {
+        order.tracking = { courier: String(req.body.tracking.courier || '').slice(0, 40), code: String(req.body.tracking.code || '').slice(0, 60) };
+        if (!order.tracking.courier && !order.tracking.code) delete order.tracking;
+        await saveOrders(orders);
+        return res.status(200).json(order);
+      }
+      // ↩️ تراجع عن تأكيد الدفع (لو اتدست بالغلط)
+      if (req.body.unmarkPaid) {
+        const who = (req.adminWho && req.adminWho.name) || 'المالك';
+        ['paid', 'paidAt', 'paidBy', 'paidAmount', 'paidVia', 'depositPaidAt', 'depositPaidBy'].forEach((k) => delete order[k]);
+        order.timeline = (order.timeline || []).concat({ s: 'unpaid', at: new Date().toISOString(), by: who }).slice(-20);
+        await saveOrders(orders);
+        await logActivity('order', `↩️ إلغاء تأكيد دفع ${order.number}`, who);
+        return res.status(200).json(order);
+      }
+      // ✅ الأدمن اتأكد إن الفلوس وصلت: «العربون» أو «المبلغ كله» — وبنسجّل مين وإمتى وعن طريق إيه
       if (req.body.markPaid) {
         if (order.paid) return res.status(200).json({ ok: true, already: true });
-        order.paid = true;
-        order.paidAt = new Date().toISOString();
-        order.paidBy = (req.adminWho && req.adminWho.name) || 'المالك';
-        order.paidAmount = order.payment === 'deposit' ? Number(order.deposit) || 0 : Number(order.total) || 0;
-        await logActivity('order', `✅ تأكيد دفع ${order.number} — ${order.paidAmount} ج.م (${order.payment}) بواسطة ${order.paidBy}`, order.paidBy);
-        if (order.status !== 'new') { await saveOrders(orders); return res.status(200).json({ ok: true }); }
+        const who = (req.adminWho && req.adminWho.name) || 'المالك';
+        const at = new Date().toISOString();
+        const VIA = ['instapay', 'wallet', 'card', 'cash', 'courier', 'bank'];
+        const via = VIA.includes(req.body.via) ? req.body.via : ({ instapay: 'instapay', wallet: 'wallet', card: 'card', cod: 'courier', deposit: 'instapay' }[order.payment] || 'cash');
+        const stage = req.body.stage || (order.payment === 'deposit' && !order.depositPaidAt ? 'deposit' : 'full');
+        if (stage === 'deposit') {
+          order.depositPaidAt = at; order.depositPaidBy = who; order.depositVia = via;
+          order.timeline = (order.timeline || []).concat({ s: 'deposit_paid', at, by: who, amt: Number(order.deposit) || 0 }).slice(-20);
+          await logActivity('order', `💵 العربون وصل ${order.number} — ${Number(order.deposit) || 0} ج.م`, who);
+        } else {
+          order.paid = true; order.paidAt = at; order.paidBy = who; order.paidVia = via;
+          order.paidAmount = Number(order.total) || 0;
+          order.timeline = (order.timeline || []).concat({ s: 'paid', at, by: who, amt: order.paidAmount }).slice(-20);
+          await logActivity('order', `✅ تأكيد دفع ${order.number} — ${order.paidAmount} ج.م (${via}) بواسطة ${who}`, who);
+        }
+        if (order.status !== 'new') { await saveOrders(orders); return res.status(200).json(order); }
         req.body.status = 'confirmed';
       }
       // تغيير حالة الطلب
