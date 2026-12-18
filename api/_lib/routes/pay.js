@@ -15,7 +15,7 @@ import { pushAdmins } from '../push.js';
 
 const PAYMOB = 'https://accept.paymob.com/api';
 
-function config() {
+export function config() {
   const { PAYMOB_API_KEY, PAYMOB_INTEGRATION_ID, PAYMOB_IFRAME_ID, PAYMOB_HMAC_SECRET,
     PAYMOB_INSTALLMENT_INTEGRATION_ID, PAYMOB_INSTALLMENT_IFRAME_ID, PAYMOB_INSTALLMENT_MIN } = process.env;
   if (!PAYMOB_API_KEY || !PAYMOB_INTEGRATION_ID || !PAYMOB_IFRAME_ID) return null;
@@ -60,7 +60,7 @@ function verifyHmacWebhook(obj, hmac, secret) {
   return digest === hmac;
 }
 
-async function markPaid(merchantOrderId, transactionId) {
+export async function markPaid(merchantOrderId, transactionId) {
   const number = String(merchantOrderId || '').split('_')[0];
   const orders = await getOrders();
   const order = orders.find((o) => o.number === number);
@@ -96,7 +96,7 @@ function txnBrief(t) {
   };
 }
 // 🔍 نسأل Paymob عن آخر محاولة دفع لطلب عندنا — ولو اتدفع فعلاً ومحدش بلّغنا نعلّمه مدفوع
-async function inquireOrder(cfg, order) {
+export async function inquireOrder(cfg, order) {
   const token = await paymobToken(cfg);
   if (!token) return { error: 'فشل الاتصال بـ Paymob — راجع PAYMOB_API_KEY' };
   const ids = ((order.paymob && order.paymob.tries) || []).map((x) => x.orderId).filter(Boolean);
