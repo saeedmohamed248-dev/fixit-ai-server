@@ -10,7 +10,8 @@ const round = (x) => Math.round(x);
 const normPhone = (p) => String(p || '').replace(/\D/g, '').replace(/^20(?=1\d{9}$)/, '0');
 
 // صافي اللي دخل من الطلب (من غير الشحن)
-const netRevenue = (o) => num(o.total) + num(o.creditUsed) - num(o.shipping);
+// رسوم الفيزا بتروح لبوابة الدفع — مش إيراد
+const netRevenue = (o) => num(o.total) + num(o.creditUsed) - num(o.shipping) - num(o.cardFee);
 
 export async function buildInsights({ from, to } = {}) {
   const now = Date.now();

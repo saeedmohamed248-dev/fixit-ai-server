@@ -2959,3 +2959,4 @@ body.fest-tier .nav-sale{color:#ea580c!important;font-weight:800}
 .po-items{background:#ffffff1a;border-radius:12px;padding:8px 12px;display:grid;gap:4px;text-align:start;font-size:14px}.po-items div{display:flex;justify-content:space-between;gap:8px}
 .po-price{margin:12px 0 6px;display:grid;gap:2px}.po-price s{opacity:.7}.po-price b{font-size:38px;font-weight:900}.po-price span{background:#22c55e;border-radius:999px;padding:2px 12px;font-weight:800;justify-self:center}.po-price span.exp{background:#ffffff33}
 .po-cd-l{font-weight:700;opacity:.9}.po-cd{font-size:40px;font-weight:900;letter-spacing:2px;font-variant-numeric:tabular-nums;direction:ltr}.po-cd.hurry{color:#fde68a;animation:phb 1s infinite}
+.card-fee{background:#fffaeb;color:#b54708;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
