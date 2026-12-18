@@ -88,6 +88,30 @@ export async function runAutoJobs() {
       }
     }
   } catch (e) { console.warn('daily report', e.message); }
+  // 💳 طلب فيزا ماتدفعش بعد 10 دقايق → نسأل Paymob: لو اتدفع نعلّمه، ولو علّق (كود البنك/OTP) نبلّغ الإدارة تكلّم العميل
+  try {
+    const orders = await getOrders();
+    const stuck = orders.filter((o) => (o.payment === 'card' || o.payment === 'installments') && !o.paid && o.status !== 'cancelled' && !o.cardWatchAt
+      && o.paymob && (o.paymob.tries || []).length && now - Date.parse(o.createdAt) > 10 * 60e3 && now - Date.parse(o.createdAt) < 2 * DAY).slice(0, 3);
+    if (stuck.length) {
+      const { config, inquireOrder, markPaid } = await import('./routes/pay.js');
+      const cfg = config();
+      for (const o of stuck) {
+        const r = cfg ? await inquireOrder(cfg, o) : {};
+        const tries = (r.tries || []).filter((t) => t && t.id);
+        const ok = tries.find((t) => t.success && !t.voided && !t.refunded);
+        const fresh = await getOrders(); const fo = fresh.find((x) => x.id === o.id); if (!fo) continue;
+        fo.cardWatchAt = new Date().toISOString();
+        if (ok) { await saveOrders(fresh); await markPaid(fo.number + '_w', ok.id); continue; }
+        const last = tries[tries.length - 1];
+        const why = last ? (last.pending ? `علّق عند كود البنك (${last.message || 'OTP'})` : `اترفض: ${last.message || last.code || ''}`) : 'فتح صفحة الدفع وماكمّلش';
+        fo.cardFail = fo.cardFail || { at: fo.cardWatchAt, why };
+        fo.timeline = (fo.timeline || []).concat({ s: 'card_fail', at: fo.cardWatchAt, by: why }).slice(-20);
+        await saveOrders(fresh);
+        await pushAdmins({ kind: 'order', perm: 'orders', title: `💳 عميل ماعرفش يدفع فيزا — ${fo.number}`, body: `${fo.customer.name} ${fo.customer.phone} · ${fo.total} ج.م — ${why}. كلّمه وابعتله لينك انستاباي`, url: '/admin.html#orders' });
+      }
+    }
+  } catch (e) { console.warn('card watch', e.message); }
   // ⚠️ طلبات «جديد» من أكتر من ساعتين ومحدش أكّدها → إشعار للإدارة (مرة كل 3 ساعات للطلب)
   try {
     const orders = await getOrders();

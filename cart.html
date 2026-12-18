@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261218b">
+  <link rel="stylesheet" href="/css/style.css?v=20261218c">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,9 +29,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261218b"></script>
-  <script src="/js/i18n.js?v=20261218b"></script>
-  <script src="/js/app.js?v=20261218b"></script>
+  <script src="/js/config.js?v=20261218c"></script>
+  <script src="/js/i18n.js?v=20261218c"></script>
+  <script src="/js/app.js?v=20261218c"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -74,6 +74,8 @@
         .then((d) => { if (cbKey === key) { cbInfo = d; render(); } }).catch(() => {});
     }
     let cardEnabled = false;
+    const IN_APP = /FBAN|FBAV|FB_IAB|FBIOS|FB4A|Instagram|Messenger|musical_ly|TikTok|Snapchat/i.test(navigator.userAgent || '');
+    const IS_ANDROID = /Android/i.test(navigator.userAgent || '');
     let wsIncoterm = null; // 🚢 شرط التسليم المختار في الجملة
     let wsShipMode = 'sea'; // وسيلة الشحن: بحري/جوي
     let wsLeadText = ''; // آخر مدة توريد محسوبة (للواتساب)
@@ -704,7 +706,7 @@
               <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="${waLink((LANG === 'en' ? 'Before I pay — do these parts fit my car?\n' : 'قبل ما أدفع عاوز أتأكد إن القطع دي تركب على عربيتي 👇\n') + (tPrepay ? tItems : items).map((p) => '• ' + pname(p) + (p.oem ? ' — ' + p.oem : '')).join('\n') + ((getGarage() && getGarage().label) ? '\n🚗 ' + getGarage().label : ''))}">💬 ${LANG === 'en' ? 'Check with us first' : 'اتأكد معانا الأول'}</a>
             </div>`}
             <div class="pay-options">
-              ${cardEnabled ? `<label class="pay-option"><input type="radio" name="pay" value="card"> ${t('pay_card')} 🔒${SITE.cardFeePct > 0 ? ` <span class="card-fee">${(() => { const f = Math.round(grand * SITE.cardFeePct / 100); return LANG === 'en' ? `+${SITE.cardFeePct}% card fee (+${money(f)}) — total ${money(grand + f)}` : `+${SITE.cardFeePct}% رسوم فيزا (+${money(f)}) — الإجمالي ${money(grand + f)}`; })()}</span>` : ''}</label>` : ''}
+              ${cardEnabled ? `<label class="pay-option"><input type="radio" name="pay" value="card"> ${t('pay_card')} 🔒${SITE.cardFeePct > 0 ? ` <span class="card-fee">${(() => { const f = Math.round(grand * SITE.cardFeePct / 100); return LANG === 'en' ? `+${SITE.cardFeePct}% card fee (+${money(f)}) — total ${money(grand + f)}` : `+${SITE.cardFeePct}% رسوم فيزا (+${money(f)}) — الإجمالي ${money(grand + f)}`; })()}</span>` : ''}${IN_APP ? `<small class="iap-hint">📱 ${LANG === 'en' ? 'Payment page will open in Chrome/Safari so your bank code (OTP) works' : 'صفحة الدفع هتفتح في Chrome/Safari علشان كود البنك (OTP) يوصل'}</small>` : ''}</label>` : ''}
               ${tPrepay ? '' : `<label class="pay-option"><input type="radio" name="pay" value="cod" checked> ${t('pay_cod')}</label>`}
               ${depOk || tPrepay ? (() => { const dp = calcDeposit(grand); return `<label class="pay-option"><input type="radio" name="pay" value="deposit"> ${t('pay_deposit_opt', { d: money(dp.deposit), b: money(dp.balance) })}</label>`; })() : ''}
               <label class="pay-option"><input type="radio" name="pay" value="instapay" ${tPrepay ? 'checked' : ''}> ${t('pay_instapay')}${tPrepay ? ' ⚡' : ''}${SITE.instapayPct > 0 ? ` <span class="ip-off">${LANG === 'en' ? `extra ${SITE.instapayPct}% off — save ${money(Math.round(grand * SITE.instapayPct / 100))}` : `خصم ${SITE.instapayPct}% زيادة — وفّر ${money(Math.round(grand * SITE.instapayPct / 100))}`}</span>` : ''}</label>
@@ -902,7 +904,7 @@
               // 📣 الطلب اتسجّل → Purchase قبل التحويل لـ Paymob (قبل كده طلبات البطاقة ماكانتش بتتحسب خالص في فيسبوك)
               trackEvent('order_placed', { ord: order.number, val: order.total });
               await new Promise((r) => setTimeout(r, 400));
-              location.href = pay.iframe_url;
+              goPay(pay.iframe_url);
               return;
             } catch (payErr) {
               order.payError = payErr.message; // نعرض إن الدفع ما اكتملش بدل «تم»
@@ -1058,10 +1060,37 @@
       }
     }
 
+    // 📱 متصفح فيسبوك/انستجرام الداخلي بيوقّف خطوة كود البنك (3D Secure / OTP) — فبنفتح صفحة الدفع في Chrome/Safari
+    function goPay(url) {
+      if (!IN_APP) { location.href = url; return; }
+      if (IS_ANDROID) {
+        location.href = `intent://${url.replace(/^https?:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`;
+        setTimeout(() => showInAppPay(url), 1500); // لو Chrome ما اتفتحش
+        return;
+      }
+      showInAppPay(url);
+    }
+    function showInAppPay(url) {
+      if (document.getElementById('iap-box')) return;
+      const EN = LANG === 'en';
+      const d = document.createElement('div');
+      d.id = 'iap-box'; d.className = 'iap-box';
+      d.innerHTML = `<div class="iap-card">
+        <h3>💳 ${EN ? 'Open the payment page in your browser' : 'افتح صفحة الدفع في المتصفح'}</h3>
+        <p>${EN ? 'Facebook/Instagram\'s built-in browser often blocks your bank\'s verification code (OTP), so the payment hangs.' : 'متصفح فيسبوك/انستجرام بيوقّف رسالة كود البنك (OTP) فالدفع بيعلّق ومش بيكمل.'}</p>
+        <a class="btn btn-green" href="x-safari-${esc(url)}">🧭 ${EN ? 'Open in Safari' : 'افتح في Safari'}</a>
+        <button class="btn btn-outline" type="button" data-iap-copy>📋 ${EN ? 'Copy payment link' : 'انسخ لينك الدفع'}</button>
+        <small>${EN ? 'Or tap ⋯ at the top → "Open in browser"' : 'أو اضغط ⋯ فوق ← «افتح في المتصفح» (Open in browser)'}</small>
+        <a class="iap-here" href="${esc(url)}">${EN ? 'Continue here anyway' : 'كمّل هنا برضو'}</a>
+      </div>`;
+      document.body.appendChild(d);
+      d.querySelector('[data-iap-copy]').addEventListener('click', () => { navigator.clipboard?.writeText(url).then(() => toast('✅ ' + (EN ? 'Copied — paste it in Safari/Chrome' : 'اتنسخ — الصقه في Safari أو Chrome'))); });
+    }
+
     async function payCard(number, phone) {
       try {
         const pay = await api('/pay', { method: 'POST', body: JSON.stringify({ number, phone }) });
-        location.href = pay.iframe_url;
+        goPay(pay.iframe_url);
       } catch (e) { toast('⚠️ ' + e.message); }
     }
 

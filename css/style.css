@@ -2960,3 +2960,8 @@ body.fest-tier .nav-sale{color:#ea580c!important;font-weight:800}
 .po-price{margin:12px 0 6px;display:grid;gap:2px}.po-price s{opacity:.7}.po-price b{font-size:38px;font-weight:900}.po-price span{background:#22c55e;border-radius:999px;padding:2px 12px;font-weight:800;justify-self:center}.po-price span.exp{background:#ffffff33}
 .po-cd-l{font-weight:700;opacity:.9}.po-cd{font-size:40px;font-weight:900;letter-spacing:2px;font-variant-numeric:tabular-nums;direction:ltr}.po-cd.hurry{color:#fde68a;animation:phb 1s infinite}
 .card-fee{background:#fffaeb;color:#b54708;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+.iap-hint{display:block;color:#475467;font-size:12px;margin-top:2px}
+.iap-box{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:9999;display:flex;align-items:flex-end;justify-content:center}
+.iap-card{background:#fff;border-radius:18px 18px 0 0;padding:20px 18px 26px;width:100%;max-width:480px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.iap-card h3{margin:0;font-size:18px}.iap-card p{margin:0;color:#475467;font-size:14px}.iap-card small{color:#667085}
+.iap-here{color:#667085;font-size:13px;text-decoration:underline}
