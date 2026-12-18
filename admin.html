@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261218a">
+  <link rel="stylesheet" href="/css/style.css?v=20261218b">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -114,9 +114,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261218a"></script>
-  <script src="/js/i18n.js?v=20261218a"></script>
-  <script src="/js/app.js?v=20261218a"></script>
+  <script src="/js/config.js?v=20261218b"></script>
+  <script src="/js/i18n.js?v=20261218b"></script>
+  <script src="/js/app.js?v=20261218b"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -1819,11 +1819,12 @@ ${items}
           const what = dep ? `العربون ${money(depAmt)}` : money(total);
           state = `⏳ <b>لسه ماتأكدش إن ${what} وصل</b><small>${o.payment === 'cod' ? 'الدفع عند الاستلام — أكّد بعد ما المندوب يسلّمك الفلوس' : o.proofAt ? '📸 العميل بعت سكرين التحويل — اتأكد من تطبيق البنك قبل ما تأكّد' : 'اتأكد من تطبيق البنك/انستاباي إن المبلغ نزل'}</small>`;
           cls = (['shipped', 'delivered'].includes(o.status) && o.payment !== 'cod') || (o.status === 'delivered' && o.payment === 'cod') ? 'bad' : 'wait';
-          btns = `${o.proofAt ? `<button class="btn btn-sm btn-outline" data-proof="${esc(o.number)}">📸 شوف السكرين</button>` : ''}
+          btns = `${o.proofAt ? `<button class="btn btn-sm btn-outline" data-proof="${esc(o.number)}">📸 شوف السكرين</button>` : ''}${o.payment === 'card' || o.payment === 'installments' ? `<button class="btn btn-sm btn-outline" data-pm-inq="${esc(o.id)}">🔍 اسأل Paymob</button>` : ''}
             ${dep ? `<button class="btn btn-sm btn-green" data-om-pay="deposit">✅ العربون وصل</button>` : `<select id="om-via" style="width:auto;padding:4px 8px;">${Object.entries(VIA_AR).map(([k, v]) => `<option value="${k}" ${(o.payment === 'cod' ? 'courier' : o.payment) === k ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="btn btn-sm btn-green" data-om-pay="full">✅ الفلوس وصلت (${money(total)})</button>`}`;
         }
+        if (o.cardFail && !o.paid) state += `<small style="color:var(--red)">❌ الفيزا اترفضت ${dt(o.cardFail.at)}${o.cardFail.why ? ' — ' + esc(o.cardFail.why) : ''}</small>`;
         if (cancelled) { cls = 'muted'; btns = ''; }
-        return `<div class="om-pay ${cls}"><div class="omp-st">${state}</div><div class="omp-btns">${btns}</div>
+        return `<div class="om-pay ${cls}"><div class="omp-st">${state}</div><div class="omp-btns">${btns}</div><div class="pm-inq-out"></div>
           ${cls === 'bad' && !cancelled ? `<div class="omp-warn">⚠️ ${o.status === 'delivered' ? 'الطلب اتسلّم' : 'الطلب اتشحن'} والفلوس لسه ماتأكدتش — راجعها دلوقتي</div>` : ''}</div>
           ${!o.paid && !cancelled && o.payment !== 'deposit' ? (() => {
             const po = o.payOffer, live = po && !po.appliedAt && Date.now() < Date.parse(po.expiresAt);
@@ -1850,7 +1851,7 @@ ${items}
           if (!(o.timeline || []).some((t) => t.s === 'delivered') && o.deliveredAt) ev.push({ s: 'delivered', at: o.deliveredAt });
           if (o.proofAt) ev.push({ s: 'proof', at: o.proofAt, by: o.customer.name });
           ev.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-          const L = { ...S, proof: '📸 بعت سكرين التحويل' };
+          const L = { ...S, proof: '📸 بعت سكرين التحويل', card_fail: '❌ الفيزا اترفضت' };
           let prev = 0;
           return ev.map((e) => { const t = Date.parse(e.at), gap = prev ? (t - prev) / 36e5 : 0; prev = t;
             return `<div><b>${L[e.s] || e.s}</b><span>${new Date(e.at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${e.by ? ' · ' + esc(e.by) : ''}${e.amt ? ' · ' + money(e.amt) : ''}</span>${gap ? `<small>${gap < 1 ? Math.round(gap * 60) + ' دقيقة' : gap < 48 ? Math.round(gap) + ' ساعة' : Math.round(gap / 24) + ' يوم'} بعد اللي قبله</small>` : ''}</div>`; }).join('');
@@ -4298,6 +4299,7 @@ ${items}
             <div><label>⚡ لينك انستاباي (IPN) — العميل يدفع بضغطة + QR</label><input id="s-instapayLink" dir="ltr" placeholder="https://ipn.eg/S/..." value="${esc(s.instapayLink || '')}"></div>
             <div><label>⚡ خصم الدفع كامل بانستاباي % (0 = مقفول)</label><input id="s-instapayPct" type="number" min="0" max="10" step="0.5" value="${s.instapayPct ?? 1}"></div>
             <div><label>💳 رسوم الدفع بالفيزا % — بتتضاف أوتوماتيك (0 = مقفول)</label><input id="s-cardFeePct" type="number" min="0" max="10" step="0.5" value="${s.cardFeePct ?? 2.5}"></div>
+            <div style="grid-column: 1 / -1;"><button type="button" class="btn btn-sm btn-outline" id="card-diag">🩺 فحص الفيزا (Paymob)</button><div id="card-diag-out" style="margin-top:8px;"></div></div>
             <div><label>رقم المحفظة / فودافون كاش (العميل بيحوّل عليه)</label><input id="s-wallet" dir="ltr" value="${esc(s.wallet || SITE.wallet)}"></div>
             <div><label>💵 نسبة العربون % (عربون والباقي عند الاستلام)</label><input id="s-depositPct" type="number" min="5" max="90" value="${s.depositPct ?? (SITE.deposit || {}).pct ?? 20}"></div>
             <div><label>💵 أقل عربون (ج.م)</label><input id="s-depositMin" type="number" min="0" value="${s.depositMin ?? (SITE.deposit || {}).min ?? 300}"></div>
@@ -4484,6 +4486,49 @@ Content-Type: application/json
     }
 
     init();
-  </script>
+  
+    // 🩺 فحص الفيزا + 🔍 اسأل Paymob عن طلب
+    (() => {
+      const txnRow = (t) => t.none ? `<div class="muted">محاولة ${esc(String(t.orderId))}: العميل فتح صفحة الدفع وماكمّلش (مفيش عملية)</div>`
+        : t.error ? `<div class="muted">${esc(t.error)}</div>`
+        : `<div style="display:flex;gap:8px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px;">
+            <b style="color:${t.success ? 'var(--green)' : t.pending ? '#b54708' : 'var(--red)'}">${t.success ? '✅ نجحت' : t.pending ? '⏳ معلّقة' : '❌ اترفضت'}</b>
+            <span>${money(t.amount)}</span><span class="muted">${t.at ? new Date(t.at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''}</span>
+            ${t.merchantOrderId ? `<span>${esc(String(t.merchantOrderId).split('_')[0])}</span>` : ''}
+            ${t.live === false ? '<b style="color:var(--red)">تجريبي</b>' : ''}
+            ${t.message || t.code ? `<span>السبب: <b>${esc(t.message || '')}</b> ${t.code ? `<small dir="ltr">(${esc(String(t.code))})</small>` : ''}</span>` : ''}
+          </div>`;
+      document.addEventListener('click', async (e) => {
+        const d = e.target.closest('#card-diag');
+        if (d) {
+          const out = document.getElementById('card-diag-out'); out.innerHTML = '⏳ بنكلّم Paymob...'; d.disabled = true;
+          try {
+            const r = await api('/pay?diag=1', { headers: authHeaders() });
+            if (!r.ok) { out.innerHTML = `<div style="color:var(--red)">❌ ${esc(r.error || '')}</div>`; return; }
+            const ig = (x, l) => !x ? '' : x.error ? `<div style="color:var(--red)">❌ ${l} (${esc(String(x.id))}): ${esc(x.error)}</div>`
+              : `<div>${x.live ? '🟢' : '🔴'} <b>${l}</b> — ${x.live ? 'حساب حقيقي (Live)' : '<b style="color:var(--red)">وضع تجريبي (Test) — الكروت الحقيقية مش هتعدّي</b>'} · ${esc(x.type || '')} ${esc(x.currency || '')} <small class="muted">#${esc(String(x.id))}</small></div>`;
+            out.innerHTML = `<div class="card" style="padding:10px;">
+              ${ig(r.card, 'الفيزا')}${ig(r.installments, 'التقسيط')}
+              <div>${r.hmac ? '🟢 HMAC متضبط' : '🟠 HMAC مش متضبط'}</div>
+              <div style="margin-top:6px;font-size:13px;">لازم في Paymob ← Integrations ← (الفيزا) يكون <b>Transaction processed callback</b> و <b>Transaction response callback</b> الاتنين: <code dir="ltr">${esc(r.callback)}</code></div>
+              ${r.fixed && r.fixed.length ? `<div style="color:var(--green);margin-top:6px;">✅ لقيت طلبات اتدفعت عند Paymob ومتعلّمتش — علّمتها مدفوعة: ${r.fixed.map(esc).join('، ')}</div>` : ''}
+              <h4 style="margin:10px 0 4px;">آخر العمليات عند Paymob</h4>
+              ${r.txns && r.txns.length ? r.txns.map(txnRow).join('') : '<div class="muted">مفيش عمليات خالص — يعني ولا عميل وصل لمرحلة إدخال الكارت وضغط Pay</div>'}
+            </div>`;
+          } catch (err) { out.innerHTML = `<div style="color:var(--red)">❌ ${esc(err.message)}</div>`; } finally { d.disabled = false; }
+          return;
+        }
+        const q = e.target.closest('[data-pm-inq]');
+        if (q) {
+          const out = q.closest('.om-pay').querySelector('.pm-inq-out'); out.innerHTML = '⏳ بنسأل Paymob...'; q.disabled = true;
+          try {
+            const r = await api('/pay?inquire=' + encodeURIComponent(q.dataset.pmInq), { headers: authHeaders() });
+            out.innerHTML = r.error ? `<div class="muted" style="font-size:13px;margin-top:6px;">${esc(r.error)}</div>`
+              : `<div style="margin-top:6px;">${(r.tries || []).map(txnRow).join('')}${r.markedPaid ? '<div style="color:var(--green)">✅ اتدفع عند Paymob — علّمته مدفوع</div>' : ''}</div>`;
+          } catch (err) { out.innerHTML = `<div style="color:var(--red)">❌ ${esc(err.message)}</div>`; } finally { q.disabled = false; }
+        }
+      });
+    })();
+</script>
 </body>
 </html>
