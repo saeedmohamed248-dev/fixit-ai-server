@@ -37,6 +37,7 @@ import { cors, requireAdmin, rateLimit, validPhone, calcDeposit, shippingFee } f
 
 const STATUSES = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'];
 // 💵 الدفع عند الاستلام (cod) هو الخيار الأساسي، والعربون اختياري (للطلبات الكبيرة)
+export const cardFeePct = (st = {}) => (st.cardFeePct === undefined || st.cardFeePct === '' || st.cardFeePct === null ? 2.5 : Math.min(10, Math.max(0, Number(st.cardFeePct) || 0)));
 const PAYMENTS = ['cod', 'deposit', 'instapay', 'wallet', 'card', 'installments'];
 
 export default async function handler(req, res) {
@@ -76,7 +77,9 @@ export default async function handler(req, res) {
           order.total = Math.max(0, (Number(order.total) || 0) - po.amount);
           po.appliedAt = new Date().toISOString(); applied = true;
         }
-        if (order.payment === 'cod') order.payment = ['instapay', 'wallet'].includes(body.method) ? body.method : 'instapay';
+        // 💳 كان مختار فيزا ودفع تحويل → نشيل رسوم الفيزا
+        if (order.payment === 'card' && Number(order.cardFee) > 0) { order.total = Math.max(0, (Number(order.total) || 0) - Number(order.cardFee)); order.cardFee = undefined; order.cardFeePct = undefined; }
+        if (order.payment === 'cod' || order.payment === 'card') order.payment = ['instapay', 'wallet'].includes(body.method) ? body.method : 'instapay';
         await setKV('payproof:' + order.number, { image: img, at: new Date().toISOString() });
         order.proofAt = new Date().toISOString();
         order.timeline = (order.timeline || []).concat({ s: 'proof', at: order.proofAt, by: order.customer.name, amt: order.total }).slice(-20);
@@ -404,6 +407,14 @@ export default async function handler(req, res) {
         // 🚚 شحن مجاني وقت المهرجان (لو متفعّل من لوحة التحكم)
         if (flashOn && fcfg.boost.freeShip) order.shipping = 0, order.freeShipFlash = true;
         else if (fee !== null) { order.shipping = fee; order.total += fee; }
+      }
+      // 💳 رسوم الدفع بالفيزا (افتراضي 2.5% — بتتغيّر من الإعدادات، 0 = مقفول) على المبلغ اللي هيتسحب من الكارت شامل الشحن
+      {
+        const cPct = cardFeePct(st);
+        if (order.payment === 'card' && cPct > 0 && order.total > 0) {
+          const f = Math.round(order.total * cPct / 100);
+          if (f > 0) { order.cardFee = f; order.cardFeePct = cPct; order.total += f; }
+        }
       }
       // 🔀 العربون متوقف مؤقتاً من الأدمن → نحوّل الطلب للدفع عند الاستلام
       if (order.payment === 'deposit' && !tierPrepay) {
