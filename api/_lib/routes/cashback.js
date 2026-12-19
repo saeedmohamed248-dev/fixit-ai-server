@@ -228,11 +228,27 @@ export async function onOrderReturn(order, share = 1) {
   if (share > 0 && share < 0.999) {
     for (const e of ledger) {
       if (e.orderNumber !== order.number || e.kind !== 'lot' || e.source !== 'order' || e.status === 'cancelled') continue;
-      const cut = Math.round((Number(e.amount) || 0) * share);
+      if (e.origAmount == null) e.origAmount = Number(e.amount) || 0;
+      const cut = Math.min(Number(e.amount) || 0, Math.round(e.origAmount * share));
       if (cut <= 0) continue;
       e.amount = Math.max(0, (Number(e.amount) || 0) - cut);
       e.remaining = Math.max(0, Math.min(e.amount, (Number(e.remaining) || 0) - cut));
       e.partialReturn = (e.partialReturn || 0) + cut; changed = true;
+    }
+    // الكاش باك اللي اتصرف في الطلب: جزء منه يرجع لرصيد العميل بنفس النسبة
+    for (const e of ledger) {
+      if (e.orderNumber !== order.number || e.kind !== 'redeem' || e.reversed) continue;
+      const total = (e.take || []).reduce((s2, t) => s2 + (Number(t.amt) || 0), 0);
+      for (const t of e.take || []) {
+        const give = Math.floor((Number(t.amt) || 0) * share);
+        const already = Number(t.back) || 0;
+        const g = Math.max(0, Math.min((Number(t.amt) || 0) - already, give));
+        if (!g) continue;
+        const lot = ledger.find((l) => l.id === t.id);
+        if (lot) { lot.remaining += g; t.back = already + g; changed = true; }
+      }
+      e.partialBack = (e.take || []).reduce((s2, t) => s2 + (Number(t.back) || 0), 0);
+      if (total && e.partialBack >= total) e.reversed = true;
     }
     if (changed) { await saveLedger(ledger); await logActivity('credit', `↩️ تقليل كاش باك طلب ${order.number} (إرجاع جزئي ${Math.round(share * 100)}%)`); }
     return;
@@ -241,7 +257,7 @@ export async function onOrderReturn(order, share = 1) {
     if (e.orderNumber !== order.number) continue;
     if (e.kind === 'lot' && e.source === 'order' && e.status !== 'cancelled') { e.status = 'cancelled'; e.remaining = 0; e.cancelReason = 'return'; changed = true; }
     if (e.kind === 'redeem' && !e.reversed) {
-      for (const t of e.take || []) { const lot = ledger.find((l) => l.id === t.id); if (lot) lot.remaining += t.amt; }
+      for (const t of e.take || []) { const lot = ledger.find((l) => l.id === t.id); if (lot) lot.remaining += Math.max(0, (Number(t.amt) || 0) - (Number(t.back) || 0)); t.back = t.amt; }
       e.reversed = true; changed = true;
     }
   }

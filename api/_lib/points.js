@@ -139,7 +139,7 @@ export function refCodeFor(user) {
 // 🎁 هل العميل يستحق خصم الترحيب؟ (قطاعي + إيميل + مفيش طلب سابق غير ملغي)
 export function welcomeEligible(user, orders, cfg) {
   if (!user || user.account === 'wholesale' || !cfg.welcomePct || !/^\S+@\S+\.\S+$/.test(user.email || '')) return false;
-  return !(orders || []).some((o) => o.userId === user.id && o.status !== 'cancelled');
+  return !(orders || []).some((o) => o.userId === user.id && o.status !== 'cancelled' && !o.fullyReturned);
 }
 export function welcomeAmount(value, cfg) {
   return Math.max(0, Math.min(Math.floor(value * cfg.welcomePct / 100), cfg.welcomeMax || Infinity));

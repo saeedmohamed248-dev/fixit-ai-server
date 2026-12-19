@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261219a">
+  <link rel="stylesheet" href="/css/style.css?v=20261219b">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -114,9 +114,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261219a"></script>
-  <script src="/js/i18n.js?v=20261219a"></script>
-  <script src="/js/app.js?v=20261219a"></script>
+  <script src="/js/config.js?v=20261219b"></script>
+  <script src="/js/i18n.js?v=20261219b"></script>
+  <script src="/js/app.js?v=20261219b"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -1189,7 +1189,7 @@
             <td>${PAY_AR[o.payment] || '💵'}${o.payment === 'deposit' ? `<br><small>عربون ${Number(o.deposit) || 0} · الباقي ${Number(o.balanceDue) || 0}</small>` : ''}${o.paid ? '<br><span class="status-pill st-confirmed">✓ مدفوع</span>' : ''}${o.preorderEta ? `<br><span class="status-pill st-processing">🚚 حجز · بيوصل ${new Date(o.preorderEta).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })}</span>` : ''}${['instapay', 'wallet', 'deposit'].includes(o.payment) && !o.paid && !(o.payment === 'deposit' && o.depositPaidAt) && o.status !== 'cancelled' ? `<br><button class="btn btn-sm btn-green" data-markpaid="${esc(o.id)}" style="margin-top:4px;padding:3px 10px;">✅ ${o.payment === 'deposit' ? 'العربون وصل' : 'الفلوس وصلت'}</button>` : ''}${o.payment === 'deposit' && o.depositPaidAt && !o.paid ? '<br><span class="status-pill st-processing">💵 العربون وصل</span>' : ''}${o.paid && o.paidBy ? `<br><small class="muted">اتأكد بواسطة ${esc(o.paidBy)}</small>` : ''}${o.proofAt ? `<br><button class="status-pill st-confirmed" data-proof="${esc(o.number)}" style="border:0;cursor:pointer;">📸 السكرين وصل — شوفه</button>` : o.payBy && !o.paid && o.status === 'new' ? `<br><span class="status-pill ${Date.now() > Date.parse(o.payBy) ? 'st-cancelled' : 'st-processing'}">🎯 ${Date.now() > Date.parse(o.payBy) ? 'مهلة الدفع خلصت' : 'مستني السكرين'}</span>` : ''}</td>
             <td><b>${money(o.total)}</b></td>
             <td><span class="status-pill st-${esc(o.status)}">${STATUS_AR[o.status]}</span>
-              ${o.returnRequest ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ إرجاع مطلوب</span>' : ''}</td>
+              ${o.returnRequest && o.returnRequest.status === 'pending' ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ إرجاع مطلوب</span>' : o.fullyReturned ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ مرتجع كامل</span>' : Number(o.returnedAmount) > 0 || (o.returns || []).some((r) => r.status === 'approved') ? '<br><span class="status-pill" style="margin-top: 4px; display: inline-block;">↩️ مرتجع جزئي</span>' : ''}</td>
           </tr>`;
         box.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
@@ -1851,7 +1851,7 @@ ${items}
           if (!(o.timeline || []).some((t) => t.s === 'delivered') && o.deliveredAt) ev.push({ s: 'delivered', at: o.deliveredAt });
           if (o.proofAt) ev.push({ s: 'proof', at: o.proofAt, by: o.customer.name });
           ev.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-          const L = { ...S, proof: '📸 بعت سكرين التحويل', card_fail: '❌ الفيزا اترفضت', return_req: '↩️ طلب إرجاع/ضمان' };
+          const L = { ...S, proof: '📸 بعت سكرين التحويل', card_fail: '❌ الفيزا اترفضت', return_req: '↩️ طلب إرجاع/ضمان', returned: '↩️ مرتجع' };
           let prev = 0;
           return ev.map((e) => { const t = Date.parse(e.at), gap = prev ? (t - prev) / 36e5 : 0; prev = t;
             return `<div><b>${L[e.s] || e.s}</b><span>${new Date(e.at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${e.by ? ' · ' + esc(e.by) : ''}${e.amt ? ' · ' + money(e.amt) : ''}</span>${gap ? `<small>${gap < 1 ? Math.round(gap * 60) + ' دقيقة' : gap < 48 ? Math.round(gap) + ' ساعة' : Math.round(gap / 24) + ' يوم'} بعد اللي قبله</small>` : ''}</div>`; }).join('');
@@ -1870,7 +1870,25 @@ ${items}
           <div class="om-trk"><input id="om-courier" placeholder="شركة الشحن / المندوب" value="${esc((o.tracking && o.tracking.courier) || '')}"><input id="om-tcode" dir="ltr" placeholder="رقم التتبع / البوليصة" value="${esc((o.tracking && o.tracking.code) || '')}"><button class="btn btn-sm btn-outline" id="om-trk-save">💾</button></div>
           <small class="muted">بيتبعت للعميل في رسالة «اتشحن» لوحده.</small></div>
       </div>
-      ${(o.returns || []).length ? `<div class="muted" style="font-size:13px;margin-bottom:6px;">📜 طلبات إرجاع قديمة: ${o.returns.map((r) => `${({ refund: '↩️', exchange: '🔄', warranty: '🛡️' })[r.kind] || '↩️'} ${(r.items || []).map((i) => esc(i.name) + (i.qty > 1 ? ' ×' + i.qty : '')).join('، ') || 'الطلب كله'} (${r.status === 'approved' ? 'اتوافق' + (r.credit ? ' ' + money(r.credit) : '') : r.status === 'rejected' ? 'اترفض' : r.status})`).join(' · ')}</div>` : ''}
+      ${(o.returns || []).length ? `<div class="muted" style="font-size:13px;margin-bottom:6px;">📜 طلبات إرجاع قديمة: ${o.returns.map((r) => `${({ refund: '↩️', exchange: '🔄', warranty: '🛡️' })[r.kind] || '↩️'} ${(r.items || []).map((i) => esc(i.name) + (i.qty > 1 ? ' ×' + i.qty : '')).join('، ') || 'الطلب كله'} (${r.status === 'approved' ? (r.admin ? 'من الإدارة' : 'اتوافق') + (r.credit ? ' · رصيد ' + money(r.credit) : r.refunded ? ' · فلوس ' + money(r.refunded) : r.method === 'none' ? ' · من غير فلوس' : '') + (r.restocked ? ' · رجع للمخزون' : '') + (r.restored && Object.keys(r.restored).length ? ' · ♻️ رجع: ' + [r.restored.credit && 'رصيد ' + money(r.restored.credit), r.restored.cashbackBack && 'كاش باك ' + money(r.restored.cashbackBack), r.restored.pointsBack && r.restored.pointsBack + ' نقطة', r.restored.coupon && 'كوبون ' + esc(r.restored.coupon), r.restored.refAgain && 'خصم الدعوة'].filter(Boolean).join('، ') : '') + (r.decidedBy ? ' · ' + esc(r.decidedBy) : '') : r.status === 'rejected' ? 'اترفض' : r.status})`).join(' · ')}</div>` : ''}
+      ${o.status !== 'cancelled' && !o.fullyReturned ? (() => {
+        const done = {};
+        for (const r of [...(o.returns || []), o.returnRequest].filter(Boolean)) if (r.status !== 'rejected' && Array.isArray(r.items)) r.items.forEach((i) => { done[i.idx] = (done[i.idx] || 0) + (Number(i.qty) || 0); });
+        const rows = (o.items || []).map((i, idx) => ({ i, idx, left: (Number(i.qty) || 0) - (done[idx] || 0) }));
+        if (!rows.some((r) => r.left > 0)) return '';
+        return `<details class="ar-box"><summary>↩️ اعمل مرتجع (الفاتورة كلها أو بند)</summary>
+          <div class="ar-items">${rows.map((r) => `<label class="ar-item ${r.left > 0 ? '' : 'off'}"><input type="checkbox" data-ar="${r.idx}" ${r.left > 0 ? '' : 'disabled'}>
+            <span><b>${esc(r.i.name)}</b> <small>${money(r.i.price)} × ${r.i.qty}${done[r.idx] ? ` · اترجع ${done[r.idx]}` : ''}</small></span>
+            ${r.left > 1 ? `<select data-arq="${r.idx}" style="width:auto;padding:2px 6px;">${Array.from({ length: r.left }, (_, k) => `<option ${k + 1 === r.left ? 'selected' : ''}>${k + 1}</option>`).join('')}</select>` : ''}</label>`).join('')}</div>
+          <div class="ar-row"><button type="button" class="btn btn-sm btn-outline" id="ar-all">☑️ الفاتورة كلها</button>
+            <select id="ar-kind" style="width:auto;padding:4px 8px;"><option value="refund">↩️ إرجاع</option><option value="exchange">🔄 استبدال</option><option value="warranty">🛡️ ضمان</option></select>
+            <select id="ar-method" style="width:auto;padding:4px 8px;"><option value="cash">💵 رجّعتله فلوس</option><option value="credit">💳 رصيد في حسابه</option><option value="none">🔄 من غير فلوس</option></select>
+            <input id="ar-amount" type="number" min="0" placeholder="المبلغ" style="width:110px;"></div>
+          <div class="ar-row"><label style="margin:0;font-size:13px;"><input type="checkbox" id="ar-restock" checked> رجّع القطع للمخزون</label>
+            <input id="ar-note" placeholder="السبب / ملاحظة" style="flex:1;min-width:140px;"></div>
+          <div class="ar-row"><button type="button" class="btn btn-sm btn-danger" id="ar-go">↩️ سجّل المرتجع</button><span class="muted" id="ar-sum" style="font-size:13px;"></span></div>
+        </details>`;
+      })() : o.fullyReturned ? '<div class="note">↩️ <b>الفاتورة دي اترجعت كلها</b></div>' : ''}
       ${o.returnRequest ? `<div class="note">${({ refund: '↩️ <b>طلب إرجاع</b>', exchange: '🔄 <b>طلب استبدال</b>', warranty: '🛡️ <b>طلب ضمان</b>' })[o.returnRequest.kind] || '↩️ <b>طلب إرجاع من العميل</b>'} (${new Date(o.returnRequest.at).toLocaleDateString('ar-EG')}):
         ${Array.isArray(o.returnRequest.items) ? `<div style="margin:6px 0;">${o.returnRequest.items.map((i) => `• <b>${esc(i.name)}</b>${i.qty > 1 ? ' ×' + i.qty : ''} — ${money(i.price * i.qty)}`).join('<br>')}</div>` : '<br>'}${esc(o.returnRequest.reason) || 'بدون سبب مكتوب'}
         ${o.returnRequest.status === 'approved'
@@ -1878,11 +1896,13 @@ ${items}
           : o.returnRequest.status === 'rejected'
           ? '<br>❌ تم الرفض'
           : `<div style="display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap;">
-              <input id="rt-credit" type="number" min="0" value="${o.returnRequest.amount || o.total}" style="width: 130px;" placeholder="قيمة الرصيد">
-              <button class="btn btn-sm btn-green" id="rt-approve">وافق وأصدر رصيد ✓</button>
+              <select id="rt-method" style="width:auto;padding:4px 8px;"><option value="credit">💳 رصيد في حسابه</option><option value="cash">💵 رجّعتله فلوس</option><option value="none">🔄 استبدال من غير فلوس</option></select>
+              <input id="rt-credit" type="number" min="0" value="${o.returnRequest.refund ?? o.returnRequest.amount ?? o.total}" style="width: 120px;" placeholder="المبلغ">
+              <label style="margin:0;font-size:13px;"><input type="checkbox" id="rt-restock" checked> رجّعها للمخزون</label>
+              <button class="btn btn-sm btn-green" id="rt-approve">وافق ✓</button>
               <button class="btn btn-sm btn-danger" id="rt-reject">ارفض</button>
             </div>
-            <small style="color: var(--muted);">الرصيد بيتضاف لحساب العميل ويستخدمه كخصم في طلب أكبر منه</small>`}
+            <small style="color: var(--muted);">«رصيد» بيتضاف لحساب العميل يستخدمه في طلب أكبر منه · «فلوس» بيتسجّل إنك رجّعتها (كاش/تحويل) وبتتخصم من الإيراد</small>`}
       </div>` : ''}
       <div class="order-card" style="margin-bottom: 14px;">
         <b>👤 ${esc(o.customer.name)}</b>
@@ -2001,9 +2021,10 @@ ${items}
         try {
           const r = await api('/orders', {
             method: 'PUT', headers: authHeaders(),
-            body: JSON.stringify({ id: o.id, returnAction: 'approve', creditAmount: Number(document.getElementById('rt-credit').value) || o.total }),
+            body: JSON.stringify({ id: o.id, returnAction: 'approve', method: document.getElementById('rt-method').value, creditAmount: Number(document.getElementById('rt-credit').value) || 0, restock: document.getElementById('rt-restock').checked }),
           });
-          toast(r.hasAccount ? `تم — رصيد ${money(r.credited)} اتضاف للعميل ✓` : 'تم — لكن العميل مالوش حساب مسجّل');
+          const mth = document.getElementById('rt-method').value;
+          toast(mth === 'credit' ? (r.hasAccount ? `تم — رصيد ${money(r.credited)} اتضاف للعميل ✓` : '⚠️ اتوافق — بس العميل مالوش حساب مسجّل فالرصيد ماتضافش') : 'تم تسجيل المرتجع ✓');
           modal.classList.remove('open');
           loadOrders();
         } catch (e) { toast('⚠️ ' + e.message); }
@@ -2016,6 +2037,46 @@ ${items}
           loadOrders();
         } catch (e) { toast('⚠️ ' + e.message); }
       });
+
+      // ↩️ مرتجع من الإدارة
+      {
+        const box = body.querySelector('.ar-box');
+        if (box) {
+          const amt = document.getElementById('ar-amount');
+          let touched = false;
+          const calc = () => {
+            const picked = [...box.querySelectorAll('[data-ar]:checked')].map((c) => { const idx = Number(c.dataset.ar); const q = box.querySelector(`[data-arq="${idx}"]`); return { idx, qty: q ? Number(q.value) : 1 }; });
+            const val = picked.reduce((s2, x) => s2 + (Number(o.items[x.idx].price) || 0) * x.qty, 0);
+            // اللي العميل دفعه فعلاً في البنود دي (بعد الخصومات، من غير الشحن ورسوم الفيزا)
+            const base = (o.items || []).reduce((s2, i) => s2 + (Number(i.price) || 0) * (Number(i.qty) || 0), 0) || 1;
+            const sh = Math.min(1, val / base);
+            const paid = Math.round(Math.max(0, (Number(o.total) || 0) - (Number(o.shipping) || 0) - (Number(o.cardFee) || 0)) * sh);
+            if (!touched) amt.value = picked.length ? paid : '';
+            const back = [[o.creditUsed, 'رصيد حساب'], [o.cashbackUsed, 'كاش باك'], [o.pointsUsed, 'نقطة']].filter(([v]) => Number(v) > 0).map(([v, l]) => `${l === 'نقطة' ? Math.floor(v * sh) + ' ' + l : money(Math.floor(v * sh)) + ' ' + l}`);
+            const lose = [[o.cashbackEarned, 'كاش باك'], [o.pointsEarned, 'نقطة']].filter(([v]) => Number(v) > 0).map(([v, l]) => `${l === 'نقطة' ? Math.floor(v * sh) + ' ' + l : money(Math.floor(v * sh)) + ' ' + l}`);
+            document.getElementById('ar-sum').innerHTML = picked.length ? `${picked.length} بند · سعرهم ${money(val)} · <b>دفع فيهم ${money(paid)}</b>${back.length ? `<br>♻️ هيرجعله كمان: ${back.join(' + ')}` : ''}${lose.length ? `<br>➖ وهيتشال اللي كسبه عليهم: ${lose.join(' + ')}` : ''}${sh >= 0.999 && (o.coupon || o.refDiscount || o.welcomeDiscount) ? '<br>🎟️ والكوبون/خصم الدعوة/الترحيب يرجعوا متاحين' : ''}` : '';
+            return picked;
+          };
+          box.addEventListener('change', (e) => { if (e.target.id === 'ar-amount') touched = true; else if (e.target.matches('[data-ar],[data-arq]')) calc(); });
+          amt.addEventListener('input', () => { touched = true; });
+          document.getElementById('ar-method').addEventListener('change', (e) => { amt.disabled = e.target.value === 'none'; });
+          document.getElementById('ar-all').addEventListener('click', () => { box.querySelectorAll('[data-ar]:not(:disabled)').forEach((c) => { c.checked = true; }); touched = false; calc(); });
+          document.getElementById('ar-go').addEventListener('click', async (ev) => {
+            const items = calc();
+            if (!items.length) return toast('اختار بند واحد على الأقل');
+            const method = document.getElementById('ar-method').value, a2 = Number(amt.value) || 0;
+            const ML = { cash: `هترجّع للعميل ${money(a2)} فلوس`, credit: `هيتضاف للعميل رصيد ${money(a2)}`, none: 'من غير فلوس (استبدال)' };
+            if (!confirm(`تسجّل مرتجع ${items.length} بند على ${o.number}؟\n${ML[method]}${document.getElementById('ar-restock').checked ? '\nوالقطع هترجع للمخزون' : ''}`)) return;
+            ev.target.disabled = true;
+            try {
+              const r = await api('/orders', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, adminReturn: { items, kind: document.getElementById('ar-kind').value, method, amount: method === 'none' ? 0 : a2, restock: document.getElementById('ar-restock').checked, note: document.getElementById('ar-note').value } }) });
+              toast(method === 'credit' && !r.hasAccount ? '⚠️ اتسجّل المرتجع — بس العميل مالوش حساب فالرصيد ماتضافش' : `✅ اتسجّل المرتجع${r.fullyReturned ? ' — الفاتورة اترجعت كلها' : ''}`);
+              modal.classList.remove('open');
+              loadOrders();
+            } catch (e) { toast('⚠️ ' + e.message); ev.target.disabled = false; }
+          });
+        }
+      }
 
       // إبلاغ العميل بحالة طلبه على واتساب برسالة جاهزة
       const NOTIFY_MSG = {

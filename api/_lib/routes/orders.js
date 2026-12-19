@@ -6,7 +6,7 @@ import crypto from 'crypto';
 // PUT  /api/orders                          → تغيير حالة طلب (إدارة)
 import { getProducts, saveProducts, getOrders, saveOrders, getUsers, saveUsers, logActivity, getSettings, getKV, setKV } from '../db.js';
 import { getUser } from '../auth.js';
-import { findCoupon, calcDiscount, markCouponUsed } from './coupons.js';
+import { findCoupon, calcDiscount, markCouponUsed, unmarkCouponUsed } from './coupons.js';
 import { generateFromOrder } from './maintenance.js';
 import { markRecovered } from './carts.js';
 import { applyToNewOrder, onOrderStatus, onOrderReturn, willEarnCashback } from './cashback.js';
@@ -59,6 +59,89 @@ function returnedQty(order) {
     for (const i of r.items) out[i.idx] = (out[i.idx] || 0) + (Number(i.qty) || 0);
   }
   return out;
+}
+// الفلوس اللي العميل دفعها فعلاً في البنود دي (من غير الشحن ورسوم الفيزا) — الرصيد/الكاش باك/النقاط بيرجعوا لوحدهم
+export function returnMoneyOf(order, itemsVal) {
+  const base = (order.items || []).reduce((s2, i) => s2 + (Number(i.price) || 0) * (Number(i.qty) || 0), 0) || 1;
+  const paid = Math.max(0, (Number(order.total) || 0) - (Number(order.shipping) || 0) - (Number(order.cardFee) || 0));
+  return Math.round(paid * Math.min(1, itemsVal / base));
+}
+async function restoreBenefits(order, share) {
+  const prev = Math.min(1, Number(order.retShare) || 0);
+  const cum = Math.min(1, prev + share);
+  order.retShare = cum;
+  const full = cum >= 0.999;
+  const back = order.retBack = order.retBack || {};
+  // المطلوب يرجع لحد دلوقتي (تراكمي) ناقص اللي رجع قبل كده
+  const due = (k, total) => { const t = full ? Math.floor(Number(total) || 0) : Math.floor((Number(total) || 0) * cum); const d = Math.max(0, t - (back[k] || 0)); back[k] = (back[k] || 0) + d; return d; };
+  const out = {};
+  const users = await getUsers();
+  const u = users.find((x) => (order.userId && x.id === order.userId) || (x.phone && x.phone === order.customer.phone));
+  let uChanged = false, days;
+  try { days = loyaltyConfig(await getSettings()).days; } catch {}
+  // 💳 رصيد الحساب اللي اتخصم في الطلب
+  const cr = due('credit', order.creditUsed);
+  if (cr && u) { u.credit = (u.credit || 0) + cr; out.credit = cr; uChanged = true; }
+  // ⭐ النقاط اللي صرفها ترجعله — واللي كسبها من القطع دي تتشال
+  const pu = due('pointsUsed', order.pointsUsed);
+  if (pu && u) { earnPoints(u, pu, { source: 'refund', note: order.number }, Date.now(), days); out.pointsBack = pu; uChanged = true; }
+  const pe = due('pointsEarned', order.pointsEarned);
+  if (pe && u) { const r = spendPoints(u, pe); out.pointsRemoved = r.total; uChanged = true; }
+  if (full && u) {
+    // 🤝 خصم الدعوة يرجع متاح لو الطلب كله رجع
+    if (u.refUsed === order.number) { delete u.refUsed; out.refAgain = true; uChanged = true; }
+  }
+  // 🤝 مكافأة صاحب الدعوة اتلغت لو الطلب كله رجع
+  if (full && order.referrerId && order.refPaid && !order.refRevoked) {
+    try { const cfg = loyaltyConfig(await getSettings()); const ref = users.find((x) => x.id === order.referrerId); if (ref && cfg.refBonus > 0) { spendPoints(ref, cfg.refBonus); uChanged = true; } order.refRevoked = true; } catch {}
+  }
+  if (uChanged) await saveUsers(users);
+  // 💰 الكاش باك: المكتسب بيقل، واللي اتصرف في الطلب بيرجع لرصيده
+  try { await onOrderReturn(order, full ? 1 : share); } catch {}
+  if (Number(order.cashbackUsed) > 0) out.cashbackBack = full ? Number(order.cashbackUsed) - Math.floor(Number(order.cashbackUsed) * prev) : Math.floor(Number(order.cashbackUsed) * share);
+  // 🎟️ الكوبون يرجع متاح (لو الفاتورة كلها رجعت)
+  if (full && order.coupon && !order.couponRestored) { try { await unmarkCouponUsed(order.coupon); order.couponRestored = true; out.coupon = order.coupon; } catch {} }
+  return out;
+}
+// الفاتورة كلها اترجعت؟
+const markFull = (order) => { const d = returnedQty(order); if ((order.items || []).every((it, idx) => (d[idx] || 0) >= (Number(it.qty) || 0))) order.fullyReturned = true; };
+const RKIND = { refund: 'إرجاع', exchange: 'استبدال', warranty: 'ضمان' };
+const retWhat = (r) => (r.items || []).map((i) => `${i.name}${i.qty > 1 ? ' ×' + i.qty : ''}`).join('، ');
+// تنفيذ المرتجع: رصيد للعميل / فلوس رجعت / من غير فلوس + رجوع للمخزون + تقليل الكاش باك بنفس النسبة
+async function applyReturn(order, entry, { method, amount, restock, by }) {
+  let credited = 0, hasAccount = false;
+  if (method === 'credit' && amount > 0) {
+    const users = await getUsers();
+    const u = users.find((x) => (order.userId && x.id === order.userId) || (x.phone && x.phone === order.customer.phone));
+    if (u) { u.credit = (u.credit || 0) + amount; credited = amount; hasAccount = true; await saveUsers(users); }
+  }
+  entry.method = method;
+  entry.credit = method === 'credit' ? credited : 0;
+  entry.refunded = method === 'cash' ? amount : 0;
+  entry.decidedAt = new Date().toISOString();
+  entry.decidedBy = by || '';
+  // الفلوس اللي رجعت للعميل (رصيد أو كاش) بتتخصم من إيراد الطلب في التحليلات
+  if (method !== 'none') order.returnedAmount = (Number(order.returnedAmount) || 0) + amount;
+  if (restock) {
+    const products = await getProducts();
+    let changed = false;
+    order.restockedQty = order.restockedQty || {};
+    for (const i of entry.items || []) {
+      const p = products.find((x) => x.id === i.id);
+      if (!p) continue;
+      p.stock = (Number(p.stock) || 0) + i.qty;
+      p.sold = Math.max(0, (Number(p.sold) || 0) - i.qty);
+      order.restockedQty[i.idx] = (order.restockedQty[i.idx] || 0) + i.qty;
+      changed = true;
+    }
+    if (changed) { await saveProducts(products); entry.restocked = true; }
+  }
+  // ♻️ كل اللي العميل استخدمه أو كسبه على القطع اللي رجعت بيرجع لأصله (بنفس النسبة — ولو الفاتورة كلها رجعت يرجع كله)
+  const base = (order.items || []).reduce((s2, i) => s2 + (Number(i.price) || 0) * (Number(i.qty) || 0), 0) || 1;
+  const share = Math.min(1, (Number(entry.amount) || 0) / base);
+  try { entry.restored = await restoreBenefits(order, share); } catch (e) { console.warn('restore', e.message); }
+  order.timeline = (order.timeline || []).concat({ s: 'returned', at: entry.decidedAt, by: by || 'الإدارة', amt: method === 'none' ? 0 : amount }).slice(-20);
+  return { credited, hasAccount };
 }
 const PAYMENTS = ['cod', 'deposit', 'instapay', 'wallet', 'card', 'installments'];
 
@@ -157,6 +240,7 @@ export default async function handler(req, res) {
           amount: items.reduce((s2, i) => s2 + i.price * i.qty, 0),
           at: new Date().toISOString(),
           status: 'pending',
+          refund: returnMoneyOf(order, items.reduce((s2, i) => s2 + i.price * i.qty, 0)),
         };
         order.timeline = (order.timeline || []).concat({ s: 'return_req', at: order.returnRequest.at, by: order.customer.name }).slice(-20);
         await saveOrders(orders);
@@ -631,35 +715,59 @@ export default async function handler(req, res) {
       // ↩️ الموافقة على الإرجاع وإصدار رصيد استبدال للعميل
       if (req.body.returnAction) {
         if (!order.returnRequest) return res.status(400).json({ error: 'مفيش طلب إرجاع على الطلب ده' });
+        const rr = order.returnRequest;
+        if (rr.status !== 'pending') return res.status(400).json({ error: 'طلب الإرجاع ده اتقفل خلاص' });
+        const by = (req.adminWho && req.adminWho.name) || '';
         if (req.body.returnAction === 'approve') {
-          const amount = Math.max(0, Number(req.body.creditAmount) || order.returnRequest.amount || order.total);
-          order.returnRequest.status = 'approved';
-          order.returnRequest.credit = amount;
-          // نضيف الرصيد لحساب العميل (بالـ userId أو برقم الموبايل)
-          const users = await getUsers();
-          const u = users.find((x) => x.id === order.userId || x.phone === order.customer.phone);
-          if (u) {
-            u.credit = (u.credit || 0) + amount;
-            await saveUsers(users);
-          }
+          const method = ['credit', 'cash', 'none'].includes(req.body.method) ? req.body.method : 'credit';
+          const amount = req.body.creditAmount === '' || req.body.creditAmount == null ? returnMoneyOf(order, rr.amount || 0) : Math.max(0, Number(req.body.creditAmount) || 0);
+          // طلبات قديمة من غير قطع محددة = الطلب كله
+          if (!Array.isArray(rr.items)) rr.items = (order.items || []).map((i, idx) => ({ idx, id: i.id, name: i.name, qty: i.qty, price: i.price }));
+          const r = await applyReturn(order, rr, { method, amount, restock: req.body.restock !== false, by });
+          rr.status = 'approved';
+          markFull(order);
           await saveOrders(orders);
-          order.returnRequest.decidedAt = new Date().toISOString();
-          order.returnRequest.decidedBy = (req.adminWho && req.adminWho.name) || '';
-          // إرجاع جزء من الطلب → الكاش باك بيقل بنفس النسبة بس
-          const base = (order.items || []).reduce((s2, i) => s2 + (Number(i.price) || 0) * (Number(i.qty) || 0), 0) || 1;
-          const share = order.returnRequest.items ? Math.min(1, (order.returnRequest.amount || 0) / base) : 1;
-          try { await onOrderReturn(order, share); } catch {}
-          await logActivity('credit', `💳 موافقة إرجاع ${order.number} — رصيد استبدال ${amount} ج.م لـ ${order.customer.name}`);
-          return res.status(200).json({ ok: true, credited: amount, hasAccount: Boolean(u) });
+          await logActivity('credit', `✅ موافقة ${RKIND[rr.kind] || 'إرجاع'} ${order.number} — ${retWhat(rr)} — ${method === 'credit' ? `رصيد ${amount} ج.م` : method === 'cash' ? `رجّعنا ${amount} ج.م فلوس` : 'من غير فلوس'}`, by);
+          return res.status(200).json({ ok: true, credited: r.credited, hasAccount: r.hasAccount });
         }
         if (req.body.returnAction === 'reject') {
-          order.returnRequest.status = 'rejected';
-          order.returnRequest.decidedAt = new Date().toISOString();
-          order.returnRequest.note = String(req.body.note || '').slice(0, 200);
+          rr.status = 'rejected';
+          rr.decidedAt = new Date().toISOString();
+          rr.decidedBy = by;
+          rr.note = String(req.body.note || '').slice(0, 200);
           await saveOrders(orders);
-          await logActivity('credit', `↩️ رفض طلب إرجاع ${order.number}`);
+          await logActivity('credit', `❌ رفض طلب إرجاع ${order.number}${rr.note ? ' — ' + rr.note : ''}`, by);
           return res.status(200).json({ ok: true });
         }
+      }
+
+      // ↩️ مرتجع من الإدارة: الفاتورة كلها أو بند أو كمية من بند — من غير ما العميل يطلب
+      if (req.body.adminReturn) {
+        const x = req.body.adminReturn;
+        if (order.status === 'cancelled') return res.status(400).json({ error: 'الطلب ملغي' });
+        const done = returnedQty(order);
+        const items = [];
+        for (const it of (Array.isArray(x.items) ? x.items : []).slice(0, 50)) {
+          const idx = Number(it.idx), src = (order.items || [])[idx];
+          if (!src) continue;
+          const left = (Number(src.qty) || 0) - (done[idx] || 0);
+          const qty = Math.min(left, Math.max(1, Math.floor(Number(it.qty) || 1)));
+          if (qty > 0) items.push({ idx, id: src.id, name: src.name, qty, price: Number(src.price) || 0 });
+        }
+        if (!items.length) return res.status(400).json({ error: 'اختار بند واحد على الأقل (أو البنود دي اترجعت قبل كده)' });
+        const kind = ['refund', 'exchange', 'warranty'].includes(x.kind) ? x.kind : 'refund';
+        const method = ['credit', 'cash', 'none'].includes(x.method) ? x.method : 'cash';
+        const itemsVal = items.reduce((s2, i) => s2 + i.price * i.qty, 0);
+        const amount = x.amount === '' || x.amount == null ? returnMoneyOf(order, itemsVal) : Math.max(0, Number(x.amount) || 0);
+        const by = (req.adminWho && req.adminWho.name) || '';
+        const entry = { kind, items, amount: itemsVal, reason: String(x.note || '').trim().slice(0, 300) || 'مرتجع من الإدارة', at: new Date().toISOString(), status: 'approved', admin: true };
+        if (order.returnRequest && order.returnRequest.status === 'pending') return res.status(400).json({ error: 'فيه طلب إرجاع من العميل مستني — وافق عليه أو ارفضه الأول' });
+        const r = await applyReturn(order, entry, { method, amount, restock: x.restock !== false, by });
+        order.returns = (order.returns || []).concat(entry).slice(-20);
+        markFull(order);
+        await saveOrders(orders);
+        await logActivity('credit', `↩️ مرتجع ${order.number} (${order.customer.name}) — ${retWhat(entry)} — ${method === 'credit' ? `رصيد ${amount} ج.م` : method === 'cash' ? `رجّعنا ${amount} ج.م فلوس` : 'من غير فلوس'}${entry.restocked ? ' · رجع للمخزون' : ''}`, by);
+        return res.status(200).json({ ok: true, credited: r.credited, hasAccount: r.hasAccount, fullyReturned: Boolean(order.fullyReturned) });
       }
 
       // ✅ الأدمن اتأكد إن فلوس التحويل (انستاباي/محفظة/عربون) وصلت فعلاً → مدفوع + مؤكد
@@ -723,7 +831,10 @@ export default async function handler(req, res) {
       if (status === 'cancelled' && order.status !== 'cancelled' && !order.restocked) {
         try {
           const products = await getProducts();
-          for (const it of order.items || []) {
+          for (const [idx, it0] of (order.items || []).entries()) {
+            // اللي رجع للمخزون قبل كده من مرتجع مابيترجعش تاني
+            const it = { ...it0, qty: Math.max(0, (Number(it0.qty) || 0) - ((order.restockedQty || {})[idx] || 0)) };
+            if (!it.qty) continue;
             const p = products.find((x) => x.id === it.id);
             if (!p) continue;
             if (it.preorder && p.incoming) { p.incoming.reserved = Math.max(0, (Number(p.incoming.reserved) || 0) - it.qty); p.sold = Math.max(0, (p.sold || 0) - it.qty); continue; }
