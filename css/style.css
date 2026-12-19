@@ -2995,3 +2995,10 @@ body.fest-tier .nav-sale{color:#ea580c!important;font-weight:800}
 .rt-err{color:var(--red);font-size:13px}
 .rt-done{text-align:center;display:grid;gap:10px;padding:10px 0}.rt-done h3{margin:0}.rt-done p{margin:0;color:var(--muted)}
 .cb-noearn{font-size:12px;color:#475467;background:#f9fafb;border-radius:10px;padding:6px 10px}.cb-noearn.on{background:#fffaeb;color:#93370d}
+
+.ar-box{border:1px dashed #fda29b;border-radius:12px;padding:8px 12px;margin-bottom:14px;background:#fffbfa}
+.ar-box summary{cursor:pointer;font-weight:700;color:#b42318}
+.ar-items{display:grid;gap:6px;margin:10px 0}
+.ar-item{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;margin:0;cursor:pointer}
+.ar-item>span{flex:1}.ar-item small{color:var(--muted)}.ar-item.off{opacity:.5}
+.ar-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}

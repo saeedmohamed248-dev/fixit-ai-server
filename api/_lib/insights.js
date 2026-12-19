@@ -11,7 +11,8 @@ const normPhone = (p) => String(p || '').replace(/\D/g, '').replace(/^20(?=1\d{9
 
 // صافي اللي دخل من الطلب (من غير الشحن)
 // رسوم الفيزا بتروح لبوابة الدفع — مش إيراد
-const netRevenue = (o) => num(o.total) + num(o.creditUsed) - num(o.shipping) - num(o.cardFee);
+// والمرتجعات (فلوس أو رصيد رجع للعميل) بتتخصم
+const netRevenue = (o) => num(o.total) + num(o.creditUsed) - num(o.shipping) - num(o.cardFee) - num(o.returnedAmount);
 
 export async function buildInsights({ from, to } = {}) {
   const now = Date.now();
@@ -30,10 +31,15 @@ export async function buildInsights({ from, to } = {}) {
   const daily = {}, prodAgg = {}, catAgg = {};
   for (const o of period) {
     const rev = netRevenue(o);
-    const sub = (o.items || []).reduce((s, i) => s + num(i.price) * num(i.qty), 0) || 1;
+    const sub = (o.items || []).reduce((s, i, idx) => s + num(i.price) * Math.max(0, num(i.qty) - num((o.restockedQty || {})[idx])), 0) || 1;
     const ratio = Math.max(0, rev) / sub; // الخصومات بتتوزع على القطع بالنسبة
     let oc = 0, oCovered = 0;
-    for (const i of o.items || []) {
+    const back = o.restockedQty || {};
+    for (const [idx, i0] of (o.items || []).entries()) {
+      // القطع اللي اترجعت للمخزون مالهاش تكلفة ولا إيراد في الطلب ده
+      const q = Math.max(0, num(i0.qty) - num(back[idx]));
+      if (!q) continue;
+      const i = { ...i0, qty: q };
       const line = num(i.price) * num(i.qty), lineNet = line * ratio, c = costOf(i);
       const pa = prodAgg[i.id] = prodAgg[i.id] || { id: i.id, name: i.name, qty: 0, revenue: 0, cost: 0, hasCost: c != null };
       pa.qty += num(i.qty); pa.revenue += lineNet;

@@ -46,6 +46,13 @@ export async function markCouponUsed(code) {
   }
 }
 
+// مرتجع كامل → الكوبون يرجع متاح (بنقلّل عدد الاستخدام)
+export async function unmarkCouponUsed(code) {
+  const coupons = await getCoupons();
+  const coupon = coupons.find((c) => c.code === code);
+  if (coupon && (coupon.usedCount || 0) > 0) { coupon.usedCount -= 1; await saveCoupons(coupons); }
+}
+
 export default async function handler(req, res) {
   if (cors(req, res)) return;
 
