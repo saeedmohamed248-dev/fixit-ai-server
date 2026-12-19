@@ -13,6 +13,15 @@ const API = IS_NATIVE ? PROD_ORIGIN + '/api' : '/api';
 // الوضع محفوظ في المتصفح، والافتراضي القطاعي (مصر). العملة في الجملة: درهم/دولار
 // صفحات الجملة الثابتة (عن الشركة/الشروط) بتحدد window.__MODE للصفحة دي بس من غير ما تغيّر اختيار الزائر
 window.MODE = window.__MODE || (localStorage.getItem('mode') === 'wholesale' ? 'wholesale' : 'retail');
+// 👤 البروفايل تبع نوع الحساب: عميل مصر → متجر مصر، تاجر → الجملة
+// 🐛 [FIX]: زيارة صفحة الإمارات مرة كانت بتسيب الجهاز على «جملة الإمارات»، فالبروفايل يفتح أسود والبحث فيه يدوّر في الإمارات بس
+try {
+  if (!window.__MODE && /\/account(\.html)?$/.test(location.pathname) && localStorage.getItem('user_token')) {
+    const u0 = JSON.parse(localStorage.getItem('user') || 'null');
+    const want = u0 && u0.account === 'wholesale' ? 'wholesale' : 'retail';
+    if (u0 && want !== window.MODE) { localStorage.setItem('mode', want); window.MODE = want; document.documentElement.dataset.mode = want; }
+  }
+} catch {}
 window.WCUR = localStorage.getItem('wcur') === 'usd' ? 'usd' : 'aed';
 function isWholesale() { return MODE === 'wholesale'; }
 function wsConf() { return SITE.wholesale || {}; }
@@ -1700,9 +1709,21 @@ function initHeaderSearch() {
     if (q.length < 2) { box.classList.remove('open'); return; }
     timer = setTimeout(async () => {
       try {
-        const results = wsCatalogFilter(await api('/products?q=' + encodeURIComponent(q))).slice(0, 6);
+        const all = await api('/products?q=' + encodeURIComponent(q));
+        const results = wsCatalogFilter(all).slice(0, 6);
+        // 🔁 مش موجودة في الفرع ده بس موجودة في الفرع التاني → نقول ونوديه هناك (بدل «مفيش نتايج»)
+        const other = (all || []).filter(isWholesale() ? wsInEgyptBranch : wsInUaeBranch).filter((p) => !p._near);
+        input.dataset.other = !results.length && other.length ? (isWholesale() ? 'retail' : 'wholesale') : '';
         trackSearch(q, results[0] && results[0]._near ? 0 : results.length);
-        box.innerHTML = results.length
+        const otherHtml = !results.length && other.length ? `<div class="suggest-empty" style="text-align:start;">${isWholesale()
+            ? (LANG === 'en' ? `🇪🇬 Found ${other.length} result(s) in the Egypt store` : `🇪🇬 لقينا ${other.length} نتيجة في متجر مصر`)
+            : (LANG === 'en' ? `🇦🇪 Found ${other.length} result(s) in UAE wholesale` : `🇦🇪 لقينا ${other.length} نتيجة في جملة الإمارات`)}</div>` + other.slice(0, 4).map((p) => `
+            <a href="${productUrl(p)}" class="suggest-item" data-mode-to="${isWholesale() ? 'retail' : 'wholesale'}">
+              <span class="suggest-icon">${categoryIcon(p.category)}</span>
+              <span class="suggest-name">${esc(pname(p))}<small>${(p.models || []).map(esc).join(' • ')}</small></span>
+              <b>${isWholesale() ? '🇪🇬' : '🇦🇪'}</b>
+            </a>`).join('') : '';
+        box.innerHTML = otherHtml ? otherHtml : results.length
           ? (results[0]._near ? `<div class="suggest-empty" style="padding:6px 10px;">🔎 ${LANG === 'en' ? 'Closest results' : 'أقرب نتايج'} — <a href="/shop.html?q=${encodeURIComponent(q)}">${LANG === 'en' ? 'not it? request it' : 'مش هي؟ اطلبها'}</a></div>` : '') + results.map((p) => `
             <a href="${productUrl(p)}" class="suggest-item">
               <span class="suggest-icon">${categoryIcon(p.category)}</span>
@@ -1717,7 +1738,15 @@ function initHeaderSearch() {
     }, 300);
   });
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') location.href = '/shop.html?q=' + encodeURIComponent(input.value.trim());
+    if (e.key !== 'Enter') return;
+    // لو النتايج في الفرع التاني بس → نحوّل للفرع ده ونفتح البحث هناك
+    if (input.dataset.other) try { localStorage.setItem('mode', input.dataset.other); } catch {}
+    location.href = '/shop.html?q=' + encodeURIComponent(input.value.trim());
+  });
+  // ضغطة على نتيجة من الفرع التاني → نحوّل الفرع الأول
+  box.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-mode-to]');
+    if (a) try { localStorage.setItem('mode', a.dataset.modeTo); } catch {}
   });
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.hdr-search-wrap')) box.classList.remove('open');
