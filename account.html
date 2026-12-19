@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261218c">
+  <link rel="stylesheet" href="/css/style.css?v=20261219a">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,9 +29,10 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261218c"></script>
-  <script src="/js/i18n.js?v=20261218c"></script>
-  <script src="/js/app.js?v=20261218c"></script>
+  <script src="/js/config.js?v=20261219a"></script>
+  <script src="/js/i18n.js?v=20261219a"></script>
+  <script src="/js/app.js?v=20261219a"></script>
+  <script src="/js/returns.js?v=20261219a"></script>
   <script>
     renderLayout('account');
     document.title = t('title_account');
@@ -339,6 +340,8 @@
       const box = document.getElementById('my-orders');
       try {
         const orders = await api('/orders?mine=1', { headers: userHeaders() });
+        window.__myOrders = orders;
+        await RW.loadProducts(orders);
         box.innerHTML = orders.length ? orders.map((o) => `
           <div class="order-card">
             <div class="head">
@@ -346,11 +349,12 @@
               <span class="status-pill st-${esc(o.status)}">${t('st_' + o.status)}</span>
             </div>
             <div style="color: var(--muted); font-size: 13px;">${new Date(o.createdAt).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-EG', { dateStyle: 'long' })}</div>
-            <div style="font-size: 14px; margin: 8px 0;">${o.items.map((i) => `${esc(i.name)} ×${i.qty}`).join(' • ')}</div>
+            <div class="oi-list">${(o.items || []).map((i, idx) => RW.itemRow(o, i, idx)).join('')}</div>
+            ${RW.requestHtml(o)}
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
               <b>${moneyEGP(o.total)}</b>
               <span>
-                ${o.returnRequest ? `<span class="status-pill st-cancelled">${t('return_requested')}</span>` : (o.status === 'delivered' || o.status === 'shipped') ? `<button class="btn btn-outline btn-sm" data-return="${esc(o.number)}" data-phone="${esc(o.customer.phone)}">${t('return_btn')}</button>` : ''}
+                ${RW.actionsHtml(o)}
                 <button class="btn btn-sm" data-reorder="${esc(o.id)}">🔁 ${LANG === 'en' ? 'Order again' : 'اطلب تاني'}</button>
                 <a href="/track.html?number=${encodeURIComponent(o.number)}&phone=${encodeURIComponent(o.customer.phone)}" style="color: var(--accent-dark); font-size: 14px;">${t('track_link')}</a>
               </span>
@@ -374,20 +378,6 @@
           } catch (e) { toast('⚠️ ' + e.message); }
           btn.disabled = false;
         }));
-        // ↩️ طلب إرجاع
-        box.querySelectorAll('[data-return]').forEach((btn) =>
-          btn.addEventListener('click', async () => {
-            const reason = prompt(t('return_reason'));
-            if (reason === null) return;
-            try {
-              await api('/orders', {
-                method: 'POST',
-                body: JSON.stringify({ action: 'return_request', number: btn.dataset.return, phone: btn.dataset.phone, reason }),
-              });
-              toast(t('return_sent'));
-              showAccount();
-            } catch (ex) { toast('⚠️ ' + ex.message); }
-          }));
       } catch (e) {
         // نطلّع العميل بس لو الجلسة فعلاً انتهت — مش مع أي خطأ شبكة
         if (e.status === 401) { clearSession(); renderLayout('account'); return showAuth(); }
@@ -452,6 +442,7 @@
         api('/maintenance?mine=1', { headers: userHeaders() }).catch(() => []),
       ]);
       if (d1) data = d1; me = d2 || {}; orders = d3 || []; maint = d4 || [];
+      window.__myOrders = window.__myOrders || orders;
       // الطلبات القديمة مكانش بيتسجّل فيها الضمان — نجيبه من المنتج
       if (orders.some((o) => (o.items || []).some((i) => i.warranty === undefined))) {
         api('/products').then((ps) => { prodCache = ps; draw(); }).catch(() => {});
@@ -615,26 +606,20 @@
         return n; // شهور
       }
       function warrantyHtml() {
+        // 🛡️ الضمان بيبدأ من يوم الاستلام — باقي كام يوم لكل قطعة + زرار استخدم الضمان
+        if (prodCache) RW.setProducts(prodCache);
         const rows = [];
-        // 🛡️ الضمان بيبدأ من يوم الاستلام (مش يوم الطلب) — اللي لسه في الطريق بيظهر «يبدأ لما تستلم»
-        for (const o of orders.filter((x) => x.status === 'delivered' || x.status === 'shipped' || x.status === 'confirmed')) {
-          for (const i of o.items || []) {
-            const w = i.warranty || (prodCache && (prodCache.find((p) => p.id === i.id) || {}).warranty) || '';
-            const m = warrantyMonths(w);
-            if (!m) continue;
-            if (o.status !== 'delivered') { rows.push({ name: i.name, w, end: Infinity, left: Infinity, wait: true, number: o.number }); continue; }
-            const start = Date.parse(o.deliveredAt || o.updatedAt || o.createdAt);
-            const end = start + m * 30.4 * 864e5;
-            rows.push({ name: i.name, w, start, end, left: Math.ceil((end - Date.now()) / 864e5), number: o.number });
-          }
+        for (const o of orders.filter((x) => ['delivered', 'shipped', 'confirmed', 'processing'].includes(x.status))) {
+          (o.items || []).forEach((i, idx) => { const st = RW.status(o, i, idx); if (st.wMonths) rows.push({ o, i, idx, st }); });
         }
         if (!rows.length) return '';
-        rows.sort((a, b) => a.end - b.end);
-        const fd2 = (t2) => new Date(t2).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-EG', { dateStyle: 'medium' });
-        return `<div class="wr-card"><h3 style="margin:0 0 8px;">🛡️ ${L('ضماناتي', 'My warranties')}</h3>
-          ${rows.map((r) => `<div class="wr-row ${r.left <= 0 ? 'over' : r.left <= 21 ? 'soon' : ''}"><span><b>${esc(r.name)}</b><small>${esc(r.w)} · ${esc(r.number)}</small></span>
-            <span>${r.wait ? L('⏳ بيبدأ من يوم ما تستلم القطعة', '⏳ starts the day you receive it') : r.left > 0 ? L(`من ${fd2(r.start)} لحد ${fd2(r.end)}`, `${fd2(r.start)} → ${fd2(r.end)}`) + (r.left <= 21 ? ` <b>(${L('باقي', '')} ${r.left} ${L('يوم', 'days left')})</b>` : '') : L('انتهى', 'Expired')}</span>
-            ${r.left > 0 && !r.wait ? `<a target="_blank" rel="noopener" href="${waLink(L('عندي مشكلة في قطعة عليها ضمان: ', 'Warranty claim: ') + r.name + ' — ' + r.number)}">${L('استخدم الضمان', 'Claim')}</a>` : ''}</div>`).join('')}</div>`;
+        rows.sort((a, b) => (a.st.wWait ? 1e15 : a.st.wEnd) - (b.st.wWait ? 1e15 : b.st.wEnd));
+        const active = rows.filter((r) => !r.st.wWait && r.st.wLeft > 0).length;
+        return `<div class="wr-card"><h3 style="margin:0 0 4px;">🛡️ ${L('ضماناتي', 'My warranties')}</h3>
+          <div class="muted" style="font-size:13px;margin-bottom:6px;">${L(`${active} قطعة عليها ضمان شغال دلوقتي`, `${active} part(s) under active warranty`)}</div>
+          ${rows.map((r) => `<div class="wr-row ${r.st.wWait ? '' : r.st.wLeft <= 0 ? 'over' : r.st.wLeft <= 21 ? 'soon' : ''}"><span><b>${esc(r.i.name)}</b><small>${esc(r.st.wText)} · ${esc(r.o.number)}</small></span>
+            <span class="wr-left">${RW.warrantyChip(r.st, true)}</span>
+            ${!r.st.wWait && r.st.wLeft > 0 ? `<button class="btn btn-sm btn-outline" data-wclaim="${esc(r.o.id)}" data-idx="${r.idx}">🛡️ ${L('استخدم الضمان', 'Claim')}</button>` : ''}</div>`).join('')}</div>`;
       }
 
       /* ---------- 📄 ملف العربية (للبيع) ---------- */

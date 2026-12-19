@@ -403,6 +403,7 @@ function applySettings(s) {
   if (s.instapay) SITE.instapay = s.instapay;
   if (s.wallet) SITE.wallet = s.wallet;
   SITE.instapayPct = s.instapayPct === undefined || s.instapayPct === '' ? 1 : Math.max(0, Number(s.instapayPct) || 0);
+  SITE.returnDays = Number(s.returnDays) > 0 && Number(s.returnDays) <= 90 ? Math.round(Number(s.returnDays)) : 14;
   SITE.cardFeePct = s.cardFeePct === undefined || s.cardFeePct === '' || s.cardFeePct === null ? 2.5 : Math.min(10, Math.max(0, Number(s.cardFeePct) || 0));
   if (/^https:\/\//.test(s.instapayLink || '')) SITE.instapayLink = s.instapayLink;
   SITE.deposit = SITE.deposit || {};

@@ -221,9 +221,22 @@ export async function applyToNewOrder(order, { redeem, phone }) {
 
 // بيتنادى لما حالة الطلب تتغير
 // ↩️ الطلب رجع: الكاش باك اللي اتكسب منه بيتلغي، والرصيد اللي اتصرف فيه بيرجع للعميل
-export async function onOrderReturn(order) {
+export async function onOrderReturn(order, share = 1) {
   const ledger = await getLedger();
   let changed = false;
+  // ↩️ إرجاع جزء من الطلب: نقلّل الكاش باك المكتسب بنفس نسبة اللي رجع بس
+  if (share > 0 && share < 0.999) {
+    for (const e of ledger) {
+      if (e.orderNumber !== order.number || e.kind !== 'lot' || e.source !== 'order' || e.status === 'cancelled') continue;
+      const cut = Math.round((Number(e.amount) || 0) * share);
+      if (cut <= 0) continue;
+      e.amount = Math.max(0, (Number(e.amount) || 0) - cut);
+      e.remaining = Math.max(0, Math.min(e.amount, (Number(e.remaining) || 0) - cut));
+      e.partialReturn = (e.partialReturn || 0) + cut; changed = true;
+    }
+    if (changed) { await saveLedger(ledger); await logActivity('credit', `↩️ تقليل كاش باك طلب ${order.number} (إرجاع جزئي ${Math.round(share * 100)}%)`); }
+    return;
+  }
   for (const e of ledger) {
     if (e.orderNumber !== order.number) continue;
     if (e.kind === 'lot' && e.source === 'order' && e.status !== 'cancelled') { e.status = 'cancelled'; e.remaining = 0; e.cancelReason = 'return'; changed = true; }

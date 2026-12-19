@@ -38,6 +38,28 @@ import { cors, requireAdmin, rateLimit, validPhone, calcDeposit, shippingFee } f
 const STATUSES = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'];
 // 💵 الدفع عند الاستلام (cod) هو الخيار الأساسي، والعربون اختياري (للطلبات الكبيرة)
 export const cardFeePct = (st = {}) => (st.cardFeePct === undefined || st.cardFeePct === '' || st.cardFeePct === null ? 2.5 : Math.min(10, Math.max(0, Number(st.cardFeePct) || 0)));
+// ↩️ مدة الإرجاع (من يوم الاستلام) — من الإعدادات، افتراضي 14 يوم
+export const returnWindowDays = (st = {}) => { const n = Number(st.returnDays); return n > 0 && n <= 90 ? Math.round(n) : 14; };
+// 🛡️ مدة الضمان بالشهور من نص زي «6 شهور» / «سنة» / «30 يوم»
+export function warrantyMonthsOf(w) {
+  w = String(w || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  if (!w.trim() || /بدون|مفيش|no warranty/i.test(w)) return 0;
+  if (/سنتين/.test(w)) return 24;
+  const n = Number((w.match(/\d+(\.\d+)?/) || [])[0]) || 1;
+  if (/سن|year/i.test(w)) return n * 12;
+  if (/يوم|day/i.test(w)) return n / 30.4;
+  if (/اسبوع|أسبوع|week/i.test(w)) return n / 4.3;
+  return n;
+}
+// الكميات اللي اترجعت قبل كده (طلبات إرجاع اتوافق عليها أو لسه بتتراجع) لكل سطر في الطلب
+function returnedQty(order) {
+  const out = {};
+  for (const r of [...(order.returns || []), order.returnRequest].filter(Boolean)) {
+    if (r.status === 'rejected' || !Array.isArray(r.items)) continue;
+    for (const i of r.items) out[i.idx] = (out[i.idx] || 0) + (Number(i.qty) || 0);
+  }
+  return out;
+}
 const PAYMENTS = ['cod', 'deposit', 'instapay', 'wallet', 'card', 'installments'];
 
 export default async function handler(req, res) {
@@ -94,15 +116,55 @@ export default async function handler(req, res) {
         const orders = await getOrders();
         const order = orders.find((o) => sameOrder(o, body.number, body.phone));
         if (!order) return res.status(404).json({ error: 'الطلب غير موجود' });
-        if (order.returnRequest) return res.status(400).json({ error: 'فيه طلب إرجاع قائم بالفعل على الطلب ده' });
+        if (order.returnRequest && order.returnRequest.status === 'pending') return res.status(400).json({ error: 'فيه طلب إرجاع لسه بنراجعه على الطلب ده — هنكلمك قريب' });
+        if (!['delivered', 'shipped'].includes(order.status)) return res.status(400).json({ error: 'الإرجاع بيكون بعد ما الطلب يوصلك' });
+        let st = {};
+        try { st = await getSettings(); } catch {}
+        const kind = ['refund', 'exchange', 'warranty'].includes(body.kind) ? body.kind : 'refund';
+        const delivered = Date.parse(order.deliveredAt || order.updatedAt || order.createdAt);
+        const days = returnWindowDays(st);
+        const already = returnedQty(order);
+        // القطع اللي اختارها (بالترتيب في الطلب) — لو مفيش اختيار (نسخة قديمة) نعتبر الطلب كله
+        const pick = Array.isArray(body.items) && body.items.length ? body.items : (order.items || []).map((_, idx) => ({ idx, qty: (order.items[idx] || {}).qty }));
+        const items = [];
+        for (const it of pick.slice(0, 30)) {
+          const idx = Number(it.idx);
+          const src = (order.items || [])[idx];
+          if (!src) continue;
+          const left = (Number(src.qty) || 0) - (already[idx] || 0);
+          const qty = Math.min(left, Math.max(1, Math.floor(Number(it.qty) || 1)));
+          if (qty <= 0) continue;
+          if (kind === 'warranty') {
+            let wtxt = src.warranty;
+            if (wtxt === undefined || wtxt === '') { try { wtxt = ((await getProducts()).find((p) => p.id === src.id) || {}).warranty; } catch {} }
+            const m = warrantyMonthsOf(wtxt);
+            if (!m) return res.status(400).json({ error: `«${src.name}» مالهاش ضمان` });
+            if (order.status !== 'delivered' || Date.now() > delivered + m * 30.4 * 864e5) return res.status(400).json({ error: `ضمان «${src.name}» خلص` });
+          }
+          items.push({ idx, id: src.id, name: src.name, qty, price: Number(src.price) || 0 });
+        }
+        if (!items.length) return res.status(400).json({ error: 'اختار القطعة اللي عاوز ترجعها' });
+        if (kind !== 'warranty' && order.status === 'delivered' && Date.now() > delivered + days * 864e5) {
+          return res.status(400).json({ error: `مدة الإرجاع (${days} يوم من الاستلام) خلصت — لو فيها عيب استخدم الضمان` });
+        }
+        const REASONS = { wrong: 'مش هي القطعة / مش مناسبة لعربيتي', defect: 'فيها عيب أو مش شغالة', damaged: 'وصلت مكسورة أو متخبطة', changed: 'غيّرت رأيي / مش محتاجها', other: 'سبب تاني' };
+        const why = REASONS[body.reasonKind] ? body.reasonKind : 'other';
+        const prev = order.returnRequest && order.returnRequest.status !== 'pending' ? [order.returnRequest] : [];
+        order.returns = (order.returns || []).concat(prev).slice(-10);
         order.returnRequest = {
-          reason: String(body.reason || '').trim().slice(0, 400),
+          kind, items, reasonKind: why,
+          reason: (REASONS[why] + (String(body.reason || '').trim() ? ' — ' + String(body.reason).trim() : '')).slice(0, 500),
+          amount: items.reduce((s2, i) => s2 + i.price * i.qty, 0),
           at: new Date().toISOString(),
           status: 'pending',
         };
+        order.timeline = (order.timeline || []).concat({ s: 'return_req', at: order.returnRequest.at, by: order.customer.name }).slice(-20);
         await saveOrders(orders);
-        await logActivity('order', `↩️ طلب إرجاع على ${order.number} من ${order.customer.name}: ${order.returnRequest.reason || 'بدون سبب'}`);
-        return res.status(200).json({ ok: true });
+        const KAR = { refund: '↩️ استرجاع', exchange: '🔄 استبدال', warranty: '🛡️ ضمان' };
+        const what = items.map((i) => `${i.name}${i.qty > 1 ? ' ×' + i.qty : ''}`).join('، ');
+        await logActivity('order', `${KAR[kind]} على ${order.number} من ${order.customer.name}: ${what} — ${order.returnRequest.reason}`);
+        try { await pushAdmins({ kind: 'order', perm: 'orders', title: `${KAR[kind]} — ${order.number}`, body: `${order.customer.name}: ${what} — ${REASONS[why]}`, url: '/admin.html#orders' }); } catch {}
+        return res.status(200).json({ ok: true, request: order.returnRequest });
       }
 
       const { customer, items } = body;
@@ -570,7 +632,7 @@ export default async function handler(req, res) {
       if (req.body.returnAction) {
         if (!order.returnRequest) return res.status(400).json({ error: 'مفيش طلب إرجاع على الطلب ده' });
         if (req.body.returnAction === 'approve') {
-          const amount = Math.max(0, Number(req.body.creditAmount) || order.total);
+          const amount = Math.max(0, Number(req.body.creditAmount) || order.returnRequest.amount || order.total);
           order.returnRequest.status = 'approved';
           order.returnRequest.credit = amount;
           // نضيف الرصيد لحساب العميل (بالـ userId أو برقم الموبايل)
@@ -581,12 +643,19 @@ export default async function handler(req, res) {
             await saveUsers(users);
           }
           await saveOrders(orders);
-          try { await onOrderReturn(order); } catch {}
+          order.returnRequest.decidedAt = new Date().toISOString();
+          order.returnRequest.decidedBy = (req.adminWho && req.adminWho.name) || '';
+          // إرجاع جزء من الطلب → الكاش باك بيقل بنفس النسبة بس
+          const base = (order.items || []).reduce((s2, i) => s2 + (Number(i.price) || 0) * (Number(i.qty) || 0), 0) || 1;
+          const share = order.returnRequest.items ? Math.min(1, (order.returnRequest.amount || 0) / base) : 1;
+          try { await onOrderReturn(order, share); } catch {}
           await logActivity('credit', `💳 موافقة إرجاع ${order.number} — رصيد استبدال ${amount} ج.م لـ ${order.customer.name}`);
           return res.status(200).json({ ok: true, credited: amount, hasAccount: Boolean(u) });
         }
         if (req.body.returnAction === 'reject') {
           order.returnRequest.status = 'rejected';
+          order.returnRequest.decidedAt = new Date().toISOString();
+          order.returnRequest.note = String(req.body.note || '').slice(0, 200);
           await saveOrders(orders);
           await logActivity('credit', `↩️ رفض طلب إرجاع ${order.number}`);
           return res.status(200).json({ ok: true });
