@@ -1,6 +1,6 @@
 // 🏢 شركة البوتات: الفريق · طلبات القطع · التجار والموظفين · المحاسب · المشاكل والجودة
 /* global api, esc, toast, money, ME, waGet, waPost, waBtn, waPh, waTime, waLocal */
-let btTab = 'team', btStage = 'open', btMonth = '';
+let btTab = 'chat', btStage = 'open', btMonth = '';
 const BOTS = [
   ['manager', '👨‍💼', 'المدير', 'بيحرّك كل طلب للخطوة اللي بعدها، يختار أحسن سعر، ياخد موافقتك، ويبعتلك تقرير كل يوم. ابعتله من رقمك أي سؤال يرد عليك.'],
   ['bot', '💬', 'خدمة العملاء', 'بيكلم العميل بالمصري العادي، يسمع الصوت ويقرا الصور، ولو القطعة مش عندنا يفتح طلب.'],
@@ -16,13 +16,55 @@ const ST_PILL = { new: 'st-new', staff: 'st-shipped', traders: 'st-shipped', rev
 
 function loadBots() {
   const box = document.getElementById('tab-content');
-  const tabs = ME.owner ? [['team', '🧠 الفريق'], ['cases', '🔩 طلبات القطع'], ['people', '📒 التجار والموظفين'], ['money', '💰 المحاسب'], ['ops', '🚨 المشاكل والجودة']] : [['cases', '🔩 طلبات القطع']];
+  const tabs = ME.owner ? [['chat', '👨‍💼 كلّم المدير'], ['team', '🧠 الفريق'], ['cases', '🔩 طلبات القطع'], ['people', '📒 التجار والموظفين'], ['money', '💰 المحاسب'], ['ops', '🚨 المشاكل والجودة']] : [['cases', '🔩 طلبات القطع']];
   if (!tabs.some(([k]) => k === btTab)) btTab = tabs[0][0];
   box.innerHTML = `<div class="wa-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-bt="${k}" aria-selected="${k === btTab}" class="${k === btTab ? 'on' : ''}">${l}</button>`).join('')}</div><div id="bt-body"><div class="spinner">جاري التحميل...</div></div>`;
   box.querySelectorAll('[data-bt]').forEach((b) => { b.onclick = () => { btTab = b.dataset.bt; loadBots(); }; });
   box.querySelector('.wa-tabs .on').scrollIntoView({ block: 'nearest', inline: 'center' });
   const body = document.getElementById('bt-body');
-  ({ team: btTeam, cases: btCases, people: btPeople, money: btMoney, ops: btOps }[btTab])(body).catch((e) => { body.innerHTML = `<div class="note">${esc(e.message)}</div>`; });
+  ({ chat: btChat, team: btTeam, cases: btCases, people: btPeople, money: btMoney, ops: btOps }[btTab])(body).catch((e) => { body.innerHTML = `<div class="note">${esc(e.message)}</div>`; });
+}
+
+/* ---------- 👨‍💼 كلّم المدير ---------- */
+async function btChat(body) {
+  const d = await waGet('view=chat'), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const ASK = ['إيه اللي محتاج مني دلوقتي؟', 'النهارده عامل إيه؟', 'اقترح فكرة تزوّد البيع', 'صرفنا كام الشهر ده؟'];
+  body.innerHTML = `<div class="bt-chat"><div class="wa-msgs" aria-live="polite"></div><div class="bt-chips bt-ask">${ASK.map((x) => `<button class="btn btn-sm btn-outline" type="button" data-q>${x}</button>`).join('')}</div>
+    <div class="wa-send"><textarea id="bt-t" aria-label="رسالتك للمدير" placeholder="اكتب للمدير..." maxlength="1500"></textarea>${SR ? '<button class="btn btn-outline" id="bt-mic" type="button" aria-label="اتكلم">🎤</button>' : ''}<button class="btn btn-green" id="bt-go" type="button">ابعت</button></div></div>`;
+  const box = body.querySelector('.wa-msgs'), ta = body.querySelector('#bt-t'), go = body.querySelector('#bt-go');
+  const add = (who, text, at) => { const m = document.createElement('div'); m.className = 'wa-m' + (who === 'owner' ? ' out' : ''); m.textContent = text; if (at) m.insertAdjacentHTML('beforeend', `<small>${waTime(at)}</small>`); box.append(m); box.scrollTop = box.scrollHeight; return m; };
+  if (!d.ai) add('manager', 'محتاج GEMINI_API_KEY في Vercel علشان أقدر أرد.');
+  else if (!d.messages.length) add('manager', 'أهلاً 👋 أنا مدير الفريق. اسألني عن المبيعات والطلبات والمصاريف، أو قولي أعمل إيه وأنا أجهّزهولك بزرار.');
+  d.messages.forEach((m) => add(m.who, m.text, m.at));
+  let busy = false;
+  const send = async (text, spoken) => {
+    text = text.trim(); if (!text || busy) return;
+    busy = true; go.disabled = true; ta.value = ''; add('owner', text, Date.now());
+    const wait = add('manager', 'بيكتب...');
+    try {
+      const r = await waPost({ action: 'ask', text }); wait.remove();
+      const m = add('manager', r.reply, Date.now());
+      if (r.actions.length) {
+        const acts = document.createElement('div'); acts.className = 'bt-acts';
+        r.actions.forEach((a) => { const b = document.createElement('button'); b.className = 'btn btn-sm btn-green'; b.type = 'button'; b.textContent = a.label; b.onclick = async () => { b.disabled = true; try { const x = await waPost({ action: 'do', token: a.token }); add('manager', x.text, Date.now()); } catch (e) { b.disabled = false; toast('⚠️ ' + e.message); } }; acts.append(b); });
+        m.append(acts); box.scrollTop = box.scrollHeight;
+      }
+      if (spoken && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(r.reply); u.lang = 'ar-EG'; speechSynthesis.cancel(); speechSynthesis.speak(u); } // كلمته بصوتك → يرد بصوته
+    } catch (e) { wait.remove(); ta.value = text; toast('⚠️ ' + e.message); }
+    busy = false; go.disabled = false;
+  };
+  go.onclick = () => send(ta.value);
+  ta.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); send(ta.value); } };
+  body.querySelectorAll('[data-q]').forEach((b) => { b.onclick = () => send(b.textContent); });
+  const mic = body.querySelector('#bt-mic');
+  if (mic) mic.onclick = () => {
+    if (mic.rec) return mic.rec.stop();
+    const rec = mic.rec = new SR(); rec.lang = 'ar-EG'; mic.textContent = '⏹';
+    rec.onresult = (e) => send(e.results[0][0].transcript, true);
+    rec.onerror = (e) => toast(e.error === 'not-allowed' ? 'اسمح للمتصفح يستخدم المايك' : 'ماسمعتكش، جرّب تاني');
+    rec.onend = () => { mic.rec = null; mic.textContent = '🎤'; };
+    rec.start();
+  };
 }
 
 /* ---------- 🧠 الفريق ---------- */

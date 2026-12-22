@@ -5,13 +5,14 @@
 // POST {action: settings | submitTemplates | refreshTemplates | connect | register | test} (المالك بس)
 import { getOrders, getSettings, logActivity } from '../db.js';
 import { aiEnabled } from '../ai.js';
-import { cors, requireAdmin } from '../util.js';
+import { cors, requireAdmin, rateLimit } from '../util.js';
 import {
   waConfig, waReady, waSettings, saveWaSettings, waPhone, localPhone, graph, phoneId, wabaId, getThread, patchThread, listThreads, getMessages, withStatus,
   sendText, sendTemplate, inWindow, TEMPLATES, templatePayload, templateStates, refreshTemplates, getLog, getStats, redis, SITE_URL, fill, fetchMedia,
 } from '../whatsapp.js';
 import { STAGES, ROLES, listCases, getCase, getAsks, teamLog, listContacts, saveContact, deleteContact, createCase, manage, approve, closeCase, orderFromCase, withCase, tick, background, latin, customerPrice, reportText } from '../wateam.js';
 import { account, addExpense, deleteExpense, getExpenses, getIncidents, getReviews, reviewDay, waitingList, checkHealth } from '../waoffice.js';
+import { askManager, runAction, managerHistory, saveTurn } from '../wamanager.js';
 import crypto from 'crypto';
 
 const same = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length > 0 && x.length === y.length && crypto.timingSafeEqual(x, y); };
@@ -62,8 +63,9 @@ export default async function handler(req, res) {
         const t = (await waSettings()).team;
         return res.status(200).json({ owner: who.owner, case: who.owner ? c : staffCase(c), asks: who.owner ? asks.map((a) => ({ ...a, sell: a.price ? (a.role === 'staff' ? a.price : customerPrice(a.price, t)) : 0 })) : asks.map(({ price, note, ...a }) => a) });
       }
-      if (['team', 'contacts', 'money', 'ops'].includes(q.view) && !who.owner) return res.status(403).json({ error: 'القسم ده للمالك بس' });
+      if (['team', 'contacts', 'money', 'ops', 'chat'].includes(q.view) && !who.owner) return res.status(403).json({ error: 'القسم ده للمالك بس' });
       if (q.view === 'team') { const s = await waSettings(); return res.status(200).json({ settings: s, ai: aiEnabled(), ready: waReady(), log: await teamLog(), report: await reportText(s, true), contacts: (await listContacts()).map((c) => c.role), needTpl: await missingTpl() }); }
+      if (q.view === 'chat') return res.status(200).json({ ai: aiEnabled(), messages: await managerHistory() });
       if (q.view === 'contacts') return res.status(200).json({ roles: ROLES, contacts: await listContacts() });
       if (q.view === 'money') return res.status(200).json({ ...(await account(/^\d{4}-\d{2}$/.test(q.month || '') ? q.month : undefined)), all: await getExpenses(), on: (await waSettings()).team.accountant });
       if (q.view === 'ops') { const s = await waSettings(); return res.status(200).json({ now: await checkHealth(s), history: (await getIncidents()).slice(0, 30), reviews: (await getReviews()).slice(0, 7), waiting: (await waitingList(await listContacts())).length, team: s.team, ai: aiEnabled() }); }
@@ -141,6 +143,13 @@ export default async function handler(req, res) {
     }
 
     if (!who.owner) return res.status(403).json({ error: 'الإعدادات والربط للمالك بس' });
+    if (b.action === 'ask') {
+      if (!aiEnabled()) return res.status(503).json({ error: 'ضيف GEMINI_API_KEY في Vercel الأول' });
+      if (!String(b.text || '').trim()) return res.status(400).json({ error: 'اكتب للمدير حاجة' });
+      if (!rateLimit(req, res, 'manager', 20)) return;
+      return res.status(200).json(await askManager(b.text));
+    }
+    if (b.action === 'do') { const r = await runAction(b.token, who.name); await saveTurn('manager', r.text); return res.status(200).json(r); }
     if (b.action === 'approve') { const r = await approve(String(b.id || ''), latin(b.price)); return r.ok ? res.status(200).json({ ok: true }) : res.status(400).json({ error: r.error }); }
     if (b.action === 'saveContacts') { // واحد أو لستة: كل سطر «الاسم 01012345678»
       const rows = Array.isArray(b.rows) ? b.rows.slice(0, 200) : [b], bad = [];
