@@ -72,6 +72,10 @@ const dueIn = (e) => { // كام يوم فاضل على ميعاد الدفع
 export async function checkHealth(s) {
   const found = [], add = (key, title, fix) => found.push({ key, title, fix });
   if (!hasPersistence) add('kv', 'قاعدة البيانات مش متوصلة — البيانات بتتمسح', 'راجع مفاتيح Upstash في Vercel');
+  // ⚙️ مفاتيح ناقصة في Vercel: حاجات بتبان شغّالة وهي ساكتة
+  if (s.autoInvoice && !(process.env.MOUSSTEC_WEBHOOK_URL && process.env.MOUSSTEC_SECRET)) add('cfg-mousstec', 'طلبات الموقع مابتوصلش موس تك', 'ضيف MOUSSTEC_WEBHOOK_URL و MOUSSTEC_SECRET في Vercel');
+  if (!process.env.CRON_SECRET) add('cfg-cron', 'المهام اليومية واقفة (تذكير الصيانة، السلات المتروكة، النقاط، طلب التقييم)', 'ضيف CRON_SECRET في Vercel');
+  if (!process.env.RESEND_API_KEY) add('cfg-email', 'الإيميلات مش بتتبعت للعملاء', 'ضيف RESEND_API_KEY في Vercel');
   if (waReady()) {
     const r = await graph(`${phoneId()}?fields=quality_rating,status`);
     if (!r.ok) add('wa', 'واتساب مش شغّال: ' + r.error, 'افتح تبويب «الربط»');

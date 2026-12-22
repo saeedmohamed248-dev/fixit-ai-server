@@ -7,12 +7,11 @@
 //
 // مراحل الطلب: new → staff → traders → review → quoted → won → ordered   ·   stuck / closed
 // 🔒 التاجر والموظف مابيشوفوش اسم العميل ولا رقمه، والعميل مابيشوفش التاجر ولا التكلفة.
-import { aiEnabled, aiJSON, aiText } from './ai.js';
-import { getOrders } from './db.js';
+import { aiEnabled, aiJSON } from './ai.js';
 import { pushAdmins } from './push.js';
 import { createSourcedOrder } from './routes/orders.js';
 import { retryMousstec } from './mousstec.js';
-import { accountText, addExpense, officeTick } from './waoffice.js';
+import { addExpense, officeTick } from './waoffice.js';
 import {
   redis, waReady, waSettings, waPhone, localPhone, getThread, patchThread, getMessages, inWindow, sendText, sendButtons, sendTeamTemplate, fetchMedia, preview, getStats, saveHeard,
 } from './whatsapp.js';
@@ -318,7 +317,7 @@ const numbersIn = (x) => (latin(x).replace(/(\d)[,،٬](?=\d{3}\b)/g, '$1').matc
 export async function partnerReply(contact, { phone, msg }) {
   const s = await waSettings();
   const alert = (why) => pushAdmins({ kind: 'whatsapp', perm: 'whatsapp', title: `💬 ${ROLES[contact.role]} ${contact.name}`, body: clip(why, 120), url: '/admin.html#whatsapp' });
-  if (s.paused || !s.team.manager) { await alert(preview(msg)); return 'silent'; }
+  if (contact.role !== 'owner' && (s.paused || !s.team.manager)) { await alert(preview(msg)); return 'silent'; }
   const by = contact.role === 'trader' ? 'buyer' : contact.role === 'staff' ? 'staffbot' : 'manager';
   if (msg.media) { msg.heard = await hear(msg); if (msg.heard) await saveHeard(phone, msg.id, msg.heard); }
   const text = [msg.text, msg.heard].filter(Boolean).join(' ');
@@ -406,17 +405,15 @@ async function ownerReply(contact, phone, msg, text, s) {
     await say(`✅ سجّلت مصروف ${e.amount} ${e.currency === 'USD' ? 'دولار' : 'جنيه'} — ${e.name}`);
     return 'expense';
   }
+  // زرار من اللي المدير جهّزهم
+  const act = /^a:([\w-]{10,30})$/.exec(msg.payload || '');
+  const { askManager, runAction } = await import('./wamanager.js'); // هنا علشان الملفين بيستخدموا بعض
+  if (act) { await say((await runAction(act[1], contact.name)).text); return 'action'; }
   if (!text || !aiEnabled()) return 'ignored';
-  const [cases, orders] = [(await listCases()).filter((c) => OPEN.includes(c.stage)).slice(0, 40), await getOrders()];
-  const day = Date.now() - 864e5, recent = orders.filter((o) => Date.parse(o.createdAt) > day);
-  const reply = await aiText(`انت مدير فريق بوتات FixIt، بترد على صاحب المتجر ${contact.name} على واتساب بالعامية المصرية، باختصار ومن غير Markdown. رد من البيانات دي بس، ولو المعلومة مش هنا قول إنها في لوحة التحكم. انت بتقول معلومات بس: ماتقولش إنك نفّذت حاجة. الموافقة على سعر بتبقى بالزرار أو بكتابة رقم الطلب والسعر.
-${await reportText(s, true)}
-طلبات آخر 24 ساعة على الموقع: ${recent.length} بإجمالي ${recent.filter((o) => o.status !== 'cancelled').reduce((a, o) => a + (Number(o.total) || 0), 0)} ج.م
-${s.team.accountant ? 'الحسابات:\n' + await accountText() : ''}
-طلبات القطع المفتوحة:
-${cases.map((c) => `- ${c.id}: ${partLine(c)} — ${carLine(c)} — ${STAGES[c.stage]}${c.cost ? ` — تكلفة ${c.cost} من ${c.costFrom}، للعميل ${c.price}` : ''}`).join('\n') || '(مفيش)'}
-سؤاله: """${text.slice(0, 800)}"""`, { temperature: 0.3 }).catch(() => '');
-  await say(clip(reply, 1200) || 'حصلت مشكلة عندي، شوف لوحة التحكم.');
+  const r = await askManager(text, contact.name);
+  // زرار واتساب 20 حرف بس، فالتفاصيل في الكلام والزراير مترقّمة
+  if (r.actions.length) await sendButtons(phone, `${r.reply.slice(0, 700)}\n\n${r.actions.map((a, n) => `${n + 1}. ${a.label}`).join('\n')}`, r.actions.map((a, n) => ['a:' + a.token, r.actions.length > 1 ? `نفّذ ${n + 1}` : 'نفّذ']), 'manager');
+  else await say(r.reply);
   return 'owner';
 }
 
