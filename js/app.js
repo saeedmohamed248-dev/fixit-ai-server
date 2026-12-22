@@ -2078,10 +2078,33 @@ if (document.readyState === 'loading') {
   tick(); setInterval(tick, 30000);
 })();
 
+/* ---------- 🤖 تطبيق أندرويد على Google Play (بدل الـ PWA على أندرويد) ---------- */
+// بيشتغل لما الأدمن يفعّله من الإعدادات. الآيفون بيفضل على الـ PWA (مفيش تطبيق آيفون لسه).
+const PLAY_PKG = 'parts.fixitauto.app';
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=' + PLAY_PKG;
+const PLAY_TEST_URL = 'https://play.google.com/apps/testing/' + PLAY_PKG;
+function playAppConf() {
+  const a = (window.SETTINGS && window.SETTINGS.androidApp) || null;
+  if (!a || !a.on) return null;
+  if (a.stage !== 'public' && !/^https:\/\/groups\.google\.com\//.test(a.groupUrl || '')) return null; // الاختبار المغلق محتاج لينك المجموعة
+  return a;
+}
+function isAndroidWeb() { return !window.Capacitor && /Android/i.test(navigator.userAgent || ''); }
+function usePlayApp() { return isAndroidWeb() && !!playAppConf(); }
+
 /* ---------- 📱 زرار «حمّل التطبيق» — بيتحط في أماكن كتير وبيختفي لوحده جوه التطبيق ---------- */
 function appBtn(kind) {
   if (window.Capacitor || isWholesale()) return '';
   const en = LANG === 'en';
+  if (usePlayApp()) {
+    if (kind === 'top') return `<a class="tb-app" href="/app.html">📱 ${en ? 'Get the app' : 'حمّل التطبيق'}</a>`;
+    return `<div class="app-promo">
+    <img src="/assets/app-icon-192.png" alt="" width="56" height="56" loading="lazy">
+    <div><b>${en ? 'FixIt app on Google Play' : 'تطبيق FixIt على Google Play'}</b>
+      <small>${en ? 'Faster ordering · Track orders · First to know about sales' : 'اطلب أسرع · تابع طلبك · اعرف العروض قبل أي حد'}</small></div>
+    <a class="btn btn-sm" href="/app.html">${en ? 'Get it free' : 'نزّله ببلاش'}</a>
+  </div>`;
+  }
   if (kind === 'top') return `<a class="tb-app app-dl" href="javascript:void(0)" onclick="fixitInstall()">📱 ${en ? 'Get the app' : 'حمّل التطبيق'}</a>`;
   return `<div class="app-promo app-dl">
     <img src="/assets/app-icon-192.png" alt="" width="56" height="56" loading="lazy">
@@ -2112,12 +2135,34 @@ function appBtn(kind) {
   try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/push-sw.js').catch(() => {}); } catch {}
   window.fixitInstall = () => {};
 
+  // 🤖 عميل عنده الـ PWA على أندرويد → نعرّفه إن تطبيق FixIt بقى على Google Play (مرة كل 3 أيام لحد ما يدوس)
+  function playNudge() {
+    if (!usePlayApp() || document.querySelector('.pwa-sheet')) return;
+    if (Number(LS('play_nudge_x') || 0) > Date.now() || LS('play_nudge_go')) return;
+    const d = document.createElement('div');
+    d.className = 'pwa-sheet';
+    d.innerHTML = `<div class="pwa-card">
+      <img src="/assets/app-icon-180.png" alt="" width="64" height="64">
+      <h3>${en ? 'The FixIt app is now on Google Play' : 'تطبيق FixIt بقى على Google Play 🎉'}</h3>
+      <p style="margin:6px 0 14px;line-height:1.8">${en ? 'Faster, with order tracking and sale alerts. Sign in with the same number and you\'ll find everything.' : 'أسرع، وفيه تتبع الطلب وتنبيهات العروض. سجّل دخول بنفس رقمك وهتلاقي حسابك زي ما هو.'}</p>
+      <a class="btn" href="/app.html" data-go>${en ? 'Get the app' : 'حمّل التطبيق'}</a>
+      <button class="btn btn-outline" style="margin-top:8px" data-x>${en ? 'Later' : 'بعدين'}</button></div>`;
+    d.addEventListener('click', (e) => {
+      if (e.target.closest('[data-go]')) { LS('play_nudge_go', '1'); ping('play_click'); return; }
+      if (e.target === d || e.target.closest('[data-x]')) { LS('play_nudge_x', String(Date.now() + 3 * 864e5)); ping('play_later'); d.remove(); }
+    });
+    document.body.appendChild(d);
+    ping('play_shown');
+  }
+  window.fixitPlayNudge = playNudge;
+
   // ✅ فاتح من التطبيق: نسجّل فتحة (مرة كل 6 ساعات بالكتير علشان مانكترش الطلبات)
   if (standalone) {
     document.documentElement.classList.add('is-app');
     const last = Number(LS('pwa_ping') || 0);
     if (!LS('pwa_installed')) { LS('pwa_installed', '1'); ping('install'); }
     if (Date.now() - last > 6 * 3600e3) { LS('pwa_ping', String(Date.now())); ping('open'); }
+    if (android && !location.pathname.startsWith('/app')) setTimeout(playNudge, 3500);
     return;
   }
   window.addEventListener('appinstalled', () => { LS('pwa_installed', '1'); ping('install'); hide(); });
@@ -2167,10 +2212,17 @@ function appBtn(kind) {
     d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); });
     document.body.appendChild(d);
   }
-  window.fixitInstall = install;
+  // 🤖 على أندرويد ولما تطبيق Google Play متفعّل: «حمّل التطبيق» بيودّي على صفحة التطبيق بدل الـ PWA
+  window.fixitInstall = () => {
+    if (usePlayApp()) { ping('play_click'); location.href = '/app.html'; return; }
+    return install();
+  };
   function maybeShow() {
-    if (bar || !(deferred || ios) || !(ios || android)) return;
+    if (bar || !(deferred || ios || usePlayApp()) || !(ios || android)) return;
+    if (location.pathname.startsWith('/app')) return;
     if (Number(LS('pwa_dismiss') || 0) > Date.now()) return;
+    if (maybeShow._ran) return;
+    maybeShow._ran = true;
     // نستنى العميل يتفرّج شوية (صفحة تانية أو 25 ثانية) قبل ما نعرض
     const views = Number(sessionStorage.getItem('pwa_v') || 0) + 1;
     try { sessionStorage.setItem('pwa_v', String(views)); } catch {}
@@ -2179,9 +2231,9 @@ function appBtn(kind) {
       bar = document.createElement('div');
       bar.className = 'pwa-bar';
       bar.innerHTML = `<img src="/assets/app-icon-192.png" alt="" width="40" height="40">
-        <div><b>${en ? 'FixIt app' : 'تطبيق FixIt'}</b><small>${en ? 'Faster ordering + sale alerts' : 'اطلب أسرع + اعرف العروض أول بأول'}</small></div>
+        <div><b>${en ? 'FixIt app' : 'تطبيق FixIt'}</b><small>${usePlayApp() ? (en ? 'Now on Google Play' : 'بقى على Google Play') : (en ? 'Faster ordering + sale alerts' : 'اطلب أسرع + اعرف العروض أول بأول')}</small></div>
         <button class="btn btn-sm" data-i>${en ? 'Install' : 'نزّله'}</button><button class="pwa-x" data-x aria-label="close">✕</button>`;
-      bar.querySelector('[data-i]').onclick = install;
+      bar.querySelector('[data-i]').onclick = window.fixitInstall;
       bar.querySelector('[data-x]').onclick = () => { LS('pwa_dismiss', String(Date.now() + 14 * 864e5)); ping('dismiss'); hide(); };
       document.body.appendChild(bar);
       ping('shown');
@@ -2189,8 +2241,10 @@ function appBtn(kind) {
     if (views >= 2) setTimeout(show, 3000); else setTimeout(show, 25000);
   }
   if (ios) maybeShow();
+  // 🤖 الإعدادات بتوصل من السيرفر بعد التحميل — نشيك تاني علشان بانر Google Play يظهر على أندرويد
+  if (android) setTimeout(() => { if (usePlayApp()) maybeShow(); }, 2500);
   // 🔗 لينك ?app=1 (من واتساب/إعلان): نفتح خطوات التثبيت على طول
-  if (/[?&]app=1/.test(location.search)) setTimeout(() => { if (deferred || ios) install(); else if (android) otherSheet(); }, 1500);
+  if (/[?&]app=1/.test(location.search)) setTimeout(() => { if (usePlayApp()) location.href = '/app.html'; else if (deferred || ios) install(); else if (android) otherSheet(); }, 1500);
 })();
 
 /* ---------- 🔔 إشعارات العملاء (حملات من لوحة التحكم) ---------- */

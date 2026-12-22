@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261219d">
+  <link rel="stylesheet" href="/css/style.css?v=20261222a">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,9 +29,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=20261219d"></script>
-  <script src="/js/i18n.js?v=20261219d"></script>
-  <script src="/js/app.js?v=20261219d"></script>
+  <script src="/js/config.js?v=20261222a"></script>
+  <script src="/js/i18n.js?v=20261222a"></script>
+  <script src="/js/app.js?v=20261222a"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -907,6 +907,7 @@
               // 📣 الطلب اتسجّل → Purchase قبل التحويل لـ Paymob (قبل كده طلبات البطاقة ماكانتش بتتحسب خالص في فيسبوك)
               trackEvent('order_placed', { ord: order.number, val: order.total });
               await new Promise((r) => setTimeout(r, 400));
+              window._lastOrderNo = order.number;
               goPay(pay.iframe_url);
               return;
             } catch (payErr) {
@@ -1065,6 +1066,19 @@
 
     // 📱 متصفح فيسبوك/انستجرام الداخلي بيوقّف خطوة كود البنك (3D Secure / OTP) — فبنفتح صفحة الدفع في Chrome/Safari
     function goPay(url) {
+      // 📱 تطبيق FixIt (أندرويد): صفحة الدفع وكود البنك (OTP) بيفتحوا في Chrome جوه التطبيق (Custom Tab)
+      //    بدل ما التطبيق يرمي العميل برا على المتصفح. لما يقفلها بيرجع لصفحة تتبع الطلب.
+      if (typeof IS_NATIVE !== 'undefined' && IS_NATIVE) {
+        const Browser = nativePlugin('Browser');
+        if (Browser) {
+          try {
+            if (Browser.addListener) Browser.addListener('browserFinished', () => { if (window._lastOrderNo) location.href = '/track.html?number=' + encodeURIComponent(window._lastOrderNo); });
+            Browser.open({ url, presentationStyle: 'fullscreen' });
+            return;
+          } catch {}
+        }
+        location.href = url; return;
+      }
       if (!IN_APP) { location.href = url; return; }
       if (IS_ANDROID) {
         location.href = `intent://${url.replace(/^https?:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`;
@@ -1093,6 +1107,7 @@
     async function payCard(number, phone) {
       try {
         const pay = await api('/pay', { method: 'POST', body: JSON.stringify({ number, phone }) });
+        window._lastOrderNo = number;
         goPay(pay.iframe_url);
       } catch (e) { toast('⚠️ ' + e.message); }
     }

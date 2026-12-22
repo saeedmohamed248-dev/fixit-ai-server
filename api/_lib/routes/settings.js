@@ -90,6 +90,17 @@ export default async function handler(req, res) {
       if ('heroProducts' in body) current.heroProducts = (Array.isArray(body.heroProducts) ? body.heroProducts : []).map(String).slice(0, 40);
       if (body.heroRotate && typeof body.heroRotate === 'object') current.heroRotate = { on: body.heroRotate.on !== false, secs: Math.min(60, Math.max(2, Number(body.heroRotate.secs) || 4)), mode: body.heroRotate.mode === 'picked' ? 'picked' : 'all' };
       if ('loyalty' in body) current.loyalty = loyaltyConfig({ loyalty: body.loyalty });
+      // 📱 تطبيق أندرويد على Google Play بدل الـ PWA (على أندرويد بس — الآيفون بيفضل على الـ PWA)
+      //    stage: test = اختبار مغلق (العميل يدخل مجموعة جوجل ← يفعّل التجربة ← ينزّل) · public = لينك المتجر مباشرة
+      if (body.androidApp && typeof body.androidApp === 'object') {
+        const a = body.androidApp;
+        const g = String(a.groupUrl || '').trim();
+        current.androidApp = {
+          on: a.on === true || a.on === 'true',
+          stage: a.stage === 'public' ? 'public' : 'test',
+          groupUrl: /^https:\/\/groups\.google\.com\/[^\s"'<>]{1,180}$/.test(g) ? g : '',
+        };
+      }
       for (const k of ['freeShipOff', 'depositOff']) if (k in body) current[k] = body[k] === true || body[k] === 'true';
       for (const k of ['freeShipOffUntil', 'depositOffUntil']) if (k in body) current[k] = /^\d{4}-\d{2}-\d{2}$/.test(body[k] || '') ? body[k] : '';
       await saveSettings(current);

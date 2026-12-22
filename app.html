@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>حمّل تطبيق FixIt | قطع غيار BMW & MINI</title>
+  <link rel="canonical" href="https://fixitauto.parts/app.html">
+  <meta name="description" content="نزّل تطبيق FixIt لقطع غيار BMW و MINI — اطلب أسرع، تابع طلبك، واعرف العروض قبل أي حد.">
+  <meta property="og:title" content="حمّل تطبيق FixIt">
+  <meta property="og:description" content="اطلب قطع BMW و MINI أسرع، وتابع طلبك، واعرف العروض قبل أي حد.">
+  <meta property="og:image" content="https://fixitauto.parts/assets/fixit-logo-square.png">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="/favicon.png?v=2">
+  <meta name="theme-color" content="#101828">
+  <link rel="stylesheet" href="/css/style.css?v=20261222a">
+  <style>
+    .gapp { max-width: 560px; }
+    .gapp-hero { display: flex; gap: 14px; align-items: center; margin-bottom: 6px; }
+    .gapp-hero img { border-radius: 18px; box-shadow: 0 6px 20px #10182826; }
+    .gapp h1 { font-size: 24px; margin: 0 0 4px; }
+    .gapp-sub { color: var(--muted, #475467); margin: 0; }
+    .gapp-perks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 18px 0; padding: 0; list-style: none; }
+    .gapp-perks li { background: #f4f6fb; border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
+    .gapp-steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+    .gapp-step { position: relative; background: #fff; border: 1.5px solid #e4e8f2; border-radius: 16px; padding: 16px 16px 16px 16px; padding-inline-start: 58px; margin-bottom: 12px; }
+    .gapp-step::before { counter-increment: s; content: counter(s); position: absolute; inset-inline-start: 16px; top: 16px; width: 30px; height: 30px; border-radius: 50%; background: #101828; color: #fff; display: grid; place-items: center; font-weight: 800; }
+    .gapp-step.done { border-color: #12b76a; background: #f6fef9; }
+    .gapp-step.done::before { content: '✓'; background: #12b76a; }
+    .gapp-step b { display: block; font-size: 16px; margin-bottom: 4px; }
+    .gapp-step p { margin: 0 0 10px; color: var(--muted, #475467); font-size: 14px; line-height: 1.8; }
+    .gapp-step .btn { width: 100%; }
+    .gapp-note { background: #fffaeb; border: 1px solid #fedf89; border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.8; margin: 14px 0; }
+    .gapp-play { display: flex; align-items: center; justify-content: center; gap: 10px; height: 54px; border-radius: 14px; background: #101828; color: #fff; font-weight: 800; font-size: 17px; text-decoration: none; }
+    .gapp-play svg { width: 24px; height: 24px; }
+    .gapp-alt { text-align: center; margin-top: 18px; font-size: 14px; color: var(--muted, #475467); }
+  </style>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="FixIt">
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="section">
+    <div class="container gapp" id="gapp">
+      <div class="gapp-hero">
+        <img src="/assets/app-icon-192.png" alt="FixIt" width="76" height="76">
+        <div>
+          <h1 data-t="title">تطبيق FixIt</h1>
+          <p class="gapp-sub" data-t="sub">قطع غيار BMW و MINI في جيبك</p>
+        </div>
+      </div>
+      <ul class="gapp-perks">
+        <li data-t="p1">⚡ طلب أسرع</li>
+        <li data-t="p2">📦 تتبّع طلبك</li>
+        <li data-t="p3">💰 عروض قبل أي حد</li>
+        <li data-t="p4">👤 نفس حسابك ونقاطك</li>
+      </ul>
+      <div id="gapp-body"><p data-t="loading">جاري التحميل...</p></div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="/js/config.js?v=20261222a"></script>
+  <script src="/js/i18n.js?v=20261222a"></script>
+  <script src="/js/app.js?v=20261222a"></script>
+  <script>
+    renderLayout('');
+    (function () {
+      var en = typeof LANG !== 'undefined' && LANG === 'en';
+      var T = {
+        title: ['تطبيق FixIt', 'The FixIt app'], sub: ['قطع غيار BMW و MINI في جيبك', 'BMW & MINI parts in your pocket'],
+        p1: ['⚡ طلب أسرع', '⚡ Faster ordering'], p2: ['📦 تتبّع طلبك', '📦 Track your order'], p3: ['💰 عروض قبل أي حد', '💰 Deals before anyone'], p4: ['👤 نفس حسابك ونقاطك', '👤 Same account & points'],
+        loading: ['جاري التحميل...', 'Loading...']
+      };
+      document.querySelectorAll('[data-t]').forEach(function (el) { var v = T[el.dataset.t]; if (v) el.textContent = v[en ? 1 : 0]; });
+
+      var ua = navigator.userAgent || '';
+      var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var android = /Android/i.test(ua);
+      var body = document.getElementById('gapp-body');
+      var LSK = 'play_steps';
+      var steps = {}; try { steps = JSON.parse(localStorage.getItem(LSK) || '{}') || {}; } catch (e) {}
+      var playIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34A853" d="M3.6 1.8 13.4 12 3.6 22.2c-.4-.2-.6-.7-.6-1.2V3c0-.5.2-1 .6-1.2z"/><path fill="#FBBC04" d="m16.8 8.6-3.4 3.4 3.4 3.4 3.9-2.2c1.1-.6 1.1-1.8 0-2.4z"/><path fill="#EA4335" d="M13.4 12 3.6 22.2c.4.2.9.2 1.4-.1l11.8-6.7z"/><path fill="#4285F4" d="M3.6 1.8c.5-.3 1-.3 1.4-.1l11.8 6.9L13.4 12z"/></svg>';
+
+      function ping(act) {
+        try {
+          if (localStorage.getItem('admin_token')) return;
+          var u = (typeof currentUser === 'function' && currentUser()) || {};
+          fetch(API + '/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+            body: JSON.stringify({ t: 'pwa', act: act, vid: anonId(), os: android ? 'android' : ios ? 'ios' : 'other', uid: u.id || '', uname: u.name || '' }) }).catch(function () {});
+        } catch (e) {}
+      }
+      function mark(k) { steps[k] = Date.now(); try { localStorage.setItem(LSK, JSON.stringify(steps)); } catch (e) {} }
+
+      function render() {
+        var a = (window.SETTINGS && SETTINGS.androidApp) || {};
+        var ready = a.on && (a.stage === 'public' || /^https:\/\/groups\.google\.com\//.test(a.groupUrl || ''));
+
+        // 🍏 آيفون / ديسكتوب / التطبيق لسه مش متفعّل → الـ PWA زي ما هو
+        if (!android || !ready) {
+          body.innerHTML = (android || ios
+            ? '<button class="btn" type="button" id="gapp-pwa" style="width:100%;height:52px;font-size:17px">' + (en ? 'Install the FixIt app' : 'نزّل تطبيق FixIt') + '</button>'
+            : '<p class="gapp-note">' + (en ? 'Open <b>fixitauto.parts/app.html</b> on your phone to install the app.' : 'افتح <b>fixitauto.parts/app.html</b> من موبايلك علشان تنزّل التطبيق.') + '</p>')
+            + (ios && ready ? '<p class="gapp-alt">' + (en ? 'The iPhone app is coming soon. Meanwhile this adds FixIt to your home screen.' : 'تطبيق الآيفون جاي قريب، ولحد ما ينزل الزرار ده بيحط FixIt على شاشتك الرئيسية.') + '</p>' : '');
+          var b = document.getElementById('gapp-pwa');
+          if (b) b.addEventListener('click', function () { if (window.fixitInstall) window.fixitInstall(); });
+          return;
+        }
+
+        // 🤖 أندرويد — التطبيق نازل للكل: زرار واحد
+        if (a.stage === 'public') {
+          body.innerHTML = '<a class="gapp-play" id="gapp-get" href="' + PLAY_URL + '">' + playIcon + (en ? 'Get it on Google Play' : 'نزّله من Google Play') + '</a>'
+            + '<p class="gapp-alt">' + (en ? 'Sign in with the same mobile number and you\'ll find your account, orders and points.' : 'سجّل دخول بنفس رقم موبايلك وهتلاقي حسابك وطلباتك ونقاطك زي ما هي.') + '</p>';
+          document.getElementById('gapp-get').addEventListener('click', function () { ping('play_get'); });
+          return;
+        }
+
+        // 🧪 أندرويد — مرحلة الاختبار: ٣ خطوات (جوجل بيطلب كده لحد ما التطبيق ينزل للكل)
+        var s1 = steps.join ? ' done' : '', s2 = steps.test ? ' done' : '';
+        body.innerHTML = '<div class="gapp-note">' + (en
+            ? '🎁 You\'re among the first to get the app. Google asks early users for 3 quick steps — about a minute. Use the <b>same Google account</b> that\'s on your Play Store.'
+            : '🎁 انت من أول الناس اللي بتنزّل التطبيق. جوجل بيطلب من أول المستخدمين ٣ خطوات سريعة، حوالي دقيقة. استخدم <b>نفس حساب جوجل</b> اللي على Play Store في موبايلك.') + '</div>'
+          + '<ol class="gapp-steps">'
+          + '<li class="gapp-step' + s1 + '"><b>' + (en ? 'Join the FixIt app group' : 'انضم لمجموعة تطبيق FixIt') + '</b><p>' + (en ? 'Tap the button, then tap <b>Join group</b>. Then come back here.' : 'دوس على الزرار وبعدين دوس <b>Join group</b> (انضمام للمجموعة)، وارجع هنا.') + '</p>'
+          + '<a class="btn btn-outline" target="_blank" rel="noopener" id="gapp-join" href="' + esc(a.groupUrl) + '">' + (en ? 'Open the group' : 'افتح المجموعة') + '</a></li>'
+          + '<li class="gapp-step' + s2 + '"><b>' + (en ? 'Activate the app' : 'فعّل التطبيق') + '</b><p>' + (en ? 'Tap the button, then <b>Become a tester</b>.' : 'دوس على الزرار وبعدين <b>Become a tester</b> (كن مختبِرًا).') + '</p>'
+          + '<a class="btn btn-outline" target="_blank" rel="noopener" id="gapp-test" href="' + PLAY_TEST_URL + '">' + (en ? 'Activate' : 'فعّل') + '</a></li>'
+          + '<li class="gapp-step"><b>' + (en ? 'Install from Google Play' : 'نزّله من Google Play') + '</b><p>' + (en ? 'Tap <b>Install</b> and open it. Please keep it on your phone so we can launch it for everyone.' : 'دوس <b>تثبيت</b> وافتحه. خليه على موبايلك من فضلك، علشان نقدر ننزّله للكل.') + '</p>'
+          + '<a class="gapp-play" id="gapp-get" href="' + PLAY_URL + '">' + playIcon + (en ? 'Open Google Play' : 'افتح Google Play') + '</a></li>'
+          + '</ol>'
+          + '<p class="gapp-alt">' + (en ? 'Stuck? Message us on WhatsApp and we\'ll help.' : 'وقفت عند خطوة؟ ابعتلنا واتساب ونساعدك.') + ' <a id="gapp-wa" target="_blank" rel="noopener" href="#">' + (en ? 'WhatsApp' : 'واتساب') + '</a></p>';
+        document.getElementById('gapp-join').addEventListener('click', function () { mark('join'); ping('play_join'); setTimeout(render, 800); });
+        document.getElementById('gapp-test').addEventListener('click', function () { mark('test'); ping('play_test'); setTimeout(render, 800); });
+        document.getElementById('gapp-get').addEventListener('click', function () { ping('play_get'); });
+        var wa = (window.SITE && SITE.whatsapp) || '201125157767';
+        document.getElementById('gapp-wa').href = 'https://wa.me/' + wa + '?text=' + encodeURIComponent(en ? 'I need help installing the FixIt app' : 'محتاج مساعدة في تنزيل تطبيق FixIt');
+      }
+
+      render();
+      // الإعدادات بتتحدّث من السيرفر بعد التحميل — نرسم تاني بالقيم الجديدة
+      var n = 0, iv = setInterval(function () { n++; if (window.SETTINGS && window.SETTINGS.serverNow || n > 20) { clearInterval(iv); render(); } }, 250);
+    })();
+  </script>
+</body>
+</html>
