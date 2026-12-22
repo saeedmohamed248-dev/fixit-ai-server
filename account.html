@@ -268,6 +268,8 @@
         const hist = (w && w.history) || [];
         if (!(w && (w.balance || w.pending || hist.length)) && !offers.length) return;
         const live = hist.filter((e) => e.kind === 'lot' && e.status === 'active' && e.remaining > 0 && (!e.validUntil || new Date(e.validUntil) > new Date()));
+        // ⏳ الرصيد المعلّق (لسه الأوردر ماتسلّمش) بيبان هو كمان بحدوده علشان العميل يعرف هيتصرف إزاي
+        const lotsShown = [...live, ...hist.filter((e) => e.kind === 'lot' && e.status === 'pending' && e.remaining > 0)];
         const mult = live.reduce((m, e) => Math.max(m, e.multiplier || 1), 1);
         // 🧾 رصيد مهرجان «الجديد والاستيراد» (useCond = 'all') بيتصرف على أي قطعة، والباقي على الاستيراد بس
         const anyAll = live.some((e) => e.useCond === 'all'), allAll = live.length > 0 && live.every((e) => e.useCond === 'all');
@@ -290,11 +292,20 @@
           </div>
           ${w && w.balance ? `<div class="cbw-rule">📌 ${L(`بتستخدمه من السلة قبل الدفع — بعلامة «استخدم رصيد الكاش باك». ${allAll ? `<b>على الجديد والاستيراد</b>، ولحد ${Math.round(100 / mult)}% من قيمة الطلب.` : anyAll ? `<b>رصيد الكاش باك الجبار على الجديد والاستيراد، والباقي على قطع الاستيراد بس</b>، ولحد ${Math.round(100 / mult)}% من قيمتها في الطلب.` : `<b>على قطع الاستيراد (المستعمل الوارد) بس</b>، ولحد ${Math.round(100 / mult)}% من قيمتها في الطلب.`}`, `Apply it in your cart before paying — ${allAll ? 'on new and imported parts' : anyAll ? 'mega-cashback credit on new and imported parts, the rest on imported (used) parts only' : 'on imported (used) parts only'}, up to ${Math.round(100 / mult)}% of their value.`)}
             ${soon ? `<br>⏰ ${L(`${money(soon.remaining)} منه بينتهي يوم ${d(soon.validUntil)}`, `${money(soon.remaining)} expires on ${d(soon.validUntil)}`)}` : ''}</div>` : ''}
-          ${live.length ? `<div class="cbw-lots"><b>🧾 ${L('رصيدك بالتفصيل وحدود الاستخدام', 'Your credit & usage limits')}</b>${live.map((e) => {
-            const per = (e.split || 1) > 1 ? Math.ceil(e.amount / e.split) : 0;
-            const pctOrder = Math.round(100 / (e.multiplier || 1));
-            return `<div class="cbw-lot"><div><b>${money(e.remaining)}</b> ${L('من', 'of')} ${money(e.amount)}${e.campaignName ? ` · ${esc(e.campaignName)}` : ''}
-              <small>${per ? L(`تصرف لحد ${money(Math.min(per, e.remaining))} في الطلب الواحد`, `up to ${money(Math.min(per, e.remaining))} per order`) + ' · ' : ''}${L(`ومايزيدش عن ${pctOrder}% من قيمة ${e.useCond !== 'all' ? 'قطع الاستيراد في الطلب' : 'الطلب'}`, `max ${pctOrder}% of ${e.useCond !== 'all' ? 'used-import parts' : 'the order'}`)}${e.useCond !== 'all' ? ' · 📦 ' + L('على الاستيراد بس', 'used imports only') : ' · 🆕🚢 ' + L('على الجديد والاستيراد', 'new and imported parts')}${e.validUntil ? ' · ' + L('صالح لحد ', 'valid until ') + d(e.validUntil) : ''}</small></div>
+          ${lotsShown.length ? `<div class="cbw-lots"><b>🧾 ${L('إزاي رصيدك بيتصرف', 'How your credit is spent')}</b>${lotsShown.map((e) => {
+            const n = Math.max(1, Number(e.split) || 1);
+            const m = Number(e.multiplier) || 1;
+            const per = Math.min(n > 1 ? Math.ceil(e.amount / n) : e.amount, e.remaining);
+            const pctOrder = Math.round(100 / m);
+            const need = Math.ceil(per * m);
+            const isPend = e.status === 'pending';
+            const onlyUsed = e.useCond !== 'all';
+            const scopeAr = onlyUsed ? 'قطع الاستيراد في الأوردر' : 'الأوردر', scopeEn = onlyUsed ? 'the imported parts in the order' : 'the order';
+            return `<div class="cbw-lot"><div><b>${money(e.remaining)}</b> ${L('من', 'of')} ${money(e.amount)}${e.campaignName ? ` · ${esc(e.campaignName)}` : ''}${isPend ? ' · ⏳ ' + L('معلّق', 'pending') : ''}
+              <small>🪙 ${n > 1 ? L(`بيتصرف على ${n} أوردرات: لحد ${money(per)} في كل أوردر`, `Spread over ${n} orders: up to ${money(per)} per order`) : L(`بيتصرف في أوردر واحد`, `Used in one order`)}
+              <br>📏 ${L(`ومايزيدش عن ${pctOrder}% من قيمة ${scopeAr}. يعني عشان تصرف ${money(per)} كاملين، ${scopeAr} لازم يبقى ${money(need)} أو أكتر`, `and no more than ${pctOrder}% of ${scopeEn}. To use the full ${money(per)}, ${scopeEn} must be ${money(need)} or more`)}
+              <br>${onlyUsed ? '📦 ' + L('على قطع الاستيراد بس', 'Imported (used) parts only') : '🆕🚢 ' + L('على الجديد والاستيراد', 'New and imported parts')}
+              <br>${isPend ? '⏳ ' + L(`بيتفعّل لما الأوردر ${esc(e.orderNumber || '')} يتسلّم${e.validDays ? `، وبعدها صالح ${e.validDays} يوم` : ''}`, `Activates when order ${esc(e.orderNumber || '')} is delivered${e.validDays ? `, then valid for ${e.validDays} days` : ''}`) : e.validUntil ? '⏰ ' + L('صالح لحد ', 'Valid until ') + d(e.validUntil) : ''}</small></div>
               <div class="cbw-bar"><span style="width:${Math.round((e.remaining / e.amount) * 100)}%"></span></div></div>`;
           }).join('')}</div>` : ''}
           ${window.FLASH && FLASH.mode === 'cashback' && flashLiveNow() ? `<a class="cbw-fest" href="/sale.html">💰 ${L(`الكاش باك الجبار شغّال دلوقتي — اشتري وخد ${FLASH.pct}% رصيد`, `Mega cashback is live — get ${FLASH.pct}% back`)} · <b data-flash-cd>${cdText(Date.parse(FLASH.endsAt) - nowSrv())}</b></a>` : ''}
