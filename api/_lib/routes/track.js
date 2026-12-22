@@ -81,7 +81,8 @@ const toObj = (flat) => { const o = {}; for (let i = 0; i < (flat || []).length;
 /* ---------- 📱 تطبيق العملاء (PWA): تثبيت / فتح / بانر ---------- */
 // كل جهاز ليه سجل واحد في an:pwa (hash): أول تثبيت، آخر فتحة، عدد الفتحات، النظام، العميل لو مسجّل.
 // المتصفحات مابتبلّغش بالمسح — فـ«غالباً اتمسح» = متثبّت وماتفتحش من 30 يوم.
-const PWA_ACTS = ['install', 'open', 'shown', 'click', 'accepted', 'declined', 'dismiss', 'ios_help'];
+// play_* = خطوات نقل العملاء من الـ PWA لتطبيق Google Play (عرض الرسالة / دوس / المجموعة / التجربة / التنزيل)
+const PWA_ACTS = ['install', 'open', 'shown', 'click', 'accepted', 'declined', 'dismiss', 'ios_help', 'play_shown', 'play_click', 'play_later', 'play_join', 'play_test', 'play_get'];
 async function recordPwa(req, b) {
   const ua = String(req.headers['user-agent'] || '');
   if (!ua || BOT_RE.test(ua)) return;

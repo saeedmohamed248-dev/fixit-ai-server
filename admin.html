@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261219d">
+  <link rel="stylesheet" href="/css/style.css?v=20261222a">
   <link rel="stylesheet" href="/css/admin.css">
 <style>
   #report-view{display:none}
@@ -114,9 +114,9 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261219d"></script>
-  <script src="/js/i18n.js?v=20261219d"></script>
-  <script src="/js/app.js?v=20261219d"></script>
+  <script src="/js/config.js?v=20261222a"></script>
+  <script src="/js/i18n.js?v=20261222a"></script>
+  <script src="/js/app.js?v=20261222a"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -3912,6 +3912,7 @@ ${items}
         </div>
         <div class="an-sub" style="margin-bottom:10px;">
           في الفترة: البانر ظهر <b>${nf(f.shown || 0)}</b> مرة · ضغطوا «نزّله» <b>${nf(f.click || 0)}</b> · وافقوا <b>${nf(f.accepted || 0)}</b> · رفضوا <b>${nf(f.declined || 0)}</b> · قفلوا البانر <b>${nf(f.dismiss || 0)}</b> · شافوا خطوات الآيفون <b>${nf(f.ios_help || 0)}</b> · فتحات التطبيق <b>${nf(f.open || 0)}</b>
+          ${(f.play_shown || f.play_click || f.play_join || f.play_test || f.play_get) ? `<br>🤖 النقل لتطبيق Google Play: رسالة التطبيق ظهرت <b>${nf(f.play_shown || 0)}</b> · داسوا «حمّل التطبيق» <b>${nf(f.play_click || 0)}</b> · «بعدين» <b>${nf(f.play_later || 0)}</b> · دخلوا المجموعة <b>${nf(f.play_join || 0)}</b> · فعّلوا التجربة <b>${nf(f.play_test || 0)}</b> · فتحوا Google Play <b>${nf(f.play_get || 0)}</b>` : ''}
           <br>${Object.entries(r.byOs || {}).map(([k, v]) => `${OS[k] || k}: <b>${v}</b>`).join(' · ')}
         </div>
         ${r.list.length ? `<div class="table-wrap"><table class="table" style="font-size:13px;">
@@ -4406,6 +4407,16 @@ ${items}
           </div>
 
           <div style="margin-top: 22px; border-top: 1px solid var(--line); padding-top: 18px;">
+            <h4 style="margin-bottom: 6px;">🤖 تطبيق أندرويد على Google Play (بدل الـ PWA)</h4>
+            <p style="color: var(--muted); font-size: 13px; margin-bottom: 10px;">لما تفعّله: عملاء أندرويد بيشوفوا «حمّل التطبيق» يوديهم على صفحة <a href="/app.html" target="_blank">/app.html</a>، واللي منزّلين الـ PWA على أندرويد بتظهرلهم رسالة إن التطبيق بقى على Google Play. الآيفون بيفضل على الـ PWA. في مرحلة <b>الاختبار المغلق</b> لازم لينك مجموعة جوجل اللي متضافة للاختبار في Play Console.</p>
+            <div class="form-grid">
+              <div><label>الحالة</label><select id="aa-on"><option value="0" ${(s.androidApp || {}).on ? '' : 'selected'}>⏸ مقفول (الـ PWA زي ما هو)</option><option value="1" ${(s.androidApp || {}).on ? 'selected' : ''}>✅ مفعّل</option></select></div>
+              <div><label>المرحلة</label><select id="aa-stage"><option value="test" ${(s.androidApp || {}).stage === 'public' ? '' : 'selected'}>🧪 اختبار مغلق (٣ خطوات)</option><option value="public" ${(s.androidApp || {}).stage === 'public' ? 'selected' : ''}>🚀 منشور للكل (زرار واحد)</option></select></div>
+              <div class="full"><label>لينك مجموعة جوجل (Google Group)</label><input id="aa-group" dir="ltr" placeholder="https://groups.google.com/g/..." value="${esc((s.androidApp || {}).groupUrl || '')}"></div>
+            </div>
+          </div>
+
+          <div style="margin-top: 22px; border-top: 1px solid var(--line); padding-top: 18px;">
             <h4 style="margin-bottom: 6px;">📣 فيسبوك وانستجرام (Meta)</h4>
             <p style="color: var(--muted); font-size: 13px; margin-bottom: 10px;">حط رقم الـ Pixel عشان فيسبوك يعرف مين زار ومين ضاف للسلة ومين اشترى — الإعلانات تبقى أذكى وتقدر تعمل Retargeting. (من Events Manager ← Data sources ← Pixel ID)</p>
             <div class="form-grid">
@@ -4513,6 +4524,8 @@ ${items}
               reviewPoints: +document.getElementById('ly-reviewPoints').value,
               welcomePct: +document.getElementById('ly-welcomePct').value, welcomeMax: +document.getElementById('ly-welcomeMax').value,
             };
+            body.androidApp = { on: document.getElementById('aa-on').value === '1', stage: document.getElementById('aa-stage').value, groupUrl: document.getElementById('aa-group').value.trim() };
+            if (body.androidApp.on && body.androidApp.stage === 'test' && !/^https:\/\/groups\.google\.com\//.test(body.androidApp.groupUrl)) { toast('⚠️ الاختبار المغلق محتاج لينك مجموعة جوجل (https://groups.google.com/...)'); return; }
             body.freeShipOff = !document.getElementById('s-freeShipOn').checked;
             body.depositOff = !document.getElementById('s-depositOn').checked;
             body.freeShipOffUntil = document.getElementById('s-freeShipOffUntil').value;
