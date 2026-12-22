@@ -12,6 +12,7 @@ import { markRecovered } from './carts.js';
 import { applyToNewOrder, onOrderStatus, onOrderReturn, willEarnCashback } from './cashback.js';
 import { pushAdmins } from '../push.js';
 import { pushOrderStatus } from '../autopush.js';
+import { notifyOrder } from '../whatsapp.js';
 
 // 📣 مصدر الطلب (أول إعلان/لينك جاب العميل) — علشان تقرير «أنهي إعلان بيجيب فلوس»
 // 🔎 رقم الطلب والموبايل زي ما العميل بيكتبهم: «Ord- 335193» أو «335193» أو «ord335193» كلهم = ORD-335193
@@ -618,6 +619,8 @@ export default async function handler(req, res) {
 
       // 📧 إيميل تأكيد الطلب (لو الإيميل متاح)
       try { await sendOrderConfirm(order, order.email); } catch {}
+      // 💬 واتساب «استلمنا طلبك» (لو متفعّل من اللوحة)
+      await notifyOrder(order, 'received');
 
       try { await releaseHolds(String(body.sid || ''), null); } catch {}
       // 📣 «اشترى» لفيسبوك من السيرفر (بنفس رقم الطلب اللي البيكسل بيبعته — مابيتحسبش مرتين)
@@ -881,6 +884,8 @@ export default async function handler(req, res) {
       // 📧 إيميل تحديث الحالة + 🔔 إشعار للعميل على موبايله
       try { await sendStatusUpdate(order, order.email); } catch {}
       if (statusChanged) try { await pushOrderStatus(order, status); } catch {}
+      // 💬 واتساب بالحالة الجديدة (لو متفعّل من اللوحة)
+      if (statusChanged) await notifyOrder(order, status);
       return res.status(200).json(order);
     }
 

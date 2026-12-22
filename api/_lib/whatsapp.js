@@ -1,0 +1,292 @@
+// 💬 واتساب الرسمي (WhatsApp Cloud API) — الإرسال + التخزين + إشعارات الطلبات
+// المتغيرات في Vercel (من غيرها كل حاجة هنا بتسكت والموقع شغّال عادي):
+//   WHATSAPP_TOKEN         = التوكن الدائم (System User)
+//   WHATSAPP_PHONE_ID      = Phone number ID
+//   WHATSAPP_WABA_ID       = WhatsApp Business Account ID
+//   WHATSAPP_APP_SECRET    = App Secret (بنتأكد بيه إن الرسالة جاية من Meta فعلاً)
+//   WHATSAPP_VERIFY_TOKEN  = أي كلمة سر تختارها، ونفسها تتكتب في إعدادات الـ Webhook عند Meta
+//
+// المحادثات متخزّنة بأوامر Redis ذرّية (مش كائن واحد كبير) علشان رسالتين في نفس اللحظة مايمسحوش بعض.
+import crypto from 'crypto';
+import { getKV, setKV, kvPipeline, hasPersistence } from './db.js';
+
+const env = (k) => String(process.env[k] || '').trim();
+const BASE = () => env('WHATSAPP_GRAPH_BASE') || 'https://graph.facebook.com';
+const VER = () => env('WHATSAPP_GRAPH_VERSION') || 'v23.0';
+export const DAY = 864e5;
+export const SITE_URL = 'https://www.fixitauto.parts';
+
+export function waConfig() {
+  return {
+    token: Boolean(env('WHATSAPP_TOKEN')), phoneId: Boolean(env('WHATSAPP_PHONE_ID')), wabaId: Boolean(env('WHATSAPP_WABA_ID')),
+    appSecret: Boolean(env('WHATSAPP_APP_SECRET')), verifyToken: Boolean(env('WHATSAPP_VERIFY_TOKEN')),
+  };
+}
+export const waReady = () => Boolean(env('WHATSAPP_TOKEN') && env('WHATSAPP_PHONE_ID'));
+
+/* ---------- التخزين ---------- */
+// من غير Redis (تشغيل محلي): نفس الأوامر على الذاكرة
+const mem = new Map();
+function memCmd([op, key, ...a]) {
+  const hash = () => { if (!mem.has(key)) mem.set(key, {}); return mem.get(key); };
+  const list = () => { if (!mem.has(key)) mem.set(key, []); return mem.get(key); };
+  const cut = (l, s, e) => { const n = l.length, f = (i) => (i < 0 ? Math.max(0, n + i) : i); return l.slice(f(+s), f(+e) + 1); };
+  switch (op) {
+    case 'HSET': for (let i = 0; i < a.length; i += 2) hash()[a[i]] = String(a[i + 1]); return 1;
+    case 'HSETNX': { const h = hash(); if (a[0] in h) return 0; h[a[0]] = String(a[1]); return 1; }
+    case 'HGET': return (mem.get(key) || {})[a[0]] ?? null;
+    case 'HGETALL': return Object.entries(mem.get(key) || {}).flat();
+    case 'HDEL': delete hash()[a[0]]; return 1;
+    case 'HINCRBY': { const h = hash(); h[a[0]] = String((+h[a[0]] || 0) + +a[1]); return +h[a[0]]; }
+    case 'RPUSH': return list().push(String(a[0]));
+    case 'LPUSH': return list().unshift(String(a[0]));
+    case 'LTRIM': mem.set(key, cut(list(), a[0], a[1])); return 'OK';
+    case 'LRANGE': return cut(mem.get(key) || [], a[0], a[1]);
+    case 'SET': if (a.includes('NX') && mem.has(key)) return null; mem.set(key, String(a[0])); return 'OK';
+    case 'DEL': return mem.delete(key) ? 1 : 0;
+    default: return 1; // EXPIRE
+  }
+}
+export async function redis(cmds) {
+  const list = cmds.map((c) => c.map(String));
+  return hasPersistence ? kvPipeline(list) : list.map(memCmd);
+}
+const toObj = (flat) => { const o = {}; for (let i = 0; i < (flat || []).length; i += 2) o[flat[i]] = flat[i + 1]; return o; };
+const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
+const cairoDay = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+const KEEP = 180 * 86400; // المحادثات بتتمسح لوحدها بعد 6 شهور من آخر رسالة
+const count = (field, n = 1) => [['HINCRBY', 'wa:d:' + cairoDay(), field, n], ['EXPIRE', 'wa:d:' + cairoDay(), 100 * 86400]];
+
+export const EVENTS = ['received', 'confirmed', 'shipped', 'delivered', 'cancelled', 'review'];
+const DEFAULTS = { on: false, events: Object.fromEntries(EVENTS.map((e) => [e, true])), bot: false, botNotes: '' };
+export async function waSettings() {
+  const s = (await getKV('wa_settings', null)) || {};
+  return { ...DEFAULTS, ...s, events: { ...DEFAULTS.events, ...(s.events || {}) } };
+}
+export async function saveWaSettings(b) {
+  const cur = await waSettings();
+  if ('on' in b) cur.on = b.on === true;
+  if ('bot' in b) cur.bot = b.bot === true;
+  if ('botNotes' in b) cur.botNotes = String(b.botNotes || '').slice(0, 3000);
+  if (b.events && typeof b.events === 'object') for (const e of EVENTS) if (e in b.events) cur.events[e] = b.events[e] === true;
+  await setKV('wa_settings', cur);
+  return cur;
+}
+
+/* ---------- الأرقام ---------- */
+// 01012345678 / +2010... → 2010... (الصيغة اللي Meta عايزاها)
+export function waPhone(p) {
+  let d = String(p || '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (/^01\d{9}$/.test(d)) d = '2' + d;
+  return /^\d{8,15}$/.test(d) && !d.startsWith('0') ? d : '';
+}
+export const localPhone = (p) => String(p || '').replace(/^20(1\d{9})$/, '0$1');
+
+/* ---------- الاتصال بـ Meta ---------- */
+const ERR_AR = {
+  190: 'التوكن غلط أو انتهى — اعمل توكن دائم جديد وحطه في Vercel',
+  10: 'التوكن مالوش صلاحية واتساب', 200: 'التوكن مالوش صلاحية واتساب',
+  131026: 'الرقم ده مش على واتساب أو مش قابل للاستقبال', 131047: 'عدّى 24 ساعة على آخر رسالة من العميل — لازم قالب متوافق عليه',
+  131049: 'واتساب وقف الرسالة دي علشان العميل ماتزعجش كتير', 131042: 'مشكلة في الدفع عند Meta — راجع كارت الدفع',
+  131030: 'الرقم ده مش في قائمة أرقام التجربة عند Meta', 132001: 'القالب لسه مش متوافق عليه', 132015: 'القالب موقوف من Meta', 132016: 'القالب اتقفل من Meta',
+  133010: 'الرقم لسه مش متفعّل — فعّله من تبويب «الربط»', 130429: 'رسايل كتير في وقت قصير — استنى شوية', 131048: 'واتساب حدّد الإرسال من الرقم مؤقتاً',
+};
+export const errText = (e) => (e ? ERR_AR[e.code] || String((e.error_data && e.error_data.details) || e.message || e.title || 'خطأ من Meta').slice(0, 200) : 'خطأ من Meta');
+export async function graph(path, { method = 'GET', body, timeout = 8000 } = {}) {
+  try {
+    const r = await fetch(`${BASE()}/${VER()}/${path}`, {
+      method, headers: { Authorization: 'Bearer ' + env('WHATSAPP_TOKEN'), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(timeout),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || data.error) { console.warn('[wa]', r.status, data.error && data.error.code, data.error && data.error.message); return { ok: false, error: errText(data.error), code: data.error && data.error.code }; }
+    return { ok: true, data };
+  } catch (e) { return { ok: false, error: e.name === 'TimeoutError' ? 'Meta اتأخرت في الرد' : 'مشكلة في الاتصال بـ Meta' }; }
+}
+export const phoneId = () => env('WHATSAPP_PHONE_ID');
+export const wabaId = () => env('WHATSAPP_WABA_ID');
+const post = (to, payload) => graph(phoneId() + '/messages', { method: 'POST', body: { messaging_product: 'whatsapp', recipient_type: 'individual', to, ...payload } });
+
+/* ---------- المحادثات ---------- */
+export async function getThread(phone) { return parse((await redis([['HGET', 'wa:threads', phone]]))[0]); }
+export async function patchThread(phone, patch) {
+  const t = { phone, createdAt: Date.now(), ...((await getThread(phone)) || {}), ...patch };
+  await redis([['HSET', 'wa:threads', phone, JSON.stringify(t)]]);
+  return t;
+}
+const PREVIEW = { image: '📷 صورة', audio: '🎤 رسالة صوتية', video: '🎬 فيديو', document: '📄 ملف', sticker: 'ستيكر', location: '📍 مكان', contacts: '👤 جهة اتصال' };
+export const preview = (m) => String(m.text || PREVIEW[m.type] || 'رسالة').replace(/\s+/g, ' ').slice(0, 90);
+// m = { id, dir:'in'|'out', by, type, text, media, at }
+export async function addMessage(phone, m, patch = {}) {
+  await redis([['RPUSH', 'wa:m:' + phone, JSON.stringify(m)], ['LTRIM', 'wa:m:' + phone, -300, -1], ['EXPIRE', 'wa:m:' + phone, KEEP]]);
+  return patchThread(phone, { last: preview(m), lastDir: m.dir, lastAt: m.at, ...patch });
+}
+const statusOf = (h) => (h.failed ? 'failed' : h.read ? 'read' : h.delivered ? 'delivered' : 'sent');
+export async function withStatus(msgs) {
+  msgs.forEach((m) => { if (m.error) m.status = 'failed'; }); // اتبعت غلط من الأول (مالوش رقم رسالة)
+  const out = msgs.filter((m) => m.id && !m.error && m.dir !== 'in');
+  if (!out.length) return msgs;
+  const rs = await redis(out.map((m) => ['HGETALL', 'wa:s:' + m.id]));
+  out.forEach((m, i) => { const h = toObj(rs[i]); m.status = statusOf(h); if (h.failed) m.error = h.failed; });
+  return msgs;
+}
+export async function getMessages(phone, n = 100) {
+  return (await redis([['LRANGE', 'wa:m:' + phone, -n, -1]]))[0]?.map(parse).filter(Boolean) || [];
+}
+export async function listThreads() {
+  const [all, unread] = (await redis([['HGETALL', 'wa:threads'], ['HGETALL', 'wa:unread']])).map(toObj);
+  const now = Date.now();
+  const list = Object.values(all).map(parse).filter(Boolean);
+  const old = list.filter((t) => now - (t.lastAt || 0) > KEEP * 1000);
+  if (old.length) await redis(old.flatMap((t) => [['HDEL', 'wa:threads', t.phone], ['HDEL', 'wa:unread', t.phone]]));
+  return list.filter((t) => !old.includes(t)).map((t) => ({ ...t, unread: Number(unread[t.phone]) || 0 })).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+}
+export const inWindow = (t) => Boolean(t && t.lastIn && Date.now() - t.lastIn < DAY);
+
+export async function sendText(to, text, by = 'bot') {
+  const body = String(text || '').trim().slice(0, 4000);
+  const r = await post(to, { type: 'text', text: { preview_url: true, body } });
+  if (!r.ok) return r;
+  const id = r.data.messages && r.data.messages[0] && r.data.messages[0].id;
+  await addMessage(to, { id, dir: 'out', by, type: 'text', text: body, at: Date.now() });
+  await redis(count('out').concat(by === 'bot' ? count('bot') : []));
+  return { ok: true, id };
+}
+
+/* ---------- القوالب (رسايل Meta لازم توافق عليها) ---------- */
+export const TEMPLATES = {
+  received: { name: 'fixit_order_received', label: '🛒 استلمنا طلبك', category: 'UTILITY',
+    body: 'أهلاً {{1}} 👋\nاستلمنا طلبك رقم {{2}} من FixIt بإجمالي {{3}} جنيه.\nهنراجعه ونأكّده معاك في أقرب وقت.', ex: ['أحمد', 'ORD-335193', '4500'],
+    url: ['تابع طلبك', SITE_URL + '/track.html?number='] },
+  confirmed: { name: 'fixit_order_confirmed', label: '✅ طلبك اتأكد', category: 'UTILITY',
+    body: 'أهلاً {{1}}، طلبك رقم {{2}} من FixIt اتأكد ✅\nبنجهّزه دلوقتي وهنبلّغك أول ما يخرج للشحن.', ex: ['أحمد', 'ORD-335193'], url: ['تابع طلبك', SITE_URL + '/track.html?number='] },
+  shipped: { name: 'fixit_order_shipped', label: '🚚 طلبك اتشحن', category: 'UTILITY',
+    body: 'أهلاً {{1}}، طلبك رقم {{2}} من FixIt خرج للشحن 🚚\nبيانات الشحنة: {{3}}\nخلي موبايلك قريب علشان المندوب يوصلك.', ex: ['أحمد', 'ORD-335193', 'بوسطة 12345678'], url: ['تابع طلبك', SITE_URL + '/track.html?number='] },
+  delivered: { name: 'fixit_order_delivered', label: '📦 طلبك اتسلّم', category: 'UTILITY',
+    body: 'أهلاً {{1}}، طلبك رقم {{2}} من FixIt اتسلّم 📦\nلو فيه أي مشكلة في القطعة رد علينا هنا وهنحلّها.', ex: ['أحمد', 'ORD-335193'] },
+  cancelled: { name: 'fixit_order_cancelled', label: '❌ طلبك اتلغى', category: 'UTILITY',
+    body: 'أهلاً {{1}}، طلبك رقم {{2}} من FixIt اتلغى.\nلو عندك أي استفسار رد علينا هنا.', ex: ['أحمد', 'ORD-335193'] },
+  review: { name: 'fixit_order_review', label: '⭐ قيّم طلبك (بعد التسليم بـ 3 أيام)', category: 'UTILITY',
+    body: 'أهلاً {{1}}، نتمنى طلبك رقم {{2}} من FixIt يكون ركب تمام 🚗\nقولنا رأيك في القطع اللي استلمتها — دقيقة واحدة بس.', ex: ['أحمد', 'ORD-335193'], url: ['قيّم طلبك', SITE_URL + '/api/whatsapp?review='] },
+};
+export const fill = (tpl, params) => tpl.body.replace(/\{\{(\d)\}\}/g, (_, i) => params[i - 1] ?? '');
+export function templatePayload(ev) {
+  const t = TEMPLATES[ev];
+  const components = [{ type: 'BODY', text: t.body, example: { body_text: [t.ex] } }];
+  if (t.url) components.push({ type: 'BUTTONS', buttons: [{ type: 'URL', text: t.url[0], url: t.url[1] + '{{1}}', example: [t.url[1] + 'ORD-335193'] }] });
+  return { name: t.name, language: 'ar', category: t.category, components };
+}
+// حالة القوالب عند Meta: { fixit_order_received: { status, reason, category } }
+export const templateStates = () => getKV('wa_templates', {});
+export async function refreshTemplates() {
+  const r = await graph(`${wabaId()}/message_templates?fields=name,status,category,language,rejected_reason&limit=200`);
+  if (!r.ok) return r;
+  const names = new Set(Object.values(TEMPLATES).map((t) => t.name));
+  const states = {};
+  for (const x of r.data.data || []) if (names.has(x.name) && x.language === 'ar') states[x.name] = { status: x.status, category: x.category, reason: x.rejected_reason && x.rejected_reason !== 'NONE' ? x.rejected_reason : '' };
+  await setKV('wa_templates', states);
+  return { ok: true, states };
+}
+
+const reviewSig = (number) => {
+  const secret = process.env.AUTH_SECRET || process.env.ADMIN_TOKEN || '';
+  return secret ? crypto.createHmac('sha256', secret).update('review:' + String(number).toUpperCase()).digest('base64url').slice(0, 12) : '';
+};
+export function templateParams(ev, order) {
+  const first = String((order.customer && order.customer.name) || '').trim().split(/\s+/)[0].slice(0, 30) || 'صديقنا';
+  const p = [first, order.number];
+  if (ev === 'received') p.push(String(Math.round(Number(order.total) || 0)));
+  if (ev === 'shipped') p.push([order.tracking && order.tracking.courier, order.tracking && order.tracking.code].filter(Boolean).join(' ').replace(/\s+/g, ' ') || 'المندوب هيكلمك قبل التوصيل');
+  return p;
+}
+export async function sendTemplate(to, ev, order, by = 'auto') {
+  const t = TEMPLATES[ev];
+  const params = templateParams(ev, order);
+  const components = [{ type: 'body', parameters: params.map((x) => ({ type: 'text', text: x })) }];
+  if (t.url) components.push({ type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: ev === 'review' ? `${order.number}.${reviewSig(order.number)}` : order.number }] });
+  const r = await post(to, { type: 'template', template: { name: t.name, language: { code: 'ar' }, components } });
+  const id = r.ok && r.data.messages && r.data.messages[0] && r.data.messages[0].id;
+  const at = Date.now();
+  const log = { id: id || '', to, ev, order: order.number, name: (order.customer && order.customer.name) || '', at, by, error: r.ok ? undefined : r.error };
+  await redis([['LPUSH', 'wa:log', JSON.stringify(log)], ['LTRIM', 'wa:log', 0, 499], ...count(r.ok ? 'tpl' : 'failed')]);
+  if (r.ok) await addMessage(to, { id, dir: 'out', by, type: 'template', text: fill(t, params), at }, { name: (await getThread(to))?.name || log.name });
+  return r.ok ? { ok: true, id } : r;
+}
+
+// 📦 إشعار طلب أوتوماتيك — بيرجّع سبب لو مابعتش، وعمره ما بيوقّف الطلب نفسه
+export async function notifyOrder(order, ev) {
+  try {
+    if (!waReady() || !TEMPLATES[ev]) return { skipped: 'off' };
+    const s = await waSettings();
+    if (!s.on || !s.events[ev]) return { skipped: 'off' };
+    const to = waPhone(order.customer && order.customer.phone);
+    if (!to) return { skipped: 'phone' };
+    if (((await templateStates())[TEMPLATES[ev].name] || {}).status !== 'APPROVED') return { skipped: 'template' };
+    const t = await getThread(to);
+    if (t && t.optOut) return { skipped: 'optout' };
+    // مرة واحدة لكل حالة في كل طلب (حتى لو الموظف غيّر الحالة ورجّعها)
+    const key = `wa:sent:${order.number}:${ev}`;
+    if ((await redis([['SET', key, 1, 'NX', 'EX', KEEP]]))[0] !== 'OK') return { skipped: 'dup' };
+    const r = await sendTemplate(to, ev, order);
+    if (!r.ok) await redis([['DEL', key]]);
+    return r;
+  } catch (e) { console.warn('[wa] notify', e.message); return { ok: false, error: e.message }; }
+}
+export async function getLog(n = 200) {
+  const list = ((await redis([['LRANGE', 'wa:log', 0, n - 1]]))[0] || []).map(parse).filter(Boolean).map((m) => ({ ...m, dir: 'out' }));
+  return withStatus(list);
+}
+export async function getStats(days = 30) {
+  const ds = Array.from({ length: days }, (_, i) => cairoDay(Date.now() - (days - 1 - i) * DAY));
+  const rs = await redis(ds.map((d) => ['HGETALL', 'wa:d:' + d]));
+  return ds.map((d, i) => { const h = toObj(rs[i]); return { day: d, ...Object.fromEntries(['in', 'out', 'bot', 'tpl', 'delivered', 'read', 'failed'].map((k) => [k, Number(h[k]) || 0])) }; });
+}
+
+/* ---------- الـ Webhook ---------- */
+export function validSignature(raw, header) {
+  const secret = env('WHATSAPP_APP_SECRET');
+  if (!secret || !String(header || '').startsWith('sha256=')) return false;
+  const a = Buffer.from(crypto.createHmac('sha256', secret).update(raw).digest('hex'));
+  const b = Buffer.from(String(header).slice(7));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+export function validVerifyToken(t) {
+  const a = Buffer.from(env('WHATSAPP_VERIFY_TOKEN')), b = Buffer.from(String(t || ''));
+  return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+export async function saveStatus(st) {
+  if (!st || !st.id || !['delivered', 'read', 'failed'].includes(st.status)) return;
+  if (st.status === 'read') await saveStatus({ id: st.id, status: 'delivered' }); // اتقرت = وصلت، حتى لو إشعار الوصول ماجاش
+  const val = st.status === 'failed' ? errText((st.errors || [])[0]) : 1;
+  const [fresh] = await redis([['HSETNX', 'wa:s:' + st.id, st.status, val], ['EXPIRE', 'wa:s:' + st.id, KEEP]]);
+  if (Number(fresh) === 1) await redis(count(st.status)); // Meta ممكن تبعت نفس الحالة مرتين
+}
+export function readInbound(m) {
+  const type = m.type || 'unknown';
+  const media = m[type] && m[type].id ? { id: String(m[type].id), mime: m[type].mime_type || '', name: m[type].filename || '' } : undefined;
+  let text = '';
+  if (type === 'text') text = (m.text && m.text.body) || '';
+  else if (type === 'button') text = (m.button && m.button.text) || '';
+  else if (type === 'interactive') { const i = m.interactive || {}; text = (i.button_reply && i.button_reply.title) || (i.list_reply && i.list_reply.title) || ''; }
+  else if (type === 'location' && m.location) text = `📍 https://maps.google.com/?q=${Number(m.location.latitude)},${Number(m.location.longitude)}`;
+  else if (m[type] && m[type].caption) text = m[type].caption;
+  return { id: m.id, dir: 'in', type, text: String(text).slice(0, 4000), media, at: (Number(m.timestamp) || 0) * 1000 || Date.now() };
+}
+export async function saveInbound(m, name) {
+  const phone = String(m.from || '').replace(/\D/g, '');
+  if (!phone || !m.id) return null;
+  // Meta بتعيد نفس الرسالة لو اتأخرنا — مانسجّلهاش مرتين
+  if ((await redis([['SET', 'wa:seen:' + m.id, 1, 'NX', 'EX', 7 * 86400]]))[0] !== 'OK') return null;
+  try {
+    const msg = readInbound(m);
+    const word = msg.text.trim().toLowerCase().replace(/[أإ]/g, 'ا');
+    const patch = { lastIn: msg.at };
+    if (name) patch.name = String(name).slice(0, 60);
+    if (['ايقاف', 'stop', 'unsubscribe', 'الغاء الاشتراك'].includes(word)) patch.optOut = true;
+    if (['تشغيل', 'start'].includes(word)) patch.optOut = false;
+    const thread = await addMessage(phone, msg, patch);
+    await redis([['HINCRBY', 'wa:unread', phone, 1], ...count('in')]);
+    return { phone, msg, thread, optWord: 'optOut' in patch };
+  } catch (e) { await redis([['DEL', 'wa:seen:' + m.id]]).catch(() => {}); throw e; }
+}
