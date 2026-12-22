@@ -11,7 +11,7 @@ export function aiEnabled() { return Boolean(KEY()); }
 
 // data URL صورة → صيغة Gemini (inline base64)
 function dataUrlToInline(u) {
-  const m = /^data:([^;]+);base64,(.*)$/i.exec(u || '');
+  const m = /^data:([^;,]+)(?:;[^,]*)?;base64,(.*)$/i.exec(u || '');
   return m ? { inline_data: { mime_type: m[1], data: m[2] } } : null;
 }
 

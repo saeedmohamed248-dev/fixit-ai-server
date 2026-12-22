@@ -1,6 +1,6 @@
-// 💬 لوحة واتساب في الأدمن: محادثات · إشعارات الطلبات · أرقام · الرسايل · البوت · الربط
+// 💬 لوحة واتساب في الأدمن: محادثات · إشعارات الطلبات · أرقام · الرسايل · التشغيل · الربط (البوتات في admin-team.js)
 // بتستخدم أدوات admin.html (api, esc, toast, authHeaders, can, setNavBadge, STATUS_AR, money)
-/* global api, esc, toast, authHeaders, can, setNavBadge, STATUS_AR, money, ME */
+/* global container, api, esc, toast, authHeaders, can, setNavBadge, STATUS_AR, money, ME */
 let waTab = 'chats', waOpen = null, waTimer = null, waFilter = 'all', waQ = '';
 const waGet = (q) => api('/whatsapp?' + q, { headers: authHeaders() });
 const waPost = (b) => api('/whatsapp', { method: 'POST', headers: authHeaders(), body: JSON.stringify(b) });
@@ -10,6 +10,8 @@ const waTime = (t) => { const d = new Date(t), day = (x) => x.toDateString(); re
 const WA_ST = { sent: '✓ اتبعتت', delivered: '✓✓ وصلت', read: '👁 اتقرت', failed: '⚠️ ماوصلتش' };
 const WA_TPL = { APPROVED: ['✅ متوافق عليها', 'st-confirmed'], PENDING: ['⏳ بتتراجع', 'st-new'], REJECTED: ['❌ مرفوضة', 'st-cancelled'], PAUSED: ['⏸ موقوفة مؤقتاً', 'st-cancelled'], DISABLED: ['⛔ متقفلة', 'st-cancelled'], NONE: ['لسه ماتقدمتش', 'st-delivered'] };
 
+const WA_BY = { bot: '💬 بوت العملاء', auto: '📦 أوتوماتيك', manager: '👨‍💼 المدير', staffbot: '👷 بوت الموظفين', buyer: '🏪 المشتريات', follow: '⏰ المتابعة' };
+
 function startWaPulse() {
   if (startWaPulse.t || !can('whatsapp')) return;
   const tick = async () => { if (document.hidden) return; try { setNavBadge('whatsapp', (await waGet('view=badge')).unread); } catch {} };
@@ -18,7 +20,7 @@ function startWaPulse() {
 
 function loadWhatsApp() {
   const box = document.getElementById('tab-content');
-  const tabs = [['chats', '💬 المحادثات'], ['log', '📦 إشعارات الطلبات'], ['stats', '📊 الأرقام']].concat(ME.owner ? [['tpl', '📝 الرسايل'], ['bot', '🤖 البوت والتشغيل'], ['link', '🔗 الربط']] : []);
+  const tabs = [['chats', '💬 المحادثات'], ['log', '📦 إشعارات الطلبات'], ['stats', '📊 الأرقام']].concat(ME.owner ? [['tpl', '📝 الرسايل'], ['bot', '⚙️ التشغيل'], ['link', '🔗 الربط']] : []);
   if (!tabs.some(([k]) => k === waTab)) waTab = 'chats';
   box.innerHTML = `<div class="wa-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-wt="${k}" aria-selected="${k === waTab}" class="${k === waTab ? 'on' : ''}">${l}</button>`).join('')}</div><div id="wa-body"><div class="spinner">جاري التحميل...</div></div>`;
   box.querySelectorAll('[data-wt]').forEach((b) => { b.onclick = () => { waTab = b.dataset.wt; loadWhatsApp(); }; });
@@ -63,7 +65,7 @@ async function waChats(body) {
     chat.innerHTML = `<div class="wa-head"><button class="btn btn-sm btn-outline wa-back">→ رجوع</button><div><b>${t.name ? esc(t.name) : waPh(t.phone)}</b><small>${waPh(t.phone)}${t.optOut ? ' · 🔕 موقّف الإشعارات' : ''}</small></div>
         ${t.needs ? '<button class="btn btn-sm btn-green" id="wa-done">✓ خلصت</button>' : ''}<button class="btn btn-sm btn-outline" id="wa-bot">${paused ? '🤖 رجّع البوت' : '✋ وقّف البوت هنا'}</button></div>
       ${d.orders.length ? `<div class="wa-orders">${d.orders.map((o) => `<span class="status-pill st-${esc(o.status)}"><span dir="ltr">${esc(o.number)}</span> · ${STATUS_AR[o.status] || ''} · ${money(o.total)}</span>`).join('')}</div>` : ''}
-      <div class="wa-msgs">${d.messages.map((m) => `<div class="wa-m ${m.dir === 'in' ? '' : 'out'}">${m.media ? `<button class="btn btn-sm btn-outline" data-media="${esc(m.media.id)}">${{ image: '📷 اعرض الصورة', audio: '🎤 شغّل الصوت', video: '🎬 اعرض الفيديو' }[m.type] || '📄 افتح الملف'}</button>` : ''}${m.text ? esc(m.text) : m.media ? '' : 'رسالة من نوع مش مدعوم'}<small class="${m.status === 'failed' ? 'bad' : ''}">${waTime(m.at)}${m.dir === 'in' ? '' : ` · ${m.by === 'bot' ? '🤖 البوت' : m.by === 'auto' ? '📦 أوتوماتيك' : '👤 ' + esc(m.by || '')} · ${WA_ST[m.status] || ''}${m.error ? ': ' + esc(m.error) : ''}`}</small></div>`).join('')}</div>
+      <div class="wa-msgs">${d.messages.map((m) => `<div class="wa-m ${m.dir === 'in' ? '' : 'out'}">${m.media ? `<button class="btn btn-sm btn-outline" data-media="${esc(m.media.id)}">${{ image: '📷 اعرض الصورة', audio: '🎤 شغّل الصوت', video: '🎬 اعرض الفيديو' }[m.type] || '📄 افتح الملف'}</button>` : ''}${m.text ? esc(m.text) : m.media || m.payload ? (m.payload ? '👆 داس زرار' : '') : 'رسالة من نوع مش مدعوم'}${m.heard ? `<small>${m.type === 'audio' ? '🎤' : '👁'} ${esc(m.heard)}</small>` : ''}${m.buttons ? `<small>${m.buttons.map((x) => `[ ${esc(x)} ]`).join(' ')}</small>` : ''}<small class="${m.status === 'failed' ? 'bad' : ''}">${waTime(m.at)}${m.dir === 'in' ? '' : ` · ${WA_BY[m.by] || '👤 ' + esc(m.by || '')} · ${WA_ST[m.status] || ''}${m.error ? ': ' + esc(m.error) : ''}`}</small></div>`).join('')}</div>
       ${t.window ? '<div class="wa-send"><textarea id="wa-text" aria-label="الرد" placeholder="اكتب ردك..." maxlength="4000"></textarea><button class="btn btn-green" id="wa-go">ابعت</button></div>' : '<div class="note" style="border-radius:0">عدّى 24 ساعة على آخر رسالة من العميل. واتساب مابيسمحش برد عادي لحد ما يكتبلك تاني.</div>'}`;
     const ms = chat.querySelector('.wa-msgs'); ms.scrollTop = atEnd ? ms.scrollHeight : top;
     const ta = chat.querySelector('#wa-text'); if (ta) { ta.value = typed; if (focus) ta.focus(); }
@@ -111,22 +113,22 @@ async function waStats(body) {
 async function waTemplates(body) {
   const d = await waGet('view=overview');
   body.innerHTML = `<div class="sh-toolbar"><p class="muted" style="font-size:14px;margin:0;max-width:60ch">دي الرسايل اللي بتتبعت لوحدها. Meta لازم توافق على كل واحدة الأول، واللي لسه ماتوافقش عليها مش بتتبعت.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm btn-outline" id="wa-ref">🔄 حدّث الحالة</button><button class="btn btn-sm btn-green" id="wa-sub">📤 قدّم الرسايل لـ Meta</button></div></div>
-    ${d.templates.map((t) => { const [l, c] = WA_TPL[t.status] || [t.status, 'st-delivered']; return `<div class="panel"><div class="wa-sw" style="padding:0;border:0;justify-content:space-between"><label style="display:flex;gap:10px"><input type="checkbox" data-ev="${t.ev}" ${d.settings.events[t.ev] ? 'checked' : ''}><b>${t.label}</b></label><span class="status-pill ${c}">${esc(l)}</span></div><div class="wa-tpl">${esc(t.text)}${t.button ? `\n\n🔗 ${esc(t.button)}` : ''}</div>${t.reason ? `<small class="muted">سبب Meta: ${esc(t.reason)}</small>` : ''}${t.category === 'MARKETING' ? '<small class="muted">Meta حسبتها رسالة إعلانية، فسعرها أعلى من إشعارات الطلبات. شيل العلامة لو مش عايزها.</small>' : ''}</div>`; }).join('')}`;
+    ${d.templates.map((t) => { const [l, c] = WA_TPL[t.status] || [t.status, 'st-delivered']; return `<div class="panel"><div class="wa-sw" style="padding:0;border:0;justify-content:space-between">${t.team ? `<b>${t.label}</b>` : `<label style="display:flex;gap:10px"><input type="checkbox" data-ev="${t.ev}" ${d.settings.events[t.ev] ? 'checked' : ''}><b>${t.label}</b></label>`}<span class="status-pill ${c}">${esc(l)}</span></div><div class="wa-tpl">${esc(t.text)}${t.button ? `\n\n🔗 ${esc(t.button)}` : ''}</div>${t.reason ? `<small class="muted">سبب Meta: ${esc(t.reason)}</small>` : ''}${t.category === 'MARKETING' ? '<small class="muted">Meta حسبتها رسالة إعلانية، فسعرها أعلى من إشعارات الطلبات. </small>' : ''}</div>`; }).join('')}`;
   waBtn(body.querySelector('#wa-ref'), async () => { await waPost({ action: 'refreshTemplates' }); loadWhatsApp(); });
   waBtn(body.querySelector('#wa-sub'), async () => { const r = await waPost({ action: 'submitTemplates' }); toast(r.failed.length ? '⚠️ ' + r.failed.join(' | ') : r.sent ? `✓ اتقدم ${r.sent} رسايل` : 'كل الرسايل متقدمة قبل كده'); loadWhatsApp(); });
   body.querySelectorAll('[data-ev]').forEach((c) => { c.onchange = async () => { try { await waPost({ action: 'settings', events: { [c.dataset.ev]: c.checked } }); toast('✓ اتحفظ'); } catch (e) { c.checked = !c.checked; toast('⚠️ ' + e.message); } }; });
 }
 
-/* ---------- البوت والتشغيل ---------- */
+/* ---------- التشغيل ---------- */
 async function waBot(body) {
-  const d = await waGet('view=overview'), s = d.settings, ok = d.templates.filter((t) => t.status === 'APPROVED').length;
+  const d = await waGet('view=overview'), s = d.settings, tp = d.templates.filter((t) => !t.team), ok = tp.filter((t) => t.status === 'APPROVED').length;
   body.innerHTML = `<div class="panel">
-      <div class="wa-sw"><input type="checkbox" id="wa-on" ${s.on ? 'checked' : ''}><label for="wa-on">📦 إشعارات الطلبات الأوتوماتيك<small>${ok ? `${ok} من ${d.templates.length} رسايل متوافق عليها.` : 'لسه مفيش رسايل متوافق عليها من Meta، فمش هيتبعت حاجة حتى لو شغّلتها.'}</small></label></div>
-      <div class="wa-sw"><input type="checkbox" id="wa-bt" ${s.bot ? 'checked' : ''} ${d.ai ? '' : 'disabled'}><label for="wa-bt">🤖 البوت يرد على العملاء<small>${d.ai ? 'بيرد من منتجات الموقع وأسعارها. لو مش متأكد، أو العميل بعت صورة أو شكوى، بيحوّلها لموظف وبيبعتلكم إشعار. ولما موظف يرد، البوت بيسكت 12 ساعة في المحادثة دي.' : 'محتاج GEMINI_API_KEY في Vercel.'}</small></label></div>
-      <div style="padding-top:14px"><label for="wa-notes">تعليمات للبوت (مواعيد العمل، التوصيل، حاجات مايقولهاش...)</label><textarea id="wa-notes" rows="6" maxlength="3000" placeholder="مثال: بنشتغل من 12 الضهر لـ 11 بالليل. الشحن للقاهرة خلال يومين.">${esc(s.botNotes)}</textarea><button class="btn btn-green" id="wa-save" style="margin-top:10px">💾 حفظ التعليمات</button></div></div>`;
+      <div class="wa-sw"><input type="checkbox" id="wa-on" ${s.on ? 'checked' : ''}><label for="wa-on">📦 إشعارات الطلبات للعملاء<small>${ok ? `${ok} من ${tp.length} رسايل متوافق عليها.` : 'لسه مفيش رسايل متوافق عليها من Meta، فمش هيتبعت حاجة حتى لو شغّلتها.'}</small></label></div>
+      <div class="wa-sw" style="border:0"><input type="checkbox" id="wa-inv" ${s.autoInvoice ? 'checked' : ''}><label for="wa-inv">🔗 تسجيل الطلب المؤكد في موس تك لوحده<small>أول ما تأكّد طلب الموقع، فاتورته تتعتمد في موس تك: المخزون يتخصم والمبلغ يتسجّل على العميل. التحصيل بتسجّله هناك. لو فيه نقص أو قطعة مش متسجلة بتفضل مسودة ويوصلك إشعار.</small></label></div></div>
+    <p class="muted" style="font-size:14px">تشغيل البوتات وتعليماتها في قسم <a href="#bots" id="wa-gob">🏢 شركة البوتات</a>.</p>`;
   const sw = (id, k) => { const c = body.querySelector(id); c.onchange = async () => { try { await waPost({ action: 'settings', [k]: c.checked }); toast(c.checked ? '✓ اشتغل' : '✓ وقف'); } catch (e) { c.checked = !c.checked; toast('⚠️ ' + e.message); } }; };
-  sw('#wa-on', 'on'); sw('#wa-bt', 'bot');
-  waBtn(body.querySelector('#wa-save'), async () => { await waPost({ action: 'settings', botNotes: body.querySelector('#wa-notes').value }); toast('✓ اتحفظ'); });
+  sw('#wa-on', 'on'); sw('#wa-inv', 'autoInvoice');
+  body.querySelector('#wa-gob').onclick = (e) => { e.preventDefault(); container.querySelector('.sh-nav-item[data-tab="bots"]')?.click(); };
 }
 
 /* ---------- الربط ---------- */

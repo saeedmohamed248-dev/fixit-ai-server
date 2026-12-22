@@ -43,6 +43,7 @@ function memCmd([op, key, ...a]) {
     case 'LTRIM': mem.set(key, cut(list(), a[0], a[1])); return 'OK';
     case 'LRANGE': return cut(mem.get(key) || [], a[0], a[1]);
     case 'SET': if (a.includes('NX') && mem.has(key)) return null; mem.set(key, String(a[0])); return 'OK';
+    case 'GET': return mem.get(key) ?? null;
     case 'DEL': return mem.delete(key) ? 1 : 0;
     default: return 1; // EXPIRE
   }
@@ -58,15 +59,36 @@ const KEEP = 180 * 86400; // المحادثات بتتمسح لوحدها بعد
 const count = (field, n = 1) => [['HINCRBY', 'wa:d:' + cairoDay(), field, n], ['EXPIRE', 'wa:d:' + cairoDay(), 100 * 86400]];
 
 export const EVENTS = ['received', 'confirmed', 'shipped', 'delivered', 'cancelled', 'review'];
-const DEFAULTS = { on: false, events: Object.fromEntries(EVENTS.map((e) => [e, true])), bot: false, botNotes: '' };
+// 🧠 فريق البوتات — كله مقفول لحد ما المالك يشغّله، وأي سعر محتاج موافقته افتراضياً
+const TEAM = {
+  manager: false, staff: false, buyer: false, follow: false, accountant: false, ops: false, cs: false, // مين شغّال (بوت العملاء = bot)
+  salesName: 'نور', staffNotes: '', buyerNotes: '',
+  from: 12, to: 23,                       // مواعيد كلام البوتات مع التجار والموظفين (القاهرة)
+  waitStaff: 20, waitTraders: 120, remind: 45, maxReminders: 1, perCase: 5, dayCap: 100,
+  markup: 20, minProfit: 0, roundTo: 10, approval: 'owner', autoMax: 5000,
+  fromSite: true, autoOrder: false, report: true, reportHour: 22,
+  csWait: 20, usdRate: 0,                 // دقايق قبل ما نصعّد عميل مستني · سعر الدولار للمصاريف (0 = لسه ماتحطش)
+};
+const LIMITS = { from: [0, 23], to: [1, 24], waitStaff: [5, 1440], waitTraders: [10, 4320], remind: [10, 1440], maxReminders: [0, 3], perCase: [1, 15], dayCap: [1, 1000], markup: [0, 300], minProfit: [0, 1e6], roundTo: [1, 1000], autoMax: [0, 1e7], reportHour: [0, 23], csWait: [5, 600], usdRate: [0, 1000] };
+const DEFAULTS = { on: false, events: Object.fromEntries(EVENTS.map((e) => [e, true])), bot: false, botNotes: '', paused: false, autoInvoice: true, team: TEAM };
 export async function waSettings() {
   const s = (await getKV('wa_settings', null)) || {};
-  return { ...DEFAULTS, ...s, events: { ...DEFAULTS.events, ...(s.events || {}) } };
+  return { ...DEFAULTS, ...s, events: { ...DEFAULTS.events, ...(s.events || {}) }, team: { ...TEAM, ...(s.team || {}) } };
 }
 export async function saveWaSettings(b) {
   const cur = await waSettings();
   if ('on' in b) cur.on = b.on === true;
   if ('bot' in b) cur.bot = b.bot === true;
+  if ('paused' in b) cur.paused = b.paused === true;
+  if ('autoInvoice' in b) cur.autoInvoice = b.autoInvoice === true;
+  if (b.team && typeof b.team === 'object') for (const [k, def] of Object.entries(TEAM)) {
+    if (!(k in b.team)) continue;
+    const v = b.team[k];
+    if (typeof def === 'boolean') cur.team[k] = v === true;
+    else if (LIMITS[k]) { const n = Math.round(Number(v)); if (v !== '' && Number.isFinite(n)) cur.team[k] = Math.min(LIMITS[k][1], Math.max(LIMITS[k][0], n)); }
+    else if (k === 'approval') cur.team[k] = v === 'auto' ? 'auto' : 'owner';
+    else cur.team[k] = String(v || '').trim().slice(0, k === 'salesName' ? 30 : 2000);
+  }
   if ('botNotes' in b) cur.botNotes = String(b.botNotes || '').slice(0, 3000);
   if (b.events && typeof b.events === 'object') for (const e of EVENTS) if (e in b.events) cur.events[e] = b.events[e] === true;
   await setKV('wa_settings', cur);
@@ -132,8 +154,12 @@ export async function withStatus(msgs) {
   return msgs;
 }
 export async function getMessages(phone, n = 100) {
-  return (await redis([['LRANGE', 'wa:m:' + phone, -n, -1]]))[0]?.map(parse).filter(Boolean) || [];
+  const [list, heard] = await redis([['LRANGE', 'wa:m:' + phone, -n, -1], ['HGETALL', 'wa:heard:' + phone]]);
+  const h = toObj(heard);
+  return (list || []).map(parse).filter(Boolean).map((m) => (h[m.id] ? { ...m, heard: h[m.id] } : m));
 }
+// الكلام اللي في الرسالة الصوتية أو الصورة
+export const saveHeard = (phone, id, text) => redis([['HSET', 'wa:heard:' + phone, id, text], ['EXPIRE', 'wa:heard:' + phone, KEEP]]);
 export async function listThreads() {
   const [all, unread] = (await redis([['HGETALL', 'wa:threads'], ['HGETALL', 'wa:unread']])).map(toObj);
   const now = Date.now();
@@ -142,6 +168,7 @@ export async function listThreads() {
   if (old.length) await redis(old.flatMap((t) => [['HDEL', 'wa:threads', t.phone], ['HDEL', 'wa:unread', t.phone]]));
   return list.filter((t) => !old.includes(t)).map((t) => ({ ...t, unread: Number(unread[t.phone]) || 0 })).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
 }
+export const BOTS = ['bot', 'manager', 'staffbot', 'buyer', 'follow'];
 export const inWindow = (t) => Boolean(t && t.lastIn && Date.now() - t.lastIn < DAY);
 
 export async function sendText(to, text, by = 'bot') {
@@ -150,8 +177,28 @@ export async function sendText(to, text, by = 'bot') {
   if (!r.ok) return r;
   const id = r.data.messages && r.data.messages[0] && r.data.messages[0].id;
   await addMessage(to, { id, dir: 'out', by, type: 'text', text: body, at: Date.now() });
-  await redis(count('out').concat(by === 'bot' ? count('bot') : []));
+  await redis(count('out').concat(BOTS.includes(by) ? count('bot') : []));
   return { ok: true, id };
+}
+// رسالة بزراير (لحد 3) — جوه نافذة الـ 24 ساعة بس. buttons = [[id, title]]
+export async function sendButtons(to, text, buttons, by) {
+  const r = await post(to, { type: 'interactive', interactive: { type: 'button', body: { text: String(text).slice(0, 1000) }, action: { buttons: buttons.slice(0, 3).map(([id, title]) => ({ type: 'reply', reply: { id, title: title.slice(0, 20) } })) } } });
+  if (!r.ok) return r;
+  const id = r.data.messages && r.data.messages[0] && r.data.messages[0].id;
+  await addMessage(to, { id, dir: 'out', by, type: 'text', text: String(text).slice(0, 1000), buttons: buttons.map((x) => x[1]), at: Date.now() });
+  await redis(count('out').concat(count('bot')));
+  return { ok: true, id };
+}
+// علامة «اتقرت» + «بيكتب…» وإحنا بنجهّز الرد
+export const markTyping = (id) => graph(phoneId() + '/messages', { method: 'POST', body: { messaging_product: 'whatsapp', status: 'read', message_id: id, typing_indicator: { type: 'text' } }, timeout: 4000 }).catch(() => {});
+export async function fetchMedia(id, max = 3e6) {
+  const r = await graph(`${id}?phone_number_id=${phoneId()}`);
+  if (!r.ok) return r;
+  const mime = String(r.data.mime_type || '').split(';')[0];
+  if (Number(r.data.file_size) > max) return { ok: false, big: true, mime, error: 'الملف كبير' };
+  const f = await fetch(r.data.url, { headers: { Authorization: 'Bearer ' + env('WHATSAPP_TOKEN') }, signal: AbortSignal.timeout(15000) });
+  if (!f.ok) return { ok: false, error: 'الملف مش متاح عند Meta (بيتمسح بعد فترة)' };
+  return { ok: true, mime, data: Buffer.from(await f.arrayBuffer()).toString('base64') };
 }
 
 /* ---------- القوالب (رسايل Meta لازم توافق عليها) ---------- */
@@ -169,12 +216,26 @@ export const TEMPLATES = {
     body: 'أهلاً {{1}}، طلبك رقم {{2}} من FixIt اتلغى.\nلو عندك أي استفسار رد علينا هنا.', ex: ['أحمد', 'ORD-335193'] },
   review: { name: 'fixit_order_review', label: '⭐ قيّم طلبك (بعد التسليم بـ 3 أيام)', category: 'UTILITY',
     body: 'أهلاً {{1}}، نتمنى طلبك رقم {{2}} من FixIt يكون ركب تمام 🚗\nقولنا رأيك في القطع اللي استلمتها — دقيقة واحدة بس.', ex: ['أحمد', 'ORD-335193'], url: ['قيّم طلبك', SITE_URL + '/api/whatsapp?review='] },
+  // 🧠 رسايل الفريق (أول رسالة لتاجر أو موظف لازم تبقى قالب متوافق عليه)
+  t_rfq: { team: true, name: 'fixit_trader_price_request', label: '🏪 طلب سعر من تاجر', category: 'UTILITY',
+    body: 'السلام عليكم {{1}}، مع حضرتك المشتريات في FixIt لقطع غيار BMW وMINI.\nمحتاجين سعر القطعة دي: {{2}}\nالعربية: {{3}}\nلو متوفرة ياريت تبعتلنا السعر وحالتها جديدة ولا مستعملة.', ex: ['أستاذ محمود', 'مساعد أمامي يمين (1)', 'BMW F30 2015'], qr: ['متوفرة', 'مش متوفرة'] },
+  t_staff: { team: true, name: 'fixit_staff_stock_check', label: '👷 سؤال موظف عن قطعة', category: 'UTILITY',
+    body: 'أهلاً {{1}}، فيه عميل بيسأل على قطعة مش ظاهرة على الموقع: {{2}}\nالعربية: {{3}}\nمتوفرة عندنا في الفرع؟', ex: ['مصطفى', 'مساعد أمامي يمين (1)', 'BMW F30 2015'], qr: ['متوفرة', 'مش متوفرة'] },
+  t_remind: { team: true, name: 'fixit_request_reminder', label: '⏰ تذكير بطلب مستني رد', category: 'UTILITY',
+    body: 'أهلاً {{1}}، لسه مستنيين رد حضرتك على القطعة دي: {{2}}\nالعربية: {{3}}\nمتوفرة ولا نقفل الطلب؟', ex: ['أستاذ محمود', 'مساعد أمامي يمين (1)', 'BMW F30 2015'], qr: ['متوفرة', 'مش متوفرة'] },
+  t_approve: { team: true, name: 'fixit_price_approval', label: '👑 موافقة المالك على سعر', category: 'UTILITY',
+    body: 'طلب قطعة رقم {{1}} مستني موافقتك.\nالقطعة: {{2}}\nأحسن تكلفة: {{3}}\nالسعر المقترح للعميل: {{4}} جنيه\nتوافق نبعته للعميل؟', ex: ['Q-1001', 'مساعد أمامي يمين — BMW F30', '1500 من محمود', '1800'], qr: ['موافق', 'ارفض'] },
+  t_quote: { team: true, name: 'fixit_part_quote', label: '💰 سعر القطعة جاهز للعميل', category: 'UTILITY',
+    body: 'أهلاً {{1}}، القطعة اللي طلبتها من FixIt متوفرة: {{2}}\nالسعر: {{3}} جنيه.\nرد علينا هنا لو تحب نحجزهالك.', ex: ['أحمد', 'مساعد أمامي يمين — BMW F30', '1800'] },
+  t_report: { team: true, name: 'fixit_daily_report', label: '📊 تقرير المالك اليومي', category: 'UTILITY',
+    body: 'تقرير FixIt ليوم {{1}}:\n{{2}}\nرد على الرسالة دي لو عايز تفاصيل.', ex: ['23 ديسمبر', '4 طلبات قطع • 2 اتسعّروا • 1 اتباع'] },
 };
 export const fill = (tpl, params) => tpl.body.replace(/\{\{(\d)\}\}/g, (_, i) => params[i - 1] ?? '');
 export function templatePayload(ev) {
   const t = TEMPLATES[ev];
   const components = [{ type: 'BODY', text: t.body, example: { body_text: [t.ex] } }];
   if (t.url) components.push({ type: 'BUTTONS', buttons: [{ type: 'URL', text: t.url[0], url: t.url[1] + '{{1}}', example: [t.url[1] + 'ORD-335193'] }] });
+  if (t.qr) components.push({ type: 'BUTTONS', buttons: t.qr.map((text) => ({ type: 'QUICK_REPLY', text })) });
   return { name: t.name, language: 'ar', category: t.category, components };
 }
 // حالة القوالب عند Meta: { fixit_order_received: { status, reason, category } }
@@ -212,6 +273,21 @@ export async function sendTemplate(to, ev, order, by = 'auto') {
   await redis([['LPUSH', 'wa:log', JSON.stringify(log)], ['LTRIM', 'wa:log', 0, 499], ...count(r.ok ? 'tpl' : 'failed')]);
   if (r.ok) await addMessage(to, { id, dir: 'out', by, type: 'template', text: fill(t, params), at }, { name: (await getThread(to))?.name || log.name });
   return r.ok ? { ok: true, id } : r;
+}
+
+// قالب من قوالب الفريق. payloads = اللي بيرجعلنا لما يدوس كل زرار
+export async function sendTeamTemplate(to, key, params, payloads = [], by = 'manager') {
+  const t = TEMPLATES[key];
+  if (((await templateStates())[t.name] || {}).status !== 'APPROVED') return { ok: false, error: `رسالة «${t.label}» لسه Meta ماوافقتش عليها`, waiting: true };
+  // Meta بترفض السطور الجديدة والمسافات الكتير جوه المتغيرات
+  const clean = params.map((x) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, 500) || '—');
+  const components = [{ type: 'body', parameters: clean.map((text) => ({ type: 'text', text })) }, ...payloads.map((payload, i) => ({ type: 'button', sub_type: 'quick_reply', index: String(i), parameters: [{ type: 'payload', payload }] }))];
+  const r = await post(to, { type: 'template', template: { name: t.name, language: { code: 'ar' }, components } });
+  if (!r.ok) { await redis(count('failed')); return r; }
+  const id = r.data.messages && r.data.messages[0] && r.data.messages[0].id;
+  await addMessage(to, { id, dir: 'out', by, type: 'template', text: fill(t, clean), buttons: t.qr, at: Date.now() });
+  await redis(count('tpl'));
+  return { ok: true, id };
 }
 
 // 📦 إشعار طلب أوتوماتيك — بيرجّع سبب لو مابعتش، وعمره ما بيوقّف الطلب نفسه
@@ -271,7 +347,8 @@ export function readInbound(m) {
   else if (type === 'interactive') { const i = m.interactive || {}; text = (i.button_reply && i.button_reply.title) || (i.list_reply && i.list_reply.title) || ''; }
   else if (type === 'location' && m.location) text = `📍 https://maps.google.com/?q=${Number(m.location.latitude)},${Number(m.location.longitude)}`;
   else if (m[type] && m[type].caption) text = m[type].caption;
-  return { id: m.id, dir: 'in', type, text: String(text).slice(0, 4000), media, at: (Number(m.timestamp) || 0) * 1000 || Date.now() };
+  const payload = (m.button && m.button.payload) || (m.interactive && m.interactive.button_reply && m.interactive.button_reply.id) || undefined;
+  return { id: m.id, dir: 'in', type, text: String(text).slice(0, 4000), media, payload: payload && String(payload).slice(0, 100), ctx: (m.context && m.context.id) || undefined, at: (Number(m.timestamp) || 0) * 1000 || Date.now() };
 }
 export async function saveInbound(m, name) {
   const phone = String(m.from || '').replace(/\D/g, '');

@@ -13,6 +13,7 @@ import { applyToNewOrder, onOrderStatus, onOrderReturn, willEarnCashback } from 
 import { pushAdmins } from '../push.js';
 import { pushOrderStatus } from '../autopush.js';
 import { notifyOrder } from '../whatsapp.js';
+import { sendNewOrder, syncOrderStatus } from '../mousstec.js';
 
 // 📣 مصدر الطلب (أول إعلان/لينك جاب العميل) — علشان تقرير «أنهي إعلان بيجيب فلوس»
 // 🔎 رقم الطلب والموبايل زي ما العميل بيكتبهم: «Ord- 335193» أو «335193» أو «ord335193» كلهم = ORD-335193
@@ -143,6 +144,25 @@ async function applyReturn(order, entry, { method, amount, restock, by }) {
   try { entry.restored = await restoreBenefits(order, share); } catch (e) { console.warn('restore', e.message); }
   order.timeline = (order.timeline || []).concat({ s: 'returned', at: entry.decidedAt, by: by || 'الإدارة', amt: method === 'none' ? 0 : amount }).slice(-20);
   return { credited, hasAccount };
+}
+// 🧾 طلب من فريق واتساب: قطعة اتجابت مخصوص للعميل (مش من منتجات الموقع، فمفيش مخزون يتخصم)
+export async function createSourcedOrder({ name, phone, city, address, item, notes, ref }) {
+  const orders = await getOrders();
+  const dup = orders.find((o) => o.caseRef === ref && o.status !== 'cancelled');
+  if (dup) return dup;
+  const total = item.price * item.qty;
+  const order = {
+    id: 'o' + Date.now(), number: 'ORD-' + String(Date.now()).slice(-6), createdAt: new Date().toISOString(), status: 'new',
+    customer: { name, phone, city: city || '', address }, userId: null, email: '', notes: notes || '', payment: 'cod',
+    items: [{ id: '', sku: '', name: item.name, condition: item.condition || undefined, price: item.price, qty: item.qty }],
+    subtotal: total, discount: 0, coupon: '', pointsUsed: 0, creditUsed: 0, total, source: 'whatsapp', caseRef: ref,
+  };
+  orders.unshift(order);
+  await saveOrders(orders);
+  await logActivity('order', `💬 طلب من واتساب ${order.number} (${ref}) — ${name} — ${total} ج.م`);
+  await notifyOrder(order, 'received');
+  await sendNewOrder(order);
+  return order;
 }
 const PAYMENTS = ['cod', 'deposit', 'instapay', 'wallet', 'card', 'installments'];
 
@@ -638,19 +658,7 @@ export default async function handler(req, res) {
         (order.payment === 'deposit' ? ` — عربون ${order.deposit} والباقي ${order.balanceDue} عند الاستلام` : ''));
 
       // إرسال الطلب لسيستم موس تك (لو الربط مفعّل) — كفاتورة مسودة تتأكد من هناك
-      if (process.env.MOUSSTEC_WEBHOOK_URL && process.env.MOUSSTEC_SECRET) {
-        try {
-          await fetch(process.env.MOUSSTEC_WEBHOOK_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Sync-Secret': process.env.MOUSSTEC_SECRET },
-            body: JSON.stringify(order),
-            signal: AbortSignal.timeout(6000),
-          });
-          await logActivity('sync', `📤 الطلب ${order.number} اتبعت لموس تك كفاتورة مسودة`);
-        } catch {
-          await logActivity('sync', `⚠️ فشل إرسال الطلب ${order.number} لموس تك — سجّله يدوياً`);
-        }
-      }
+      await sendNewOrder(order);
 
       return res.status(201).json(order);
     }
@@ -694,7 +702,7 @@ export default async function handler(req, res) {
       if (req.query.mine) {
         const session = getUser(req);
         if (!session) return res.status(401).json({ error: 'سجّل دخول الأول' });
-        return res.status(200).json(orders.filter((o) => o.userId === session.uid));
+        return res.status(200).json(orders.filter((o) => o.userId === session.uid).map(({ mousstec, ...o }) => o));
       }
 
       // كل الطلبات — إدارة
@@ -886,6 +894,8 @@ export default async function handler(req, res) {
       if (statusChanged) try { await pushOrderStatus(order, status); } catch {}
       // 💬 واتساب بالحالة الجديدة (لو متفعّل من اللوحة)
       if (statusChanged) await notifyOrder(order, status);
+      // 🔗 مؤكد → الفاتورة تتسجّل في موس تك لوحدها
+      if (statusChanged) await syncOrderStatus(order, status);
       return res.status(200).json(order);
     }
 
