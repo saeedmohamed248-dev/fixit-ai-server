@@ -137,6 +137,7 @@
       { tab: 'requests', ic: '🔎', label: 'طلبات القطع' },
       { tab: 'leads', ic: '🧾', label: 'حاسبة التوفير' },
       { tab: 'questions', ic: '❓', label: 'أسئلة العملاء' },
+      { tab: 'reviews', ic: '⭐', label: 'التقييمات' },
       { tab: 'maintenance', ic: '🛠️', label: 'مواعيد الصيانة' },
       { tab: 'reports', ic: '📊', label: 'تقارير العملاء الشهرية' },
       { sep: '🇦🇪 الإمارات (جملة)' },
@@ -159,7 +160,7 @@
       { tab: 'staff', ic: '👤', label: 'الموظفين والصلاحيات' },
     ];
     // 👥 كل قسم محتاج صلاحية إيه (المالك بيشوف كله)
-    const TAB_PERM = { command: 'analytics', flash: 'marketing', tiers: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', care: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', photos: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
+    const TAB_PERM = { command: 'analytics', flash: 'marketing', tiers: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', care: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', reviews: 'owner', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', photos: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
     let ME = { owner: true, perms: [] };
     const can = (tab) => ME.owner || (TAB_PERM[tab] ? ME.perms.includes(TAB_PERM[tab]) : true);
     const NAV_LABEL = Object.fromEntries(NAV.filter((n) => n.tab).map((n) => [n.tab, n.label]));
@@ -340,7 +341,7 @@
     }
 
     function showTab(tab) {
-      const fns = { dashboard: loadDashboard, command: loadCommand, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, care: loadCare, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, products: loadProducts, photos: loadPhotos, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, tiers: loadTiers, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
+      const fns = { dashboard: loadDashboard, command: loadCommand, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, care: loadCare, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, reviews: loadReviewsAdmin, products: loadProducts, photos: loadPhotos, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, tiers: loadTiers, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
       fns[tab]?.();
     }
 
@@ -1663,6 +1664,98 @@
       } catch (e) {
         box.innerHTML = `<div class="note">${esc(e.message)}</div>`;
       }
+    }
+
+    /* ==================== ⭐ التقييمات (المالك): عرض · إخفاء/إظهار · رد المتجر · حذف ورجوع · إضافة ==================== */
+    async function loadReviewsAdmin() {
+      const box = document.getElementById('tab-content');
+      box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
+      let data, prods;
+      try { [data, prods] = await Promise.all([api('/reviews?admin=1', { headers: authHeaders() }), api('/products?all=1')]); }
+      catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      const st = { q: '', f: 'all' };
+      const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+      const reload = () => loadReviewsAdmin();
+      const call = async (method, body, url = '/reviews') => {
+        try { await api(url, { method, headers: authHeaders(), body: body ? JSON.stringify(body) : undefined }); toast('تم ✓'); reload(); }
+        catch (e) { toast('⚠️ ' + e.message); }
+      };
+      const row = (r) => `
+        <div class="qa-item" style="${r.hidden ? 'opacity:.6;' : ''}">
+          <div class="q"><span style="color:#f5a623;">${stars(r.rating)}</span> <b>${esc(r.name)}</b>
+            ${r.hidden ? '<span class="badge" style="background:#eee;color:#555;">🙈 مخفي</span>' : ''}
+            ${r.byAdmin ? '<span class="badge" style="background:#eef;color:#336;">✍️ اتضاف من الإدارة</span>' : ''}
+            ${r.verified ? '<span class="badge" style="background:#e7f8ee;color:#16794b;">✓ عميل مسجّل</span>' : ''}
+            ${r.buyer ? '<span class="badge" style="background:#e7f8ee;color:#16794b;">✓ اشترى</span>' : ''}
+            <small style="color: var(--muted); font-weight: 400;">— على <a href="/product.html?id=${encodeURIComponent(r.productId)}" target="_blank">${esc(r.productName || r.productId)}</a> • ${new Date(r.createdAt).toLocaleDateString('ar-EG')}${r.orderNumber ? ' • ' + esc(r.orderNumber) : ''}</small></div>
+          ${r.comment ? `<p style="margin:6px 0;">${esc(r.comment)}</p>` : ''}
+          ${(r.photos || []).length ? `<div style="display:flex;gap:6px;">${r.photos.map((u) => `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" style="width:56px;height:56px;object-fit:cover;border-radius:8px;"></a>`).join('')}</div>` : ''}
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+            <input data-rv-reply="${esc(r.id)}" value="${esc(r.storeReply || '')}" placeholder="💬 رد المتجر (بيظهر تحت التقييم للزوار)" style="flex:1;min-width:220px;">
+            <button class="btn btn-sm" data-rv-savereply="${esc(r.id)}">${r.storeReply ? 'تعديل الرد' : 'رد'}</button>
+            <button class="btn btn-sm btn-outline" data-rv-hide="${esc(r.id)}" data-h="${r.hidden ? '0' : '1'}">${r.hidden ? '👁️ إظهار' : '🙈 إخفاء'}</button>
+            ${r.byAdmin ? `<button class="btn btn-sm btn-outline" data-rv-edit="${esc(r.id)}">✏️ تعديل</button>` : ''}
+            <button class="btn btn-sm btn-danger" data-rv-del="${esc(r.id)}">🗑️ حذف</button>
+          </div>
+        </div>`;
+      const draw = () => {
+        const q = st.q.trim().toLowerCase();
+        const list = data.reviews.filter((r) => (st.f === 'all' || (st.f === 'low' && r.rating <= 2) || (st.f === 'hidden' && r.hidden) || (st.f === 'admin' && r.byAdmin))
+          && (!q || [r.name, r.comment, r.productName, r.orderNumber].some((x) => String(x || '').toLowerCase().includes(q))));
+        const vis = data.reviews.filter((r) => !r.hidden);
+        const avg = vis.length ? (vis.reduce((s, r) => s + r.rating, 0) / vis.length).toFixed(1) : '—';
+        box.innerHTML = `
+          <p style="color: var(--muted); font-size: 14px; margin-bottom: 12px;">كل تقييمات المنتجات. <b>المخفي</b> مابيظهرش للزوار ومابيدخلش في متوسط التقييم. <b>المحذوف</b> بيروح «المحذوفات» تحت وتقدر ترجّعه. تقييم كتبه عميل تقدر تخفيه أو تحذفه أو ترد عليه، لكن نجومه وكلامه مابيتعدّلوش.</p>
+          <div class="kpi-row" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <div class="order-card" style="padding:10px 14px;">⭐ <b>${data.reviews.length}</b> تقييم</div>
+            <div class="order-card" style="padding:10px 14px;">متوسط الظاهر: <b>${avg}</b></div>
+            <div class="order-card" style="padding:10px 14px;">🙈 مخفي: <b>${data.reviews.filter((r) => r.hidden).length}</b></div>
+            <div class="order-card" style="padding:10px 14px;">🗑️ محذوف: <b>${data.trash.length}</b></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <input id="rv-q" placeholder="🔎 دوّر باسم العميل أو القطعة أو الكلام" value="${esc(st.q)}" style="flex:1;min-width:200px;">
+            <select id="rv-f"><option value="all">الكل</option><option value="low">نجمة أو اتنين</option><option value="hidden">المخفي</option><option value="admin">المضاف من الإدارة</option></select>
+            <button class="btn btn-sm" id="rv-add-btn">➕ إضافة تقييم</button>
+          </div>
+          <div id="rv-add" class="order-card" style="display:none;margin-bottom:12px;">
+            <h3 style="margin-bottom:8px;">➕ إضافة تقييم (مثلاً رأي عميل وصلك على واتساب)</h3>
+            <div class="form-grid">
+              <div class="full"><label>القطعة</label><input id="rv-a-prod" list="rv-a-prods" placeholder="اكتب اسم القطعة واختارها"><datalist id="rv-a-prods">${prods.map((p) => `<option value="${esc(p.name)} | ${esc(p.id)}">`).join('')}</datalist></div>
+              <div><label>اسم العميل</label><input id="rv-a-name"></div>
+              <div><label>التقييم</label><select id="rv-a-rating"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+              <div><label>رقم الطلب (اختياري — لو موجود بيظهر «اشترى من FixIt»)</label><input id="rv-a-order" dir="ltr" placeholder="ORD-123456"></div>
+              <div><label>التاريخ (اختياري)</label><input id="rv-a-date" type="date"></div>
+              <div class="full"><label>كلام العميل</label><textarea id="rv-a-comment" rows="2"></textarea></div>
+            </div>
+            <button class="btn" id="rv-a-save" style="margin-top:8px;">حفظ التقييم</button>
+          </div>
+          ${list.length ? list.map(row).join('') : '<div class="empty-state"><span class="icon">⭐</span>مفيش تقييمات هنا</div>'}
+          ${data.trash.length ? `<details style="margin-top:16px;"><summary><b>🗑️ المحذوفات (${data.trash.length})</b> — تقدر ترجّع أي تقييم</summary>
+            ${data.trash.map((r) => `<div class="qa-item" style="opacity:.75;"><div class="q"><span style="color:#f5a623;">${stars(r.rating)}</span> <b>${esc(r.name)}</b>
+              <small style="color: var(--muted);">— ${esc(r.productName || r.productId)} • اتكتب ${new Date(r.createdAt).toLocaleDateString('ar-EG')} • اتمسح ${new Date(r.deletedAt).toLocaleDateString('ar-EG')}${r.deletedBy ? ' بواسطة ' + esc(r.deletedBy) : ''}</small></div>
+              ${r.comment ? `<p style="margin:6px 0;">${esc(r.comment)}</p>` : ''}
+              <button class="btn btn-sm btn-outline" data-rv-restore="${esc(r.id)}">↩️ رجّعه</button></div>`).join('')}</details>` : ''}`;
+        document.getElementById('rv-f').value = st.f;
+        document.getElementById('rv-q').oninput = (e) => { st.q = e.target.value; const pos = e.target.selectionStart; draw(); const el = document.getElementById('rv-q'); el.focus(); el.setSelectionRange(pos, pos); };
+        document.getElementById('rv-f').onchange = (e) => { st.f = e.target.value; draw(); };
+        document.getElementById('rv-add-btn').onclick = () => { const a = document.getElementById('rv-add'); a.style.display = a.style.display === 'none' ? '' : 'none'; };
+        document.getElementById('rv-a-save').onclick = () => {
+          const pv = document.getElementById('rv-a-prod').value; const pid = pv.includes(' | ') ? pv.split(' | ').pop().trim() : pv.trim();
+          call('POST', { productId: pid, name: document.getElementById('rv-a-name').value, rating: Number(document.getElementById('rv-a-rating').value),
+            orderNumber: document.getElementById('rv-a-order').value.trim(), date: document.getElementById('rv-a-date').value, comment: document.getElementById('rv-a-comment').value }, '/reviews?admin=1');
+        };
+        box.querySelectorAll('[data-rv-savereply]').forEach((b) => b.onclick = () => call('PUT', { id: b.dataset.rvSavereply, storeReply: box.querySelector(`[data-rv-reply="${b.dataset.rvSavereply}"]`).value }));
+        box.querySelectorAll('[data-rv-hide]').forEach((b) => b.onclick = () => call('PUT', { id: b.dataset.rvHide, hidden: b.dataset.h === '1' }));
+        box.querySelectorAll('[data-rv-del]').forEach((b) => b.onclick = () => delWithConfirm('حذف التقييم؟ (هيروح المحذوفات وتقدر ترجّعه)', '/reviews?id=' + encodeURIComponent(b.dataset.rvDel), reload));
+        box.querySelectorAll('[data-rv-restore]').forEach((b) => b.onclick = () => call('PUT', { id: b.dataset.rvRestore, restore: true }));
+        box.querySelectorAll('[data-rv-edit]').forEach((b) => b.onclick = () => {
+          const r = data.reviews.find((x) => x.id === b.dataset.rvEdit);
+          const comment = prompt('كلام التقييم', r.comment || ''); if (comment === null) return;
+          const rating = Number(prompt('عدد النجوم (1-5)', r.rating)); if (!(rating >= 1 && rating <= 5)) return toast('⚠️ النجوم من 1 لـ 5');
+          call('PUT', { id: r.id, comment, rating });
+        });
+      };
+      draw();
     }
 
     function bindOrderRows(scope) {

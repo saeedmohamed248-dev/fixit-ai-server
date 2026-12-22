@@ -1,8 +1,13 @@
 // تقييمات ومراجعات المنتجات
 // GET    /api/reviews?productId=p1  → مراجعات منتج
 // POST   /api/reviews               → إضافة مراجعة { productId, rating, name, comment }
-// DELETE /api/reviews?id=r1         → حذف مراجعة (إدارة)
-import { getProducts, saveProducts, getReviews, saveReviews, getOrders, getUsers, saveUsers, getSettings } from '../db.js';
+// DELETE /api/reviews?id=r1         → حذف مراجعة (إدارة) — بتتحفظ في سلة المحذوفات وتترجع
+// ⭐ إدارة التقييمات (المالك بس):
+// GET  /api/reviews?admin=1          → كل التقييمات (والمخفية) + اسم القطعة + سلة المحذوفات
+// POST /api/reviews?admin=1          → إضافة تقييم من الإدارة (مثلاً رأي عميل وصلنا على واتساب)
+// PUT  /api/reviews {id, hidden, storeReply, ...} → إخفاء/إظهار، رد المتجر، تعديل
+// PUT  /api/reviews {id, restore:true} → رجوع تقييم محذوف
+import { getProducts, saveProducts, getReviews, saveReviews, getOrders, getUsers, saveUsers, getSettings, getKV, setKV } from '../db.js';
 import { earnPoints, loyaltyConfig } from '../points.js';
 import { getUser } from '../auth.js';
 import { cors, requireAdmin, rateLimit } from '../util.js';
@@ -27,7 +32,7 @@ async function recalcRating(productId) {
   const [products, reviews] = [await getProducts(), await getReviews()];
   const product = products.find((p) => p.id === productId);
   if (!product) return;
-  const list = reviews.filter((r) => r.productId === productId);
+  const list = reviews.filter((r) => r.productId === productId && !r.hidden); // المخفي مابيدخلش في التقييم
   product.ratingCount = list.length;
   product.ratingAvg = list.length
     ? Math.round((list.reduce((s, r) => s + r.rating, 0) / list.length) * 10) / 10
@@ -59,10 +64,78 @@ export default async function handler(req, res) {
         });
         return res.status(200).json({ number: o.number, name: String(o.customer?.name || '').split(' ')[0], items });
       }
+      // ⭐ لوحة التقييمات (المالك)
+      if (req.query.admin) {
+        if (!requireAdmin(req, res, 'owner')) return;
+        const [reviews, products, trash] = [await getReviews(), await getProducts(), await getKV('reviews_trash', [])];
+        const pname = (id) => (products.find((x) => x.id === id) || {}).name || '';
+        return res.status(200).json({
+          reviews: [...reviews].reverse().map((r) => ({ ...r, productName: pname(r.productId) })),
+          trash: [...trash].reverse().map((r) => ({ ...r, productName: pname(r.productId) })),
+        });
+      }
       const reviews = await getReviews();
       const { productId } = req.query;
-      const list = productId ? reviews.filter((r) => r.productId === productId) : reviews;
+      const list = (productId ? reviews.filter((r) => r.productId === productId) : reviews).filter((r) => !r.hidden);
       return res.status(200).json([...list].reverse());
+    }
+
+    // ⭐ إضافة تقييم من الإدارة: من غير علامة «عميل مسجّل»، و«اشترى من FixIt» بس لو رقم طلب حقيقي فيه القطعة
+    if (req.method === 'POST' && req.query.admin) {
+      if (!requireAdmin(req, res, 'owner')) return;
+      const b = req.body || {};
+      const stars = Number(b.rating);
+      if (!b.productId || !(stars >= 1 && stars <= 5)) return res.status(400).json({ error: 'اختار القطعة والتقييم من 1 لـ 5' });
+      if (!String(b.name || '').trim()) return res.status(400).json({ error: 'اكتب اسم العميل' });
+      if (!(await getProducts()).some((p) => p.id === b.productId)) return res.status(404).json({ error: 'المنتج غير موجود' });
+      const review = { id: 'r' + Date.now(), productId: b.productId, rating: stars, name: String(b.name).trim().slice(0, 60),
+        comment: String(b.comment || '').trim().slice(0, 600), userId: null, verified: false, photos: [], byAdmin: true,
+        createdAt: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? new Date(b.date + 'T12:00:00+02:00').toISOString() : new Date().toISOString() };
+      if (b.orderNumber) {
+        const o = await findOrder(b.orderNumber);
+        if (!o || !(o.items || []).some((i) => i.id === b.productId)) return res.status(400).json({ error: 'رقم الطلب ده مش لاقيه، أو القطعة مش فيه' });
+        review.orderNumber = o.number; review.buyer = true;
+      }
+      const reviews = await getReviews();
+      reviews.push(review);
+      await saveReviews(reviews);
+      await recalcRating(review.productId);
+      return res.status(201).json(review);
+    }
+
+    // ✏️ إخفاء/إظهار · رد المتجر · تعديل · رجوع من المحذوفات (المالك)
+    // تقييم كتبه عميل: نقدر نخفيه أو نحذفه أو نرد عليه، لكن مانغيّرش نجومه أو كلامه
+    if (req.method === 'PUT') {
+      if (!requireAdmin(req, res, 'owner')) return;
+      const b = req.body || {};
+      const reviews = await getReviews();
+      if (b.restore) {
+        const trash = await getKV('reviews_trash', []);
+        const i = trash.findIndex((r) => r.id === b.id);
+        if (i === -1) return res.status(404).json({ error: 'مش لاقي التقييم في المحذوفات' });
+        const [r] = trash.splice(i, 1);
+        delete r.deletedAt; delete r.deletedBy;
+        reviews.push(r);
+        reviews.sort((a, c) => String(a.createdAt).localeCompare(String(c.createdAt)));
+        await saveReviews(reviews);
+        await setKV('reviews_trash', trash);
+        await recalcRating(r.productId);
+        return res.status(200).json(r);
+      }
+      const r = reviews.find((x) => x.id === b.id);
+      if (!r) return res.status(404).json({ error: 'المراجعة غير موجودة' });
+      if ('hidden' in b) r.hidden = b.hidden === true;
+      if ('storeReply' in b) { r.storeReply = String(b.storeReply || '').trim().slice(0, 600); r.storeReplyAt = r.storeReply ? new Date().toISOString() : undefined; }
+      if (r.byAdmin) {
+        if ('name' in b && String(b.name).trim()) r.name = String(b.name).trim().slice(0, 60);
+        if ('comment' in b) r.comment = String(b.comment || '').trim().slice(0, 600);
+        if ('rating' in b && Number(b.rating) >= 1 && Number(b.rating) <= 5) r.rating = Number(b.rating);
+      } else if (['name', 'comment', 'rating'].some((k) => k in b)) {
+        return res.status(400).json({ error: 'ده تقييم كتبه عميل — تقدر تخفيه أو تحذفه أو ترد عليه، بس مينفعش تغيّر كلامه أو نجومه' });
+      }
+      await saveReviews(reviews);
+      await recalcRating(r.productId);
+      return res.status(200).json(r);
     }
 
     if (req.method === 'POST') {
@@ -133,6 +206,12 @@ export default async function handler(req, res) {
       const index = reviews.findIndex((r) => r.id === req.query.id);
       if (index === -1) return res.status(404).json({ error: 'المراجعة غير موجودة' });
       const [removed] = reviews.splice(index, 1);
+      // 🗑️ سلة المحذوفات: علشان نقدر نرجّع أي تقييم اتمسح
+      try {
+        const trash = await getKV('reviews_trash', []);
+        trash.push({ ...removed, deletedAt: new Date().toISOString(), deletedBy: (req.adminWho && req.adminWho.name) || 'المالك' });
+        await setKV('reviews_trash', trash.slice(-300));
+      } catch {}
       await saveReviews(reviews);
       await recalcRating(removed.productId);
       return res.status(200).json({ ok: true });

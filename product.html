@@ -572,6 +572,7 @@
             ${r.buyer ? `<span class="verified-badge buyer">✓ ${LANG === 'en' ? 'Bought from FixIt' : 'اشترى من FixIt'}</span>` : ''}
             ${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
             ${(r.photos || []).length ? `<div class="rv-pics">${r.photos.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(imgSized(u, 240))}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
+            ${r.storeReply ? `<div class="rv-reply" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg-soft,#f4f6fa);font-size:14px;">💬 <b>${LANG === 'en' ? 'FixIt replied' : 'رد FixIt'}:</b> ${esc(r.storeReply)}</div>` : ''}
           </div>`).join('');
       } catch {
         list.innerHTML = '';
