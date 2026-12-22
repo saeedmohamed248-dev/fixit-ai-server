@@ -418,6 +418,41 @@ export default async function handler(req, res) {
       return res.status(200).json(summarize(ledger, phone));
     }
 
+    // 🔁 قاعدة صرف جديدة لرصيد اتكسب قبل كده (مثلاً مهرجان الكاش باك): بتغيّر «كام مرة» و«أقصى % من الطلب»
+    //    على الدفعات الشغالة والمعلّقة بس، وبتحفظ القيم القديمة في prevRule علشان نرجّعها بـ undo
+    // POST {action:'reRule', campaignId:'fest', since:'2026-12-14T19:00:00Z', split:3, orderPct:30, dryRun:true}
+    // POST {action:'reRule', campaignId:'fest', since:'...', undo:true}
+    if (req.method === 'POST' && body.action === 'reRule') {
+      const cid = String(body.campaignId || 'fest');
+      const since = Date.parse(body.since || 0) || 0;
+      const undo = body.undo === true;
+      const dryRun = body.dryRun === true;
+      const split = Math.min(10, Math.max(1, Math.floor(Number(body.split)) || 1));
+      const pct = Number(body.orderPct);
+      if (!undo && !(pct >= 10 && pct <= 100)) return res.status(400).json({ error: 'أقصى صرف لازم يبقى بين 10 و100%' });
+      const ledger = await getLedger();
+      const now = new Date().toISOString();
+      const lots = [];
+      for (const e of ledger) {
+        if (e.kind !== 'lot' || e.campaignId !== cid || !['active', 'pending'].includes(e.status)) continue;
+        if (since && !(Date.parse(e.at) >= since)) continue;
+        if (undo) {
+          if (!e.prevRule) continue;
+          if (!dryRun) { e.split = e.prevRule.split; e.multiplier = e.prevRule.multiplier; delete e.prevRule; }
+        } else if (!dryRun) {
+          if (!e.prevRule) e.prevRule = { split: Number(e.split) || 1, multiplier: Number(e.multiplier) || 1, at: now };
+          e.split = split; e.multiplier = 100 / pct;
+        }
+        lots.push({ id: e.id, status: e.status, remaining: e.remaining, split: e.split, multiplier: e.multiplier, prevRule: e.prevRule || null });
+      }
+      if (!dryRun && lots.length) {
+        await saveLedger(ledger);
+        await logActivity('credit', undo ? `↩️ رجوع قاعدة صرف الكاش باك القديمة (${cid}) — ${lots.length} دفعة`
+          : `🔁 قاعدة صرف جديدة لرصيد ${cid}: على ${split} مرات وبحد ${pct}% من الطلب — ${lots.length} دفعة`);
+      }
+      return res.status(200).json({ dryRun, undo, count: lots.length, remaining: lots.reduce((s, l) => s + (Number(l.remaining) || 0), 0), lots });
+    }
+
     if (req.method === 'DELETE' && q.id) {
       await saveCampaigns((await getCampaigns()).filter((c) => c.id !== q.id));
       return res.status(200).json({ ok: true });
