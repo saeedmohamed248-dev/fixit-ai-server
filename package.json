@@ -6,6 +6,7 @@
   "description": "متجر قطع غيار BMW & MINI - استيراد جديد ومستعمل + تطبيق موبايل (أندرويد/iOS)",
   "scripts": {
     "dev": "node scripts/dev.js",
+    "test:whatsapp": "node scripts/test-whatsapp.mjs",
     "build:mobile": "node scripts/build-mobile.mjs",
     "cap:sync": "npm run build:mobile && cap sync",
     "cap:assets": "capacitor-assets generate --assetPath mobile-assets --iconBackgroundColor '#101828' --iconBackgroundColorDark '#101828' --splashBackgroundColor '#101828' --splashBackgroundColorDark '#05070f'",

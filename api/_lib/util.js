@@ -160,6 +160,7 @@ export const STAFF_PERMS = {
   orders: 'الطلبات والدفع',
   products: 'المنتجات والمخزون',
   customers: 'العملاء والصيانة والأسئلة',
+  whatsapp: 'محادثات واتساب',
   marketing: 'الخصومات والكاش باك والسلات',
   wholesale: 'الجملة والحاويات',
   analytics: 'التحليلات وسجل العمليات',

@@ -8,6 +8,7 @@ import { flashConfig, flashLive } from '../flash.js';
 import { tierConfig, tierLive } from '../tiers.js';
 import { pushCustomers } from '../push.js';
 import { capiEnabled } from '../meta.js';
+import { waReady, waSettings } from '../whatsapp.js';
 
 // المفاتيح المسموح تعديلها من اللوحة
 const KEYS = [
@@ -34,7 +35,7 @@ export default async function handler(req, res) {
         await pushCustomers(fl.mode === 'cashback' ? { title: `💰 ${fl.title || 'الكاش باك الجبار'} بدأ — ${fl.pct}% رصيد`, body: `اشتري بأي مبلغ وخد ${fl.pct}% منه رصيد — العرض لفترة محدودة`, url: '/sale.html' } : { title: `⚡ ${fl.title || 'المهرجان'} بدأ — خصم ${fl.pct}%`, body: fl.endsAt ? 'العرض لفترة محدودة — الحق القطع قبل ما تخلص' : 'الحق القطع قبل ما تخلص', url: '/sale.html' }).catch(() => {});
       }
       // وقت السيرفر علشان العداد التنازلي عند العميل يبقى مظبوط حتى لو ساعة موبايله غلط
-      return res.status(200).json({ ...s, loyalty: loyaltyConfig(s), flash: fl, flashLive: flashLive(fl), tiers: (() => { const tc = tierConfig(s); return { ...tc, map: undefined, live: tierLive(tc) }; })(), serverNow: Date.now(), capi: capiEnabled(s.metaPixel) });
+      return res.status(200).json({ ...s, waUpdates: waReady() && (await waSettings()).on, loyalty: loyaltyConfig(s), flash: fl, flashLive: flashLive(fl), tiers: (() => { const tc = tierConfig(s); return { ...tc, map: undefined, live: tierLive(tc) }; })(), serverNow: Date.now(), capi: capiEnabled(s.metaPixel) });
     }
 
     if (req.method === 'PUT') {

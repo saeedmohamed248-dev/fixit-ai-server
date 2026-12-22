@@ -7,6 +7,7 @@
 import { getMaintenance, saveMaintenance, getUsers, saveUsers, getOrders, saveOrders, getAbandonedCarts, saveAbandonedCarts, logActivity } from '../db.js';
 import { getUser } from '../auth.js';
 import { sendMaintenanceReminder, sendAbandonedCart, sendPointsExpiring, sendReviewRequest, emailEnabled } from '../email.js';
+import { notifyOrder } from '../whatsapp.js';
 import { cors, requireAdmin } from '../util.js';
 
 // العمر الافتراضي للقطع (بالشهور) حسب الفئة — تُستخدم لتوليد التذكير تلقائياً
@@ -188,6 +189,9 @@ async function runAutoEmails(users) {
     if (o.status !== 'delivered' || o.reviewMailed || o.reviewAskedAt) continue;
     const at = Date.parse(o.deliveredAt || o.updatedAt || o.createdAt);
     if (now - at < 3 * D || now - at > 10 * D) continue;
+    // 💬 واتساب (مرة واحدة لكل طلب) — ولو العميل ليه إيميل بيوصله كمان
+    const wa = await notifyOrder(o, 'review');
+    if (wa.ok) { o.reviewWaAt = new Date().toISOString(); ordersDirty = true; }
     const u = users.find((x) => x.id === o.userId);
     const email = (o.customer && o.customer.email) || (u && u.email);
     if (!email) continue;

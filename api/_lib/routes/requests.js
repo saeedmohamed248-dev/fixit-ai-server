@@ -7,6 +7,7 @@ import { getRequests, saveRequests, logActivity, getUsers } from '../db.js';
 import { cors, requireAdmin, rateLimit, validPhone, validIntlPhone } from '../util.js';
 import { markRecovered } from './carts.js';
 import { getUser } from '../auth.js';
+import { caseFromSite } from '../wateam.js';
 
 export default async function handler(req, res) {
   if (cors(req, res)) return;
@@ -91,6 +92,8 @@ export default async function handler(req, res) {
       await logActivity('request', isRfq
         ? `🌐 طلب عرض سعر جملة ${request.number} من ${request.company || request.name} (${request.country || '—'})`
         : `🔎 طلب توفير قطعة ${request.number}${request.source === 'search' ? ' (من البحث)' : ''}: "${request.partName}" من ${request.name}`);
+      // 🧠 فريق البوتات يبدأ يدوّر عليها (لو شغّال)
+      if (!isRfq) await caseFromSite(request);
       return res.status(201).json(request);
     }
 

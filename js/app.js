@@ -408,6 +408,7 @@ function applySettings(s) {
   }
   if (s.storeName) SITE.name = s.storeName;
   if (s.whatsapp) SITE.whatsapp = s.whatsapp;
+  if ('waUpdates' in s) { SITE.waUpdates = s.waUpdates === true; document.querySelectorAll('[data-wa-updates]').forEach((x) => { x.hidden = !SITE.waUpdates; }); }
   if (s.phoneDisplay) SITE.phoneDisplay = s.phoneDisplay;
   if (s.instapay) SITE.instapay = s.instapay;
   if (s.wallet) SITE.wallet = s.wallet;
