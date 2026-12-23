@@ -47,7 +47,7 @@ export async function fbStatus() {
   if (!fbReady()) return { ready: false, pageId: Boolean(pageId()), token: Boolean(env('MESSENGER_PAGE_TOKEN')) };
   const [p, a] = await Promise.all([fb(pageId() + '?fields=name'), fb(pageId() + '/subscribed_apps')]);
   const apps = a.ok ? a.data.data || [] : [];
-  return { ready: true, ok: p.ok, error: p.error || '', name: p.ok ? p.data.name : '', subscribed: apps.some((x) => (x.subscribed_fields || []).includes('messages')), apps: apps.length };
+  return { ready: true, ok: p.ok, error: p.error || '', name: p.ok ? p.data.name : '', subscribed: apps.some((x) => FIELDS.split(',').every((f) => (x.subscribed_fields || []).includes(f))), apps: apps.length };
 }
 // 📎 لينكات الملفات من فيسبوك نفسه بس (مانفتحش أي لينك غريب من السيرفر)
 export const fbMediaUrl = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && /(^|\.)(fbcdn\.net|fbsbx\.com)$/.test(x.hostname) ? x.href : ''; } catch { return ''; } };

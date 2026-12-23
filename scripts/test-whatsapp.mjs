@@ -255,6 +255,12 @@ const echo = (m) => fbHook({ sender: { id: '9001' }, recipient: { id: psid }, me
 await fbHook({ message: { mid: 'm_img', attachments: [{ type: 'image', payload: { url: 'https://scontent.xx.fbcdn.net/a.jpg' } }] } }); const im = (await waLib.getMessages(F1)).find((x) => x.id === 'm_img'); assert.match(im.media.id, /^f[0-9a-f]{16}$/); await fbHook({ message: { mid: 'm_bad', attachments: [{ type: 'image', payload: { url: 'http://169.254.169.254/x' } }] } }); assert.ok(!(await waLib.getMessages(F1)).some((x) => x.id === 'm_bad'));
 await waLib.patchThread(F1, { lastIn: Date.now() - 30 * 36e5 }); assert.equal((await act({ action: 'reply', phone: F1, text: 'x' })).code, 409); assert.equal((await waLib.sendTeamTemplate(F1, 't_quote', ['a', 'b', 'c'])).ok, false); await fbHook({ message: { mid: 'zz', text: 'x' } }, '1234'); assert.ok(!(await waLib.getMessages(F1)).some((x) => x.id === 'zz')); ok('🖼️ صور فيسبوك بس، ونافذة الـ 24 ساعة، وصفحة تانية مابتدخلش');
 
+// 🐛 ماسنجر من غير مفاتيح واتساب: الربط والطلبات والمتابعة لازم يشتغلوا
+{ const keep = { t: process.env.WHATSAPP_TOKEN, w: process.env.WHATSAPP_WABA_ID, st: (await waSettings()).team }; delete process.env.WHATSAPP_TOKEN; delete process.env.WHATSAPP_WABA_ID;
+  assert.equal((await act({ action: 'connectFb' })).code, 200); assert.equal((await view('team')).body.ready, true);
+  const c = await team.createCase({ phone: 'fb7009998887776', name: 'سامي', part: 'دينامو', car: 'E90', source: 'wa' }); await team.manage(c.id, true); assert.equal((await team.getCase(c.id)).stage, 'stuck'); await team.closeCase(c.id, 'اختبار');
+  process.env.WHATSAPP_TOKEN = keep.t; process.env.WHATSAPP_WABA_ID = keep.w; ok('💬 ماسنجر شغال لوحده من غير مفاتيح واتساب'); }
+
 /* ==================== 🏬 التحكم في الموقع بالكلام ==================== */
 const say2 = async (t) => (await act({ action: 'ask', text: t })).body, go2 = async (r, i = 0) => (await act({ action: 'do', token: r.actions[i].token })).body; msSeen.length = 0; msRes = { ok: true, purchase_id: 31, posted: true };
 let sr = await say2('سجل مخزون جديد كاتينة N55 جديد 4 قطع تكلفة 2100'); assert.match(sr.reply, /ناقصني: سعر البيع/); assert.equal(sr.actions.length, 0); sr = await say2('3200'); assert.equal(sr.actions.length, 1); assert.match(sr.actions[0].label, /كاتينه|كاتينة/); assert.match(sr.actions[0].label, /× 4، تكلفة 2100 وبيع 3200/); assert.equal(msSeen.length, 0);

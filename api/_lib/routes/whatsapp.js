@@ -7,7 +7,7 @@ import { getOrders, getSettings, logActivity } from '../db.js';
 import { aiEnabled } from '../ai.js';
 import { cors, requireAdmin, rateLimit } from '../util.js';
 import {
-  waConfig, waReady, waSettings, saveWaSettings, waPhone, localPhone, graph, phoneId, wabaId, getThread, patchThread, listThreads, getMessages, withStatus,
+  waConfig, waReady, chatReady, waSettings, saveWaSettings, waPhone, localPhone, graph, phoneId, wabaId, getThread, patchThread, listThreads, getMessages, withStatus,
   sendText, sendTemplate, inWindow, TEMPLATES, templatePayload, templateStates, refreshTemplates, getLog, getStats, redis, SITE_URL, fill, fetchMedia, sendImage,
 } from '../whatsapp.js';
 import { STAGES, ROLES, listCases, getCase, getAsks, teamLog, listContacts, saveContact, deleteContact, createCase, manage, approve, closeCase, orderFromCase, withCase, tick, background, latin, customerPrice, reportText } from '../wateam.js';
@@ -80,7 +80,7 @@ export default async function handler(req, res) {
       }
       if (q.view === 'messenger') return who.owner ? res.status(200).json(await fbStatus()) : res.status(403).json({ error: 'للمالك بس' });
       if (['team', 'contacts', 'money', 'ops', 'chat', 'teach', 'plan', 'results'].includes(q.view) && !who.owner) return res.status(403).json({ error: 'القسم ده للمالك بس' });
-      if (q.view === 'team') { const s = await waSettings(); return res.status(200).json({ settings: s, ai: aiEnabled(), aiName: aiName(), usage: await aiUsage(), ready: waReady(), log: await teamLog(), report: await reportText(s, true), contacts: (await listContacts()).map((c) => c.role), needTpl: await missingTpl() }); }
+      if (q.view === 'team') { const s = await waSettings(); return res.status(200).json({ settings: s, ai: aiEnabled(), aiName: aiName(), usage: await aiUsage(), ready: chatReady(), log: await teamLog(), report: await reportText(s, true), contacts: (await listContacts()).map((c) => c.role), needTpl: await missingTpl() }); }
       if (q.view === 'chat') return res.status(200).json({ messages: await managerHistory() });
       if (q.view === 'teach') return res.status(200).json({ lessons: await getLessons(), unknown: await getUnknown(), learning: await getLearning(), words: await getWords(), usage: await aiUsage(), info: storeInfo(await waSettings()) });
       if (q.view === 'plan') return res.status(200).json({ rows: await buyingPlan() });
@@ -214,8 +214,8 @@ export default async function handler(req, res) {
       await logActivity('settings', '💬 تفعيل رقم واتساب على الـ API', who.name);
       return res.status(200).json({ ok: true });
     }
-    if (!waReady() || !wabaId()) return res.status(503).json({ error: 'محتاج WHATSAPP_TOKEN و WHATSAPP_WABA_ID في Vercel الأول' });
     if (b.action === 'connectFb') { const r = await fbSubscribe(); return r.ok ? res.status(200).json({ ok: true }) : res.status(502).json({ error: r.error }); }
+    if (!waReady() || !wabaId()) return res.status(503).json({ error: 'محتاج WHATSAPP_TOKEN و WHATSAPP_WABA_ID في Vercel الأول' });
     if (b.action === 'connect') {
       const r = await graph(wabaId() + '/subscribed_apps', { method: 'POST' });
       return r.ok ? res.status(200).json({ ok: true }) : res.status(502).json({ error: r.error });

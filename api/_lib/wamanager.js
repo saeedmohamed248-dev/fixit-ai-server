@@ -7,7 +7,7 @@ import { buyingPlan, planText, getUnknown, shippedAt } from './wasmart.js';
 import { STORE_ACTS, planStore, runStore, storeIntent, storeTalk, hasDraft, CAN } from './wastore.js';
 import { results, customers, bySource, reasons, cardText } from './wacrm.js';
 import { getOrders, getProducts, getRequests, logActivity } from './db.js';
-import { redis, waSettings, saveWaSettings, waPhone, waReady, localPhone, templateStates, TEMPLATES } from './whatsapp.js';
+import { redis, waSettings, saveWaSettings, waPhone, waReady, chatReady, localPhone, templateStates, TEMPLATES } from './whatsapp.js';
 import { STAGES, ROLES, listCases, getCase, listContacts, saveContact, createCase, manage, approve, closeCase, withCase, partLine, carLine, latin, reportText } from './wateam.js';
 import { accountText, addExpense, checkHealth, waitingList, noteAiError, CATS } from './waoffice.js';
 
@@ -73,9 +73,9 @@ async function snapshot(s) {
   return `الوقت: ${new Date(now).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' })}
 البوتات: ${s.paused ? 'كلها متوقفة' : Object.entries(BOT_AR).map(([k, n]) => `${n} (${k}): ${(k === 'bot' ? s.bot : s.team[k]) ? 'شغال' : 'مقفول'}`).join('، ')}
 الإعدادات: ${Object.entries(SET_AR).map(([k, [n]]) => `${n} (${k}) = ${s.team[k]}`).join('، ')}، إرسال السعر: ${s.team.approval === 'auto' ? 'تلقائي' : 'بعد موافقة المالك'}
-واتساب: ${waReady() ? `مربوط، ورسايل متوافق عليها ${Object.values(TEMPLATES).filter((t) => (tpl[t.name] || {}).status === 'APPROVED').length} من ${Object.keys(TEMPLATES).length}` : 'لسه مش مربوط، فمفيش بوت بيكلم حد لحد ما يتربط'}
+واتساب: ${waReady() ? `مربوط، ورسايل متوافق عليها ${Object.values(TEMPLATES).filter((t) => (tpl[t.name] || {}).status === 'APPROVED').length} من ${Object.keys(TEMPLATES).length}` : chatReady() ? 'لسه مش مربوط. البوت بيرد على ماسنجر بس، والتجار والموظفين مش بيوصلهم حاجة' : 'لسه مش مربوط، فمفيش بوت بيكلم حد لحد ما يتربط'}
 الناس: ${contacts.filter((c) => c.role !== 'owner').map((c) => `${c.name} (${ROLES[c.role]}، رد على ${c.replied} من ${c.asked})`).slice(0, 40).join('، ') || 'لسه مفيش تجار ولا موظفين'}
-${waReady() ? await reportText(s, true) + `\n${(await waitingList(contacts)).length} عميل مستني رد` : ''}
+${chatReady() ? await reportText(s, true) + `\n${(await waitingList(contacts)).length} عميل مستني رد` : ''}
 مبيعات الموقع: آخر 24 ساعة ${line(1)} · آخر 7 أيام ${line(7)} · آخر 30 يوم ${line(30)}
 طلبات الموقع المفتوحة: ${open.map((o) => `${o.number} (${st[o.status]}، ${o.total} ج.م، من ${Math.round((now - Date.parse(o.createdAt)) / 36e5)} ساعة)`).join('، ') || 'مفيش'}
 الأكتر مبيعاً في 30 يوم: ${top.join('، ') || 'مفيش'}
@@ -102,7 +102,7 @@ async function todo(s) {
   const nw = orders.filter((o) => o.status === 'new'); if (nw.length) out.push(`🛒 ${nw.length} طلب موقع محتاج تأكيد: ${nw.slice(0, 4).map((o) => o.number).join('، ')}`);
   const cf = orders.filter((o) => o.status === 'confirmed' && now - Date.parse(o.createdAt) > 2 * 864e5); if (cf.length) out.push(`📦 ${cf.length} طلب مؤكد من أكتر من يومين ولسه ماتشحنش`);
   const rc = orders.filter((o) => o.status === 'shipped' && o.customerSays && o.customerSays.received); if (rc.length) out.push(`✅ ${rc.map((o) => o.number).slice(0, 4).join('، ')} العميل قال وصلت — علّمها «اتسلّم»`);
-  if (waReady()) { const wl = (await waitingList(contacts)).length; if (wl) out.push(`💬 ${wl} عميل مستني رد`); }
+  if (chatReady()) { const wl = (await waitingList(contacts)).length; if (wl) out.push(`💬 ${wl} عميل مستني رد`); }
   if (unk.length) out.push(`🎓 ${unk.length} سؤال البوت مافهمهمش — علّمهوله`);
   const h = await checkHealth(s); h.filter((x) => /^(wa|cfg|kv|mousstec|tpl)/.test(x.key)).slice(0, 4).forEach((x) => out.push(`🚨 ${x.title}`));
   return { reply: out.length ? 'اللي محتاج منك بالترتيب:\n' + out.join('\n') : 'كله ماشي ومفيش حاجة مستنياك دلوقتي 👌', actions: acts };
@@ -176,7 +176,7 @@ export async function ownManager(text, s) {
   const part = readPart(text)[0]; if (part) { const f = findProducts(await getProducts(), part, readCar(text).codes).slice(0, 6); return ok(f.length ? f.map((p) => `${p.name}: ${p.stock > 0 ? p.stock + ' متاح' : 'خلصانة'} — ${p.price} ج.م`).join('\n') : `مفيش ${part} على الموقع.`); }
   if (/مبيعات|عامل ايه|عاملين ايه|النهارده|الاسبوع|الشهر|بعنا|اخبار|طلبات/.test(n)) {
     const os = await getOrders(), L = (d) => { const l = os.filter((o) => Date.now() - Date.parse(o.createdAt) < d * 864e5 && o.status !== 'cancelled'); return `${l.length} طلب بـ ${l.reduce((a, o) => a + (Number(o.total) || 0), 0)} ج.م`; };
-    return ok(`مبيعات الموقع:\nآخر 24 ساعة: ${L(1)}\nآخر 7 أيام: ${L(7)}\nآخر 30 يوم: ${L(30)}${waReady() ? '\n\nواتساب:\n' + await reportText(s, true) : ''}`);
+    return ok(`مبيعات الموقع:\nآخر 24 ساعة: ${L(1)}\nآخر 7 أيام: ${L(7)}\nآخر 30 يوم: ${L(30)}${chatReady() ? '\n\nالمحادثات:\n' + await reportText(s, true) : ''}`);
   }
   if (/^(السلام|سلام|اهلا|هاي|صباح|مساء|ازيك)/.test(n)) return ok('أهلاً يا ريس 👋 تحب أقولك إيه اللي محتاج منك دلوقتي؟');
   if (/شكرا|تسلم|تمام|ماشي/.test(n)) return ok('تحت أمرك 🙏');

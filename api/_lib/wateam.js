@@ -17,7 +17,7 @@ import { addExpense, officeTick } from './waoffice.js';
 import { thinkPartner, amounts, latin } from './brain.js';
 import { restockTick, shippingTick } from './wasmart.js';
 import {
-  redis, waReady, waSettings, waPhone, localPhone, getThread, patchThread, getMessages, inWindow, sendText, sendButtons, sendTeamTemplate, fetchMedia, preview, getStats, saveHeard, retryNotifications,
+  redis, waReady, chatReady, waSettings, waPhone, localPhone, getThread, patchThread, getMessages, inWindow, sendText, sendButtons, sendTeamTemplate, fetchMedia, preview, getStats, saveHeard, retryNotifications,
 } from './whatsapp.js';
 
 export const STAGES = { new: 'جديد', staff: 'بنسأل الموظفين', traders: 'بنجمع أسعار', review: 'مستني موافقتك', quoted: 'السعر عند العميل', won: 'العميل وافق', ordered: 'اتعمل طلب', stuck: 'محتاج تدخل', closed: 'اتقفل' };
@@ -261,7 +261,7 @@ async function quote(c) {
 }
 export async function manage(id, force = false) {
   const s = await waSettings();
-  if (!waReady() || s.paused || (!s.team.manager && !force)) return null;
+  if (!chatReady() || s.paused || (!s.team.manager && !force)) return null;
   return withCase(id, async (c) => { await step(c, s, force); });
 }
 export async function approve(id, price) {
@@ -474,7 +474,7 @@ export async function tick() {
   if (waReady() && !s.paused && working(t)) {
     try { if (t.restock) out.restock = await restockTick(() => capped(t), tlog); if (t.ship) out.shipping = await shippingTick(t, () => capped(t), tlog); } catch (e) { console.warn('[smart]', e.message); }
   }
-  if (!waReady() || s.paused || !t.manager) return out;
+  if (!chatReady() || s.paused || !t.manager) return out;
   const all = await listCases();
   const old = all.filter((c) => !OPEN.includes(c.stage) && now - (c.updatedAt || c.createdAt) > KEEP);
   if (old.length) await redis(old.flatMap((c) => [['HDEL', 'wa:cases', c.id], ['DEL', 'wa:asks:' + c.id]]));
@@ -500,7 +500,7 @@ export async function tick() {
   }
   // 📊 تقرير المالك مرة في اليوم
   const day = new Date(now).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
-  if (t.report && cairoHour(now) >= t.reportHour && (await redis([['SET', 'wa:rep:' + day, 1, 'NX', 'EX', 2 * 86400]]))[0] === 'OK') {
+  if (waReady() && t.report && cairoHour(now) >= t.reportHour && (await redis([['SET', 'wa:rep:' + day, 1, 'NX', 'EX', 2 * 86400]]))[0] === 'OK') {
     const label = new Date(now).toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long' });
     for (const o of (await listContacts()).filter((x) => x.role === 'owner' && x.active)) {
       if (inWindow(await getThread(o.phone))) await sendText(o.phone, `📊 تقرير ${label}\n${await reportText(s, true)}`, 'manager'); else await sendTeamTemplate(o.phone, 't_report', [label, await reportText(s, false)], [], 'manager');
