@@ -7,13 +7,17 @@
 //
 // مراحل الطلب: new → staff → traders → review → quoted → won → ordered   ·   stuck / closed
 // 🔒 التاجر والموظف مابيشوفوش اسم العميل ولا رقمه، والعميل مابيشوفش التاجر ولا التكلفة.
-import { aiEnabled, aiJSON } from './ai.js';
+import { aiReady, botAI } from './walearn.js';
+import { getOrders } from './db.js';
 import { pushAdmins } from './push.js';
+import { isFb } from './messenger.js';
 import { createSourcedOrder } from './routes/orders.js';
 import { retryMousstec } from './mousstec.js';
 import { addExpense, officeTick } from './waoffice.js';
+import { thinkPartner, amounts, latin } from './brain.js';
+import { restockTick, shippingTick } from './wasmart.js';
 import {
-  redis, waReady, waSettings, waPhone, localPhone, getThread, patchThread, getMessages, inWindow, sendText, sendButtons, sendTeamTemplate, fetchMedia, preview, getStats, saveHeard,
+  redis, waReady, waSettings, waPhone, localPhone, getThread, patchThread, getMessages, inWindow, sendText, sendButtons, sendTeamTemplate, fetchMedia, preview, getStats, saveHeard, retryNotifications,
 } from './whatsapp.js';
 
 export const STAGES = { new: 'جديد', staff: 'بنسأل الموظفين', traders: 'بنجمع أسعار', review: 'مستني موافقتك', quoted: 'السعر عند العميل', won: 'العميل وافق', ordered: 'اتعمل طلب', stuck: 'محتاج تدخل', closed: 'اتقفل' };
@@ -21,7 +25,7 @@ const OPEN = ['new', 'staff', 'traders', 'review', 'quoted', 'won', 'stuck'];
 const MIN = 6e4, KEEP = 90 * 864e5;
 const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
 const toObj = (flat) => { const o = {}; for (let i = 0; i < (flat || []).length; i += 2) o[flat[i]] = flat[i + 1]; return o; };
-export const latin = (x) => String(x ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+export { latin };
 const clip = (x, n) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 /* ---------- سجل الفريق ---------- */
@@ -42,7 +46,7 @@ export async function listContacts() {
 export async function saveContact(b) {
   const phone = waPhone(latin(b.phone));
   if (!phone || !ROLES[b.role]) return null;
-  const c = { phone, role: b.role, name: clip(b.name, 40) || localPhone(phone), cond: ['new', 'used'].includes(b.cond) ? b.cond : 'any', note: clip(b.note, 200), active: b.active !== false };
+  const c = { phone, role: b.role, name: clip(b.name, 40) || localPhone(phone), cond: ['new', 'used'].includes(b.cond) ? b.cond : 'any', note: clip(b.note, 200), active: b.active !== false, ...(b.role === 'staff' && Array.isArray(b.can) ? { can: b.can.filter((x) => ['stock', 'prices', 'orders', 'returns'].includes(x)) } : {}) };
   await redis([['HSET', 'wa:contacts', phone, JSON.stringify(c)]]);
   return c;
 }
@@ -93,7 +97,7 @@ export async function createCase({ phone, name, part, car, vin, qty, cond, sourc
   if (same || mine.length >= 5) return same || null; // نفس القطعة مابتتفتحش مرتين، و5 طلبات مفتوحة كفاية للعميل الواحد
   const n = (await redis([['HINCRBY', 'wa:seq', 'case', 1]]))[0];
   const c = { id: 'Q-' + (1000 + Number(n)), phone, name: clip(name, 60), part, car: clip(car, 80), vin: clip(vin, 20).toUpperCase(), qty: Math.min(50, Math.max(1, Math.round(Number(qty)) || 1)), cond: ['new', 'used'].includes(cond) ? cond : 'any', source, stage: 'new', stageAt: Date.now(), createdAt: Date.now(), log: [] };
-  mark(c, { wa: 'العميل طلبها على واتساب', site: 'العميل طلبها من الموقع', admin: 'اتفتح من اللوحة' }[source] || 'طلب جديد');
+  mark(c, { wa: isFb(phone) ? 'العميل طلبها على ماسنجر' : 'العميل طلبها على واتساب', site: 'العميل طلبها من الموقع', admin: 'اتفتح من اللوحة' }[source] || 'طلب جديد');
   await putCase(c);
   await tlog('bot', `فتح طلب جديد: ${partLine(c)} — ${carLine(c)}`, c.id);
   return c;
@@ -212,6 +216,17 @@ async function step(c, s, force) {
   if (c.stage === 'traders') {
     const tr = of('trader'), best = bestOffer(c, tr), late = waited() >= t.waitTraders;
     if (open(tr).length && !late && !force) return false;
+    // 🤝 نفاصل صاحب أحسن سعر مرة واحدة (جوه الـ 24 ساعة بس، فببلاش)
+    if (best && t.bargain && !force) {
+      if (!c.bargainAt && working(t) && inWindow(await getThread(best.phone))) {
+        const r = await sendText(best.phone, `${best.name}، ${best.price} ده آخره في ${c.part}؟ لو تقدر تنزل فيها شوية يبقى أسهل علينا نخلّصها 🙏`, 'buyer');
+        c.bargainAt = now;
+        if (r.ok) { c.bargainWith = best.phone; await patchAsk(c.id, best.phone, { bargain: true, before: best.price }); if (r.id) await redis([['SET', 'wa:mc:' + r.id, c.id, 'EX', 30 * 86400]]); mark(c, `بنفاصل ${best.name} في ${best.price}`); await tlog('buyer', `بيفاصل ${best.name} في ${c.part}`, c.id); return false; }
+      }
+      const b = c.bargainWith && tr.find((a) => a.phone === c.bargainWith);
+      if (b && !(b.repliedAt > c.bargainAt) && workMinutes(t, c.bargainAt, now) < t.waitBargain) return false;
+      if (b && b.before > b.price && !c.saved) { c.saved = b.before - b.price; mark(c, `الفصال نزّل ${c.saved} ج.م`); }
+    }
     if (best) { c.cost = best.price; c.costFrom = best.name; c.costPhone = best.phone; c.inHouse = false; c.price = customerPrice(best.price, t); return review(c, s); }
     if (!working(t) && !force) return false;
     // محدش عنده: نجرّب تجار تانيين لو فيه
@@ -240,7 +255,7 @@ async function review(c, s) {
 async function quote(c) {
   const r = await sendQuote(c);
   if (!r.ok) { move(c, 'stuck', 'السعر ماوصلش للعميل: ' + r.error); await tellOwner(c, c.log.at(-1).text); return false; }
-  move(c, 'quoted', `بعتنا للعميل ${c.price} ج.م`);
+  c.quotedAt = c.quotedAt || Date.now(); move(c, 'quoted', `بعتنا للعميل ${c.price} ج.م`);
   await tlog('bot', `بعت للعميل سعر ${partLine(c)}: ${c.price} ج.م`, c.id);
   return false;
 }
@@ -261,8 +276,10 @@ export async function approve(id, price) {
   });
   return c ? { ok: !err, error: err, case: c } : { ok: false, error: 'الطلب مش موجود' };
 }
-export async function closeCase(id, why) {
-  const c = await withCase(id, (x) => { if (['ordered', 'closed'].includes(x.stage)) return false; move(x, 'closed', why); });
+// 🤔 السبب بيتسجّل على الطلب: من كلام العميل أو من المالك
+export const setLostWhy = (id, code, by = 'customer') => withCase(id, (x) => { x.lostWhy = code; x.lostBy = by; });
+export async function closeCase(id, why, code) {
+  const c = await withCase(id, (x) => { if (['ordered', 'closed'].includes(x.stage)) return false; x.lost = x.stage === 'quoted' ? 'price' : 'other'; if (code) { x.lostWhy = code; x.lostBy = 'customer'; } move(x, 'closed', why); });
   if (c) await tlog('manager', `قفل الطلب: ${why}`, id);
   return c;
 }
@@ -288,7 +305,9 @@ export async function orderFromCase(id, info = {}) {
     if (!['won', 'quoted'].includes(c.stage) || !(c.price > 0)) { out.error = 'لازم السعر يتبعت للعميل الأول'; return false; }
     const name = clip(info.name || c.name, 60), address = clip(info.address || c.address, 300);
     if (!name || !address) { out.error = 'محتاجين اسم العميل وعنوانه'; return false; }
-    const o = await createSourcedOrder({ name, phone: localPhone(c.phone), address, city: clip(info.city || c.city, 40), notes: [c.id, c.car, c.vin && 'شاسيه ' + c.vin].filter(Boolean).join(' — '), ref: c.id, item: { name: clip(`${c.part}${c.car ? ' — ' + c.car : ''}`, 200), price: Math.round(c.price / c.qty * 100) / 100, qty: c.qty, condition: c.cond === 'any' ? '' : c.cond } });
+    const tel = isFb(c.phone) ? localPhone(waPhone(info.phone)) || ((await getThread(c.phone)) || {}).tel : localPhone(c.phone);
+    if (!/^0?\d{8,15}$/.test(tel || '')) { out.error = 'العميل على ماسنجر، ومحتاجين رقم موبايله. اطلبه منه في المحادثة وهيتسجّل لوحده'; return false; }
+    const o = await createSourcedOrder({ name, phone: tel, address, city: clip(info.city || c.city, 40), notes: [c.id, c.car, c.vin && 'شاسيه ' + c.vin].filter(Boolean).join(' — '), ref: c.id, item: { name: clip(`${c.part}${c.car ? ' — ' + c.car : ''}`, 200), price: Math.round(c.price / c.qty * 100) / 100, qty: c.qty, condition: c.cond === 'any' ? '' : c.cond } });
     Object.assign(c, { name, address, order: o.number }); move(c, 'ordered', 'اتعمل طلب ' + o.number);
     out = { ok: true, number: o.number };
   });
@@ -298,14 +317,14 @@ export async function orderFromCase(id, info = {}) {
 
 /* ---------- 🎤 سمع وشوف ---------- */
 export async function hear(msg) {
-  if (!msg.media || !aiEnabled() || !['audio', 'image'].includes(msg.type)) return '';
+  if (!msg.media || !['audio', 'image'].includes(msg.type) || !(await aiReady(await waSettings()))) return '';
   try {
     const f = await fetchMedia(msg.media.id);
     if (!f.ok) return '';
     const url = `data:${f.mime};base64,${f.data}`;
     const r = msg.type === 'audio'
-      ? await aiJSON('اكتب الكلام اللي في التسجيل بالظبط بالعامية المصرية من غير إضافة. لو مش واضح سيب text فاضي. JSON: {"text":"..."}', [url])
-      : await aiJSON('الصورة من محادثة قطع غيار BMW/MINI. اقرا اللي ظاهر فعلاً بس وماتخمّنش. JSON: {"vin":"رقم شاسيه 17 خانة لو ظاهر كامل","partNumber":"رقم القطعة لو مكتوب","text":"وصف قصير للي في الصورة"}', [url]);
+      ? await botAI('اكتب الكلام اللي في التسجيل بالظبط بالعامية المصرية من غير إضافة. لو مش واضح سيب text فاضي. JSON: {"text":"..."}', [url])
+      : await botAI('الصورة من محادثة قطع غيار BMW/MINI. اقرا اللي ظاهر فعلاً بس وماتخمّنش. JSON: {"vin":"رقم شاسيه 17 خانة لو ظاهر كامل","partNumber":"رقم القطعة لو مكتوب","text":"وصف قصير للي في الصورة"}', [url]);
     if (msg.type === 'audio') return clip(r.text, 1500);
     const vin = clip(r.vin, 20).toUpperCase();
     return clip([/^[A-HJ-NPR-Z0-9]{17}$/.test(vin) && 'رقم الشاسيه في الصورة: ' + vin, r.partNumber && 'رقم القطعة في الصورة: ' + clip(r.partNumber, 40), r.text && 'صورة: ' + r.text].filter(Boolean).join(' — '), 600);
@@ -313,7 +332,6 @@ export async function hear(msg) {
 }
 
 /* ---------- 🏪👷👑 رد تاجر أو موظف أو المالك ---------- */
-const numbersIn = (x) => (latin(x).replace(/(\d)[,،٬](?=\d{3}\b)/g, '$1').match(/\d+(\.\d+)?/g) || []).map(Number);
 export async function partnerReply(contact, { phone, msg }) {
   const s = await waSettings();
   const alert = (why) => pushAdmins({ kind: 'whatsapp', perm: 'whatsapp', title: `💬 ${ROLES[contact.role]} ${contact.name}`, body: clip(why, 120), url: '/admin.html#whatsapp' });
@@ -324,6 +342,17 @@ export async function partnerReply(contact, { phone, msg }) {
   if (contact.role === 'owner') return ownerReply(contact, phone, msg, text, s);
   const say = (x) => sendText(phone, x, by);
 
+  // 👷 موظف معاه صلاحيات: أمر على الموقع بالكلام أو الصوت
+  if (contact.role === 'staff') {
+    const { staffManager, runAction } = await import('./wamanager.js'), tk = /^a:([\w-]{10,30})$/.exec(msg.payload || '');
+    if (tk) { const r = await runAction(tk[1], contact.name, contact); await say(r.text); if (r.ok) await alert('نفّذ: ' + r.text); return 'action'; }
+    const r = !msg.payload && text && (await staffManager(text, contact, s));
+    if (r) {
+      if (r.denied) await alert(`حاول ${text.slice(0, 80)} ومعندوش صلاحية`);
+      if (r.actions.length) await sendButtons(phone, `${msg.heard ? `سمعت: «${clip(msg.heard, 200)}»\n\n` : ''}${r.reply.slice(0, 600)}\n\n${r.actions.map((a, n) => `${n + 1}. ${a.label}`).join('\n')}`, r.actions.map((a, n) => ['a:' + a.token, r.actions.length > 1 ? `نفّذ ${n + 1}` : 'نفّذ']), 'manager'); else await say(r.reply);
+      return 'store';
+    }
+  }
   // زرار «متوفرة / مش متوفرة»
   const b = /^c:(Q-\d+):(yes|no)$/.exec(msg.payload || '');
   if (b) {
@@ -342,12 +371,19 @@ export async function partnerReply(contact, { phone, msg }) {
   const cases = (await listCases()).filter((c) => ['staff', 'traders', 'review', 'stuck'].includes(c.stage));
   const mine = [];
   for (const c of cases) { const a = (await getAsks(c.id)).find((x) => x.phone === phone && x.status !== 'failed'); if (a) mine.push({ c, a }); }
-  if (!mine.length || !text) { await patchThread(phone, { needs: true }); await alert(preview(msg)); return 'handoff'; }
+  if (!mine.length || !text) {
+    if (msg.type === 'audio' && mine.length) { await say('معلش مش عارف أسمع الصوت دلوقتي، ابعتلي السعر كتابة 🙏'); return 'voice'; }
+    await patchThread(phone, { needs: true }); await alert(preview(msg)); return 'handoff';
+  }
   const ctxId = msg.ctx && (await redis([['GET', 'wa:mc:' + msg.ctx]]))[0];
-  let r = {};
+  // 🧠 عقلنا الأول. الذكاء الخارجي بيدخل بس لو المالك سامح بيه وعقلنا مش متأكد
+  const useAi = await aiReady(s), own = thinkPartner({ text, mine, ctxId, trader: contact.role === 'trader', seed: msg.id });
+  let r = s.brain === 'ai' && useAi ? null : own;
+  if (r && r.wait) for (const id of r.wait) await patchAsk(id, phone, { remindedAt: Date.now(), at: Date.now() }); // «ثواني هشوف» → مانزنّش عليه
+  if (!r || (!r.sure && s.brain === 'mix' && useAi)) { r = own;
   try {
     const hist = (await getMessages(phone, 8)).map((m) => `${m.dir === 'in' ? contact.name : 'إحنا'}: ${m.text || m.heard || preview(m)}`).join('\n');
-    r = await aiJSON(`انت مسؤول ${contact.role === 'trader' ? 'مشتريات' : 'متابعة المخزون'} في FixIt لقطع غيار BMW وMINI، بتكلم ${ROLES[contact.role]} اسمه ${contact.name} على واتساب بالعامية المصرية العادية.
+    r = await botAI(`انت مسؤول ${contact.role === 'trader' ? 'مشتريات' : 'متابعة المخزون'} في FixIt لقطع غيار BMW وMINI، بتكلم ${ROLES[contact.role]} اسمه ${contact.name} على واتساب بالعامية المصرية العادية.
 القطع اللي سألناه عليها:
 ${mine.map(({ c, a }) => `- ${c.id}: ${partLine(c)} | العربية: ${carLine(c)} | ${a.status === 'yes' ? 'قال متوفرة' + (a.price ? ' بـ ' + a.price : ' ولسه ماقالش السعر') : 'لسه ماردّش'}`).join('\n')}
 ${ctxId ? `هو بيرد على رسالة ${ctxId} بالذات.` : ''}
@@ -358,9 +394,9 @@ ${hist}
 لو قال متوفرة من غير سعر اسأله السعر. لو السعر فيه لبس أكّد معاه. ماتقولش اسم العميل ولا سعر تاجر تاني ولا توعد بشراء.
 JSON: {"results":[{"case":"Q-1001","available":true,"price":1500,"condition":"new|used|","note":""}],"reply":"رد قصير طبيعي من جملة واحدة","human":false}
 human = true لو محتاج بني آدم (مشكلة، حساب، فلوس، كلام مالوش علاقة).
-${contact.role === 'trader' ? s.team.buyerNotes : s.team.staffNotes}`, [], { temperature: 0.2 });
-  } catch (e) { console.warn('[team] parse', e.message); }
-  const nums = numbersIn(text), done = [];
+${contact.role === 'trader' ? s.team.buyerNotes : s.team.staffNotes}`, [], { maxTokens: 500 });
+  } catch (e) { console.warn('[team] parse', e.message); } }
+  const nums = amounts(text).map((x) => x.n), done = [];
   for (const x of Array.isArray(r.results) ? r.results : []) {
     const m = mine.find((y) => y.c.id === String(x.case)); if (!m) continue;
     const patch = { repliedAt: Date.now(), status: x.available === false ? 'no' : 'yes', note: clip(x.note, 150) || m.a.note };
@@ -368,7 +404,7 @@ ${contact.role === 'trader' ? s.team.buyerNotes : s.team.staffNotes}`, [], { tem
     const price = Number(x.price);
     // 🛡️ السعر لازم يكون مكتوب في كلامه فعلاً (1500 أو «1.5 ألف») — وإلا نسأله تاني بدل ما نسعّر غلط
     if (patch.status === 'yes' && price > 0 && price < 1e7) {
-      if (nums.some((n) => n === price || n * 1000 === price)) patch.price = price; else r.reply = `يعني ${price} جنيه في ${m.c.part}؟ اكتبهالي بالأرقام علشان أتأكد 🙏`;
+      if (nums.some((n) => n === price)) patch.price = price; else r.reply = `يعني ${price} جنيه في ${m.c.part}؟ اكتبهالي بالأرقام علشان أتأكد 🙏`;
     }
     if (m.a.status === 'asked') await bump(phone, 'replied');
     if (patch.price && !m.a.price) await bump(phone, 'priced');
@@ -409,10 +445,10 @@ async function ownerReply(contact, phone, msg, text, s) {
   const act = /^a:([\w-]{10,30})$/.exec(msg.payload || '');
   const { askManager, runAction } = await import('./wamanager.js'); // هنا علشان الملفين بيستخدموا بعض
   if (act) { await say((await runAction(act[1], contact.name)).text); return 'action'; }
-  if (!text || !aiEnabled()) return 'ignored';
+  if (!text) { if (msg.media) await say('ابعتهالي كتابة لو سمحت، مش عارف أسمع أو أشوف الملفات في الوضع ده.'); return 'ignored'; }
   const r = await askManager(text, contact.name);
   // زرار واتساب 20 حرف بس، فالتفاصيل في الكلام والزراير مترقّمة
-  if (r.actions.length) await sendButtons(phone, `${r.reply.slice(0, 700)}\n\n${r.actions.map((a, n) => `${n + 1}. ${a.label}`).join('\n')}`, r.actions.map((a, n) => ['a:' + a.token, r.actions.length > 1 ? `نفّذ ${n + 1}` : 'نفّذ']), 'manager');
+  if (r.actions.length) await sendButtons(phone, `${msg.heard ? `سمعت: «${clip(msg.heard, 200)}»\n\n` : ''}${r.reply.slice(0, 600)}\n\n${r.actions.map((a, n) => `${n + 1}. ${a.label}`).join('\n')}`, r.actions.map((a, n) => ['a:' + a.token, r.actions.length > 1 ? `نفّذ ${n + 1}` : 'نفّذ']), 'manager');
   else await say(r.reply);
   return 'owner';
 }
@@ -432,8 +468,12 @@ export async function reportText(s, multi) {
 export async function tick() {
   if ((await redis([['SET', 'wa:tick', 1, 'NX', 'EX', 100]]))[0] !== 'OK') return { skipped: true };
   const out = { cases: 0, reminders: 0, followups: 0, mousstec: await retryMousstec().catch(() => 0) };
+  if (waReady()) out.resent = await retryNotifications(getOrders).catch(() => 0);
   const s = await waSettings(), t = s.team, now = Date.now();
   try { out.office = await officeTick(s, tlog, listContacts); } catch (e) { console.warn('[office]', e.message); }
+  if (waReady() && !s.paused && working(t)) {
+    try { if (t.restock) out.restock = await restockTick(() => capped(t), tlog); if (t.ship) out.shipping = await shippingTick(t, () => capped(t), tlog); } catch (e) { console.warn('[smart]', e.message); }
+  }
   if (!waReady() || s.paused || !t.manager) return out;
   const all = await listCases();
   const old = all.filter((c) => !OPEN.includes(c.stage) && now - (c.updatedAt || c.createdAt) > KEEP);

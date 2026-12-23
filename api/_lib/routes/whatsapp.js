@@ -8,11 +8,19 @@ import { aiEnabled } from '../ai.js';
 import { cors, requireAdmin, rateLimit } from '../util.js';
 import {
   waConfig, waReady, waSettings, saveWaSettings, waPhone, localPhone, graph, phoneId, wabaId, getThread, patchThread, listThreads, getMessages, withStatus,
-  sendText, sendTemplate, inWindow, TEMPLATES, templatePayload, templateStates, refreshTemplates, getLog, getStats, redis, SITE_URL, fill, fetchMedia,
+  sendText, sendTemplate, inWindow, TEMPLATES, templatePayload, templateStates, refreshTemplates, getLog, getStats, redis, SITE_URL, fill, fetchMedia, sendImage,
 } from '../whatsapp.js';
 import { STAGES, ROLES, listCases, getCase, getAsks, teamLog, listContacts, saveContact, deleteContact, createCase, manage, approve, closeCase, orderFromCase, withCase, tick, background, latin, customerPrice, reportText } from '../wateam.js';
 import { account, addExpense, deleteExpense, getExpenses, getIncidents, getReviews, reviewDay, waitingList, checkHealth } from '../waoffice.js';
 import { askManager, runAction, managerHistory, saveTurn } from '../wamanager.js';
+import { CAN } from '../wastore.js';
+import { fbStatus, fbSubscribe } from '../messenger.js';
+import { think, WHY } from '../brain.js';
+import { aiUsage, getLearning, getWords, applyWords, decideLearning, forgetWord } from '../walearn.js';
+import { getLessons, saveLesson, deleteLesson, getUnknown, dropUnknown, suggestFromStaff, storeInfo, vinTable, vinModel, buyingPlan } from '../wasmart.js';
+import { customers, saveCustomer, results, bySource, reasons, slim, detail, LABELS } from '../wacrm.js';
+import { aiName } from '../ai.js';
+import { getProducts } from '../db.js';
 import crypto from 'crypto';
 
 const same = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length > 0 && x.length === y.length && crypto.timingSafeEqual(x, y); };
@@ -42,7 +50,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET') {
       if (q.media) {
-        if (!/^\d{5,30}$/.test(String(q.media))) return res.status(400).json({ error: 'ملف غير صالح' });
+        if (!/^(\d{5,30}|f[0-9a-f]{16})$/.test(String(q.media))) return res.status(400).json({ error: 'ملف غير صالح' });
         const f = await fetchMedia(q.media);
         if (!f.ok) return res.status(f.big ? 413 : 502).json({ error: f.big ? 'الملف أكبر من 3 ميجا — مش بيتعرض هنا' : f.error });
         if (!MEDIA_OK.test(f.mime)) return res.status(415).json({ error: 'نوع الملف ده مش بيتعرض هنا' });
@@ -55,6 +63,13 @@ export default async function handler(req, res) {
       }
       if (q.view === 'threads') return res.status(200).json(await listThreads());
       if (q.view === 'log') return res.status(200).json((await getLog()).map((x) => ({ ...x, label: (TEMPLATES[x.ev] || {}).label || x.ev })));
+      // قايمة العملاء كلها (والتصدير) محتاجة صلاحية العملاء كمان
+      if (q.view === 'crm' && !who.owner && !who.perms.includes('customers')) return res.status(403).json({ error: 'محتاج صلاحية «العملاء»' });
+      if (q.view === 'crm') {
+        const l = await customers();
+        if (q.phone) { const c = l.find((x) => x.phone === String(q.phone)); return c ? res.status(200).json(detail(c, who.owner)) : res.status(404).json({ error: 'العميل مش موجود' }); }
+        return res.status(200).json({ owner: who.owner, labels: LABELS, whys: WHY, sources: bySource(l), reasons: reasons(l), total: l.length, customers: l.slice(0, 3000).map((c) => slim(c, who.owner)) });
+      }
       if (q.view === 'cases') return res.status(200).json({ owner: who.owner, stages: STAGES, cases: (await listCases()).slice(0, 300).map((c) => (who.owner ? c : staffCase(c))) });
       if (q.view === 'case') {
         const c = await getCase(String(q.id || ''));
@@ -63,10 +78,14 @@ export default async function handler(req, res) {
         const t = (await waSettings()).team;
         return res.status(200).json({ owner: who.owner, case: who.owner ? c : staffCase(c), asks: who.owner ? asks.map((a) => ({ ...a, sell: a.price ? (a.role === 'staff' ? a.price : customerPrice(a.price, t)) : 0 })) : asks.map(({ price, note, ...a }) => a) });
       }
-      if (['team', 'contacts', 'money', 'ops', 'chat'].includes(q.view) && !who.owner) return res.status(403).json({ error: 'القسم ده للمالك بس' });
-      if (q.view === 'team') { const s = await waSettings(); return res.status(200).json({ settings: s, ai: aiEnabled(), ready: waReady(), log: await teamLog(), report: await reportText(s, true), contacts: (await listContacts()).map((c) => c.role), needTpl: await missingTpl() }); }
-      if (q.view === 'chat') return res.status(200).json({ ai: aiEnabled(), messages: await managerHistory() });
-      if (q.view === 'contacts') return res.status(200).json({ roles: ROLES, contacts: await listContacts() });
+      if (q.view === 'messenger') return who.owner ? res.status(200).json(await fbStatus()) : res.status(403).json({ error: 'للمالك بس' });
+      if (['team', 'contacts', 'money', 'ops', 'chat', 'teach', 'plan', 'results'].includes(q.view) && !who.owner) return res.status(403).json({ error: 'القسم ده للمالك بس' });
+      if (q.view === 'team') { const s = await waSettings(); return res.status(200).json({ settings: s, ai: aiEnabled(), aiName: aiName(), usage: await aiUsage(), ready: waReady(), log: await teamLog(), report: await reportText(s, true), contacts: (await listContacts()).map((c) => c.role), needTpl: await missingTpl() }); }
+      if (q.view === 'chat') return res.status(200).json({ messages: await managerHistory() });
+      if (q.view === 'teach') return res.status(200).json({ lessons: await getLessons(), unknown: await getUnknown(), learning: await getLearning(), words: await getWords(), usage: await aiUsage(), info: storeInfo(await waSettings()) });
+      if (q.view === 'plan') return res.status(200).json({ rows: await buyingPlan() });
+      if (q.view === 'results') return res.status(200).json(await results(30));
+      if (q.view === 'contacts') return res.status(200).json({ roles: ROLES, can: CAN, contacts: await listContacts() });
       if (q.view === 'money') return res.status(200).json({ ...(await account(/^\d{4}-\d{2}$/.test(q.month || '') ? q.month : undefined)), all: await getExpenses(), on: (await waSettings()).team.accountant });
       if (q.view === 'ops') { const s = await waSettings(); return res.status(200).json({ now: await checkHealth(s), history: (await getIncidents()).slice(0, 30), reviews: (await getReviews()).slice(0, 7), waiting: (await waitingList(await listContacts())).length, team: s.team, ai: aiEnabled() }); }
       if (q.view === 'thread') {
@@ -98,12 +117,13 @@ export default async function handler(req, res) {
     if (b.action === 'reply') {
       const t = phone && await getThread(phone);
       if (!t) return res.status(404).json({ error: 'المحادثة مش موجودة' });
-      if (!String(b.text || '').trim()) return res.status(400).json({ error: 'اكتب الرد الأول' });
+      if (!b.image && !String(b.text || '').trim()) return res.status(400).json({ error: 'اكتب الرد الأول' });
       if (!inWindow(t)) return res.status(409).json({ error: 'عدّى 24 ساعة على آخر رسالة من العميل — واتساب مابيسمحش برد عادي لحد ما يكتبلك تاني' });
       // البوت بيسكت الأول علشان مايردش مع الموظف في نفس اللحظة
       await patchThread(phone, { humanAt: Date.now(), needs: false });
-      const r = await sendText(phone, b.text, who.name);
+      const r = b.image ? await sendImage(phone, b.image, b.text, who.name) : await sendText(phone, b.text, who.name);
       if (!r.ok) return res.status(502).json({ error: r.error });
+      if (!b.image) await suggestFromStaff(t, b.text); // 🎓 البوت يتعلّم من رد الموظف (بعد موافقة المالك)
       await redis([['HDEL', 'wa:unread', phone]]);
       return res.status(200).json({ ok: true });
     }
@@ -115,6 +135,10 @@ export default async function handler(req, res) {
       if (!phone || !(await getThread(phone))) return res.status(404).json({ error: 'المحادثة مش موجودة' });
       await redis([['HDEL', 'wa:unread', phone]]);
       return res.status(200).json(await patchThread(phone, { needs: false }));
+    }
+    if (b.action === 'customer') { // 👥 تصنيف وملاحظة
+      if (!phone) return res.status(400).json({ error: 'الرقم مش مظبوط' });
+      return res.status(200).json(await saveCustomer(phone, b, who.name));
     }
     if (b.action === 'template') { // إعادة إرسال إشعار لطلب بإيد الموظف
       const o = (await getOrders()).find((x) => x.number === String(b.order || ''));
@@ -144,12 +168,19 @@ export default async function handler(req, res) {
 
     if (!who.owner) return res.status(403).json({ error: 'الإعدادات والربط للمالك بس' });
     if (b.action === 'ask') {
-      if (!aiEnabled()) return res.status(503).json({ error: 'ضيف GEMINI_API_KEY في Vercel الأول' });
       if (!String(b.text || '').trim()) return res.status(400).json({ error: 'اكتب للمدير حاجة' });
       if (!rateLimit(req, res, 'manager', 20)) return;
       return res.status(200).json(await askManager(b.text));
     }
     if (b.action === 'do') { const r = await runAction(b.token, who.name); await saveTurn('manager', r.text); return res.status(200).json(r); }
+    if (b.action === 'teach') { const l = await saveLesson(b); return l ? res.status(200).json(l) : res.status(400).json({ error: 'اكتب السؤال والرد' }); }
+    if (b.action === 'forget') { await (b.word ? forgetWord : b.unknown ? dropUnknown : deleteLesson)(String(b.id || '')); return res.status(200).json({ ok: true }); }
+    if (b.action === 'learned') return (await decideLearning(String(b.id || ''), b.ok === true)) ? res.status(200).json({ ok: true }) : res.status(404).json({ error: 'مش موجود' });
+    if (b.action === 'try') { // 🧪 جرّب البوت من غير ما يتبعت أو يتسجّل أي حاجة
+      const s = await waSettings(), text = String(b.text || '').slice(0, 1000), table = await vinTable(); if (!text.trim()) return res.status(400).json({ error: 'اكتب رسالة' });
+      const r = think({ text: applyWords(text, await getWords()), id: text, name: 'أحمد', slot: b.slot && typeof b.slot === 'object' ? b.slot : {}, products: await getProducts(), cases: [], orders: [], lessons: await getLessons(), info: storeInfo(s), settings: s, site: SITE_URL, vinModel: (v) => vinModel(table, v) });
+      return res.status(200).json({ reply: r.reply, slot: r.slot, note: !r.sure ? (s.brain === 'mix' ? 'عقلنا مافهمهاش — جيميناي هيرد عليها' : 'مافهمهاش — هيتحوّل لموظف') : r.human ? 'هيتحوّل لموظف' : r.request ? 'هيفتح طلب قطعة' : r.restock ? 'هيسجّله يتبلّغ لما توصل' : '' });
+    }
     if (b.action === 'approve') { const r = await approve(String(b.id || ''), latin(b.price)); return r.ok ? res.status(200).json({ ok: true }) : res.status(400).json({ error: r.error }); }
     if (b.action === 'saveContacts') { // واحد أو لستة: كل سطر «الاسم 01012345678»
       const rows = Array.isArray(b.rows) ? b.rows.slice(0, 200) : [b], bad = [];
@@ -184,6 +215,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
     if (!waReady() || !wabaId()) return res.status(503).json({ error: 'محتاج WHATSAPP_TOKEN و WHATSAPP_WABA_ID في Vercel الأول' });
+    if (b.action === 'connectFb') { const r = await fbSubscribe(); return r.ok ? res.status(200).json({ ok: true }) : res.status(502).json({ error: r.error }); }
     if (b.action === 'connect') {
       const r = await graph(wabaId() + '/subscribed_apps', { method: 'POST' });
       return r.ok ? res.status(200).json({ ok: true }) : res.status(502).json({ error: r.error });

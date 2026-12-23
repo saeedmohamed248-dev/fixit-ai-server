@@ -9,6 +9,8 @@ import { tierConfig, tierLive } from '../tiers.js';
 import { pushCustomers } from '../push.js';
 import { capiEnabled } from '../meta.js';
 import { waReady, waSettings } from '../whatsapp.js';
+import { tick, background } from '../wateam.js';
+let lastTick = 0;
 
 // المفاتيح المسموح تعديلها من اللوحة
 const KEYS = [
@@ -26,6 +28,8 @@ export default async function handler(req, res) {
       return res.status(200).json(tierConfig(await getSettings()));
     }
     if (req.method === 'GET') {
+      // ⏰ زيارة الموقع بتصحّي فريق البوتات (كل دقيقتين بالكتير، ومن غير ما تأخّر الزائر على Vercel)
+      if (waReady() && Date.now() - lastTick > 12e4 && globalThis[Symbol.for('@vercel/request-context')]) { lastTick = Date.now(); background(tick()); }
       const s = await getSettings();
       const fl = flashConfig(s);
       // 🔔 أول زيارة بعد بداية المهرجان → إشعار لكل اللي داسوا «فكّرني» (مرة واحدة)

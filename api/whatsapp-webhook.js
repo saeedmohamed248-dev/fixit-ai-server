@@ -1,6 +1,7 @@
 // 📥 استقبال رسايل واتساب من Meta — https://www.fixitauto.parts/api/whatsapp-webhook
 // ملف لوحده (مش في الـ catch-all) لأن التوقيع بيتحسب على النص الخام للطلب قبل ما يتحوّل JSON.
-import { phoneId, saveInbound, saveStatus, sendText, validSignature, validVerifyToken } from './_lib/whatsapp.js';
+import { readFb, pageId } from './_lib/messenger.js';
+import { phoneId, saveInbound, saveEcho, saveStatus, sendText, validSignature, validVerifyToken } from './_lib/whatsapp.js';
 import { getKV, setKV } from './_lib/db.js';
 import { botReply } from './_lib/wabot.js';
 
@@ -20,7 +21,16 @@ export async function POST(request) {
 
   const fresh = [];
   try {
-    for (const entry of body.entry || []) for (const ch of entry.changes || []) {
+    // 💬 ماسنجر: نفس الرابط، والنوع page
+    if (body.object === 'page') for (const entry of body.entry || []) {
+      if (String(entry.id) !== pageId()) continue;
+      for (const e of entry.messaging || []) {
+        const m = readFb(e); if (!m) continue;
+        if (m.echo) { await saveEcho(m); continue; }
+        const got = await saveInbound(m); if (got) fresh.push(got);
+      }
+    }
+    else for (const entry of body.entry || []) for (const ch of entry.changes || []) {
       const v = ch.value || {};
       // ✅ Meta وافقت/رفضت قالب
       if (ch.field === 'message_template_status_update' && v.message_template_name) {
@@ -46,6 +56,7 @@ export async function POST(request) {
   await Promise.all(fresh.map(async (x) => {
     try {
       if (x.optWord) return void (await sendText(x.phone, x.thread.optOut ? 'تمام، مش هنبعتلك إشعارات تاني. لو حبيت ترجّعها ابعت «تشغيل».' : 'تمام ✅ إشعارات طلباتك رجعت تشتغل.', 'bot'));
+      if (x.msg.type === 'button' && !x.msg.payload && !x.msg.text) return;
       await botReply(x);
     } catch (e) { console.error('[wabot]', e.message); }
   }));

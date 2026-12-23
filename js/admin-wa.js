@@ -4,13 +4,14 @@
 let waTab = 'chats', waOpen = null, waTimer = null, waFilter = 'all', waQ = '';
 const waGet = (q) => api('/whatsapp?' + q, { headers: authHeaders() });
 const waPost = (b) => api('/whatsapp', { method: 'POST', headers: authHeaders(), body: JSON.stringify(b) });
-const waLocal = (p) => String(p || '').replace(/^20(1\d{9})$/, '0$1');
-const waPh = (p) => `<span dir="ltr">${esc(waLocal(p))}</span>`;
+const waFb = (p) => /^fb\d+$/.test(String(p || ''));
+const waLocal = (p) => waFb(p) ? 'ماسنجر' : String(p || '').replace(/^20(1\d{9})$/, '0$1');
+const waPh = (p) => waFb(p) ? '<span class="status-pill st-shipped">ماسنجر</span>' : `<span dir="ltr">${esc(waLocal(p))}</span>`;
 const waTime = (t) => { const d = new Date(t), day = (x) => x.toDateString(); return `<span dir="ltr">${day(d) === day(new Date()) ? d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric' })}</span>`; };
-const WA_ST = { sent: '✓ اتبعتت', delivered: '✓✓ وصلت', read: '👁 اتقرت', failed: '⚠️ ماوصلتش' };
+const WA_ST = { sent: '✓ اتبعتت', delivered: '✓✓ وصلت', read: '👁 اتقرت', failed: '⚠️ ماوصلتش', skipped: '⏭ مااتبعتش' };
 const WA_TPL = { APPROVED: ['✅ متوافق عليها', 'st-confirmed'], PENDING: ['⏳ بتتراجع', 'st-new'], REJECTED: ['❌ مرفوضة', 'st-cancelled'], PAUSED: ['⏸ موقوفة مؤقتاً', 'st-cancelled'], DISABLED: ['⛔ متقفلة', 'st-cancelled'], NONE: ['لسه ماتقدمتش', 'st-delivered'] };
 
-const WA_BY = { bot: '💬 بوت العملاء', auto: '📦 أوتوماتيك', manager: '👨‍💼 المدير', staffbot: '👷 بوت الموظفين', buyer: '🏪 المشتريات', follow: '⏰ المتابعة' };
+const WA_BY = { bot: '💬 بوت العملاء', auto: '📦 أوتوماتيك', manager: '👨‍💼 المدير', staffbot: '👷 بوت الموظفين', buyer: '🏪 المشتريات', follow: '⏰ المتابعة', stock: '🔔 القطعة وصلت', ship: '🚚 الشحن' };
 
 function startWaPulse() {
   if (startWaPulse.t || !can('whatsapp')) return;
@@ -33,6 +34,14 @@ function loadWhatsApp() {
 // زرار بيشتغل مرة واحدة لحد ما السيرفر يرد
 function waBtn(el, fn) {
   if (el) el.onclick = async () => { el.disabled = true; try { await fn(); } catch (e) { toast('⚠️ ' + e.message); } finally { el.disabled = false; } };
+}
+
+// 📷 نصغّر الصورة قبل ما تتبعت (كاميرا الموبايل بتطلع 5 ميجا وأكتر)
+async function waShrink(f) {
+  const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => { throw new Error('الملف ده مش صورة'); }), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.82);
 }
 
 /* ---------- المحادثات ---------- */
@@ -66,12 +75,17 @@ async function waChats(body) {
         ${t.needs ? '<button class="btn btn-sm btn-green" id="wa-done">✓ خلصت</button>' : ''}<button class="btn btn-sm btn-outline" id="wa-bot">${paused ? '🤖 رجّع البوت' : '✋ وقّف البوت هنا'}</button></div>
       ${d.orders.length ? `<div class="wa-orders">${d.orders.map((o) => `<span class="status-pill st-${esc(o.status)}"><span dir="ltr">${esc(o.number)}</span> · ${STATUS_AR[o.status] || ''} · ${money(o.total)}</span>`).join('')}</div>` : ''}
       <div class="wa-msgs">${d.messages.map((m) => `<div class="wa-m ${m.dir === 'in' ? '' : 'out'}">${m.media ? `<button class="btn btn-sm btn-outline" data-media="${esc(m.media.id)}">${{ image: '📷 اعرض الصورة', audio: '🎤 شغّل الصوت', video: '🎬 اعرض الفيديو' }[m.type] || '📄 افتح الملف'}</button>` : ''}${m.text ? esc(m.text) : m.media || m.payload ? (m.payload ? '👆 داس زرار' : '') : 'رسالة من نوع مش مدعوم'}${m.heard ? `<small>${m.type === 'audio' ? '🎤' : '👁'} ${esc(m.heard)}</small>` : ''}${m.buttons ? `<small>${m.buttons.map((x) => `[ ${esc(x)} ]`).join(' ')}</small>` : ''}<small class="${m.status === 'failed' ? 'bad' : ''}">${waTime(m.at)}${m.dir === 'in' ? '' : ` · ${WA_BY[m.by] || '👤 ' + esc(m.by || '')} · ${WA_ST[m.status] || ''}${m.error ? ': ' + esc(m.error) : ''}`}</small></div>`).join('')}</div>
-      ${t.window ? '<div class="wa-send"><textarea id="wa-text" aria-label="الرد" placeholder="اكتب ردك..." maxlength="4000"></textarea><button class="btn btn-green" id="wa-go">ابعت</button></div>' : '<div class="note" style="border-radius:0">عدّى 24 ساعة على آخر رسالة من العميل. واتساب مابيسمحش برد عادي لحد ما يكتبلك تاني.</div>'}`;
+      ${t.window ? '<div class="wa-send"><button class="btn btn-outline" id="wa-img" type="button" aria-label="ابعت صورة">📷</button><input type="file" id="wa-file" accept="image/*" hidden><textarea id="wa-text" aria-label="الرد" placeholder="اكتب ردك..." maxlength="4000"></textarea><button class="btn btn-green" id="wa-go">ابعت</button></div>' : '<div class="note" style="border-radius:0">عدّى 24 ساعة على آخر رسالة من العميل. واتساب مابيسمحش برد عادي لحد ما يكتبلك تاني.</div>'}`;
     const ms = chat.querySelector('.wa-msgs'); ms.scrollTop = atEnd ? ms.scrollHeight : top;
     const ta = chat.querySelector('#wa-text'); if (ta) { ta.value = typed; if (focus) ta.focus(); }
     chat.querySelector('.wa-back').onclick = () => { waOpen = null; root.classList.remove('open'); draw(); };
     const again = async () => { sig = ''; await open(); };
     waBtn(chat.querySelector('#wa-go'), async () => { if (!ta.value.trim()) return; await waPost({ action: 'reply', phone: p, text: ta.value }); ta.value = ''; await again(); });
+    const file = chat.querySelector('#wa-file'), img = chat.querySelector('#wa-img');
+    if (img) { img.onclick = () => file.click(); file.onchange = async () => {
+      const f = file.files[0]; file.value = ''; if (!f) return; img.disabled = true;
+      try { const image = await waShrink(f); await waPost({ action: 'reply', phone: p, image, text: ta.value }); ta.value = ''; await again(); } catch (e) { toast('⚠️ ' + e.message); } finally { img.disabled = false; }
+    }; }
     waBtn(chat.querySelector('#wa-bot'), async () => { await waPost({ action: 'bot', phone: p, on: Boolean(paused) }); await again(); });
     waBtn(chat.querySelector('#wa-done'), async () => { await waPost({ action: 'done', phone: p }); await again(); });
     chat.querySelectorAll('[data-media]').forEach((b) => waBtn(b, async () => {
@@ -94,7 +108,7 @@ async function waChats(body) {
 /* ---------- إشعارات الطلبات ---------- */
 async function waLog(body) {
   const list = await waGet('view=log');
-  body.innerHTML = list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>الطلب</th><th>العميل</th><th>الرسالة</th><th>الحالة</th><th>الوقت</th><th></th></tr></thead><tbody>${list.map((x) => `<tr><td dir="ltr">${esc(x.order)}</td><td>${esc(x.name)}<br><small class="muted">${waPh(x.to)}</small></td><td>${esc(x.label)}</td><td><span class="status-pill ${{ failed: 'st-cancelled', read: 'st-confirmed', delivered: 'st-confirmed' }[x.status] || 'st-delivered'}">${WA_ST[x.status]}</span>${x.error ? `<br><small class="muted">${esc(x.error)}</small>` : ''}</td><td>${waTime(x.at)}</td><td>${x.status === 'failed' && x.order !== 'ORD-000000' ? `<button class="btn btn-sm btn-outline" data-re="${esc(x.order)}" data-ev="${esc(x.ev)}">🔁 تاني</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+  body.innerHTML = list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>الطلب</th><th>العميل</th><th>الرسالة</th><th>الحالة</th><th>الوقت</th><th></th></tr></thead><tbody>${list.map((x) => `<tr><td dir="ltr">${esc(x.order)}</td><td>${esc(x.name)}<br><small class="muted">${waPh(x.to)}</small></td><td>${esc(x.label)}</td><td><span class="status-pill ${{ failed: 'st-cancelled', skipped: 'st-new', read: 'st-confirmed', delivered: 'st-confirmed' }[x.status] || 'st-delivered'}">${WA_ST[x.status]}</span>${x.error ? `<br><small class="muted">${esc(x.error)}</small>` : ''}</td><td>${waTime(x.at)}</td><td>${['failed', 'skipped'].includes(x.status) && x.order !== 'ORD-000000' ? `<button class="btn btn-sm btn-outline" data-re="${esc(x.order)}" data-ev="${esc(x.ev)}">🔁 تاني</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
     : '<div class="empty-state"><span class="icon">📦</span>لسه مفيش إشعارات. أول ما تشغّلها، كل رسالة طلب هتظهر هنا: وصلت ولا اتقرت ولا فشلت.</div>';
   body.querySelectorAll('[data-re]').forEach((b) => waBtn(b, async () => { await waPost({ action: 'template', order: b.dataset.re, ev: b.dataset.ev }); toast('✓ اتبعتت'); loadWhatsApp(); }));
 }
@@ -142,9 +156,19 @@ async function waLink(body) {
     <div class="panel"><h3>2. استقبال الرسايل (Webhook)</h3><p style="font-size:14px;margin:8px 0">في تطبيقك عند Meta: WhatsApp ← Configuration، حط الرابط ده ونفس كلمة <code dir="ltr">WHATSAPP_VERIFY_TOKEN</code>، وفعّل <code dir="ltr">messages</code> و <code dir="ltr">message_template_status_update</code>.</p><div style="display:flex;gap:8px"><input dir="ltr" readonly value="${esc(d.webhook)}" aria-label="رابط الويب هوك"><button class="btn btn-outline" id="wa-copy">نسخ</button></div><button class="btn btn-sm btn-outline" id="wa-con" style="margin-top:10px">🔗 اربط الحساب بالتطبيق</button></div>
     <div class="panel"><h3>3. الرقم</h3>${!d.ready ? '<p class="muted" style="font-size:14px;margin-top:8px">هيظهر هنا بعد ما تحط المفاتيح.</p>' : p.error ? `<div class="note" style="margin-top:8px">${esc(p.error)}</div>` : `<p style="font-size:14px;margin:8px 0"><b dir="ltr">${esc(p.display_phone_number || '')}</b> — ${esc(p.verified_name || '')}<br>الجودة: ${Q[p.quality_rating] || 'لسه مفيش تقييم'} · الحالة: <span dir="ltr">${esc(p.status || '—')}</span></p>`}
       ${d.ready ? '<label for="wa-pin" style="margin-top:10px">لو الحالة مش CONNECTED: اختار رقم سري من 6 أرقام واحفظه عندك (ده بيقفل رقمك بالتحقق بخطوتين)</label><div style="display:flex;gap:8px"><input id="wa-pin" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off"><button class="btn btn-outline" id="wa-reg">فعّل الرقم</button></div>' : ''}</div>
-    <div class="panel"><h3>4. تجربة</h3><p class="muted" style="font-size:13px;margin:6px 0 10px">بيبعت رسالة «استلمنا طلبك» وهمية لرقمك، بعد ما Meta توافق عليها.</p><div style="display:flex;gap:8px"><input id="wa-tp" type="tel" dir="ltr" placeholder="01xxxxxxxxx" aria-label="رقم التجربة"><button class="btn btn-green" id="wa-test">ابعت تجربة</button></div></div>`;
+    <div class="panel"><h3>4. تجربة</h3><p class="muted" style="font-size:13px;margin:6px 0 10px">بيبعت رسالة «استلمنا طلبك» وهمية لرقمك، بعد ما Meta توافق عليها.</p><div style="display:flex;gap:8px"><input id="wa-tp" type="tel" dir="ltr" placeholder="01xxxxxxxxx" aria-label="رقم التجربة"><button class="btn btn-green" id="wa-test">ابعت تجربة</button></div></div>
+    <div class="panel"><h3>5. ماسنجر صفحة فيسبوك</h3><div id="wa-fb"><p class="muted" style="font-size:14px;margin-top:8px">بيتأكد…</p></div></div>`;
   const $ = (q) => body.querySelector(q);
   waBtn($('#wa-copy'), async () => { await navigator.clipboard.writeText(d.webhook); toast('✓ اتنسخ'); });
+  waGet('view=messenger').then((f) => {
+    const box = $('#wa-fb'); if (!box) return;
+    box.innerHTML = `<div class="wa-steps" style="margin-top:10px">${[['MESSENGER_PAGE_ID', f.ready || f.pageId, 'رقم صفحة فيسبوك'], ['MESSENGER_PAGE_TOKEN', f.ready || f.token, 'توكن الصفحة الدائم، وفيه صلاحية pages_messaging']].map(([k, ok, h]) => `<div><span>${ok ? '✅' : '⬜'}</span><span><code dir="ltr">${k}</code><br><small class="muted">${h}</small></span></div>`).join('')}</div>
+      <p style="font-size:14px;margin:10px 0">في تطبيقك عند Meta: Messenger ← Webhooks، نفس الرابط ونفس كلمة التحقق اللي فوق، وبعدها اربط الصفحة من هنا.</p>
+      ${!f.ready ? '' : f.error ? `<div class="note">${esc(f.error)}</div>` : `<p style="font-size:14px;margin:8px 0"><b>${esc(f.name)}</b> — ${f.subscribed ? '✅ مربوطة وبتستقبل' : '⬜ لسه مابتستقبلش'}</p>`}
+      ${f.apps > 1 ? '<div class="note">⚠️ فيه تطبيق تاني مربوط بالصفحة. لو بيرد لوحده (زي بوت موس تك)، اقفل واحد منهم علشان العميل مايجيلوش ردين.</div>' : ''}
+      ${f.ready && !f.error && !f.subscribed ? '<button class="btn btn-outline" id="wa-fbc">🔗 اربط الصفحة</button>' : ''}`;
+    const c = $('#wa-fbc'); if (c) waBtn(c, async () => { await waPost({ action: 'connectFb' }); toast('✓ اتربطت'); loadWhatsApp(); });
+  }).catch(() => {});
   waBtn($('#wa-con'), async () => { await waPost({ action: 'connect' }); toast('✓ اتربط'); });
   waBtn($('#wa-reg'), async () => { await waPost({ action: 'register', pin: $('#wa-pin').value.trim() }); toast('✓ الرقم اتفعّل'); loadWhatsApp(); });
   waBtn($('#wa-test'), async () => { const r = await waPost({ action: 'test', phone: $('#wa-tp').value }); toast('✓ اتبعتت لـ ' + r.to); });
