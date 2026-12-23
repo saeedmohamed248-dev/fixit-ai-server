@@ -6,7 +6,7 @@ import { aiReady, aiUsage, botAI } from './walearn.js';
 import { pushAdmins } from './push.js';
 import { intentsOf, readPart } from './brain.js';
 import { buyingPlan, planText } from './wasmart.js';
-import { redis, waReady, waSettings, graph, phoneId, templateStates, TEMPLATES, getStats, listThreads, getMessages, getThread, inWindow, sendText } from './whatsapp.js';
+import { redis, waReady, chatReady, waSettings, graph, phoneId, templateStates, TEMPLATES, getStats, listThreads, getMessages, getThread, inWindow, sendText } from './whatsapp.js';
 
 const DAY = 864e5, HOUR = 36e5;
 const cairo = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
@@ -167,7 +167,7 @@ export async function officeTick(s, tlog, listContacts) {
     if (waReady()) for (const o of contacts.filter((x) => x.role === 'owner' && x.active)) if (inWindow(await getThread(o.phone))) await sendText(o.phone, text, 'manager');
   };
   if (t.ops && await once('wa:ops', HOUR / 1000)) out.incidents = await runOps(s, tell, tlog);
-  if (t.cs && waReady()) {
+  if (t.cs && chatReady()) {
     if (hour >= t.from && hour < t.to) out.escalated = await runCs(s, tell, tlog, contacts);
     if (hour >= t.reportHour && await once('wa:csr:' + cairo(), 2 * 86400)) { const r = await reviewDay(contacts).catch((e) => { noteAiError(e); return null; }); if (r) { await tlog('cs', `راجع ${r.chats} محادثة — التقييم ${r.score}/10`); await tell(`🎧 خدمة العملاء النهارده: ${r.score}/10\n${r.summary}`); } }
   }

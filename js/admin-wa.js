@@ -164,7 +164,7 @@ async function waLink(body) {
     const box = $('#wa-fb'); if (!box) return;
     box.innerHTML = `<div class="wa-steps" style="margin-top:10px">${[['MESSENGER_PAGE_ID', f.ready || f.pageId, 'رقم صفحة فيسبوك'], ['MESSENGER_PAGE_TOKEN', f.ready || f.token, 'توكن الصفحة الدائم، وفيه صلاحية pages_messaging']].map(([k, ok, h]) => `<div><span>${ok ? '✅' : '⬜'}</span><span><code dir="ltr">${k}</code><br><small class="muted">${h}</small></span></div>`).join('')}</div>
       <p style="font-size:14px;margin:10px 0">في تطبيقك عند Meta: Messenger ← Webhooks، نفس الرابط ونفس كلمة التحقق اللي فوق، وبعدها اربط الصفحة من هنا.</p>
-      ${!f.ready ? '' : f.error ? `<div class="note">${esc(f.error)}</div>` : `<p style="font-size:14px;margin:8px 0"><b>${esc(f.name)}</b> — ${f.subscribed ? '✅ مربوطة وبتستقبل' : '⬜ لسه مابتستقبلش'}</p>`}
+      ${!f.ready ? '' : f.error ? `<div class="note">${esc(f.error)}</div>` : `<p style="font-size:14px;margin:8px 0"><b>${esc(f.name)}</b> — ${f.subscribed ? '✅ مربوطة وبتستقبل' : '⬜ لسه مش مربوطة بالكامل'}</p>`}
       ${f.apps > 1 ? '<div class="note">⚠️ فيه تطبيق تاني مربوط بالصفحة. لو بيرد لوحده (زي بوت موس تك)، اقفل واحد منهم علشان العميل مايجيلوش ردين.</div>' : ''}
       ${f.ready && !f.error && !f.subscribed ? '<button class="btn btn-outline" id="wa-fbc">🔗 اربط الصفحة</button>' : ''}`;
     const c = $('#wa-fbc'); if (c) waBtn(c, async () => { await waPost({ action: 'connectFb' }); toast('✓ اتربطت'); loadWhatsApp(); });

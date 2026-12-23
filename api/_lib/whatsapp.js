@@ -7,7 +7,7 @@
 //   WHATSAPP_VERIFY_TOKEN  = أي كلمة سر تختارها، ونفسها تتكتب في إعدادات الـ Webhook عند Meta
 //
 // المحادثات متخزّنة بأوامر Redis ذرّية (مش كائن واحد كبير) علشان رسالتين في نفس اللحظة مايمسحوش بعض.
-import { isFb, fbPost, fbImage, fbTyping, fbName, mediaKey, fbMediaUrl } from './messenger.js';
+import { isFb, fbReady, fbPost, fbImage, fbTyping, fbName, mediaKey, fbMediaUrl } from './messenger.js';
 import crypto from 'crypto';
 import { getKV, setKV, kvPipeline, hasPersistence } from './db.js';
 import { pushAdmins } from './push.js';
@@ -25,6 +25,8 @@ export function waConfig() {
   };
 }
 export const waReady = () => Boolean(env('WHATSAPP_TOKEN') && env('WHATSAPP_PHONE_ID'));
+// 🐛 ماسنجر لوحده كفاية علشان الفريق يشتغل (كان بيستنى مفاتيح واتساب)
+export const chatReady = () => waReady() || fbReady();
 
 /* ---------- التخزين ---------- */
 // من غير Redis (تشغيل محلي): نفس الأوامر على الذاكرة
@@ -122,6 +124,7 @@ const ERR_AR = {
 };
 export const errText = (e) => (e ? ERR_AR[e.code] || String((e.error_data && e.error_data.details) || e.message || e.title || 'خطأ من Meta').slice(0, 200) : 'خطأ من Meta');
 export async function graph(path, { method = 'GET', body, timeout = 8000 } = {}) {
+  if (!env('WHATSAPP_TOKEN')) return { ok: false, error: 'واتساب لسه مش مربوط' };
   try {
     const r = await fetch(`${BASE()}/${VER()}/${path}`, {
       method, headers: { Authorization: 'Bearer ' + env('WHATSAPP_TOKEN'), ...(body ? { 'Content-Type': 'application/json' } : {}) },
