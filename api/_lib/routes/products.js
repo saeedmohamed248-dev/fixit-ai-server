@@ -4,6 +4,7 @@
 // POST   /api/products            → إضافة منتج (إدارة)
 // PUT    /api/products            → تعديل منتج (إدارة)
 // DELETE /api/products?id=p1      → حذف منتج (إدارة)
+import { mousstecReady, sendToMousstec } from '../mousstec.js';
 import { flashConfig, withFlash } from '../flash.js';
 import { tierConfig, withTier } from '../tiers.js';
 import { getSettings, getProducts, saveProducts, logActivity, getNotify, getUsers, getOrders } from '../db.js';
@@ -152,8 +153,15 @@ export default async function handler(req, res) {
         ratingCount: 0,
       };
       if (product.positionStock && Object.keys(product.positionStock).length) product.stock = Object.values(product.positionStock).reduce((x, y) => x + y, 0);
+      // 🔗 مخزون جديد من اللوحة لازم يبقى في موس تك كمان: بيتبعت فاتورة شراء مسودة تتراجع وتتعتمد هناك
+      const toMs = mousstecReady() && product.stock > 0;
+      if (toMs) { product.sku = String(product.sku || '').trim() || 'FX-' + Date.now().toString(36).toUpperCase(); product.msStock = 0; } // 0 = موس تك لسه مابعتش كمية، فمايصفّرش اللي هنا
       products.push(product);
       await saveProducts(products);
+      if (toMs) {
+        const who = (req.adminWho && req.adminWho.name) || 'المالك', r = await sendToMousstec('stock_in', { ref: product.id, by: who, post: false, items: [{ sku: product.sku, existing: false, name: product.name, models: product.models, car: product.models.join('، '), condition: product.condition, category: product.category, qty: product.stock, cost: product.cost, price: product.price, vendor: '' }] });
+        await logActivity('sync', r.ok && r.purchase_id ? `📥 «${product.name}» اتسجّلت في موس تك — فاتورة شراء مسودة #${r.purchase_id}، اعتمدها هناك` : `⚠️ «${product.name}» ماتسجّلتش في موس تك (${r.reason || 'محتاج يتحدّث'}) — سجّلها بإيدك`, who);
+      }
       await logActivity('product', `🔧 إضافة منتج جديد: ${product.name} (مخزون ${product.stock})`, (req.adminWho && req.adminWho.name) || 'المالك');
       return res.status(201).json(product);
     }

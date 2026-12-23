@@ -11,7 +11,8 @@
 //    للشحن (originBranch...) عشان الموقع يعرف القطعة بتتشحن منين ويحسب الشحن.
 //
 // لازم ضبط متغير SYNC_SECRET في إعدادات Vercel قبل الاستخدام.
-import { getProducts, saveProducts, logActivity } from '../db.js';
+import { getProducts, saveProducts, logActivity, getKV } from '../db.js';
+import { applyMousstecReturn } from './orders.js';
 import { cors, productCategory, productBrand, productSupplier } from '../util.js';
 
 
@@ -120,7 +121,7 @@ export default async function handler(req, res) {
       // ✨ مزامنة كاملة من Mouss Tec: إنشاء/تحديث منتجات بالكامل حسب الـ SKU
       // { action: "upsert", items: [{ sku, name, brand, condition, price, stock, models, oem, branches, originBranch... }] }
       if (body.action === 'upsert' && Array.isArray(body.items)) {
-        let created = 0, updated = 0;
+        let created = 0, updated = 0; const costs = await getKV('wa_costs', {}); // تكلفة المخزون اللي اتسجّل بالصوت أو الكلام
         // 🖼️ انسخ أي صورة جديدة/متغيّرة إلى Cloudinary بالتوازي قبل الحفظ — عشان
         //    نستخدم رابط دائم. لو الصورة نفس المصدر اللي اتنسخ قبل كده بنسيبها.
         const resolvedImages = await Promise.all(body.items.map(async (item) => {
@@ -158,6 +159,7 @@ export default async function handler(req, res) {
               ? item.partNumbers.map((x) => String(x || '').trim()).filter(Boolean)
               : (existing?.partNumbers || []),
           };
+          if (costs[item.sku] && !(Number(existing?.cost) > 0)) fields.cost = Number(costs[item.sku]);
           // 🗂️ فئة المنتج: نستخدم اللي موس تك بعتها لو معروفة، وإلا نستنتجها من الاسم
           //    عشان المتجر يتنظّم في فئات بدل "أخرى".
           fields.category = productCategory({ category: item.category, name: fields.name });
@@ -224,6 +226,9 @@ export default async function handler(req, res) {
         }
         return res.status(200).json({ ok: true, removed, kept: kept.length });
       }
+
+      // ↩️ مرتجع بيع اتعتمد في موس تك لطلب من الموقع
+      if (body.action === 'return') { const { code, ...r } = await applyMousstecReturn(body); return res.status(code).json(code === 200 ? { ok: true, ...r } : r); }
 
       // ندعم الشكل البسيط وشكل Shopify order webhook
       const lines = Array.isArray(body.line_items)

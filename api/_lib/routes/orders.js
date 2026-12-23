@@ -13,7 +13,7 @@ import { applyToNewOrder, onOrderStatus, onOrderReturn, willEarnCashback } from 
 import { pushAdmins } from '../push.js';
 import { pushOrderStatus } from '../autopush.js';
 import { notifyOrder } from '../whatsapp.js';
-import { sendNewOrder, syncOrderStatus } from '../mousstec.js';
+import { sendNewOrder, syncOrderStatus, syncReturn } from '../mousstec.js';
 
 // 📣 مصدر الطلب (أول إعلان/لينك جاب العميل) — علشان تقرير «أنهي إعلان بيجيب فلوس»
 // 🔎 رقم الطلب والموبايل زي ما العميل بيكتبهم: «Ord- 335193» أو «335193» أو «ord335193» كلهم = ORD-335193
@@ -118,6 +118,7 @@ async function applyReturn(order, entry, { method, amount, restock, by }) {
     if (u) { u.credit = (u.credit || 0) + amount; credited = amount; hasAccount = true; await saveUsers(users); }
   }
   entry.method = method;
+  entry.rid = entry.rid || 'r' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'); // مفتاح المرتجع عند موس تك
   entry.credit = method === 'credit' ? credited : 0;
   entry.refunded = method === 'cash' ? amount : 0;
   entry.decidedAt = new Date().toISOString();
@@ -144,6 +145,39 @@ async function applyReturn(order, entry, { method, amount, restock, by }) {
   try { entry.restored = await restoreBenefits(order, share); } catch (e) { console.warn('restore', e.message); }
   order.timeline = (order.timeline || []).concat({ s: 'returned', at: entry.decidedAt, by: by || 'الإدارة', amt: method === 'none' ? 0 : amount }).slice(-20);
   return { credited, hasAccount };
+}
+// ↩️ مرتجع اتعمل في موس تك → يتعلّم على طلب الموقع (إيراد ونقاط وكاش باك). المخزون بيوصل لوحده من موس تك فمابنزوّدهوش هنا
+export async function applyMousstecReturn(b) {
+  const ref = Number(b.ref) || 0, orders = await getOrders(), order = orders.find((o) => o.number === normOrderNo(b.order));
+  if (!ref) return { code: 400, error: 'رقم المرتجع ناقص' };
+  if (!order) return { code: 404, error: 'الطلب مش موجود' };
+  const all = [...(order.returns || []), order.returnRequest].filter(Boolean);
+  // ده مرتجع الموقع نفسه والمحاسب اعتمده
+  const mine = b.rid && all.find((r) => r.rid === b.rid);
+  if (mine) { mine.ms = { ...(mine.ms || {}), id: ref, posted: true, retry: false, reason: '', at: new Date().toISOString() }; await saveOrders(orders); return { code: 200, linked: true }; }
+  if (all.some((r) => r.msRef === ref)) return { code: 200, duplicate: true };
+  // العميل كان طالب إرجاع ومستني؟ يبقى هو ده
+  const pend = order.returnRequest && order.returnRequest.status === 'pending' ? order.returnRequest : null;
+  const done = returnedQty(pend ? { ...order, returnRequest: null } : order), items = [];
+  for (const it of (Array.isArray(b.items) ? b.items : []).slice(0, 50)) {
+    let need = Math.floor(Number(it.qty) || 0);
+    for (const [idx, src] of (order.items || []).entries()) {
+      if (need <= 0 || String(src.sku || '') !== String(it.sku || '') || !src.sku) continue;
+      const had = items.filter((x) => x.idx === idx).reduce((a, x) => a + x.qty, 0), qty = Math.min(need, (Number(src.qty) || 0) - (done[idx] || 0) - had);
+      if (qty > 0) { items.push({ idx, id: src.id, name: src.name, qty, price: Number(src.price) || 0 }); need -= qty; }
+    }
+  }
+  if (!items.length) return { code: 409, error: 'القطع دي مش في الطلب أو اترجعت قبل كده' };
+  const amount = Math.max(0, Math.min(Number(b.amount) || 0, (Number(order.total) || 0) - (Number(order.returnedAmount) || 0))), refund = Math.max(0, Math.min(Number(b.refund) || 0, amount));
+  const entry = pend || { kind: 'refund', reason: '', at: new Date().toISOString(), admin: true };
+  Object.assign(entry, { items, amount: items.reduce((a, i) => a + i.price * i.qty, 0), status: 'approved', msRef: ref }); if (!entry.reason) entry.reason = String(b.reason || '').trim().slice(0, 300) || 'مرتجع اتسجّل في موس تك';
+  await applyReturn(order, entry, { method: 'cash', amount, restock: false, by: 'موس تك' });
+  entry.refunded = refund; entry.offDue = amount - refund; // اللي اتخصم من حسابه من غير ما ياخد كاش
+  order.restockedQty = order.restockedQty || {}; for (const i of items) order.restockedQty[i.idx] = (order.restockedQty[i.idx] || 0) + i.qty;
+  if (!pend) order.returns = (order.returns || []).concat(entry).slice(-20);
+  markFull(order); await saveOrders(orders);
+  await logActivity('credit', `↩️ مرتجع ${order.number} (${order.customer.name}) جه من موس تك #${ref} — ${retWhat(entry)} — ${amount} ج.م`, 'موس تك');
+  return { code: 200, applied: true };
 }
 // 🧾 طلب من فريق واتساب: قطعة اتجابت مخصوص للعميل (مش من منتجات الموقع، فمفيش مخزون يتخصم)
 export async function createSourcedOrder({ name, phone, city, address, item, notes, ref }) {
@@ -738,6 +772,7 @@ export default async function handler(req, res) {
           rr.status = 'approved';
           markFull(order);
           await saveOrders(orders);
+          await syncReturn(order.id, rr.rid);
           await logActivity('credit', `✅ موافقة ${RKIND[rr.kind] || 'إرجاع'} ${order.number} — ${retWhat(rr)} — ${method === 'credit' ? `رصيد ${amount} ج.م` : method === 'cash' ? `رجّعنا ${amount} ج.م فلوس` : 'من غير فلوس'}`, by);
           return res.status(200).json({ ok: true, credited: r.credited, hasAccount: r.hasAccount });
         }
@@ -777,6 +812,7 @@ export default async function handler(req, res) {
         order.returns = (order.returns || []).concat(entry).slice(-20);
         markFull(order);
         await saveOrders(orders);
+        await syncReturn(order.id, entry.rid);
         await logActivity('credit', `↩️ مرتجع ${order.number} (${order.customer.name}) — ${retWhat(entry)} — ${method === 'credit' ? `رصيد ${amount} ج.م` : method === 'cash' ? `رجّعنا ${amount} ج.م فلوس` : 'من غير فلوس'}${entry.restocked ? ' · رجع للمخزون' : ''}`, by);
         return res.status(200).json({ ok: true, credited: r.credited, hasAccount: r.hasAccount, fullyReturned: Boolean(order.fullyReturned) });
       }
