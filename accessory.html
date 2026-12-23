@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>قطعة مطبوعة بالطلب | FixIt</title>
+  <meta name="description" content="قطعة مطبوعة 3D بالطلب لـ BMW و MINI — استلام خلال ٤٨ ساعة من فرع مدينة نصر أو شحن في ٣ أيام. الدفع انستاباي.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="/favicon.png?v=2">
+  <meta name="theme-color" content="#101828">
+  <link rel="stylesheet" href="/css/style.css?v=20261223a">
+  <link rel="stylesheet" href="/css/acc.css?v=20261224a">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="FixIt">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main class="section">
+    <div class="container">
+      <nav class="breadcrumbs" style="margin-bottom:14px;">
+        <a href="/index.html">الرئيسية</a> ← <a href="/accessories.html" id="bc-acc">اكسسوارات وكلبس</a> ← <span id="bc-name">…</span>
+      </nav>
+      <div id="acc-view"><div class="spinner">جاري التحميل...</div></div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="/js/config.js?v=20261223a"></script>
+  <script src="/js/i18n.js?v=20261223a"></script>
+  <script src="/js/app.js?v=20261223a"></script>
+  <script>
+    renderLayout('acc');
+    const L = (ar, en) => (LANG === 'en' ? en : ar);
+    const $ = (id) => document.getElementById(id);
+    const view = $('acc-view');
+    const money2 = (n) => (LANG === 'en' ? `${Number(n).toLocaleString('en-EG')} EGP` : `${Number(n).toLocaleString('ar-EG')} ج.م`);
+    const GOVS = (window.SITE && SITE.governorates) || [];
+
+    let P = null;          // المنتج
+    let S = {};            // إعدادات القسم (حساب انستاباي، مواعيد التسليم، سعر الشحن)
+    let qty = 1;
+    let order = null;      // الطلب بعد ما يتسجل
+    let proofImg = '';     // سكرين التحويل (dataURL)
+    let busy = false;
+
+    const id = new URLSearchParams(location.search).get('id') || '';
+    const DRAFT = 'acc_draft_v1';
+
+    function draftGet() { try { return JSON.parse(sessionStorage.getItem(DRAFT) || '{}'); } catch { return {}; } }
+    function draftSet(o) { try { sessionStorage.setItem(DRAFT, JSON.stringify(o)); } catch {} }
+
+    /* ---------------- عرض صفحة القطعة ---------------- */
+    function shotHtml(src, title, sub) {
+      return `<figure class="acc-shot">
+        <img src="${esc(src || '/assets/acc/acc1-printed.svg')}" alt="${esc(title)}" loading="lazy">
+        <figcaption>${title} <small>${sub}</small></figcaption>
+      </figure>`;
+    }
+
+    function render() {
+      if (!P) return;
+      document.title = `${P.name} — اكسسوار مطبوع بالطلب | FixIt`;
+      $('bc-name').textContent = P.name;
+      const models = (P.models || []).map((m) => `<span>${esc(m)}</span>`).join('') || `<span>${esc(P.carMake || '')}</span>`;
+      const ship = Number(S.shippingFee) || 0;
+      view.innerHTML = `
+      <div class="acc-layout">
+        <div>
+          <div class="acc-pair">
+            ${shotHtml(P.imageInPlace, L('القطعة الأصلية في مكانها', 'The original, in place'), L('مكان التركيب في العربية', 'where it fits'))}
+            ${shotHtml(P.imagePrinted, L('القطعة اللي بنطبعها', 'The part we print'), L('بعد الطباعة', 'after printing'))}
+          </div>
+          ${P.description ? `<div class="acc-box" style="margin-top:14px;"><h4>📝 ${L('عن القطعة', 'About this part')}</h4><p style="font-size:14.5px;line-height:1.8;">${esc(P.description)}</p></div>` : ''}
+          <div class="acc-box" style="margin-top:12px;">
+            <h4>🖨️ ${L('ليه مطبوعة مش أصلية؟', 'Why printed instead of original?')}</h4>
+            <ul>
+              <li>• ${L('القطعة الأصلية غالباً مش بتتباع لوحدها أو بتستنى شهر من بره — إحنا بنطبعها بنفس المقاس والفتحات.', 'The original is often sold only with a bigger assembly, or takes a month to import — we print it to the same fitment.')}</li>
+              <li>• ${L('بنستخدم خامة بلاستيك بتستحمل حرارة العربية والمياه.', 'We use a plastic that takes engine-bay heat and water.')}</li>
+              <li>• ${L('مبتتطبعش غير لما تطلب — يعني مفيش قطعة قديمة على الرف.', 'Printed only after you order — nothing sits on a shelf.')}</li>
+            </ul>
+          </div>
+        </div>
+
+        <aside class="acc-buy">
+          <h1>${esc(P.name)}</h1>
+          <div class="acc-models" style="margin-top:8px;">${models}</div>
+          ${P.oem ? `<div class="acc-oem" style="margin-top:6px;">OEM: ${esc(P.oem)}</div>` : ''}
+          <div class="price-row"><b>${money2(P.price)}</b><small>${L('سعر القطعة', 'per part')}</small></div>
+
+          <div class="acc-box">
+            <h4>🖨️ ${L('القطعة بتتعمل بالطلب', 'Made to order')}</h4>
+            <ul>
+              <li>🏬 ${L(`استلام من ${esc(S.pickupBranch || 'فرع مدينة نصر')} خلال`, `Pickup from ${esc(S.pickupBranch || 'our Nasr City branch')} within`)} <b>${Number(S.pickupHours) || 48} ${L('ساعة', 'hours')}</b></li>
+              <li>🚚 ${L('أو شحن لأي محافظة في مصر خلال', 'Or delivery anywhere in Egypt within')} <b>${Number(S.shipDays) || 3} ${L('أيام', 'days')}</b>${ship > 0 ? ` — ${L('الشحن', 'shipping')} ${money2(ship)}` : ` — ${L('الشحن مجاني', 'shipping free')}`}</li>
+            </ul>
+          </div>
+
+          <div class="acc-box">
+            <h4>🏦 ${L('الدفع', 'Payment')} <span class="acc-pay-tag">${L('انستاباي بس', 'InstaPay only')}</span></h4>
+            <ul><li>${L('الطلب بيتسجل «بانتظار الدفع» ومابيبدأش تنفيذ إلا بعد ما نتأكد من التحويل.', 'Your order is saved as “awaiting payment” and only enters production once we confirm the transfer.')}</li></ul>
+          </div>
+
+          <form class="acc-form" id="order-form" autocomplete="on">
+            <div class="row2">
+              <div><label for="f-name">${L('الاسم', 'Name')}</label><input id="f-name" name="name" required placeholder="${L('اسمك بالكامل', 'Your full name')}"></div>
+              <div><label for="f-phone">${L('الموبايل', 'Mobile')}</label><input id="f-phone" name="phone" inputmode="tel" required placeholder="01xxxxxxxxx" dir="ltr"></div>
+            </div>
+            <div>
+              <label>${L('الكمية', 'Quantity')}</label>
+              <div class="acc-qty"><button type="button" data-q="-1">−</button><input id="f-qty" value="1" inputmode="numeric" aria-label="qty"><button type="button" data-q="1">+</button></div>
+            </div>
+            <div>
+              <label>${L('التسليم', 'Delivery')}</label>
+              <div class="row2">
+                <label style="display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;"><input type="radio" name="ful" value="pickup" checked style="width:auto;"> ${L('استلام من الفرع (٤٨ ساعة)', 'Pickup (48h)')}</label>
+                <label style="display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;"><input type="radio" name="ful" value="shipping" style="width:auto;"> ${L('شحن لأي محافظة (٣ أيام)', 'Delivery (3 days)')}</label>
+              </div>
+            </div>
+            <div id="ship-box" style="display:none;">
+              <div class="row2">
+                <div><label for="f-gov">${L('المحافظة', 'Governorate')}</label>
+                  <select id="f-gov">${GOVS.map((g) => `<option>${esc(g)}</option>`).join('')}</select></div>
+                <div><label for="f-addr">${L('العنوان', 'Address')}</label><input id="f-addr" placeholder="${L('شارع، رقم العمارة، علامة مميزة', 'Street, building, landmark')}"></div>
+              </div>
+            </div>
+            <div><label for="f-notes">${L('ملاحظات (اختياري)', 'Notes (optional)')}</label><input id="f-notes" placeholder="${L('مثال: عربيتي F30 موديل ٢٠١٤', 'e.g. my car is a 2014 F30')}"></div>
+            <div class="acc-total"><span>${L('الإجمالي', 'Total')}</span><b id="f-total">${money2(P.price)}</b></div>
+            <div class="acc-err" id="f-err"></div>
+            <button class="btn btn-lg" id="f-submit" type="submit">${L('احجز القطعة', 'Order this part')}</button>
+            <small class="muted" style="font-size:12px;">${L('هتتحوّل لخطوة الدفع بانستاباي بعد كده — الطلب مش بيتأكد غير بعد ما نتأكد من التحويل.', 'Next you pay by InstaPay — the order is confirmed only after we verify the transfer.')}</small>
+          </form>
+
+          <div id="pay-slot"></div>
+        </aside>
+      </div>`;
+
+      // الكمية والإجمالي
+      const upd = () => {
+        const sub = Number(P.price) * qty;
+        const shipFee = document.querySelector('input[name="ful"]:checked')?.value === 'shipping' ? (Number(S.shippingFee) || 0) : 0;
+        $('f-qty').value = qty;
+        $('f-total').textContent = money2(sub + shipFee);
+        $('ship-box').style.display = document.querySelector('input[name="ful"]:checked')?.value === 'shipping' ? '' : 'none';
+      };
+      document.querySelectorAll('.acc-qty [data-q]').forEach((b) => b.addEventListener('click', () => {
+        qty = Math.max(1, Math.min(20, qty + Number(b.dataset.q)));
+        upd();
+      }));
+      $('f-qty').addEventListener('input', (e) => { qty = Math.max(1, Math.min(20, Math.floor(Number(e.target.value) || 1))); upd(); });
+      document.querySelectorAll('input[name="ful"]').forEach((r) => r.addEventListener('change', upd));
+      upd();
+
+      // استرجاع المسودة (لو رجع للصفحة)
+      const d = draftGet();
+      if (d.name) $('f-name').value = d.name;
+      if (d.phone) $('f-phone').value = d.phone;
+
+      $('order-form').addEventListener('submit', submitOrder);
+      if (order) renderPay();
+    }
+
+    /* ---------------- تسجيل الطلب ---------------- */
+    async function submitOrder(e) {
+      e.preventDefault();
+      if (busy) return;
+      const err = $('f-err');
+      err.textContent = '';
+      const name = $('f-name').value.trim();
+      const phone = $('f-phone').value.trim();
+      const ful = document.querySelector('input[name="ful"]:checked').value;
+      const governorate = ful === 'shipping' ? $('f-gov').value : '';
+      const address = ful === 'shipping' ? $('f-addr').value.trim() : '';
+      if (name.length < 3) return (err.textContent = L('اكتب اسمك بالكامل', 'Please write your full name'));
+      if (!/^01\d{9}$/.test(phone.replace(/[\s-]/g, ''))) return (err.textContent = L('رقم الموبايل لازم ١١ رقم ويبدأ بـ ٠١', 'The mobile number must be 11 digits and start with 01'));
+      if (ful === 'shipping' && address.length < 10) return (err.textContent = L('اكتب العنوان بالتفصيل', 'Please write the full address'));
+      draftSet({ name, phone });
+      busy = true;
+      const btn = $('f-submit'); btn.disabled = true; btn.textContent = L('بنسجّل الطلب...', 'Saving...');
+      try {
+        order = await api('/accessories?action=order', {
+          method: 'POST',
+          body: JSON.stringify({ items: [{ id: P.id, qty }], name, phone, fulfillment: ful, governorate, address, notes: $('f-notes').value.trim() })
+        });
+        try { sessionStorage.setItem('acc_last', JSON.stringify({ number: order.number, phone: order.customer.phone })); } catch {}
+        document.getElementById('order-form').style.display = 'none';
+        renderPay();
+        document.getElementById('pay-slot').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (ex) {
+        err.textContent = ex.message;
+      } finally {
+        busy = false; btn.disabled = false; btn.textContent = L('احجز القطعة', 'Order this part');
+      }
+    }
+
+    /* ---------------- خطوة الدفع بانستاباي ---------------- */
+    function renderPay() {
+      const slot = $('pay-slot');
+      if (!order) return;
+      const handle = S.instapayHandle || S.instapayPhone || '';
+      const qr = S.instapayLink ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=${encodeURIComponent(S.instapayLink)}` : '';
+      slot.innerHTML = `
+      <div class="acc-pay" id="pay-box">
+        <h3>💳 ${L('كمّل الدفع بانستاباي', 'Complete the InstaPay payment')}</h3>
+        <p class="muted" style="font-size:13.5px;">${L('طلبك اتسجل رقم', 'Your order number is')} <b dir="ltr">${esc(order.number)}</b> — ${L('بس لسه مش متأكد. حوّل المبلغ وابعت الإثبات.', 'but it is not confirmed yet. Send the transfer and the proof.')}</p>
+
+        <div class="acc-handle" style="margin-top:10px;">
+          <span>${L('حوّل', 'Transfer')} <span class="acc-amt">${money2(order.total)}</span> ${L('على انستاباي:', 'via InstaPay to:')}</span>
+          <b>${esc(handle)}</b>
+          <button type="button" class="btn btn-sm btn-outline" id="copy-handle">📋 ${L('انسخ', 'Copy')}</button>
+          ${S.instapayName ? `<span class="who">${L('الاسم المسجّل على الحساب:', 'Account name:')} <b>${esc(S.instapayName)}</b> — ${L('اتأكد إن الاسم ده هو اللي ظاهر في تطبيق انستاباي قبل ما تحوّل.', 'make sure this is the name shown in your InstaPay app before you send.')}</span>` : `<span class="who">${L('اتأكد من اسم المستلم في تطبيق انستاباي قبل ما تحوّل.', 'Check the recipient name in your InstaPay app before sending.')}</span>`}
+        </div>
+
+        <ol class="steps">
+          <li><i>1</i><span>${L('افتح تطبيق انستاباي وحوّل', 'Open InstaPay and send')} <b>${money2(order.total)}</b> ${L('على الحساب اللي فوق.', 'to the account above.')}</span></li>
+          <li><i>2</i><span>${L('في خانة الملاحظة/الوصف اكتب رقم الطلب', 'In the note field write the order number')} <b dir="ltr">${esc(order.number)}</b></span></li>
+          <li><i>3</i><span>${L('بعد التحويل، اكتب رقم عملية التحويل من التطبيق وارفع سكرين التحويل تحت.', 'After sending, copy the transaction reference from the app and upload the screenshot below.')}</span></li>
+        </ol>
+
+        ${S.instapayLink ? `<a class="btn btn-outline btn-sm" href="${esc(S.instapayLink)}" target="_blank" rel="noopener">⚡ ${L('ادفع بانستاباي بضغطة', 'Pay with InstaPay in one tap')}</a>` : ''}
+        ${qr ? `<div class="acc-qr"><img src="${qr}" alt="QR"><small class="muted">${L('فاتح من الكمبيوتر؟ صوّر الكود بموبايلك.', 'On a computer? Scan with your phone.')}</small></div>` : ''}
+
+        <div class="acc-proof" id="proof-box">
+          <div><label style="font-size:13px;font-weight:700;">${L('رقم عملية التحويل (من تطبيق انستاباي)', 'Transfer reference (from the InstaPay app)')}</label>
+            <input id="p-ref" dir="ltr" placeholder="${L('مثال: 8842195', 'e.g. 8842195')}"></div>
+          <div>
+            <label style="font-size:13px;font-weight:700;">${L('سكرين التحويل', 'Transfer screenshot')}</label>
+            <div class="acc-drop" id="p-drop">
+              <div id="p-drop-inner">📸 <b>${L('اضغط واختار صورة السكرين', 'Tap to choose the screenshot')}</b><br><small class="muted">${L('صورة من تطبيق انستاباي فيها المبلغ ورقم العملية', 'A screenshot from InstaPay showing the amount and reference')}</small></div>
+            </div>
+            <input type="file" id="p-file" accept="image/*" hidden>
+          </div>
+          <div class="acc-err" id="p-err"></div>
+          <button class="btn" id="p-submit" type="button">${L('تم التحويل — ابعت الإثبات', 'I paid — send the proof')}</button>
+          <small class="muted" style="font-size:12px;">${L('بنراجع التحويل يدوياً — عادةً في نفس اليوم. مش هيتأكد الطلب غير لما نتأكد إن الفلوس وصلت.', 'We check transfers manually, usually the same day. The order is confirmed only after the money arrives.')}</small>
+        </div>
+      </div>`;
+
+      $('copy-handle')?.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(handle); toast(L('اتنسخ ✓', 'Copied ✓')); }
+        catch { toast(handle); }
+      });
+      const drop = $('p-drop'), file = $('p-file');
+      drop.addEventListener('click', () => file.click());
+      file.addEventListener('change', () => {
+        const f = file.files && file.files[0];
+        if (!f) return;
+        shrink(f).then((d) => {
+          proofImg = d;
+          drop.classList.add('has');
+          $('p-drop-inner').innerHTML = `<img src="${d}" alt="proof">`;
+        }).catch(() => { $('p-err').textContent = L('مش عارفين نقرا الصورة — جرّب صورة تانية', 'Could not read that image — try another one'); });
+      });
+      $('p-submit').addEventListener('click', sendProof);
+    }
+
+    // تصغير الصورة قبل الرفع (أقصى ١٠٠٠ بكسل وعرض JPEG)
+    function shrink(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const max = 1000;
+            const sc = Math.min(1, max / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL('image/jpeg', 0.72));
+          };
+          img.onerror = reject;
+          img.src = r.result;
+        };
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+
+    async function sendProof() {
+      if (busy) return;
+      const err = $('p-err');
+      err.textContent = '';
+      const ref = $('p-ref').value.trim();
+      if (ref.length < 4) return (err.textContent = L('اكتب رقم عملية التحويل (٤ حروف/أرقام على الأقل)', 'Write the transfer reference (at least 4 characters)'));
+      if (!proofImg) return (err.textContent = L('ارفع سكرين التحويل الأول', 'Upload the transfer screenshot first'));
+      busy = true;
+      const btn = $('p-submit'); btn.disabled = true; btn.textContent = L('بنبعت...', 'Sending...');
+      try {
+        await api('/accessories?action=proof', {
+          method: 'POST',
+          body: JSON.stringify({ number: order.number, phone: order.customer.phone, ref, image: proofImg })
+        });
+        $('pay-box').innerHTML = `
+          <div class="acc-ok">✅ ${L('وصلنا إثبات التحويل', 'We got your proof')} — ${L('طلبك', 'order')} <b dir="ltr">${esc(order.number)}</b></div>
+          <p style="font-size:14px;margin-top:10px;">${L('بنراجع التحويل في انستاباي، وأول ما نتأكد هنبدأ نطبع القطعة ونبلّغك على واتساب. تقدر تتابع حالة الطلب من اللينك ده:', 'We check the transfer in InstaPay. Once confirmed we start printing and message you on WhatsApp. You can follow the order here:')}</p>
+          <p style="margin-top:10px;"><a class="btn" href="/acc-order.html?number=${encodeURIComponent(order.number)}&phone=${encodeURIComponent(order.customer.phone)}">${L('تابع حالة الطلب', 'Track the order')}</a></p>
+          <div class="acc-warn" style="margin-top:12px;">${L('مهم: الطلب مش متأكد لحد ما نأكد التحويل. لو دفعته ومفيش رد خلال يوم، كلّمنا على واتساب برقم الطلب.', 'Important: the order is not confirmed until we verify the transfer. If you paid and hear nothing within a day, message us with the order number.')}</div>`;
+      } catch (ex) {
+        err.textContent = ex.message;
+        btn.disabled = false; btn.textContent = L('تم التحويل — ابعت الإثبات', 'I paid — send the proof');
+      } finally { busy = false; }
+    }
+
+    /* ---------------- تحميل القطعة ---------------- */
+    (async () => {
+      if (!id) { view.innerHTML = `<div class="acc-empty"><span class="ic">🔍</span>${L('اختار قطعة من صفحة اكسسوارات وكلبس', 'Pick a part from the accessories page')} — <a href="/accessories.html">${L('روح للقائمة', 'go to the list')}</a></div>`; return; }
+      try {
+        const d = await api('/accessories?id=' + encodeURIComponent(id));
+        P = d.product; S = d.settings || {};
+        qty = 1; order = null;
+        render();
+      } catch (e) {
+        view.innerHTML = `<div class="acc-empty"><span class="ic">⚠️</span>${esc(e.message)} — <a href="/accessories.html">${L('رجوع للقائمة', 'back to the list')}</a></div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -8,6 +8,14 @@
   ],
   "rewrites": [
     {
+      "source": "/accessories/:id",
+      "destination": "/accessory.html?id=:id"
+    },
+    {
+      "source": "/accessories",
+      "destination": "/accessories.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },

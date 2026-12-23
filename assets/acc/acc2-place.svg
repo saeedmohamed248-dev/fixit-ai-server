@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" dir="rtl">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e1338"/><stop offset="1" stop-color="#070a1e"/>
+    </linearGradient>
+    <linearGradient id="part" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b60ff"/><stop offset="1" stop-color="#2f33bf"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#5b60ff" stop-opacity="0.55"/><stop offset="1" stop-color="#5b60ff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <rect width="800" height="600" fill="url(#grid)"/>
+  <g fill="none" stroke="#9aa3c7" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" opacity="0.95">
+  <path d="M150 390 L166 306 Q176 274 214 270 L586 270 Q624 274 634 306 L650 390"/>
+  <path d="M168 320 H632"/>
+  <rect x="210" y="286" width="120" height="58" rx="12"/>
+  <rect x="470" y="286" width="120" height="58" rx="12"/>
+  <path d="M150 390 H650 V452 Q400 476 150 452 Z"/>
+  <path d="M226 414 H574" stroke-opacity="0.45"/>
+  <circle cx="118" cy="420" r="24"/><circle cx="682" cy="420" r="24"/>
+</g>
+<path d="M596 386 h56 v34 h-56 z" fill="#2f33bf" fill-opacity="0.22" stroke="#5b60ff" stroke-width="2.5" stroke-dasharray="6 6"/><g>
+    <circle cx="624" cy="402" r="60" fill="url(#glow)"/>
+    <circle cx="624" cy="402" r="34" fill="none" stroke="#ffd166" stroke-width="3.5" stroke-dasharray="9 7"/>
+    <circle cx="624" cy="402" r="7" fill="#ffd166"/>
+  </g><rect x="206" y="482" width="389" height="44" rx="22" fill="#050714" fill-opacity="0.78" stroke="#ffd166" stroke-opacity="0.35"/><text x="400" y="512" fill="#ffd166" font-size="19" font-weight="700" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', sans-serif">مكان الكلبسات — الإكصدام الخلفي</text>
+  <g font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', sans-serif">
+    <rect x="24" y="24" width="250" height="40" rx="20" fill="#ffffff" fill-opacity="0.10"/>
+    <text x="149" y="50" fill="#dfe3ff" font-size="18" font-weight="700" text-anchor="middle">مكان التركيب في العربية</text>
+    
+    <text x="776" y="566" fill="#ffffff" fill-opacity="0.45" font-size="15" text-anchor="end">صورة مؤقتة — تتبدّل بصورة حقيقية</text>
+    <text x="24" y="566" fill="#ffffff" fill-opacity="0.55" font-size="17" font-weight="700">FixIt · اكسسوارات وكلبس</text>
+  </g>
+</svg>

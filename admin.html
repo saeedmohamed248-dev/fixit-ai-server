@@ -150,6 +150,7 @@
       { tab: 'alerts', ic: '🔔', label: 'تنبيهات الوصول' },
       { sep: '🛍️ الكتالوج والعملاء' },
       { tab: 'products', ic: '🔧', label: 'المنتجات والمخزون' },
+      { tab: 'acc', ic: '🖨️', label: 'اكسسوارات وكلبس (مطبوع)' },
       { tab: 'photos', ic: '📸', label: 'قطع محتاجة صور ووصف' },
       { tab: 'missing', ic: '🛒', label: 'قائمة الشراء' },
       { tab: 'customers', ic: '👥', label: 'العملاء' },
@@ -164,7 +165,7 @@
       { tab: 'staff', ic: '👤', label: 'الموظفين والصلاحيات' },
     ];
     // 👥 كل قسم محتاج صلاحية إيه (المالك بيشوف كله)
-    const TAB_PERM = { command: 'analytics', flash: 'marketing', tiers: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', whatsapp: 'whatsapp', bots: 'whatsapp', care: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', reviews: 'owner', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', photos: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
+    const TAB_PERM = { command: 'analytics', flash: 'marketing', tiers: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', whatsapp: 'whatsapp', bots: 'whatsapp', care: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', reviews: 'owner', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', acc: 'products', photos: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
     let ME = { owner: true, perms: [] };
     const can = (tab) => ME.owner || (TAB_PERM[tab] ? ME.perms.includes(TAB_PERM[tab]) : true);
     const NAV_LABEL = Object.fromEntries(NAV.filter((n) => n.tab).map((n) => [n.tab, n.label]));
@@ -346,7 +347,7 @@
     }
 
     function showTab(tab) {
-      const fns = { dashboard: loadDashboard, command: loadCommand, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, whatsapp: loadWhatsApp, bots: loadBots, care: loadCare, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, reviews: loadReviewsAdmin, products: loadProducts, photos: loadPhotos, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, tiers: loadTiers, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
+      const fns = { dashboard: loadDashboard, command: loadCommand, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, whatsapp: loadWhatsApp, bots: loadBots, care: loadCare, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, reviews: loadReviewsAdmin, products: loadProducts, acc: loadAcc, photos: loadPhotos, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, tiers: loadTiers, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
       fns[tab]?.();
     }
 
@@ -4637,6 +4638,335 @@ ${items}
       } catch (e) {
         box.innerHTML = `<div class="note">${esc(e.message)}</div>`;
       }
+    }
+
+    /* ==================== 🖨️ اكسسوارات وكلبس (قطع مطبوعة 3D بالطلب) ==================== */
+    // قسم مستقل عن كتالوج قطع الغيار: ليه منتجاته وطلباته وحساب انستاباي بتاعه.
+    // الدفع انستاباي بس، والطلب مابيدخلش التنفيذ غير لما الفلوس تتأكد من هنا.
+    let accState = { products: [], orders: [], settings: {}, view: 'orders', editing: null, filter: 'all' };
+    const ACC_STATUS = {
+      awaiting_payment: ['⏳ بانتظار الدفع', 'wait'],
+      confirmed: ['✅ اتأكد — جاري التنفيذ', 'ok'],
+      in_production: ['🖨️ جاري الطباعة', 'ok'],
+      shipped: ['🚚 في الشحن / جاهز', 'ok'],
+      delivered: ['📦 تم التسليم', 'ok'],
+      cancelled: ['❌ ملغي', 'bad']
+    };
+
+    async function loadAcc() {
+      const box = document.getElementById('tab-content');
+      box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
+      try {
+        const [pr, or, st] = await Promise.all([
+          api('/accessories?all=1', { headers: authHeaders() }),
+          api('/accessories?action=orders', { headers: authHeaders() }),
+          api('/accessories?action=settings', { headers: authHeaders() })
+        ]);
+        accState.products = (pr && pr.products) || [];
+        accState.orders = Array.isArray(or) ? or : [];
+        accState.settings = st || {};
+      } catch (e) {
+        box.innerHTML = `<div class="note">${esc(e.message)}</div>`;
+        return;
+      }
+      drawAcc();
+    }
+
+    function accMoney(n) { return money(Number(n) || 0); }
+    function accPending() { return accState.orders.filter((o) => !o.paid && o.status !== 'cancelled'); }
+
+    function drawAcc() {
+      const box = document.getElementById('tab-content');
+      const pend = accPending();
+      const pendProof = pend.filter((o) => o.proofAt);
+      const paidOrders = accState.orders.filter((o) => o.paid && o.status !== 'cancelled');
+      const sales = paidOrders.reduce((s, o) => s + (Number(o.total) || 0), 0);
+      const v = accState.view;
+
+      const tabs = `<div class="sh-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+        ${[['orders', `📦 الطلبات${pend.length ? ` (${pend.length})` : ''}`], ['products', `🖨️ القطع (${accState.products.length})`], ['settings', '⚙️ إعدادات الدفع والتسليم']]
+          .map(([k, l]) => `<button class="btn btn-sm ${v === k ? '' : 'btn-outline'}" data-acc-view="${k}">${l}</button>`).join('')}
+        <button class="btn btn-sm btn-outline" id="acc-refresh" style="margin-inline-start:auto;">🔄 تحديث</button>
+      </div>`;
+
+      const kpis = `<div class="kp-wrap" style="margin-bottom:16px;"><div class="kp-grid">
+        <div class="kp"><small>⏳ مستنيين دفع</small><b>${pend.length}</b><small class="muted">${pendProof.length} منهم بعتوا سكرين</small></div>
+        <div class="kp"><small>✅ طلبات مدفوعة</small><b>${paidOrders.length}</b><small class="muted">إجمالي ${accMoney(sales)}</small></div>
+        <div class="kp"><small>🖨️ قطع معروضة</small><b>${accState.products.filter((p) => p.active !== false).length}</b><small class="muted">${accState.products.filter((p) => p.demo).length} عيّنة تجريبية</small></div>
+      </div></div>`;
+
+      let body = '';
+      if (v === 'orders') body = accOrdersHtml(pend);
+      else if (v === 'products') body = accProductsHtml();
+      else if (v === 'settings') body = accSettingsHtml();
+      else if (v === 'edit') body = accEditHtml();
+
+      box.innerHTML = `${kpis}${tabs}${body}`;
+
+      box.querySelectorAll('[data-acc-view]').forEach((b) => b.addEventListener('click', () => { accState.view = b.dataset.accView; accState.editing = null; drawAcc(); }));
+      document.getElementById('acc-refresh')?.addEventListener('click', loadAcc);
+
+      // حفظ / حذف / تعديل القطعة
+      document.getElementById('acc-save')?.addEventListener('click', accSaveProduct);
+      box.querySelectorAll('[data-acc-del]').forEach((b) => b.addEventListener('click', async () => {
+        if (!confirm('تحذف القطعة دي نهائياً؟')) return;
+        try { await api('/accessories?id=' + encodeURIComponent(b.dataset.accDel), { method: 'DELETE', headers: authHeaders() }); toast('اتحذفت ✓'); loadAcc(); }
+        catch (e) { toast('⚠️ ' + e.message); }
+      }));
+      box.querySelectorAll('[data-acc-edit]').forEach((b) => b.addEventListener('click', () => {
+        accState.editing = accState.products.find((p) => p.id === b.dataset.accEdit) || {};
+        accState.view = 'edit'; drawAcc();
+      }));
+      document.getElementById('acc-new')?.addEventListener('click', () => { accState.editing = {}; accState.view = 'edit'; drawAcc(); });
+      document.getElementById('acc-cancel')?.addEventListener('click', () => { accState.view = 'products'; accState.editing = null; drawAcc(); });
+
+      // رفع الصورتين
+      box.querySelectorAll('[data-acc-up]').forEach((inp) => inp.addEventListener('change', async () => {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        const which = inp.dataset.accUp;
+        const lbl = document.getElementById('acc-up-lbl-' + which);
+        if (lbl) lbl.textContent = '⏳ بنرفع...';
+        try {
+          const r = await uploadToCloudinary(f, (p) => { if (lbl) lbl.textContent = `⏳ ${p}%`; });
+          const field = document.getElementById('acc-' + which);
+          if (field) field.value = r.url;
+          const prev = document.getElementById('acc-prev-' + which);
+          if (prev) prev.innerHTML = `<img src="${esc(r.url)}" alt="" style="width:100%;max-width:220px;border-radius:10px;border:1px solid var(--line);">`;
+          if (lbl) lbl.textContent = '✅ اترفعت';
+        } catch (e) { if (lbl) lbl.textContent = '⚠️ ' + e.message; }
+      }));
+
+      // تأكيد استلام الفلوس
+      box.querySelectorAll('[data-acc-markpaid]').forEach((b) => b.addEventListener('click', async () => {
+        const o = accState.orders.find((x) => x.id === b.dataset.accMarkpaid); if (!o) return;
+        if (!confirm(`اتأكدت من تطبيق انستاباي إن ${accMoney(o.total)} وصلوا من ${o.customer.name}؟\n\nالطلب ${o.number} هيتعلّم مدفوع ويبدأ تنفيذه.`)) return;
+        b.disabled = true;
+        try {
+          await api('/accessories?action=order', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, markPaid: true }) });
+          toast('✅ اتعلّم مدفوع والطلب اتأكد');
+          const msg = `أهلاً ${o.customer.name} 👋\n✅ وصلنا تحويلك ${accMoney(o.total)} على طلب ${o.number} (اكسسوار مطبوع).\nبدأنا نطبع القطعة — ${o.fulfillment === 'shipping' ? 'هنشحنها وهتوصلك خلال ٣ أيام' : 'هتبقى جاهزة للاستلام من فرع مدينة نصر خلال ٤٨ ساعة'} 🖨️\nشكراً لثقتك في ${SITE.name} 🙏`;
+          const ph = String(o.customer.phone || '').replace(/\D/g, '').replace(/^0/, '20');
+          window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank');
+          loadAcc();
+        } catch (e) { b.disabled = false; toast('❌ ' + e.message); }
+      }));
+
+      // تراجع عن تأكيد الدفع
+      box.querySelectorAll('[data-acc-unpay]').forEach((b) => b.addEventListener('click', async () => {
+        if (!confirm('ترجع تأكيد الدفع؟ الطلب هيرجع «بانتظار الدفع».')) return;
+        try { await api('/accessories?action=order', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: b.dataset.accUnpay, unmarkPaid: true }) }); toast('رجعت ✓'); loadAcc(); }
+        catch (e) { toast('⚠️ ' + e.message); }
+      }));
+
+      // تغيير حالة الطلب
+      box.querySelectorAll('[data-acc-status]').forEach((sel) => sel.addEventListener('change', async () => {
+        const id = sel.dataset.accStatus, status = sel.value;
+        if (!status) return;
+        try {
+          await api('/accessories?action=order', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id, status }) });
+          toast('اتحدّثت الحالة ✓'); loadAcc();
+        } catch (e) { toast('⚠️ ' + e.message); sel.value = ''; }
+      }));
+
+      // شوف سكرين التحويل
+      box.querySelectorAll('[data-acc-proof]').forEach((b) => b.addEventListener('click', async () => {
+        const num = b.dataset.accProof;
+        try {
+          const r = await api('/accessories?action=orders&proof=' + encodeURIComponent(num), { headers: authHeaders() });
+          accShowProof(num, r);
+        } catch (e) { toast('⚠️ ' + e.message); }
+      }));
+
+      // واتساب للعميل
+      box.querySelectorAll('[data-acc-wa]').forEach((b) => b.addEventListener('click', () => {
+        const o = accState.orders.find((x) => x.id === b.dataset.accWa); if (!o) return;
+        const ph = String(o.customer.phone || '').replace(/\D/g, '').replace(/^0/, '20');
+        const msg = `أهلاً ${o.customer.name} 👋\nبخصوص طلب ${o.number} (اكسسوار مطبوع) — `;
+        window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank');
+      }));
+
+      // حفظ الإعدادات
+      document.getElementById('acc-save-settings')?.addEventListener('click', async () => {
+        const g = (id) => (document.getElementById(id) || {}).value;
+        const btn = document.getElementById('acc-save-settings');
+        btn.disabled = true;
+        try {
+          await api('/accessories?action=settings', {
+            method: 'PUT', headers: authHeaders(),
+            body: JSON.stringify({
+              instapayHandle: g('as-handle'), instapayName: g('as-name'), instapayPhone: g('as-phone'),
+              instapayLink: g('as-link'), pickupBranch: g('as-branch'), pickupHours: g('as-pickup'),
+              shipDays: g('as-ship'), shippingFee: g('as-fee'), payWindowHours: g('as-window')
+            })
+          });
+          toast('اتحفظت ✓'); loadAcc();
+        } catch (e) { toast('⚠️ ' + e.message); btn.disabled = false; }
+      });
+    }
+
+    function accOrdersHtml(pend) {
+      const list = accState.orders.slice();
+      const rows = list.map((o) => {
+        const st = ACC_STATUS[o.status] || [o.status, ''];
+        const canChange = ['confirmed', 'in_production', 'shipped', 'delivered', 'cancelled']
+          .filter((s) => o.paid || s === 'cancelled').map((s) => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${(ACC_STATUS[s] || [s])[0]}</option>`).join('');
+        return `<tr>
+          <td><b dir="ltr">${esc(o.number)}</b><br><small class="muted">${new Date(o.createdAt).toLocaleDateString('ar-EG')}</small></td>
+          <td>${esc(o.customer.name)}<br><small class="muted" dir="ltr">${esc(o.customer.phone)}</small></td>
+          <td>${(o.items || []).map((i) => `${esc(i.name)} × ${i.qty}`).join('<br>')}</td>
+          <td>${o.fulfillment === 'shipping' ? `🚚 ${esc(o.customer.governorate || '')}` : '🏬 استلام من الفرع'}</td>
+          <td><b>${accMoney(o.total)}</b>${o.paid ? `<br><span class="status-pill st-confirmed">✓ مدفوع</span>` : ''}</td>
+          <td><span class="status-pill ${o.paid ? 'st-confirmed' : 'st-new'}">${st[0]}</span></td>
+          <td style="min-width:210px;">
+            ${!o.paid && o.status !== 'cancelled' ? `<button class="btn btn-sm btn-green" data-acc-markpaid="${esc(o.id)}">✅ الفلوس وصلت</button>` : ''}
+            ${o.proofAt ? `<button class="btn btn-sm btn-outline" data-acc-proof="${esc(o.number)}" style="margin-top:4px;">📸 السكرين</button>` : `<small class="muted" style="display:block;margin-top:4px;">لسه مفيش سكرين</small>`}
+            ${o.paymentRef ? `<small class="muted" style="display:block;" dir="ltr">🔢 ${esc(o.paymentRef)}</small>` : ''}
+            ${o.paid ? `<button class="btn btn-sm btn-outline" data-acc-unpay="${esc(o.id)}" style="margin-top:4px;">↩️ تراجع عن الدفع</button>` : ''}
+            <button class="btn btn-sm btn-outline" data-acc-wa="${esc(o.id)}" style="margin-top:4px;">💬 واتساب</button>
+          </td>
+          <td>${canChange ? `<select data-acc-status="${esc(o.id)}" style="min-width:150px;"><option value="">تغيير الحالة…</option>${canChange}</select>` : '<small class="muted">لازم تأكيد الدفع الأول</small>'}</td>
+        </tr>`;
+      }).join('');
+
+      return `<div class="admin-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <h3 style="margin:0;">📦 طلبات اكسسوار وكلبس</h3>
+          <small class="muted">الطلب مابيتنفّذش غير بعد «الفلوس وصلت» — دي القاعدة اللي السيرفر بيفرضها.</small>
+        </div>
+        ${accState.orders.length ? `<div class="table-wrap"><table class="table">
+          <tr><th>الطلب</th><th>العميل</th><th>القطع</th><th>التسليم</th><th>الإجمالي</th><th>الحالة</th><th>إجراءات</th><th>تغيير الحالة</th></tr>
+          ${rows}
+        </table></div>` : `<div class="empty-state"><span class="icon">📭</span>لسه مفيش طلبات اكسسوار</div>`}
+      </div>`;
+    }
+
+    function accProductsHtml() {
+      const rows = accState.products.map((p) => `<tr>
+        <td><img src="${esc(p.imagePrinted || p.imageInPlace || '/assets/favicon.png')}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);"></td>
+        <td><b>${esc(p.name)}</b>${p.demo ? ' <span class="badge" style="background:#fff7e6;color:#8a5a00;">عيّنة</span>' : ''}<br><small class="muted">${esc(p.description || '').slice(0, 70)}</small></td>
+        <td dir="ltr">${esc(p.carMake || '')} ${(p.models || []).join(' · ')}</td>
+        <td dir="ltr">${esc(p.oem || '—')}</td>
+        <td><b>${accMoney(p.price)}</b></td>
+        <td>${p.active === false ? '<span class="status-pill st-cancelled">مخفية</span>' : '<span class="status-pill st-confirmed">معروضة</span>'}</td>
+        <td><button class="btn btn-sm btn-outline" data-acc-edit="${esc(p.id)}">تعديل</button>
+          <button class="btn btn-sm btn-danger" data-acc-del="${esc(p.id)}">حذف</button></td>
+      </tr>`).join('');
+      return `<div class="admin-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <h3 style="margin:0;">🖨️ القطع المطبوعة</h3>
+          <button class="btn btn-sm" id="acc-new">➕ ضيف قطعة</button>
+        </div>
+        <div class="note" style="margin-bottom:10px;">كل قطعة محتاجة صورتين: صورة القطعة الأصلية في مكانها في العربية، وصورة القطعة المطبوعة. القطع اللي معلّمة «عيّنة» دي بيانات تجريبية — عدّلها أو احذفها.</div>
+        ${accState.products.length ? `<div class="table-wrap"><table class="table">
+          <tr><th>الصورة</th><th>الاسم</th><th>الموديلات</th><th>OEM</th><th>السعر</th><th>الحالة</th><th></th></tr>${rows}
+        </table></div>` : `<div class="empty-state"><span class="icon">🖨️</span>لسه مفيش قطع — اضغط «ضيف قطعة»</div>`}
+      </div>`;
+    }
+
+    function accEditHtml() {
+      const p = accState.editing || {};
+      const f = (id, label, val, attrs = '') => `<div><label>${label}</label><input id="${id}" value="${esc(val == null ? '' : val)}" ${attrs}></div>`;
+      return `<div class="admin-card">
+        <h3 style="margin:0 0 12px;">${p.id ? 'تعديل قطعة' : 'قطعة جديدة'}</h3>
+        <div class="form-grid">
+          ${f('acc-name', 'اسم القطعة (عربي) *', p.name)}
+          ${f('acc-nameEn', 'الاسم بالإنجليزي', p.nameEn, 'dir="ltr"')}
+          <div><label>الماركة</label><select id="acc-carMake"><option ${p.carMake !== 'MINI' ? 'selected' : ''}>BMW</option><option ${p.carMake === 'MINI' ? 'selected' : ''}>MINI</option></select></div>
+          ${f('acc-models', 'الموديلات اللي بتركب عليها (مفصولة بفاصلة)', (p.models || []).join(', '), 'dir="ltr" placeholder="F30, F35"')}
+          ${f('acc-oem', 'رقم OEM (اختياري)', p.oem, 'dir="ltr"')}
+          ${f('acc-price', 'السعر (ج.م) *', p.price, 'type="number" min="0"')}
+          ${f('acc-sort', 'ترتيب الظهور (الأصغر الأول)', p.sort || 0, 'type="number"')}
+          <div><label>ظاهرة في الموقع؟</label><select id="acc-active"><option value="1" ${p.active !== false ? 'selected' : ''}>نعم</option><option value="0" ${p.active === false ? 'selected' : ''}>لا (مخفية)</option></select></div>
+          <div><label>بالطلب (Made to order)</label><select id="acc-madeToOrder"><option value="1" ${p.madeToOrder !== false ? 'selected' : ''}>نعم — بتتطبع بعد الطلب</option><option value="0" ${p.madeToOrder === false ? 'selected' : ''}>لا</option></select></div>
+          <div><label>عيّنة تجريبية؟</label><select id="acc-demo"><option value="0" ${!p.demo ? 'selected' : ''}>لا — بيانات حقيقية</option><option value="1" ${p.demo ? 'selected' : ''}>نعم</option></select></div>
+          <div class="full"><label>الوصف</label><textarea id="acc-description" rows="3">${esc(p.description || '')}</textarea></div>
+        </div>
+
+        <div class="form-grid" style="margin-top:14px;">
+          <div class="full"><label>📷 صورة القطعة الأصلية في مكانها في العربية *</label>
+            <input id="acc-inPlace" value="${esc(p.imageInPlace || '')}" dir="ltr" placeholder="https://...">
+            <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
+              <label class="btn btn-sm btn-outline" style="cursor:pointer;margin:0;">📤 ارفع صورة<input type="file" accept="image/*" data-acc-up="inPlace" hidden></label>
+              <span id="acc-up-lbl-inPlace" class="muted" style="font-size:12px;"></span>
+            </div>
+            <div id="acc-prev-inPlace" style="margin-top:8px;">${p.imageInPlace ? `<img src="${esc(p.imageInPlace)}" style="width:100%;max-width:220px;border-radius:10px;border:1px solid var(--line);">` : ''}</div>
+          </div>
+          <div class="full"><label>📷 صورة القطعة المطبوعة *</label>
+            <input id="acc-printed" value="${esc(p.imagePrinted || '')}" dir="ltr" placeholder="https://...">
+            <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
+              <label class="btn btn-sm btn-outline" style="cursor:pointer;margin:0;">📤 ارفع صورة<input type="file" accept="image/*" data-acc-up="printed" hidden></label>
+              <span id="acc-up-lbl-printed" class="muted" style="font-size:12px;"></span>
+            </div>
+            <div id="acc-prev-printed" style="margin-top:8px;">${p.imagePrinted ? `<img src="${esc(p.imagePrinted)}" style="width:100%;max-width:220px;border-radius:10px;border:1px solid var(--line);">` : ''}</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:16px;">
+          <button class="btn" id="acc-save">حفظ القطعة</button>
+          <button class="btn btn-outline" id="acc-cancel">إلغاء</button>
+        </div>
+      </div>`;
+    }
+
+    async function accSaveProduct() {
+      const g = (id) => (document.getElementById(id) || {}).value;
+      const body = {
+        id: (accState.editing || {}).id,
+        name: g('acc-name'), nameEn: g('acc-nameEn'), carMake: g('acc-carMake'),
+        models: g('acc-models'), oem: g('acc-oem'), price: g('acc-price'), sort: g('acc-sort'),
+        active: g('acc-active') === '1', madeToOrder: g('acc-madeToOrder') === '1', demo: g('acc-demo') === '1',
+        description: g('acc-description'), imageInPlace: g('acc-inPlace'), imagePrinted: g('acc-printed')
+      };
+      if (!body.name || !body.price) return toast('⚠️ الاسم والسعر مطلوبين');
+      if (!body.imageInPlace || !body.imagePrinted) return toast('⚠️ لازم الصورتين (الأصلية في مكانها + المطبوعة)');
+      const btn = document.getElementById('acc-save'); btn.disabled = true;
+      try {
+        if (body.id) await api('/accessories', { method: 'PUT', headers: authHeaders(), body: JSON.stringify(body) });
+        else await api('/accessories', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
+        toast('اتحفظت ✓');
+        accState.view = 'products'; accState.editing = null;
+        loadAcc();
+      } catch (e) { toast('⚠️ ' + e.message); btn.disabled = false; }
+    }
+
+    function accSettingsHtml() {
+      const s = accState.settings || {};
+      return `<div class="admin-card">
+        <h3 style="margin:0 0 6px;">⚙️ إعدادات الدفع والتسليم</h3>
+        <div class="note" style="margin-bottom:12px;">العميل بيشوف البيانات دي في صفحة القطعة وخطوة الدفع. الاسم المسجّل مهم — العميل بيتأكد منه في تطبيق انستاباي قبل ما يحوّل.</div>
+        <div class="form-grid">
+          <div><label>عنوان انستاباي (اللي العميل بيحوّل عليه)</label><input id="as-handle" dir="ltr" value="${esc(s.instapayHandle || '')}" placeholder="name@instapay"></div>
+          <div><label>الاسم المسجّل على الحساب</label><input id="as-name" value="${esc(s.instapayName || '')}" placeholder="الاسم زي ما هو على الحساب"></div>
+          <div><label>رقم الموبايل المرتبط بالحساب</label><input id="as-phone" dir="ltr" value="${esc(s.instapayPhone || '')}"></div>
+          <div><label>لينك الدفع بضغطة (اختياري)</label><input id="as-link" dir="ltr" value="${esc(s.instapayLink || '')}" placeholder="https://ipn.eg/..."></div>
+          <div><label>الفرع اللي بيتم الاستلام منه</label><input id="as-branch" value="${esc(s.pickupBranch || '')}"></div>
+          <div><label>الاستلام خلال (ساعة)</label><input id="as-pickup" type="number" min="1" max="240" value="${Number(s.pickupHours) || 48}"></div>
+          <div><label>الشحن خلال (أيام)</label><input id="as-ship" type="number" min="1" max="30" value="${Number(s.shipDays) || 3}"></div>
+          <div><label>سعر الشحن (ج.م) — 0 = مجاني</label><input id="as-fee" type="number" min="0" value="${Number(s.shippingFee) || 0}"></div>
+          <div><label>مهلة الدفع (ساعة) — بعدها الطلب بيبقى متأخر</label><input id="as-window" type="number" min="1" max="168" value="${Number(s.payWindowHours) || 24}"></div>
+        </div>
+        <div style="margin-top:16px;"><button class="btn" id="acc-save-settings">حفظ الإعدادات</button></div>
+      </div>`;
+    }
+
+    function accShowProof(number, r) {
+      const old = document.getElementById('acc-proof-modal');
+      if (old) old.remove();
+      const d = document.createElement('div');
+      d.id = 'acc-proof-modal';
+      d.className = 'modal-overlay open';
+      d.innerHTML = `<div class="modal" style="max-width:520px;">
+        <h3 style="margin-top:0;">📸 سكرين تحويل — <span dir="ltr">${esc(number)}</span></h3>
+        <div class="muted" style="font-size:13px;margin-bottom:8px;">رقم العملية: <b dir="ltr">${esc((r && r.ref) || '—')}</b> · ${r && r.at ? new Date(r.at).toLocaleString('ar-EG') : ''}</div>
+        <img src="${esc((r && r.image) || '')}" alt="proof" style="width:100%;border-radius:12px;border:1px solid var(--line);">
+        <div style="margin-top:14px;display:flex;gap:8px;">
+          <a class="btn btn-sm btn-outline" href="${esc((r && r.image) || '')}" download="proof-${esc(number)}.jpg">⬇️ نزّل الصورة</a>
+          <button class="btn btn-sm" id="acc-proof-close">قفل</button>
+        </div>
+      </div>`;
+      document.body.appendChild(d);
+      d.querySelector('#acc-proof-close').addEventListener('click', () => d.remove());
+      d.addEventListener('click', (e) => { if (e.target === d) d.remove(); });
     }
 
     /* ==================== 🔄 المزامنة ==================== */
