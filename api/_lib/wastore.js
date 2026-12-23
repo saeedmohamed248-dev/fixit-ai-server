@@ -74,7 +74,7 @@ export async function storeTalk(text, { who, s, kind = storeIntent(text) }) {
     if (bad && items.length === 1) { await redis([['SET', key(who), JSON.stringify(bad), 'EX', 3600]]); return ok(`${bad.name ? stockLine(bad) + '\n' : ''}ناقصني: ${need(bad).join('، ')}؟`); }
     if (bad) return ok(`«${clip(bad.name, 60) || 'قطعة'}» ناقصها ${need(bad).join('، ')}. ابعت القايمة تاني كاملة، كل قطعة في سطر.`);
     await redis([['DEL', key(who)]]);
-    if (!mousstecReady()) return ok('فهمتها، بس المخزون الجديد لازم يتسجّل في موس تك، والربط لسه مش شغّال. ضيف MOUSSTEC_WEBHOOK_URL و MOUSSTEC_SECRET في Vercel وابعتهالي تاني.');
+    if (!mousstecReady()) return ok('فهمتها، بس المخزون الجديد لازم يتسجّل في موس تك، والربط لسه مش شغّال. ضيف MOUSSTEC_WEBHOOK_URL في Vercel وابعتهالي تاني.');
     const products = await getProducts(), warn = items.filter((x) => x.cost >= x.price).map((x) => `⚠️ ${x.name}: التكلفة ${x.cost} مش أقل من البيع ${x.price}. متأكد؟`);
     if (items.length === 1) {
       const x = items[0], same = x.sku ? products.find((p) => String(p.sku || '').toUpperCase() === x.sku) : findProducts(products, x.name, x.models, x.cond || 'any').filter((p) => p.sku && similar(p.name, `${x.name} ${x.car}`) >= 0.6)[0];

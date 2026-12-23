@@ -1,6 +1,7 @@
 // 🏢 إدارة الشركة: 💰 المحاسب · 🚨 مسؤول المشاكل · 🎧 مسؤول خدمة العملاء
 import { getKV, setKV, getOrders, getProducts, hasPersistence } from './db.js';
 import { aiEnabled } from './ai.js';
+import { mousstecReady } from './mousstec.js';
 import { aiReady, aiUsage, botAI } from './walearn.js';
 import { pushAdmins } from './push.js';
 import { intentsOf, readPart } from './brain.js';
@@ -77,7 +78,7 @@ export async function checkHealth(s) {
   const found = [], add = (key, title, fix) => found.push({ key, title, fix });
   if (!hasPersistence) add('kv', 'قاعدة البيانات مش متوصلة — البيانات بتتمسح', 'راجع مفاتيح Upstash في Vercel');
   // ⚙️ مفاتيح ناقصة في Vercel: حاجات بتبان شغّالة وهي ساكتة
-  if (s.autoInvoice && !(process.env.MOUSSTEC_WEBHOOK_URL && process.env.MOUSSTEC_SECRET)) add('cfg-mousstec', 'طلبات الموقع مابتوصلش موس تك', 'ضيف MOUSSTEC_WEBHOOK_URL و MOUSSTEC_SECRET في Vercel');
+  if (s.autoInvoice && !mousstecReady()) add('cfg-mousstec', 'طلبات الموقع مابتوصلش موس تك', 'ضيف MOUSSTEC_WEBHOOK_URL في Vercel');
   if (!process.env.CRON_SECRET) add('cfg-cron', 'المهام اليومية واقفة (تذكير الصيانة، السلات المتروكة، النقاط، طلب التقييم)', 'ضيف CRON_SECRET في Vercel');
   if (!process.env.RESEND_API_KEY) add('cfg-email', 'الإيميلات مش بتتبعت للعملاء', 'ضيف RESEND_API_KEY في Vercel');
   if (waReady()) {

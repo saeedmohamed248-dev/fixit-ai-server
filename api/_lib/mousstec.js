@@ -7,11 +7,13 @@ import { getOrders, saveOrders, logActivity } from './db.js';
 import { pushAdmins } from './push.js';
 import { waSettings } from './whatsapp.js';
 
-export const mousstecReady = () => Boolean(process.env.MOUSSTEC_WEBHOOK_URL && process.env.MOUSSTEC_SECRET);
+// نفس السر في الاتجاهين (FIXIT_SYNC_SECRET هناك = SYNC_SECRET هنا)، فمش لازم يتكتب مرتين
+const secret = () => process.env.MOUSSTEC_SECRET || String(process.env.SYNC_SECRET || '').trim();
+export const mousstecReady = () => Boolean(process.env.MOUSSTEC_WEBHOOK_URL && secret());
 async function post(order, event, extra) {
   try {
     const r = await fetch(process.env.MOUSSTEC_WEBHOOK_URL, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Sync-Secret': process.env.MOUSSTEC_SECRET },
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Sync-Secret': secret() },
       body: JSON.stringify({ ...order, event, ...extra }), signal: AbortSignal.timeout(event === 'new' ? 6000 : 12000),
     });
     const d = await r.json().catch(() => ({}));
