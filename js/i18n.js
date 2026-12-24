@@ -707,6 +707,7 @@ const I18N = {
   cat_وقود: { ar: 'وقود', en: 'Fuel' },
   cat_محرك: { ar: 'محرك', en: 'Engine' },
   'cat_هيكل وإكسسوارات': { ar: 'هيكل وإكسسوارات', en: 'Body & Accessories' },
+  'cat_اكسسوارات وكلبس': { ar: 'اكسسوارات وكلبس', en: 'Accessories & Clips' },
   cat_أخرى: { ar: 'أخرى', en: 'Other' },
 };
 

@@ -165,7 +165,7 @@
           <span style="font-size:24px;">💬</span><span>${AR ? 'ابعت اسم القطعة أو رقم الشاسيه على واتساب' : 'Send the part name or chassis number on WhatsApp'}<small style="display:block;font-weight:500;opacity:.9;font-size:13px;">${AR ? 'بنرد في دقايق ونوفّرهالك' : 'We reply in minutes and source it'}</small></span></a>`;
       grid.innerHTML = slice.length
         ? (near && currentQ ? `<div class="note" style="grid-column:1/-1;">🔎 ${AR ? `مفيش تطابق كامل لـ "<b>${esc(currentQ)}</b>" — دي أقرب نتايج. مش هي؟ اطلبها تحت 👇` : `No exact match for "<b>${esc(currentQ)}</b>" — closest results. Not it? Request it below 👇`}</div>` : '')
-          + slice.map(productCard).join('')
+          + slice.map((x) => (x && x.kind === 'accessory' ? accessoryCard(x) : productCard(x))).join('')
           + (near && currentQ && currentPage === pages ? reqBox(AR ? '🙋 مش لاقي اللي بتدور عليه؟ اطلبها' : '🙋 Can\'t find it? Request it') : '')
         : (currentQ ? waBig + reqBox(AR ? `🙋 مش لاقي "${esc(currentQ)}"؟ اطلبها وهنوفّرهالك` : `🙋 Can't find "${esc(currentQ)}"? Request it`) : '')
           + `<div class="empty-state" style="grid-column: 1/-1;"><span class="icon">🔍</span>${t('no_results')} <a href="/assistant.html" style="color: var(--accent-dark);">${t('ask_expert')}</a></div>`;
@@ -244,6 +244,24 @@
         // 🚫 المتجر بيعرض المتاح في المخزون بس — أي منتج مخزونه صفر مابيظهرش للعميل.
         //    (الـ API بيفلتر stock>0 تلقائياً لما مانبعتش all=1).
         lastResults = wsCatalogFilter(await api('/products' + (qs.toString() ? '?' + qs : '')));
+        // 🔧 الاكسسوارات بقت جزء من «كل القطع» — بنفلترها بنفس الفلاتر اللي على الصفحة
+        const accs = (await accCards())
+          .filter((a) => accMatches(a, qs.get('q') || ''))
+          .filter((a) => !qs.get('brand') || a.brand === qs.get('brand'))
+          .filter((a) => !qs.get('model') || (a.models || []).includes(qs.get('model')))
+          .filter((a) => !qs.get('category') || a.category === qs.get('category'))
+          .filter((a) => !qs.get('condition') || a.condition === qs.get('condition'));
+        if (accs.length) {
+          // لقينا اكسسوار بيطابق البحث بالظبط → مفيش داعي نقول «أقرب نتايج»
+          lastResults = lastResults.map((x) => (x._near ? { ...x, _near: false } : x)).concat(accs);
+          // 🆕 الأحدث (الافتراضي وكمان اختيار «الأحدث»): ترتيب حقيقي بالتاريخ على الكتالوجين.
+          //    القطع اللي معندهاش تاريخ خالص بتفضل بعد اللي ليها تاريخ، وبترتيبها الأصلي.
+          const sv0 = document.getElementById('f-sort').value;
+          if (sv0 === '' || sv0 === 'newest') {
+            const key = (x) => { const t = Date.parse(x.createdAt || ''); return Number.isFinite(t) ? t : -1; };
+            lastResults = [...lastResults].sort((a, b) => key(b) - key(a));
+          }
+        }
         if (document.getElementById('f-sort').value === 'newest') lastResults = [...lastResults].sort(byNewest);
         // 🚗 لو العميل مسجّل عربيته: القطع اللي بتركب عليها تطلع الأول
         if (getGarage() && !/^price/.test(document.getElementById('f-sort').value)) {
@@ -279,10 +297,11 @@
 
     // قوائم الموديلات والفئات من المتاح في المخزون بس — عشان الفلاتر مايظهروش
     // موديل/فئة نتيجتها فاضية (كل قطعها مخزونها صفر ومخفية عن العميل).
-    api('/products').then((all) => {
+    Promise.all([api('/products'), accCards()]).then(([all, accAll]) => {
       const products = wsCatalogFilter(all);
-      const models = [...new Set(products.flatMap((p) => p.fits || []))].sort();
-      const cats = [...new Set(products.map((p) => p.category))];
+      const accsAll = (accAll || []).filter((a) => a.brand);
+      const models = [...new Set([...products.flatMap((p) => p.fits || []), ...accsAll.flatMap((a) => a.fits || [])])].sort();
+      const cats = [...new Set([...products.map((p) => p.category), ...accsAll.map((a) => a.category)])];
       const mSel = document.getElementById('f-model');
       const cSel = document.getElementById('f-category');
       mSel.innerHTML += models.map((m) => `<option>${esc(m)}</option>`).join('');
