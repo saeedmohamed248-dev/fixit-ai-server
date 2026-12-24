@@ -6,6 +6,7 @@ import { productBrand, carCodes, productCategory } from '../util.js';
 import { flashConfig, flashLive, withFlash } from '../flash.js';
 import { fixMediaUrl } from './sync.js';
 import { nameEnOf } from '../name-en.js';
+import { stripPlaceholderLines } from '../clean-copy.js';
 import { SITE_ORIGIN, htmlTemplate, esc, sized, notFound } from '../page.js';
 
 export default async function handler(req, res) {
@@ -35,7 +36,7 @@ export default async function handler(req, res) {
     const title = (en ? `${name}${p.oem ? ' ' + p.oem : ''} | ${brand} Parts — FixIt` : `${name}${p.oem ? ' ' + p.oem : ''} | قطع غيار ${brand} — FixIt`).slice(0, 120);
     const desc = [`${name} — ${cond}`, fits.length ? `${L.fits} ${brand} ${fits.join(' / ')}` : '', p.oem ? `${L.pn} ${p.oem}` : '',
       Number(p.price) ? `${L.price} ${Number(p.price).toLocaleString('en')} ${L.cur}` : '', L.ship].filter(Boolean).join(' · ').slice(0, 300);
-    const pdesc = (en ? p.descriptionEn || desc : p.description || desc);
+    const pdesc = stripPlaceholderLines(en ? p.descriptionEn || desc : p.description || desc);
     const inStock = Number(p.stock) > 0;
     // جوجل بيرفض Product من غير سعر أو تقييم — القطعة اللي سعرها لسه ماتحددش مابننزّلهاش كـ Product
     const ld = [...(Number(p.price) || p.ratingCount ? [{

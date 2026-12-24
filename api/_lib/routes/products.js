@@ -11,11 +11,14 @@ import { getSettings, getProducts, saveProducts, logActivity, getNotify, getUser
 import { autoPush } from '../autopush.js';
 import { adminIdentity, cors, requireAdmin, productCategory, productBrand, productSupplier, searchScore, carCodes, PRIORITY_MAKES } from '../util.js';
 import { nameEnOf } from '../name-en.js';
+import { stripPlaceholderLines, cleanModels } from '../clean-copy.js';
 import { applyPartsPhotos } from '../parts-photos.js';
 
 // نضمن حقول العرض المشتقّة (فئة + نوع عربية + مورّد) للمنتجات الجاية من موس تك
 function withDerived(p) {
-  return { ...p, nameEn: nameEnOf(p), nameEnAuto: !String(p.nameEn || '').trim() || undefined, category: productCategory(p), brand: productBrand(p), supplier: productSupplier(p), fits: carCodes(p) };
+  return { ...p, nameEn: nameEnOf(p), nameEnAuto: !String(p.nameEn || '').trim() || undefined, category: productCategory(p), brand: productBrand(p), supplier: productSupplier(p), fits: carCodes(p),
+    // 🧹 مفيش سطر «بتركب على: —» ولا موديل علامة فاضية بيطلع للعميل
+    models: cleanModels(p.models), description: stripPlaceholderLines(p.description), descriptionEn: stripPlaceholderLines(p.descriptionEn) };
 }
 
 // حساب الحجم بالمتر المكعب من الأبعاد (سم): الطول×العرض×الارتفاع ÷ مليون
@@ -329,7 +332,7 @@ function cleanPosStock(m, positions) {
 
 // ✍️ وصف أوتوماتيك من بيانات القطعة (اسم، موديلات، OEM، الحالة، الضمان)
 export function autoDescription(p) {
-  const models = [...new Set([...(Array.isArray(p.models) ? p.models : []), ...(Array.isArray(p.fits) ? p.fits : [])].map(String).filter(Boolean))].slice(0, 8);
+  const models = cleanModels([...new Set([...(Array.isArray(p.models) ? p.models : []), ...(Array.isArray(p.fits) ? p.fits : [])].map(String).filter(Boolean))]).slice(0, 8);
   const oems = [...new Set([p.oem, ...(Array.isArray(p.partNumbers) ? p.partNumbers.map((x) => (typeof x === 'string' ? x : x && x.number)) : [])].filter(Boolean))].slice(0, 4);
   const brand = /mini/i.test(String(p.brand || p.name)) ? 'MINI' : 'BMW';
   const used = p.condition === 'used';

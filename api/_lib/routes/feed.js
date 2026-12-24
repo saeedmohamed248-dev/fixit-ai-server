@@ -30,7 +30,7 @@ export default async function handler(req, res) {
     const rows = list.map((p) => {
       const fits = carCodes(p);
       const title = (p.name || p.nameEn || p.sku || '').slice(0, 150);
-      const desc = [p.description || p.descriptionEn || title, fits.length ? 'مناسبة لـ ' + fits.join(' / ') : '', p.oem ? 'OEM ' + p.oem : '']
+      const desc = [stripPlaceholderLines(p.description || p.descriptionEn) || title, fits.length ? 'مناسبة لـ ' + fits.join(' / ') : '', p.oem ? 'OEM ' + p.oem : '']
         .filter(Boolean).join(' — ').slice(0, 4900);
       const imgs = [p.image, ...(p.images || [])].filter(Boolean).map(fixMediaUrl).filter((u, i, a) => a.indexOf(u) === i && !/\/video\/upload\//.test(u));
       // السعر الأصلي + سعر العرض (سعر قديم مشطوب أو مهرجان)
