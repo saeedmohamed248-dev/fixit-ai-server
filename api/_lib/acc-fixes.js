@@ -818,4 +818,11 @@ export const ACC_FIXES = {
   'bmw-x1-safety-net-support': {"carMake": "BMW", "carModel": "X1", "fitLocation": "الشنطة"},
   'mini-r50-phone-holder-ball': {"carMake": "MINI", "carModel": "Cooper", "chassis": ["R50", "R52", "R53"], "fitLocation": "التابلوه"},
   'mini-r50-phone-holder-bracket': {"carMake": "MINI", "carModel": "Cooper", "chassis": ["R50"], "fitLocation": "التابلوه"},
+  'bmw-e30-vent-gauge-holder': {"carMake": "BMW", "chassis": ["E30"], "fitLocation": "الكنسول الوسطاني"},
+  'bmw-e21-alternator-bushing': {"carMake": "BMW", "carModel": "3 Series", "chassis": ["E21"], "fitLocation": "حوض الموتور - تثبيت الدينامو"},
+  'bmw-e60-cupholder': {"carMake": "BMW", "carModel": "5 Series", "chassis": ["E60", "E61"], "fitLocation": "الكنسول الخلفي"},
+  'bmw-z3-door-striker-bushing': {"carMake": "BMW", "carModel": "Z3", "chassis": ["Z3"], "fitLocation": "كالون الباب"},
+  'bmw-e34-headlight-washer': {"carMake": "BMW", "carModel": "5 Series", "chassis": ["E34"], "fitLocation": "الأكصدام الأمامي - رشاش الفانوس"},
+  'bmw-e87-vent-gauge-pod': {"carMake": "BMW", "carModel": "1 Series", "chassis": ["E87", "E81", "E82"], "fitLocation": "فتحة التكييف في التابلوه"},
+  'bmw-e46-mirror-caps': {"carMake": "BMW", "carModel": "3 Series", "chassis": ["E46"], "fitLocation": "مرايا الأبواب"},
 };
