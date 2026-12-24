@@ -1,5 +1,6 @@
 // 🖼️ صور القطع اللي ملهاش صورة — بتتطبق وقت النشر، مفتاحها الـ SKU بالظبط.
-// القاعدة: بنكتب image و imageSource بس. مبنلمسش اسم ولا سعر ولا وصف ولا مخزون ولا فرع.
+// القاعدة: بنكتب image و imageSource (+ photoTypeKey للتوثيق في دفعات النوع) بس.
+// مبنلمسش اسم ولا سعر ولا وصف ولا مخزون ولا فرع.
 // لو الـ SKU مش موجود، أو موجود أكتر من مرة، القطعة بتتخطى وبتتسجل في اللوج — مفيش تخمين.
 // الملف parts-photos-data.js هو اللي بيتولّد من دفعات المصادر (scripts/build-parts-photos.mjs).
 // مفيش رقم نسخة ثابت: أي مفتاح جديد في الملف بيتطبق تلقائيًا أول مرة، والقديم مش بيتكرر.
@@ -39,6 +40,8 @@ export async function applyPartsPhotos() {
     if (!brandOk(rec, p)) { skipped.push([sku, 'brand-mismatch:' + norm(rec.brandMatch)]); continue; }
     p.image = String(rec.image);
     p.imageSource = String(rec.imageSource || '');
+    // 🏷️ نوع القطعة اللي الصورة اتاخدت منه (دفعات النوع) — للتوثيق بس، مش بيتعرض للعميل
+    if (rec.typeKey) p.photoTypeKey = String(rec.typeKey);
     applied.push(sku);
   }
   if (applied.length) {
