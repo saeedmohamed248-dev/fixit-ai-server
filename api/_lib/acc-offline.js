@@ -56,6 +56,7 @@ export const ACC_OFFLINE = {
     'dashboard-vent-tab-set': { reason: 'duplicate' },
     'bmw-i3-dashcam-mount': { carImage: '/assets/acc/bmw-i3-dashcam-mount/dash-01.jpg' },
     'bmw-i3-dashcam-mount-remix': { reason: 'duplicate' },
+    'bmw-i3-vent-mount-pl602087': { reason: 'duplicate' },
     'door-lock-pin-trim': { carImage: '/assets/acc/door-lock-pin-trim/car-01-location.jpg' },
     'door-panel-repair-kit': { carImage: '/assets/acc/door-panel-repair-kit/car-01-location.jpg', solo: true },
     'e12-520-sun-visor-retaining-clip': { carImage: '/assets/acc/e12-520-sun-visor-retaining-clip/car-01-location.jpg' },
