@@ -169,6 +169,7 @@
           </div>`}
           ${spinHtml}
           ${(fitLong || P.fitLocation) ? `<div class="acc-fitbar">📍 <b>${L('مكان التركيب', 'Fits at')}:</b> ${esc(fitLong || P.fitLocation)}</div>` : ''}
+          ${(P.credit && P.credit.designer) ? `<div style="margin-top:10px;font-size:13px;line-height:1.9;color:var(--muted,#667);">🧾 ${L('التصميم', 'Design')}: <b style="color:inherit;">${esc(P.credit.designer)}</b>${P.credit.license ? ` · ${L('الترخيص', 'Licence')}: ${esc(P.credit.license)}` : ''}${P.credit.source ? ` · <a href="${esc(P.credit.source)}" target="_blank" rel="noopener nofollow" style="color:inherit;text-decoration:underline;">${L('صفحة المصدر', 'Source page')}</a>` : ''}</div>` : ''}
           ${(descLong || !P.description) ? '' : `<div class="acc-box" style="margin-top:14px;"><h4>📝 ${L('عن القطعة', 'About this part')}</h4><p style="font-size:14.5px;line-height:1.8;">${esc(P.description)}</p></div>`}
         </div>
 

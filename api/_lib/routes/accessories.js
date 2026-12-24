@@ -23,6 +23,7 @@ import { cors, requireAdmin, rateLimit, validPhone, adminIdentity } from '../uti
 import { ACC_SEED, ACC_NAME_FIX } from '../acc-seed.js';
 import { ACC_LISTINGS } from '../acc-listings.js';
 import { ACC_FIXES } from '../acc-fixes.js';
+import { ACC_CREDIT } from '../acc-credit.js';
 import { ACC_CORRECTIONS } from '../acc-corrections.js';
 import { ACC_ADDED } from '../acc-added.js';
 import { ACC_REMOVED } from '../acc-removed.js';
@@ -273,6 +274,9 @@ export function publicProduct(p) {
   if (modelAr) out.modelAr = modelAr; else delete out.modelAr;
   // 🖼️ نفس الصورة متتكررش في مكانين
   if (out.imagePrinted && out.imagePrinted === out.imageInPlace) out.imagePrinted = '';
+  // 🧾 نَسب التصميم: الاسم والترخيص ولينك المصدر (شرط تراخيص CC BY / CC BY-SA)
+  const cr = ACC_CREDIT[out.id];
+  if (cr && cr.designer) out.credit = { designer: cr.designer, license: cr.license || '', source: cr.source || '' };
   // 📝 الوصف الطويل + مكان التركيب بالتفصيل + الجاليري (لو موجودين للقطعة)
   const lst = LISTINGS[out.id];
   if (lst && typeof lst === 'object') {
