@@ -219,12 +219,26 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: ["/assets/acc/bmw-e30-ac-compressor-bracket/car-01.jpg", "/assets/acc/bmw-e30-ac-compressor-bracket/car-02.jpg"],
   },
+  'bmw-e30-ashtray-cupholder-magsafe': {
+    descriptionAr: "حامل كوباية بيركب مكان الطفاية في BMW E30 وفيه شاحن ماج سيف للموبايل.",
+    descriptionEn: "A cupholder that fits the ashtray position on a BMW E30 with a MagSafe phone charger.",
+    fitAr: "الكنسول الوسطاني - مكان الطفاية",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e30-ashtray-cupholder-magsafe/car-01.jpg", "/assets/acc/bmw-e30-ashtray-cupholder-magsafe/car-02.jpg"],
+  },
   'bmw-e30-bumper-clip': {
     descriptionAr: "كلبس بيركب في أكصدام BMW E30 ويمسكه في مكانه.",
     descriptionEn: "A clip that fits the bumper of a BMW E30 and holds it in place.",
     fitAr: "الأكصدام - الكلبس",
     fitEn: "The bumper: the clip",
     gallery: [],
+  },
+  'bmw-e30-cassette-holder-cupholder': {
+    descriptionAr: "حامل كوباية بيركب في مكان حامل شرايط الكاسيت في BMW E30.",
+    descriptionEn: "A cupholder that fits the cassette holder slot on a BMW E30.",
+    fitAr: "الكنسول الوسطاني - مكان الشرايط",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e30-cassette-holder-cupholder/part-01.jpg", "/assets/acc/bmw-e30-cassette-holder-cupholder/car-02.jpg"],
   },
   'bmw-e30-centre-side-bar-cover-fastening-pl508317': {
     descriptionAr: "قطعة تثبيت غطا الشريط الجانبي الوسطاني في BMW E30، بمقاسات القطعة الأصلية.",
@@ -415,6 +429,20 @@ export const ACC_LISTINGS = {
     fitEn: "The centre console: the lighter",
     gallery: ["/assets/acc/bmw-e36-cigarette-lighter-cover/part-01.jpg", "/assets/acc/bmw-e36-cigarette-lighter-cover/03.jpg"],
   },
+  'bmw-e36-classic-grille-badge': {
+    descriptionAr: "شعار بيركب على الشبكة الأمامية في BMW E36.",
+    descriptionEn: "A badge that fits the front grille of a BMW E36.",
+    fitAr: "المقدمة - الشبكة",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e36-classic-grille-badge/part-01.jpg", "/assets/acc/bmw-e36-classic-grille-badge/part-02.jpg"],
+  },
+  'bmw-e36-compact-cupholder-insert': {
+    descriptionAr: "حامل كوباية بيركب في الكنسول الوسطاني في BMW E36 Compact.",
+    descriptionEn: "A cupholder insert that fits the centre console of a BMW E36 Compact.",
+    fitAr: "الكنسول الوسطاني - حامل الكوباية",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e36-compact-cupholder-insert/part-01.jpg", "/assets/acc/bmw-e36-compact-cupholder-insert/car-02.jpg"],
+  },
   'bmw-e36-compact-z3-magsafe-phone-mount': {
     descriptionAr: "حامل موبايل بيركب في BMW E36 Compact وZ3 بيمسك الموبايل بماج سيف.",
     descriptionEn: "A phone mount that fits a BMW E36 Compact and Z3 and holds the phone with MagSafe.",
@@ -449,6 +477,13 @@ export const ACC_LISTINGS = {
     fitAr: "التابلوه - زرار الإنذار",
     fitEn: "The dashboard: the hazard switch",
     gallery: ["/assets/acc/bmw-e36-hazard-switch-cap/part-01.jpg", "/assets/acc/bmw-e36-hazard-switch-cap/car-01.jpg"],
+  },
+  'bmw-e36-interior-nut-m6': {
+    descriptionAr: "صامولة M6 بتركب في الفبرة الداخلية في BMW E36.",
+    descriptionEn: "An M6 nut that fits the interior trim on a BMW E36.",
+    fitAr: "جوه العربية - الفبرة",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e36-interior-nut-m6/part-01.jpg", "/assets/acc/bmw-e36-interior-nut-m6/part-02.jpg"],
   },
   'bmw-e36-interior-trim-blank': {
     descriptionAr: "قطعة بتقفل فتحة في الفبرة الداخلية لـ BMW E36.",
@@ -596,6 +631,13 @@ export const ACC_LISTINGS = {
     fitAr: "الكنسول الوسطاني - الطفاية",
     fitEn: "The centre console: the ashtray",
     gallery: ["/assets/acc/bmw-e46-ashtray-cover-msport/part-01.jpg", "/assets/acc/bmw-e46-ashtray-cover-msport/car-01.jpg"],
+  },
+  'bmw-e46-ashtray-cupholder': {
+    descriptionAr: "حامل كوباية بيركب مكان الطفاية في الكنسول الوسطاني لـ BMW E46.",
+    descriptionEn: "A cupholder that fits the ashtray position in the centre console of a BMW E46.",
+    fitAr: "الكنسول الوسطاني - مكان الطفاية",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e46-ashtray-cupholder/car-01.jpg", "/assets/acc/bmw-e46-ashtray-cupholder/car-02.jpg"],
   },
   'bmw-e46-boot-handle-fix-pl626115': {
     descriptionAr: "قطعتين بيدخلوا في خرم الباب الخلفي ويمسكوا الكلبس، عشان الباب يقفل ويفتح تاني بعد ما الخرم بقى واسع.",
@@ -890,6 +932,13 @@ export const ACC_LISTINGS = {
     fitAr: "حوض الموتور - علبة فلتر التكييف",
     fitEn: "",
     gallery: [],
+  },
+  'bmw-e90-cupholder': {
+    descriptionAr: "حامل كوباية بيركب في الكنسول الوسطاني في BMW E90 وE91.",
+    descriptionEn: "A cupholder that fits the centre console of a BMW E90 and E91.",
+    fitAr: "الكنسول الوسطاني - حامل الكوباية",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e90-cupholder/part-01.jpg", "/assets/acc/bmw-e90-cupholder/part-02.jpg", "/assets/acc/bmw-e90-cupholder/car-03.jpg"],
   },
   'bmw-e90-e91-headlight-washer-cover': {
     descriptionAr: "غطا بيركب مكان غطا غسيل الفانوس في الأكصدام الأمامي لـ BMW E90 وE91.",
