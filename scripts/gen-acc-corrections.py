@@ -32,6 +32,7 @@ FIELD_MAP = {
     'price': 'price',
     'oem': 'oem',
     'material': 'material',
+    'sourceurl': 'sourceUrl',
 }
 NUMERIC = {'yearFrom', 'yearTo', 'price'}
 
