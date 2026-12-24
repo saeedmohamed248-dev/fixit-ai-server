@@ -177,6 +177,13 @@ export const ACC_LISTINGS = {
     fitEn: "The engine bay: the relay cover on a 318i with the M10 engine",
     gallery: [],
   },
+  'bmw-e30-centre-side-bar-cover-fastening-pl508317': {
+    descriptionAr: "قطعة تثبيت غطا الشريط الجانبي الوسطاني في BMW E30، بمقاسات القطعة الأصلية.",
+    descriptionEn: "The fastening for the centre side bar cover on a BMW E30, made to the original part's dimensions.",
+    fitAr: "التابلوه - الشريط الجانبي الوسطاني",
+    fitEn: "The dash: the centre side bar cover",
+    gallery: ["/assets/acc/bmw-e30-centre-side-bar-cover-fastening-pl508317/part-01.jpg", "/assets/acc/bmw-e30-centre-side-bar-cover-fastening-pl508317/car-01.jpg"],
+  },
   'bmw-e30-e28-e24-grommet-accelerator-cable-to-throt-pl1873829': {
     descriptionAr: "كاوتشة بتركب مكان رقم BMW 35411152744، بتركب في بيت الخانق وطرف كابل الأكسراتير بيدخل فيها. الكاوتشة الأصلية بتنشف وتتكسر والكابل يبقى سايب؛ المصمم عملها لعربية E28 535i بموتور M30B34 والخامة ASA.",
     descriptionEn: "A grommet that replaces BMW 35411152744 where the barbed end of the accelerator cable enters the throttle housing. The original hardens and breaks and the cable comes loose; made on an E28 535i with the M30B34 and it is ASA.",
@@ -190,6 +197,13 @@ export const ACC_LISTINGS = {
     fitAr: "الكبوت - قاعدة ذراع المساحة",
     fitEn: "The scuttle: the wiper arm base",
     gallery: [],
+  },
+  'bmw-e30-fog-lamp-bracing-cover-early-pl508308': {
+    descriptionAr: "غطا تدعيم نور الشبورة للموديلات القديمة من BMW E30، بتركب في مكانها الأصلي.",
+    descriptionEn: "The fog lamp bracing cover for early BMW E30 models, fitting the original position.",
+    fitAr: "الأكصدام الأمامي - تدعيم نور الشبورة",
+    fitEn: "The front bumper: the fog lamp bracing",
+    gallery: ["/assets/acc/bmw-e30-fog-lamp-bracing-cover-early-pl508308/part-01.jpg", "/assets/acc/bmw-e30-fog-lamp-bracing-cover-early-pl508308/02.jpg"],
   },
   'bmw-e30-front-bumper-plate-hole-cover-pl1744894': {
     descriptionAr: "غطا بيقفل خروم لوحة النمر في الإكصدام الأمامي لـ BMW E30 الموديلات الأخيرة. الخروم بتفضل مكشوفة لما تشيل اللوحة أو تغير الإكصدام، والغطا ده بيركب مكانها.",
@@ -205,12 +219,26 @@ export const ACC_LISTINGS = {
     fitEn: "The rear window: the sun shade",
     gallery: [],
   },
+  'bmw-e30-seat-mechanism-cover-screw-pl473183': {
+    descriptionAr: "المسمار اللي بيمسك غطا ميكانيزم الكرسي في BMW E30، بدل المسمار اللي بيتكسر أو بيتفقد.",
+    descriptionEn: "The screw that holds the seat mechanism cover on a BMW E30, replacing one that has broken or gone missing.",
+    fitAr: "الكرسي - غطا الميكانيزم",
+    fitEn: "The seat: the mechanism cover",
+    gallery: [],
+  },
   'bmw-e30-seitenspiegel-abdeckung-innen-cover-side-m-pl1673292': {
     descriptionAr: "غطا قاعدة المراية الجانبية من جوه الباب في BMW E30. الغطا ده بيغطي مكان تثبيت المراية في فرش الباب، ولو ضاع الفرش يبان مفتوح من عند القاعدة.",
     descriptionEn: "The inner cover at the base of the side mirror on a BMW E30, on the door card. It covers the mirror mounting where it passes through the trim, and once it is missing the door card is left open at that corner.",
     fitAr: "الباب - الغطا الداخلي عند قاعدة المراية الجانبية",
     fitEn: "The door: the inner cover at the base of the side mirror",
     gallery: ["/assets/acc/bmw-e30-seitenspiegel-abdeckung-innen-cover-side-m-pl1673292/part-01.jpg", "/assets/acc/bmw-e30-seitenspiegel-abdeckung-innen-cover-side-m-pl1673292/02.jpg"],
+  },
+  'bmw-e30-sunroof-motor-cover-pl206984': {
+    descriptionAr: "غطا موتور فتحة السقف في BMW E30، بيغطي الموتور في السقف ويرجّع الشكل الأصلي.",
+    descriptionEn: "The sunroof motor cover for a BMW E30; it covers the motor in the roof and restores the original look.",
+    fitAr: "السقف - موتور فتحة السقف",
+    fitEn: "The roof: the sunroof motor",
+    gallery: ["/assets/acc/bmw-e30-sunroof-motor-cover-pl206984/part-01.jpg", "/assets/acc/bmw-e30-sunroof-motor-cover-pl206984/car-01.jpg"],
   },
   'bmw-e30-wheel-wrench-holder-clip-pl508310': {
     descriptionAr: "كلبس بيمسك مفتاح العجل في الشنطة في BMW E30، بيركب في الخرم الأصلي وبيمسك المفتاح الأصلي كمان.",
@@ -225,6 +253,13 @@ export const ACC_LISTINGS = {
     fitAr: "الكونسول الوسطاني - إيد فتح الدرج (breadbox) اللي مكان الكرسي الأوسط",
     fitEn: "The centre console: the handle of the breadbox drawer that replaces the centre seat",
     gallery: ["/assets/acc/bmw-e34-breadbox-handle-pl1834573/part-01.jpg", "/assets/acc/bmw-e34-breadbox-handle-pl1834573/02.jpg"],
+  },
+  'bmw-e34-sunroof-control-cover-pl773867': {
+    descriptionAr: "غطا مفاتيح فتحة السقف في BMW E34، بيركب مكان الغطا الأصلي ويغطي المفاتيح.",
+    descriptionEn: "The cover for the sunroof switch panel on a BMW E34, fitting the original position over the switches.",
+    fitAr: "السقف - مفاتيح فتحة السقف",
+    fitEn: "The roof: the sunroof switch panel",
+    gallery: [],
   },
   'bmw-e36-door-panel-clip-holder-pl686860': {
     descriptionAr: "حاملة كليبس بتعوّض الكليبس المكسور اللي بيمسك فرش باب BMW E36. القطعة بتيجي معاها سبيسرات بارتفاعات مختلفة، فبتظبط الارتفاع على قد الكليبس اللي اتكسر عندك، والفرش يرجع يثبت في الباب.",
@@ -281,6 +316,20 @@ export const ACC_LISTINGS = {
     fitAr: "الشنطة - غطا أرضية الشنطة (المكان اللي فيه رقم 7008562)",
     fitEn: "The boot floor: the cover for the floor opening",
     gallery: [],
+  },
+  'bmw-e46-coupe-convertible-speaker-mount-pl566580': {
+    descriptionAr: "قاعدة تركيب سماعة ١٦٥ مم مع تويتر ٤٤ مم في باب BMW E46 كوبيه وكابريوليه.",
+    descriptionEn: "A mounting base for a 165 mm speaker with a 44 mm tweeter in the door of a BMW E46 coupe or convertible.",
+    fitAr: "الباب - سماعة ١٦٥ مم والتويتر",
+    fitEn: "The door: the 165 mm speaker and tweeter",
+    gallery: ["/assets/acc/bmw-e46-coupe-convertible-speaker-mount-pl566580/car-01.jpg", "/assets/acc/bmw-e46-coupe-convertible-speaker-mount-pl566580/car-02.jpg"],
+  },
+  'bmw-e46-door-speaker-adapter-525-pl924211': {
+    descriptionAr: "قاعدة تركيب بتخلي سماعة ٥¼ بوصة تركب مكان سماعة ٦½ الأصلية في باب BMW E46.",
+    descriptionEn: "An adapter that lets a 5¼ inch speaker fit the original 6½ inch opening in the door of a BMW E46.",
+    fitAr: "الباب - فتحة السماعة",
+    fitEn: "The door: the speaker opening",
+    gallery: ["/assets/acc/bmw-e46-door-speaker-adapter-525-pl924211/car-01.jpg", "/assets/acc/bmw-e46-door-speaker-adapter-525-pl924211/car-02.jpg"],
   },
   'bmw-e46-footwell-light-bracket-pl1695735': {
     descriptionAr: "كتيفة نور الأرضية تحت تابلوه BMW E46، للنور اللي بيتضاف للعربيات اللي مش full option. بتتلزق فوق رجلين السواق والراكب، والفارشة بتتكبس من غير لزق، والتوصيل بفيش كبس على كابل النور الداخلي. الكتيفة لازم تكون من مادة تستحمل الحرارة، مش PLA.",
@@ -499,6 +548,13 @@ export const ACC_LISTINGS = {
     fitEn: "The engine bay: the battery positive terminal base",
     gallery: [],
   },
+  'bmw-radio-side-covers-e30-e32-e34-e36-pl508305': {
+    descriptionAr: "أغطية جوانب الراديو في BMW E30 وE32 وE34 وE36، بتركب على جنب الكاسيت وتمسكه في مكانه.",
+    descriptionEn: "Side covers for the radio unit on BMW E30, E32, E34 and E36; they fit either side of the radio and hold it in place.",
+    fitAr: "التابلوه - جنب الكاسيت",
+    fitEn: "The dash: either side of the radio",
+    gallery: ["/assets/acc/bmw-radio-side-covers-e30-e32-e34-e36-pl508305/part-01.jpg", "/assets/acc/bmw-radio-side-covers-e30-e32-e34-e36-pl508305/car-01.jpg"],
+  },
   'bmw-reverse-radio-side-cover-pair': {
     descriptionAr: "غطا جانبي لكاسيت BMW الأصلي (Reverse / Bavaria / Business) في E30 وE36 وE34 وE32، بيركب مكان القطعة رقم ٦٥١٢٦٩٠٧٨٢٣. الغطا الأصلي بيتكسر أو يضيع، والقطعة دي بتركب على جنب الكاسيت وتقفله. محتاجة صنفرة خفيفة قبل الدهان.",
     descriptionEn: "A side cover for the original BMW radio (Reverse, Bavaria, Business) in the E30, E36, E34 and E32, for part number 65126907823. The original cover cracks or goes missing; this fits the side of the head unit and closes it. It needs a light sanding before painting.",
@@ -540,6 +596,13 @@ export const ACC_LISTINGS = {
     fitAr: "التابلوه - كليبس كابل (بودن) سلايدر فتحة التكييف",
     fitEn: "The dashboard: the clip that holds the vent slider's Bowden cable",
     gallery: [],
+  },
+  'bmw-x3-e83-headlight-dust-cover-latch-pl83480': {
+    descriptionAr: "كلبس غطا التراب الخلفي للفانوس في BMW X3 E83، بيركب مكان الكلبس الأصلي اللي بيتكسر.",
+    descriptionEn: "The latch for the rear dust cover of the headlight on a BMW X3 E83, replacing the original latch when it breaks.",
+    fitAr: "الفانوس - غطا التراب الخلفي",
+    fitEn: "The headlight: the rear dust cover",
+    gallery: ["/assets/acc/bmw-x3-e83-headlight-dust-cover-latch-pl83480/part-01.jpg", "/assets/acc/bmw-x3-e83-headlight-dust-cover-latch-pl83480/02.jpg"],
   },
   'bmw-x3-front-seat-rail-end-cover-pl369245': {
     descriptionAr: "غطا بيركب على طرف سكة الكرسي الأمامي في BMW X3 ويغطي الحد الحديد الحاد. بيمسك بالاحتكاك من غير مسامير؛ الموديل للجهة الشمال وتعكسه في السلايسر لليمين. الخامة PETG أسود.",
