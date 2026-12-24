@@ -121,6 +121,13 @@ export const ACC_LISTINGS = {
     fitEn: "Body trim: the clip",
     gallery: ["/assets/acc/bmw-clip-8243922/part-01.jpg", "/assets/acc/bmw-clip-8243922/02.jpg"],
   },
+  'bmw-covering-cap-51718401844': {
+    descriptionAr: "غطا تجميل صغير بكود BMW 51718401844، بيركب بالكبس في مكانه.",
+    descriptionEn: "A small trim cap with BMW part number 51718401844; it pushes into place.",
+    fitAr: "",
+    fitEn: "",
+    gallery: [],
+  },
   'bmw-covering-cap-for-e46-60-90-etc-pl478023': {
     descriptionAr: "غطا بيقفل قاعدة المساعد الأمامي من فوق في حوض الموتور، رقم BMW 31311139453. بيركب في E46 وE60 وE90 وغيرهم، والغطا القديم بيتكسر أو يضيع والمية والتراب يدخلوا على القاعدة.",
     descriptionEn: "The cap that closes the top of the front strut mount under the bonnet, BMW 31311139453. It fits E46, E60, E90 and others; the old cap cracks or goes missing and water and grit get into the mount.",
@@ -338,6 +345,13 @@ export const ACC_LISTINGS = {
     fitEn: "A clip for the pneumatic hose on an E39; the source does not name the exact position",
     gallery: [],
   },
+  'bmw-e39-tailgate-trim-cover-plug': {
+    descriptionAr: "سدادة بتركب في فرش الشنطة في BMW E39 وتقفل الفتحة اللي في الفرشة الجانبية.",
+    descriptionEn: "A plug that fits the boot trim on a BMW E39 and closes the opening in the side panel.",
+    fitAr: "الشنطة - فرش الشنطة الجانبي",
+    fitEn: "The boot: the side trim panel",
+    gallery: ["/assets/acc/bmw-e39-tailgate-trim-cover-plug/part-01.jpg", "/assets/acc/bmw-e39-tailgate-trim-cover-plug/car-01.jpg"],
+  },
   'bmw-e46-boot-handle-fix-pl626115': {
     descriptionAr: "قطعتين بيدخلوا في خرم الباب الخلفي ويمسكوا الكلبس، عشان الباب يقفل ويفتح تاني بعد ما الخرم بقى واسع.",
     descriptionEn: "Two pieces that press into the boot lid holes and grip the handle fixings again, so the boot closes and opens properly once the holes have worn.",
@@ -455,6 +469,27 @@ export const ACC_LISTINGS = {
     descriptionEn: "An adapter that glues onto the E46 Touring boot lid so a standard 74 mm badge fits, instead of the special concave one BMW made that the aftermarket does not carry. It glues to the car and to the badge, as the original does.",
     fitAr: "باب الشنطة - الأدابتر اللي بيمسك شعار 74 مم",
     fitEn: "The boot lid: the adapter that takes a 74 mm badge",
+    gallery: [],
+  },
+  'bmw-e60-front-subframe-cover': {
+    descriptionAr: "غطا بيركب تحت الشاسيه الأمامي في BMW E60 ويغطي الفتحة اللي تحته.",
+    descriptionEn: "A cover that fits under the front subframe of a BMW E60 and closes the opening beneath it.",
+    fitAr: "تحت العربية - الشاسيه الأمامي",
+    fitEn: "Under the car: the front subframe",
+    gallery: [],
+  },
+  'bmw-e65-e66-f01-trunk-cover-cap': {
+    descriptionAr: "غطا بيركب جوه الشنطة في BMW E65 وE66 وF01 ويغطي الفتحة في الفرشة.",
+    descriptionEn: "A cover that fits inside the boot of a BMW E65, E66 and F01 and closes the opening in the trim.",
+    fitAr: "الشنطة - الفرشة الداخلية",
+    fitEn: "The boot: the inner trim",
+    gallery: ["/assets/acc/bmw-e65-e66-f01-trunk-cover-cap/part-01.jpg", "/assets/acc/bmw-e65-e66-f01-trunk-cover-cap/car-01.jpg"],
+  },
+  'bmw-e70-armrest-blanking-plate': {
+    descriptionAr: "غطا بيسد الفتحة في مسند اليد الوسطاني في BMW X5 E70.",
+    descriptionEn: "A plate that closes the opening in the centre armrest of a BMW X5 E70.",
+    fitAr: "الكنسول الوسطاني - مسند اليد",
+    fitEn: "The centre console: the armrest",
     gallery: [],
   },
   'bmw-e90-f30-isofix-cover': {
@@ -618,6 +653,13 @@ export const ACC_LISTINGS = {
     fitEn: "A push-twist clip; the source does not name the exact position (it is used for things like the battery and trim)",
     gallery: [],
   },
+  'bmw-mini-wiper-arm-nut-cap': {
+    descriptionAr: "غطا بيركب على صامولة دراع المساحة ويغطيها، لكذا موديل BMW و MINI.",
+    descriptionEn: "A cap that fits over the wiper arm nut and covers it, for a number of BMW and MINI models.",
+    fitAr: "دراع المساحة - الصامولة",
+    fitEn: "The wiper arm: the nut",
+    gallery: ["/assets/acc/bmw-mini-wiper-arm-nut-cap/part-01.jpg", "/assets/acc/bmw-mini-wiper-arm-nut-cap/car-01.jpg"],
+  },
   'bmw-pipe-hose-holder-bracket-clip-pl1208703': {
     descriptionAr: "كليبس تثبيت خرطوم/ماسورة في حوض الموتور، بيركب مكان رقم BMW 61131369832. الكليبس الأصلي بيتكسر من حرارة الموتور؛ لازم خامة تستحمل الحرارة العالية.",
     descriptionEn: "A clip that holds a hose or pipe in the engine bay, replacing BMW 61131369832. The original goes brittle with engine heat; use a high temperature material only.",
@@ -665,6 +707,13 @@ export const ACC_LISTINGS = {
     descriptionEn: "A trim clip that replaces BMW 51498123832 on E30, E36, E46, E34, E39, E61, F06, E32, E38, E65, E66, E31 and X3 E83. The original clip snaps; PETG or stronger.",
     fitAr: "كليبس تريم - المصدر مش محدد المكان بالظبط",
     fitEn: "A trim clip; the source does not name the exact position",
+    gallery: [],
+  },
+  'bmw-trunk-lashing-eye-cover': {
+    descriptionAr: "غطا بيركب على حلقة التثبيت في الشنطة ويغطيها.",
+    descriptionEn: "A cover that fits over the lashing eye in the boot and covers it.",
+    fitAr: "الشنطة - حلقة التثبيت",
+    fitEn: "The boot: the lashing eye",
     gallery: [],
   },
   'bmw-trunk-net-anchor-plug-pl1910993': {
@@ -1668,6 +1717,13 @@ export const ACC_LISTINGS = {
     fitEn: "A MINI badge; the source does not say which badge position",
     gallery: [],
   },
+  'mini-cooper-cup-holder-insert': {
+    descriptionAr: "حامل كوباية بيركب جوه حامل الكوباية الأصلي في MINI Cooper، بنقشة مربعات.",
+    descriptionEn: "A cup holder insert that fits inside the original cup holder of a MINI Cooper, with a checkered pattern.",
+    fitAr: "الكنسول الوسطاني - حامل الكوباية",
+    fitEn: "The centre console: the cup holder",
+    gallery: ["/assets/acc/mini-cooper-cup-holder-insert/part-01.jpg", "/assets/acc/mini-cooper-cup-holder-insert/car-01.jpg"],
+  },
   'mini-cooper-lock-grommet-pl436942': {
     descriptionAr: "كاوتشة بتركب حوالين زرار الكالون في فرش باب MINI Cooper. الأصلية بتقع والزرار يبقى مكشوف؛ دي بتركب في نفس الخرم، وممكن تحتاج تكبّر الخرم شوية. الخامة PETG.",
     descriptionEn: "The grommet that sits around the lock button in the door trim of a MINI Cooper. The original falls out and leaves the button bare; this fits the same hole, though you may need to open it up slightly. It is PETG.",
@@ -1724,6 +1780,13 @@ export const ACC_LISTINGS = {
     fitEn: "The gear lever: the shift boot trim around the gaiter",
     gallery: ["/assets/acc/mini-cooper-r56-shift-boot-trim-modification-pl1744649/02.jpg", "/assets/acc/mini-cooper-r56-shift-boot-trim-modification-pl1744649/part-01.jpg"],
   },
+  'mini-countryman-foglight-cover': {
+    descriptionAr: "غطا بيركب مكان كشاف الشبورة في الأكصدام الأمامي لـ MINI من R55 لـ R60.",
+    descriptionEn: "A cover that fits in the fog light position in the front bumper of a MINI from R55 to R60.",
+    fitAr: "الأكصدام الأمامي - كشاف الشبورة",
+    fitEn: "The front bumper: the fog light",
+    gallery: [],
+  },
   'mini-f56-battery-tray-airbox-mount-pl1381181': {
     descriptionAr: "كاوتشة تثبيت علبة الفلتر في حاملة البطارية، بتركب مكان رقم BMW 61219387574. بتركب في MINI F55 وF56 وBMW F40 وF44 وF48 وF39. الكاوتشة الأصلية بتنشف وتقطع والفلتر يبقى مهزوز؛ دي بترجعه. الخامة TPU 95A.",
     descriptionEn: "The rubber that mounts the airbox on the battery tray holder, replacing BMW 61219387574. It fits MINI F55 and F56 and BMW F40, F44, F48 and F39. The original perishes and the airbox works loose; this holds it again. It is 95A TPU.",
@@ -1737,6 +1800,13 @@ export const ACC_LISTINGS = {
     fitAr: "الجنط - كاب سنتر الجنط",
     fitEn: "The wheel: the centre hub cap",
     gallery: ["/assets/acc/mini-r50-r52-r53-wheel-hub-cap-pl1032773/02.jpg", "/assets/acc/mini-r50-r52-r53-wheel-hub-cap-pl1032773/part-01.jpg"],
+  },
+  'mini-r56-rally-lamp-cover': {
+    descriptionAr: "غطا بيركب على بيت كشاف الرالي في MINI Cooper R56 ويقفله.",
+    descriptionEn: "A cover that fits the rally lamp housing on a MINI Cooper R56 and closes it.",
+    fitAr: "الأكصدام الأمامي - بيت كشاف الرالي",
+    fitEn: "The front bumper: the rally lamp housing",
+    gallery: [],
   },
   'mini-r56-shift-boot-trim-pl1508968': {
     descriptionAr: "تريم لكيس الفتيس في MINI R56، معمول على شكل الأصلي عشان يعوّض الكليبسات المكسورة.",
