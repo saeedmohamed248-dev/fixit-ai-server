@@ -8727,6 +8727,31 @@ export const ACC_SEED = [
     "sort": 347,
     "createdAt": "2026-12-24T00:00:00.000Z"
   },
+{
+    "id": "bmw-e30-washer-reservoir-cap-pl741955",
+    "name": "غطا خزان مياه المساحات E30",
+    "nameEn": "BMW E30 Windshield Washer Reservoir Cap",
+    "carMake": "BMW",
+    "carModel": "3 Series (E30)",
+    "chassis": ["E30"],
+    "yearFrom": 1982,
+    "yearTo": 1994,
+    "oem": "",
+    "price": 0,
+    "description": "غطا خزان مياه المساحات في BMW E30، بيركب مكان الغطا الأصلي وبيقفل الخزان.",
+    "fitLocation": "الكبوت - خزان مياه المساحات",
+    "sizeMm": "",
+    "condition": "",
+    "material": "",
+    "imagePrinted": "/assets/acc/bmw-e30-washer-reservoir-cap-pl741955/part-01.jpg",
+    "imageInPlace": "",
+    "sourceUrl": "https://www.printables.com/model/741955",
+    "madeToOrder": false,
+    "active": true,
+    "demo": false,
+    "sort": 342,
+    "createdAt": "2026-12-24T00:00:00.000Z"
+  },
 ];
 
 // ✏️ تصحيح أسماء اتكرر فيها كلمة مرتين — للصفوف الموجودة في قاعدة البيانات كمان
