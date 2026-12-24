@@ -885,4 +885,9 @@ export const ACC_ADDED = {
   "mini-52mm-gauge-mount": "2026-12-24T21:41:09+02:00",
   "mini-key-fob-trim-ring": "2026-12-24T21:41:09+02:00",
   "mini-r53-jump-start-cover": "2026-12-24T21:41:09+02:00",
+  "bmw-floor-mat-lock": "2026-12-25T00:05:00+02:00",
+  "mini-cooper-front-speaker-adapter": "2026-12-25T00:05:00+02:00",
+  "bmw-x5-door-lock-grommet": "2026-12-25T00:05:00+02:00",
+  "mini-r53-oil-funnel": "2026-12-25T00:05:00+02:00",
+  "mini-r50-r52-r53-gauge-pod": "2026-12-25T00:05:00+02:00",
 };
