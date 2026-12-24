@@ -13,6 +13,17 @@
   <link rel="stylesheet" href="/css/style.css?v=202612242000">
   <link rel="stylesheet" href="/css/acc.css?v=202612242000">
   <link rel="manifest" href="/manifest.json">
+  <!-- 🔗 على الويب: الرابط القديم /accessory.html?id=… يتحوّل للرابط الرسمي /accessories/<id> (التطبيق بيفضل على القديم) -->
+  <script>
+    (function () {
+      try {
+        if (window.Capacitor) return;
+        if (!/\/accessory\.html$/.test(location.pathname)) return;
+        var id = new URLSearchParams(location.search).get('id');
+        if (id) location.replace('/accessories/' + encodeURIComponent(id) + location.hash);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
