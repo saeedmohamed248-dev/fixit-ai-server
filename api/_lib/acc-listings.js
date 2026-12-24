@@ -303,6 +303,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: [],
   },
+  'bmw-e30-kick-panel-trim-panel': {
+    descriptionAr: "فبرة بتركب عند رجلين السواق في BMW E30 وتغطي الجزء اللي تحت التابلوه.",
+    descriptionEn: "A trim panel that fits the driver footwell of a BMW E30 and covers the area under the dashboard.",
+    fitAr: "جوه العربية - عند الرجلين",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e30-kick-panel-trim-panel/car-01.jpg", "/assets/acc/bmw-e30-kick-panel-trim-panel/car-02.jpg"],
+  },
   'bmw-e30-rear-sun-shade-hook-pl556021': {
     descriptionAr: "كلابة ستارة الشمس الخلفية (الناحية الشمال) في BMW E30، بتركب في مكان الكلابة الأصلية.",
     descriptionEn: "The rear sun shade hook (left side) for a BMW E30, fitting the original hook position.",
@@ -408,6 +415,13 @@ export const ACC_LISTINGS = {
     fitEn: "The centre console: the lighter",
     gallery: ["/assets/acc/bmw-e36-cigarette-lighter-cover/part-01.jpg", "/assets/acc/bmw-e36-cigarette-lighter-cover/03.jpg"],
   },
+  'bmw-e36-compact-z3-magsafe-phone-mount': {
+    descriptionAr: "حامل موبايل بيركب في BMW E36 Compact وZ3 بيمسك الموبايل بماج سيف.",
+    descriptionEn: "A phone mount that fits a BMW E36 Compact and Z3 and holds the phone with MagSafe.",
+    fitAr: "التابلوه - حامل الموبايل",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e36-compact-z3-magsafe-phone-mount/car-01.jpg", "/assets/acc/bmw-e36-compact-z3-magsafe-phone-mount/car-02.jpg"],
+  },
   'bmw-e36-door-panel-clip-holder-pl686860': {
     descriptionAr: "حاملة كليبس بتعوّض الكليبس المكسور اللي بيمسك فرش باب BMW E36. القطعة بتيجي معاها سبيسرات بارتفاعات مختلفة، فبتظبط الارتفاع على قد الكليبس اللي اتكسر عندك، والفرش يرجع يثبت في الباب.",
     descriptionEn: "A clip holder that stands in for the broken clip holding the door card on a BMW E36. The holder comes with spacers in different heights to match whichever clip broke, and the door card stays put.",
@@ -456,6 +470,13 @@ export const ACC_LISTINGS = {
     fitAr: "القايم - التريم",
     fitEn: "",
     gallery: ["/assets/acc/bmw-e36-pillar-trim-clip/part-01.jpg", "/assets/acc/bmw-e36-pillar-trim-clip/part-02.jpg"],
+  },
+  'bmw-e36-racing-headlight-intake': {
+    descriptionAr: "قطعة بتركب في مكان الفانوس الأمامي في BMW E36 وتفتح مجرى هوا للموتور.",
+    descriptionEn: "A duct that fits the front headlight position on a BMW E36 and feeds air to the engine.",
+    fitAr: "الفانوس الأمامي - فتحة الهوا",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e36-racing-headlight-intake/car-01.jpg", "/assets/acc/bmw-e36-racing-headlight-intake/part-02.jpg"],
   },
   'bmw-e36-rear-window-seal-corner': {
     descriptionAr: "قطعة بتركب في ركن الزجاج الخلفي في BMW E36 وتقفل الكاوتش.",
@@ -519,6 +540,13 @@ export const ACC_LISTINGS = {
     fitAr: "الباب - موتور الزجاج",
     fitEn: "The door: the window motor",
     gallery: ["/assets/acc/bmw-e36-window-motor-brush-clip-holder-pl1220522/part-01.jpg", "/assets/acc/bmw-e36-window-motor-brush-clip-holder-pl1220522/car-01.jpg"],
+  },
+  'bmw-e36-wing-trim-panel': {
+    descriptionAr: "تريم بيركب على الرفرف الأمامي الشمال في BMW E36.",
+    descriptionEn: "A trim panel that fits the left front wing on a BMW E36.",
+    fitAr: "الرفرف الأمامي - شمال",
+    fitEn: "",
+    gallery: [],
   },
   'bmw-e36-z3-airbag-door-cover': {
     descriptionAr: "غطا بيركب على فتحة الإيرباج في الفبرة في BMW E36 وZ3.",
@@ -785,6 +813,13 @@ export const ACC_LISTINGS = {
     fitAr: "الباب - التويتر",
     fitEn: "",
     gallery: [],
+  },
+  'bmw-e46-usb-c-ashtray-insert': {
+    descriptionAr: "قطعة بتركب مكان الطفاية في الكنسول الوسطاني لـ BMW E46 وفيها منفذ USB-C للشحن.",
+    descriptionEn: "An insert that fits the ashtray position in the centre console of a BMW E46 with a USB-C charging port.",
+    fitAr: "الكنسول الوسطاني - مكان الطفاية",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e46-usb-c-ashtray-insert/car-01.jpg", "/assets/acc/bmw-e46-usb-c-ashtray-insert/car-02.jpg", "/assets/acc/bmw-e46-usb-c-ashtray-insert/car-03.jpg"],
   },
   'bmw-e46-vent-repair-part': {
     descriptionAr: "قطعة بتركب في فتحة التهوية في BMW E46 وتصلح الريشة اللي بتتكسر.",
