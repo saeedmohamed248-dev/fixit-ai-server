@@ -11,6 +11,7 @@ import { getSettings, getProducts, saveProducts, logActivity, getNotify, getUser
 import { autoPush } from '../autopush.js';
 import { adminIdentity, cors, requireAdmin, productCategory, productBrand, productSupplier, searchScore, carCodes, PRIORITY_MAKES } from '../util.js';
 import { nameEnOf } from '../name-en.js';
+import { applyPartsPhotos } from '../parts-photos.js';
 
 // نضمن حقول العرض المشتقّة (فئة + نوع عربية + مورّد) للمنتجات الجاية من موس تك
 function withDerived(p) {
@@ -27,6 +28,8 @@ export default async function handler(req, res) {
   if (cors(req, res)) return;
 
   try {
+    // 🖼️ صور القطع الناقصة (دفعات المصادر) — بتتطبق مرة واحدة لكل SKU جديد، وبتكتب image/imageSource بس
+    try { await applyPartsPhotos(); } catch (e) { console.log('[parts-photos] failed', e && e.message); }
     const products = await getProducts();
 
     if (req.method === 'GET') {
