@@ -5259,8 +5259,8 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: [],
   },
-  'bmw-ix-magsafe-mount': {
-    descriptionAr: "حامل ماج سيف iX بيركب في الكنسول الوسطاني في BMW iX.",
+  'bmw-ix-magsafe-stand': {
+    descriptionAr: "ستاند ماج سيف iX بيركب في الكنسول الوسطاني في BMW iX.",
     descriptionEn: "",
     fitAr: "الكنسول الوسطاني",
     fitEn: "",

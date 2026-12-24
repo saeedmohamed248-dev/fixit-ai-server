@@ -743,7 +743,7 @@ export const ACC_FIXES = {
   'bmw-g20-floor-mat-clip': {"carMake": "BMW", "carModel": "3 / 2 / 4 Series", "chassis": ["G20", "G02", "G03"], "fitLocation": "موكيت الأرضية"},
   'bmw-i3-bottle-cupholder': {"carMake": "BMW", "carModel": "i3", "chassis": ["I01"], "fitLocation": "حامل الكوباية في الكنسول الوسطاني"},
   'bmw-g20-slim-wireless-charger': {"carMake": "BMW", "carModel": "3 Series", "chassis": ["G20", "G21"], "fitLocation": "الكنسول الوسطاني"},
-  'bmw-ix-magsafe-mount': {"carMake": "BMW", "carModel": "iX", "chassis": ["I15"], "fitLocation": "الكنسول الوسطاني"},
+  'bmw-ix-magsafe-stand': {"carMake": "BMW", "carModel": "iX", "chassis": ["I15"], "fitLocation": "الكنسول الوسطاني"},
   'bmw-i4-magsafe-charger': {"carMake": "BMW", "carModel": "i4", "chassis": ["G26"], "fitLocation": "الكنسول الوسطاني"},
   'bmw-x1-u11-console-organizer': {"carMake": "BMW", "carModel": "X1", "chassis": ["U11"], "fitLocation": "الكنسول الوسطاني"},
   'bmw-ix-lightning-charger-mount': {"carMake": "BMW", "carModel": "iX", "chassis": ["I15"], "fitLocation": "الكنسول الوسطاني"},
