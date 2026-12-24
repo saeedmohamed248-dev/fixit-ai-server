@@ -191,7 +191,7 @@ export const ACC_OFFLINE = {
     'e24-passenger-door-lock-cam-linkage': { solo: true, image: '/assets/acc/e24-passenger-door-lock-cam-linkage/03.jpg', carImage: '/assets/acc/e24-passenger-door-lock-cam-linkage/03.jpg' },
     'hinged-hazard-triangle-bracket': { solo: true, image: '/assets/acc/hinged-hazard-triangle-bracket/hinged-hazard-triangle-bracket.jpg', carImage: '/assets/acc/hinged-hazard-triangle-bracket/hinged-hazard-triangle-bracket-3.jpg' },
     'early-e28-steel-wheel-cover-retaining-clip': { solo: true, image: '/assets/acc/early-e28-steel-wheel-cover-retaining-clip/early-e28-steel-wheel-cover-retaining-clip.jpg', carImage: '/assets/acc/early-e28-steel-wheel-cover-retaining-clip/early-e28-steel-wheel-cover-retaining-clip.jpg' },
-    'ignition-lock-trim-ring': { solo: true, image: '/assets/acc/ignition-lock-trim-ring/ignition-lock-trim-ring.jpg', carImage: '/assets/acc/ignition-lock-trim-ring/01.jpg' },
+    'ignition-lock-trim-ring': { solo: true, image: '/assets/acc/ignition-lock-trim-ring/ignition-lock-trim-ring.jpg', carImage: '/assets/acc/ignition-lock-trim-ring/ignition-lock-trim-ring-2.jpg' },
     'e91-boot-12-volt-socket-blank': { solo: true, image: '/assets/acc/e91-boot-12-volt-socket-blank/e91-boot-12-volt-socket-blank.jpg', carImage: '/assets/acc/e91-boot-12-volt-socket-blank/e91-boot-12-volt-socket-blank.jpg' },
     'mirror-glass-carrier-plate': { solo: true, image: '/assets/acc/mirror-glass-carrier-plate/02.jpg', carImage: '/assets/acc/mirror-glass-carrier-plate/mirror-glass-carrier-plate-3.jpg' },
     'parking-brake-nook-storage-insert': { solo: true, image: '/assets/acc/parking-brake-nook-storage-insert/car-01-location.jpg', carImage: '/assets/acc/parking-brake-nook-storage-insert/car-01-location.jpg' },
