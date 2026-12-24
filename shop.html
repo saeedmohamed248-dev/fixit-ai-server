@@ -254,6 +254,8 @@
         if (accs.length) {
           // لقينا اكسسوار بيطابق البحث بالظبط → مفيش داعي نقول «أقرب نتايج»
           lastResults = lastResults.map((x) => (x._near ? { ...x, _near: false } : x)).concat(accs);
+          // الأحدث: القطع والاكسسوارات بيتخلطوا بترتيب التاريخ، مش الاكسسوارات كلها في الآخر
+          if (document.getElementById('f-sort').value === 'newest') lastResults = [...lastResults].sort(byNewest);
         }
         if (document.getElementById('f-sort').value === 'newest') lastResults = [...lastResults].sort(byNewest);
         // 🚗 لو العميل مسجّل عربيته: القطع اللي بتركب عليها تطلع الأول
