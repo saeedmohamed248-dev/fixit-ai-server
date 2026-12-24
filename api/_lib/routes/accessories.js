@@ -17,6 +17,7 @@
 // GET    /api/accessories?action=orders&proof=ACC-123456 → سكرين التحويل (إدارة)
 // PUT    /api/accessories?action=order         → تأكيد الدفع / تغيير الحالة (إدارة)
 import { getKV, setKV, logActivity } from '../db.js';
+import { ACC_OFFLINE } from '../acc-offline.js';
 import { pushAdmins } from '../push.js';
 import { cors, requireAdmin, rateLimit, validPhone, adminIdentity } from '../util.js';
 import { ACC_SEED } from '../acc-seed.js';
@@ -79,6 +80,18 @@ const publicSettings = (s) => ({
   shipDays: s.shipDays, shippingFee: s.shippingFee, payWindowHours: s.payWindowHours
 });
 
+// 🚫 القطع المخفية: قائمة بيانات (acc-offline.js) + علم offline لو اتظبط من لوحة التحكم
+const OFFLINE = (ACC_OFFLINE && ACC_OFFLINE.products) || {};
+const offlineInfo = (p) => {
+  const entry = OFFLINE[p.id] || OFFLINE[p.slug];
+  if (entry) {
+    // لو اتحطت صورة بديلة يبقى القطعة رجعت للموقع تاني
+    if (entry.image) return { ...entry, hidden: false };
+    return { ...entry, hidden: true };
+  }
+  return p.offline === true ? { reason: 'manual', hidden: true } : null;
+};
+
 // ✂️ نصوص العميل: مفيش كلام عن «بديل» ولا مقارنة بالأصلي — القطعة بتتكلم عن نفسها
 function plainCopy(str) {
   let t = String(str == null ? '' : str);
@@ -140,6 +153,7 @@ function cleanProduct(b, before = {}) {
     imagePrinted: urlOk(b.imagePrinted),
     madeToOrder: b.madeToOrder !== false,
     active: b.active !== false,
+    offline: b.offline === true,
     demo: before.demo === true ? b.demo === true : b.demo === true,
     sort: Math.round(num(b.sort)),
     createdAt: before.createdAt || new Date().toISOString(),
@@ -169,12 +183,14 @@ export default async function handler(req, res) {
       if (req.query.id) {
         const p = products.find((x) => x.id === req.query.id);
         if (!p || (!p.active && !admin(req))) return res.status(404).json({ error: 'المنتج غير موجود' });
+        const off = offlineInfo(p);
+        if (off && off.hidden && !admin(req)) return res.status(404).json({ error: 'غير متاح مؤقتا', offline: true, reason: off.reason });
         const s = await loadSettings();
-        return res.status(200).json({ product: admin(req) ? p : publicProduct(p), settings: publicSettings(s) });
+        return res.status(200).json({ product: admin(req) ? { ...p, offline: Boolean(off && off.hidden), offlineReason: off ? off.reason : '' } : publicProduct({ ...p, ...(off && off.image ? { imagePrinted: off.image, imageInPlace: '' } : {}) }), settings: publicSettings(s) });
       }
       const isAdmin = admin(req);
       if (req.query.all && !isAdmin) return res.status(401).json({ error: 'للمالك بس' });
-      const list = (req.query.all ? products : products.filter((p) => p.active !== false))
+      const list = (req.query.all ? products : products.filter((p) => p.active !== false && !(offlineInfo(p) || {}).hidden))
         .slice().sort((a, b) => (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name)));
       const s = await loadSettings();
       const pub = isAdmin ? list : list.map(publicProduct);
