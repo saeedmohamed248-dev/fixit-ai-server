@@ -1,4 +1,4 @@
-// 🖨️ قسم «اكسسوارات وكلبس» — قطع مطبوعة 3D بتتعمل بالطلب (Made to order)
+// 🧩 قسم «اكسسوارات وكلبس» — قطع بديلة بتتعمل بالطلب (Made to order)
 // قسم منفصل تماماً عن كتالوج قطع الغيار ومزامنة موس تك: ليه مخزنه وحاجته لوحده،
 // فمفيش خطر إن المزامنة تمسحه أو إنه يتبعت لموس تك كفاتورة شراء.
 //
@@ -120,7 +120,7 @@ const admin = (req) => { try { return Boolean(adminIdentity(req)); } catch { ret
 
 // 🧾 حالة الطلب بالعربي — بتظهر للعميل وللإدارة
 const STATUS_AR = {
-  awaiting_payment: 'بانتظار الدفع', confirmed: 'اتأكد الدفع — جاري التنفيذ', in_production: 'جاري الطباعة',
+  awaiting_payment: 'بانتظار الدفع', confirmed: 'اتأكد الدفع — جاري التنفيذ', in_production: 'جاري التجهيز',
   shipped: 'في الشحن', delivered: 'تم التسليم', cancelled: 'ملغي'
 };
 
@@ -157,7 +157,7 @@ export default async function handler(req, res) {
       const products = await loadProducts();
       products.push(p);
       await setKV(KEY_PRODUCTS, products);
-      await logActivity('product', `🖨️ إضافة قطعة مطبوعة: ${p.name} (${p.price} ج.م)`, (req.adminWho && req.adminWho.name) || 'المالك');
+      await logActivity('product', `🧩 إضافة قطعة: ${p.name} (${p.price} ج.م)`, (req.adminWho && req.adminWho.name) || 'المالك');
       return res.status(201).json(p);
     }
 
@@ -171,7 +171,7 @@ export default async function handler(req, res) {
       if (!products[i].imageInPlace && !products[i].imagePrinted) return res.status(400).json({ error: 'لازم صورة واحدة على الأقل' });
       if (!products[i].carModel || !products[i].chassis.length) return res.status(400).json({ error: 'موديل العربية وكود الشاسيه مطلوبين' });
       await setKV(KEY_PRODUCTS, products);
-      await logActivity('product', `🖨️ تعديل قطعة مطبوعة: ${products[i].name} — ${products[i].price} ج.م`, (req.adminWho && req.adminWho.name) || 'المالك');
+      await logActivity('product', `🧩 تعديل قطعة: ${products[i].name} — ${products[i].price} ج.م`, (req.adminWho && req.adminWho.name) || 'المالك');
       return res.status(200).json(products[i]);
     }
 
@@ -182,7 +182,7 @@ export default async function handler(req, res) {
       if (i === -1) return res.status(404).json({ error: 'المنتج غير موجود' });
       const [gone] = products.splice(i, 1);
       await setKV(KEY_PRODUCTS, products);
-      await logActivity('product', `🖨️ حذف قطعة مطبوعة: ${gone.name}`, (req.adminWho && req.adminWho.name) || 'المالك');
+      await logActivity('product', `🧩 حذف قطعة: ${gone.name}`, (req.adminWho && req.adminWho.name) || 'المالك');
       return res.status(200).json({ ok: true });
     }
 
@@ -207,7 +207,7 @@ export default async function handler(req, res) {
         };
         if (!next.instapayHandle && !next.instapayPhone) return res.status(400).json({ error: 'لازم عنوان أو رقم انستاباي واحد على الأقل' });
         await setKV(KEY_SETTINGS, next);
-        await logActivity('settings', `🖨️ تعديل إعدادات اكسسوارات وكلبس — الحساب: ${next.instapayHandle || next.instapayPhone}`, (req.adminWho && req.adminWho.name) || 'المالك');
+        await logActivity('settings', `🧩 تعديل إعدادات اكسسوارات وكلبس — الحساب: ${next.instapayHandle || next.instapayPhone}`, (req.adminWho && req.adminWho.name) || 'المالك');
         return res.status(200).json(next);
       }
       return res.status(405).json({ error: 'Method not allowed' });
@@ -272,7 +272,7 @@ export default async function handler(req, res) {
       };
       orders.unshift(order);
       await saveOrders(orders);
-      await logActivity('order', `🖨️ طلب اكسسوار ${number} من ${name} — ${total} ج.م (بانتظار الدفع بانستاباي)`);
+      await logActivity('order', `🧩 طلب اكسسوار ${number} من ${name} — ${total} ج.م (بانتظار الدفع بانستاباي)`);
       return res.status(201).json(order);
     }
 
@@ -372,7 +372,7 @@ export default async function handler(req, res) {
           order.status = b.status;
           order.timeline = (order.timeline || []).concat({ s: b.status, at, by: who }).slice(-30);
           await saveOrders(orders);
-          await logActivity('order', `🖨️ اكسسوار ${order.number}: ${STATUS_AR[b.status]} — ${who}`, who);
+          await logActivity('order', `🧩 اكسسوار ${order.number}: ${STATUS_AR[b.status]} — ${who}`, who);
           return res.status(200).json(order);
         }
         if (b.notes !== undefined) {

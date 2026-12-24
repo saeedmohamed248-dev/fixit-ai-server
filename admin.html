@@ -150,7 +150,7 @@
       { tab: 'alerts', ic: '🔔', label: 'تنبيهات الوصول' },
       { sep: '🛍️ الكتالوج والعملاء' },
       { tab: 'products', ic: '🔧', label: 'المنتجات والمخزون' },
-      { tab: 'acc', ic: '🖨️', label: 'اكسسوارات وكلبس (مطبوع)' },
+      { tab: 'acc', ic: '🧩', label: 'اكسسوارات وكلبس' },
       { tab: 'photos', ic: '📸', label: 'قطع محتاجة صور ووصف' },
       { tab: 'missing', ic: '🛒', label: 'قائمة الشراء' },
       { tab: 'customers', ic: '👥', label: 'العملاء' },
@@ -4642,14 +4642,14 @@ ${items}
       }
     }
 
-    /* ==================== 🖨️ اكسسوارات وكلبس (قطع مطبوعة 3D بالطلب) ==================== */
+    /* ==================== 🧩 اكسسوارات وكلبس (بالطلب) ==================== */
     // قسم مستقل عن كتالوج قطع الغيار: ليه منتجاته وطلباته وحساب انستاباي بتاعه.
     // الدفع انستاباي بس، والطلب مابيدخلش التنفيذ غير لما الفلوس تتأكد من هنا.
     let accState = { products: [], orders: [], settings: {}, view: 'orders', editing: null, filter: 'all' };
     const ACC_STATUS = {
       awaiting_payment: ['⏳ بانتظار الدفع', 'wait'],
       confirmed: ['✅ اتأكد — جاري التنفيذ', 'ok'],
-      in_production: ['🖨️ جاري الطباعة', 'ok'],
+      in_production: ['🛠️ جاري التجهيز', 'ok'],
       shipped: ['🚚 في الشحن / جاهز', 'ok'],
       delivered: ['📦 تم التسليم', 'ok'],
       cancelled: ['❌ ملغي', 'bad']
@@ -4686,7 +4686,7 @@ ${items}
       const v = accState.view;
 
       const tabs = `<div class="sh-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
-        ${[['orders', `📦 الطلبات${pend.length ? ` (${pend.length})` : ''}`], ['products', `🖨️ القطع (${accState.products.length})`], ['settings', '⚙️ إعدادات الدفع والتسليم']]
+        ${[['orders', `📦 الطلبات${pend.length ? ` (${pend.length})` : ''}`], ['products', `🧩 القطع (${accState.products.length})`], ['settings', '⚙️ إعدادات الدفع والتسليم']]
           .map(([k, l]) => `<button class="btn btn-sm ${v === k ? '' : 'btn-outline'}" data-acc-view="${k}">${l}</button>`).join('')}
         <button class="btn btn-sm btn-outline" id="acc-refresh" style="margin-inline-start:auto;">🔄 تحديث</button>
       </div>`;
@@ -4694,7 +4694,7 @@ ${items}
       const kpis = `<div class="kp-wrap" style="margin-bottom:16px;"><div class="kp-grid">
         <div class="kp"><small>⏳ مستنيين دفع</small><b>${pend.length}</b><small class="muted">${pendProof.length} منهم بعتوا سكرين</small></div>
         <div class="kp"><small>✅ طلبات مدفوعة</small><b>${paidOrders.length}</b><small class="muted">إجمالي ${accMoney(sales)}</small></div>
-        <div class="kp"><small>🖨️ قطع معروضة</small><b>${accState.products.filter((p) => p.active !== false).length}</b><small class="muted">${accState.products.filter((p) => p.demo).length} عيّنة تجريبية</small></div>
+        <div class="kp"><small>🧩 قطع معروضة</small><b>${accState.products.filter((p) => p.active !== false).length}</b><small class="muted">${accState.products.filter((p) => p.demo).length} عيّنة تجريبية</small></div>
       </div></div>`;
 
       let body = '';
@@ -4746,7 +4746,7 @@ ${items}
         try {
           await api('/accessories?action=order', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, markPaid: true }) });
           toast('✅ اتعلّم مدفوع والطلب اتأكد');
-          const msg = `أهلاً ${o.customer.name} 👋\n✅ وصلنا تحويلك ${accMoney(o.total)} على طلب ${o.number} (اكسسوار مطبوع).\nبدأنا نطبع القطعة — ${o.fulfillment === 'shipping' ? 'هنشحنها وهتوصلك خلال ٣ أيام' : 'هتبقى جاهزة للاستلام من فرع مدينة نصر خلال ٤٨ ساعة'} 🖨️\nشكراً لثقتك في ${SITE.name} 🙏`;
+          const msg = `أهلاً ${o.customer.name} 👋\n✅ وصلنا تحويلك ${accMoney(o.total)} على طلب ${o.number} (اكسسوار).\nبدأنا نجهّز القطعة — ${o.fulfillment === 'shipping' ? 'هنشحنها وهتوصلك خلال ٣ أيام' : 'هتبقى جاهزة للاستلام من فرع مدينة نصر خلال ٤٨ ساعة'} 🛠️\nشكراً لثقتك في ${SITE.name} 🙏`;
           const ph = String(o.customer.phone || '').replace(/\D/g, '').replace(/^0/, '20');
           window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank');
           loadAcc();
@@ -4783,7 +4783,7 @@ ${items}
       box.querySelectorAll('[data-acc-wa]').forEach((b) => b.addEventListener('click', () => {
         const o = accState.orders.find((x) => x.id === b.dataset.accWa); if (!o) return;
         const ph = String(o.customer.phone || '').replace(/\D/g, '').replace(/^0/, '20');
-        const msg = `أهلاً ${o.customer.name} 👋\nبخصوص طلب ${o.number} (اكسسوار مطبوع) — `;
+        const msg = `أهلاً ${o.customer.name} 👋\nبخصوص طلب ${o.number} (اكسسوار) — `;
         window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank');
       }));
 
@@ -4856,13 +4856,13 @@ ${items}
       </tr>`).join('');
       return `<div class="admin-card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-          <h3 style="margin:0;">🖨️ القطع المطبوعة</h3>
+          <h3 style="margin:0;">🧩 القطع</h3>
           <button class="btn btn-sm" id="acc-new">➕ ضيف قطعة</button>
         </div>
-        <div class="note" style="margin-bottom:10px;">كل قطعة ليها صورة على الأقل: صورة القطعة المطبوعة و/أو صورتها الأصلية في مكانها في العربية. السعر 0 معناه إن القطعة بتظهر «السعر عند الطلب» ومحدش يقدر يطلبها لحد ما تحدده.</div>
+        <div class="note" style="margin-bottom:10px;">كل قطعة ليها صورة على الأقل: صورة القطعة البديلة و/أو صورتها في مكانها في العربية. السعر 0 معناه إن القطعة بتظهر «السعر عند الطلب» ومحدش يقدر يطلبها لحد ما تحدده.</div>
         ${accState.products.length ? `<div class="table-wrap"><table class="table">
           <tr><th>الصورة</th><th>الاسم</th><th>العربية</th><th>السنوات</th><th>OEM</th><th>السعر</th><th>الحالة</th><th></th></tr>${rows}
-        </table></div>` : `<div class="empty-state"><span class="icon">🖨️</span>لسه مفيش قطع — اضغط «ضيف قطعة»</div>`}
+        </table></div>` : `<div class="empty-state"><span class="icon">🧩</span>لسه مفيش قطع — اضغط «ضيف قطعة»</div>`}
       </div>`;
     }
 
@@ -4880,13 +4880,13 @@ ${items}
           <div><label>سنة الصنع — من</label><input id="acc-yearFrom" type="number" min="1950" max="2100" value="${Number(p.yearFrom) || ''}" placeholder="2011"></div>
           <div><label>سنة الصنع — إلى</label><input id="acc-yearTo" type="number" min="1950" max="2100" value="${Number(p.yearTo) || ''}" placeholder="2019"></div>
           ${f('acc-oem', 'رقم OEM', p.oem, 'dir="ltr" placeholder="5111730"')}
-          ${f('acc-material', 'الخامة', p.material, 'placeholder="بلاستيك مطبوع PETG"')}
+          ${f('acc-material', 'الخامة', p.material, 'placeholder="بلاستيك PETG"')}
           <div class="full"><label>مكان التركيب على العربية</label><input id="acc-fitLocation" value="${esc(p.fitLocation || '')}" placeholder="مثال: شبكة التهوية الأمامية — الكلبس العلوي"></div>
           ${f('acc-price', 'السعر (ج.م) — سيبها 0 = «السعر عند الطلب»', p.price, 'type="number" min="0"')}
           ${f('acc-sourceUrl', 'لينك المصدر (للمراجعة الداخلية — مش بيظهر للعميل)', p.sourceUrl, 'dir="ltr" placeholder="https://www.printables.com/model/..."')}
           ${f('acc-sort', 'ترتيب الظهور (الأصغر الأول)', p.sort || 0, 'type="number"')}
           <div><label>ظاهرة في الموقع؟</label><select id="acc-active"><option value="1" ${p.active !== false ? 'selected' : ''}>نعم</option><option value="0" ${p.active === false ? 'selected' : ''}>لا (مخفية)</option></select></div>
-          <div><label>بالطلب (Made to order)</label><select id="acc-madeToOrder"><option value="1" ${p.madeToOrder !== false ? 'selected' : ''}>نعم — بتتطبع بعد الطلب</option><option value="0" ${p.madeToOrder === false ? 'selected' : ''}>لا</option></select></div>
+          <div><label>بالطلب (Made to order)</label><select id="acc-madeToOrder"><option value="1" ${p.madeToOrder !== false ? 'selected' : ''}>نعم — بتتجهز بعد الطلب</option><option value="0" ${p.madeToOrder === false ? 'selected' : ''}>لا</option></select></div>
           <div><label>عيّنة تجريبية؟</label><select id="acc-demo"><option value="0" ${!p.demo ? 'selected' : ''}>لا — بيانات حقيقية</option><option value="1" ${p.demo ? 'selected' : ''}>نعم</option></select></div>
           <div class="full"><label>الوصف</label><textarea id="acc-description" rows="3">${esc(p.description || '')}</textarea></div>
         </div>
@@ -4900,7 +4900,7 @@ ${items}
             </div>
             <div id="acc-prev-inPlace" style="margin-top:8px;">${p.imageInPlace ? `<img src="${esc(p.imageInPlace)}" style="width:100%;max-width:220px;border-radius:10px;border:1px solid var(--line);">` : ''}</div>
           </div>
-          <div class="full"><label>📷 صورة القطعة المطبوعة</label>
+          <div class="full"><label>📷 صورة القطعة البديلة</label>
             <input id="acc-printed" value="${esc(p.imagePrinted || '')}" dir="ltr" placeholder="https://...">
             <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
               <label class="btn btn-sm btn-outline" style="cursor:pointer;margin:0;">📤 ارفع صورة<input type="file" accept="image/*" data-acc-up="printed" hidden></label>

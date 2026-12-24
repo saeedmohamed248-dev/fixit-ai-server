@@ -1,4 +1,4 @@
-/* 🖨️ اكسسوارات وكلبس — ستايل القسم (فوق css/style.css) */
+/* 🧩 اكسسوارات وكلبس — ستايل القسم (فوق css/style.css) */
 .acc-hero {
   background: radial-gradient(1200px 420px at 80% -10%, rgba(47, 51, 191, 0.28), transparent 60%), linear-gradient(160deg, #0b1030, #141a44 60%, #0b1030);
   color: #eef1ff;
@@ -50,6 +50,8 @@
   position: absolute; bottom: 68px; inset-inline-start: 10px; font-size: 10.5px; font-weight: 700;
   background: rgba(4, 6, 20, .82); color: #fff; padding: 1px 7px; border-radius: 6px;
 }
+/* صورة واحدة بس وهي صورة المكان → اللافتة بتقعد تحت على طول */
+.acc-card-media .inset-lbl.solo { bottom: 10px; }
 .acc-flag { position: absolute; top: 10px; inset-inline-end: 10px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
 .acc-flag.demo { background: #f59e0b; }
 .acc-card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
@@ -195,3 +197,16 @@
   border-radius: var(--radius); background: #f8f9fe; color: var(--muted); font-size: 14px; font-weight: 700;
 }
 .acc-hero-art img { background: #070a1e; }
+
+/* 🔎 فلتر الموديلات + زر «شوف المزيد» */
+.acc-filter { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 4px 0 22px; }
+.acc-chip {
+  border: 1px solid var(--line); background: #fff; color: var(--ink);
+  border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 700;
+  cursor: pointer; transition: .15s;
+}
+.acc-chip b { font-weight: 800; opacity: .55; margin-inline-start: 4px; }
+.acc-chip:hover { border-color: var(--accent); color: var(--accent); }
+.acc-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.acc-chip.on b { opacity: .85; }
+.acc-more-wrap { display: flex; justify-content: center; margin: 26px 0 6px; }
