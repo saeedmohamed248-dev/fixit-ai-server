@@ -303,6 +303,13 @@ export const ACC_LISTINGS = {
     fitEn: "The engine: the engine cover",
     gallery: [],
   },
+  'bmw-e36-seatbelt-cover': {
+    descriptionAr: "غطا بيركب على حزام الأمان في BMW E36 كابريوليه عند القاعدة.",
+    descriptionEn: "A cover that fits the seatbelt on a BMW E36 convertible at the base.",
+    fitAr: "حزام الأمان - القاعدة",
+    fitEn: "The seatbelt: the base",
+    gallery: ["/assets/acc/bmw-e36-seatbelt-cover/part-01.jpg", "/assets/acc/bmw-e36-seatbelt-cover/car-01.jpg"],
+  },
   'bmw-e36-steering-wheel-cover': {
     descriptionAr: "غطا بيركب في نص الدركسيون في BMW E36 ويغطي القلب بعد ما الشعار يتشال.",
     descriptionEn: "A cover that fits the centre of the steering wheel on a BMW E36 and covers the hub once the badge is off.",
@@ -358,6 +365,13 @@ export const ACC_LISTINGS = {
     fitAr: "الباب الخلفي - كلبس الفتح",
     fitEn: "The boot lid: the handle fixing",
     gallery: [],
+  },
+  'bmw-e46-cargo-trim-cover-cap': {
+    descriptionAr: "غطا بيركب في فرش الشنطة في BMW E46 Touring ويغطي فتحة التثبيت.",
+    descriptionEn: "A cap that fits the boot trim on a BMW E46 Touring and covers the fixing opening.",
+    fitAr: "الشنطة - فرش الشنطة",
+    fitEn: "The boot: the trim panel",
+    gallery: ["/assets/acc/bmw-e46-cargo-trim-cover-cap/part-01.jpg", "/assets/acc/bmw-e46-cargo-trim-cover-cap/car-01.jpg"],
   },
   'bmw-e46-compact-speaker-cover-pl948930': {
     descriptionAr: "غطا سماعة الباب لـ BMW E46 كومباكت، بيركب مكان الغطا الأصلي بنفس المقاسات.",
@@ -499,6 +513,13 @@ export const ACC_LISTINGS = {
     fitEn: "The back seat: the isofix opening",
     gallery: ["/assets/acc/bmw-e90-f30-isofix-cover/02.jpg", "/assets/acc/bmw-e90-f30-isofix-cover/car-01.jpg"],
   },
+  'bmw-e90-obd-port-cover': {
+    descriptionAr: "غطا بيركب على منفذ OBD في الكنسول الوسطاني لـ BMW E90 ويغطيه.",
+    descriptionEn: "A cover that fits over the OBD port in the centre console of a BMW E90 and covers it.",
+    fitAr: "الكنسول الوسطاني - منفذ OBD",
+    fitEn: "The centre console: the OBD port",
+    gallery: [],
+  },
   'bmw-e90-xdrive-transfer-case-mount-insert-pl1360693': {
     descriptionAr: "حشوة قاعدة علبة النقل في BMW E90 xDrive، الخامة TPU. بتركب في القاعدة الأصلية وتشددها من غير ما تغير القاعدة كلها، فتققل حركة علبة النقل والاهتزاز.",
     descriptionEn: "An insert for the transfer case mount on a BMW E90 xDrive, in TPU. It goes into the original mount and stiffens it without replacing the whole mount, cutting movement and vibration from the transfer case.",
@@ -548,6 +569,13 @@ export const ACC_LISTINGS = {
     fitEn: "The centre console: inside the ashtray",
     gallery: ["/assets/acc/bmw-f10-dragy-mount-pl798592/02.jpg", "/assets/acc/bmw-f10-dragy-mount-pl798592/part-01.jpg"],
   },
+  'bmw-f11-speaker-door-cover': {
+    descriptionAr: "غطا بيركب مكان سماعة الباب في BMW F11 ويغطي السماعة.",
+    descriptionEn: "A cover that fits the door speaker position on a BMW F11 and covers the speaker.",
+    fitAr: "الباب - السماعة",
+    fitEn: "The door: the speaker",
+    gallery: ["/assets/acc/bmw-f11-speaker-door-cover/car-01.jpg", "/assets/acc/bmw-f11-speaker-door-cover/car-02.jpg"],
+  },
   'bmw-f30-headlight-washer-cover-front-combo-pl1660174': {
     descriptionAr: "غطا نوزل غسيل الفانوس الأمامي في إكصدام BMW F30. الغطا الأصلي بيقع أو يتكسر، والغطا ده معمول من سكان للثلاث أشكال اللي بتطلع في نفس الإكصدام، فتقدر تختار اللي على مقاس عربيتك.",
     descriptionEn: "The cover for the front headlight washer nozzle on a BMW F30 bumper. The original falls off or breaks; this was scanned from the three bumper variants that share this opening, so pick the one that matches your car.",
@@ -568,6 +596,13 @@ export const ACC_LISTINGS = {
     fitAr: "فتحة البنزين - الحبل اللي بيربط طبة البنزين في الباب",
     fitEn: "The fuel filler: the cord that ties the cap to the filler door",
     gallery: [],
+  },
+  'bmw-g20-cupholder-cover': {
+    descriptionAr: "غطا بيركب فوق حامل الكوباية في الكنسول الوسطاني لـ BMW G20 وG21 ويقفله.",
+    descriptionEn: "A cover that fits over the cupholders in the centre console of a BMW G20 and G21 and closes them.",
+    fitAr: "الكنسول الوسطاني - حامل الكوباية",
+    fitEn: "The centre console: the cupholders",
+    gallery: ["/assets/acc/bmw-g20-cupholder-cover/car-01.jpg", "/assets/acc/bmw-g20-cupholder-cover/car-02.jpg"],
   },
   'bmw-gas-cap-tether-pl454289': {
     descriptionAr: "شريطة لطبة البنزين في BMW E46، المصمم عملها لعربية 330 كابريوليه موديل 2004. الشريطة الأصلية بتتكسر والطبة تبقى لوحدها؛ دي بتدخل في ضهر الطبة وبتتعلق في الباب. الخامة TPU.",
@@ -743,6 +778,13 @@ export const ACC_LISTINGS = {
     fitAr: "التابلوه - كليبس كابل (بودن) سلايدر فتحة التكييف",
     fitEn: "The dashboard: the clip that holds the vent slider's Bowden cable",
     gallery: [],
+  },
+  'bmw-x1-e84-rear-bumper-cover': {
+    descriptionAr: "غطا بيركب في الأكصدام الخلفي لـ BMW X1 E84 ويغطي الفتحة.",
+    descriptionEn: "A cover that fits the rear bumper of a BMW X1 E84 and closes the opening.",
+    fitAr: "الأكصدام الخلفي - الفتحة",
+    fitEn: "The rear bumper: the opening",
+    gallery: ["/assets/acc/bmw-x1-e84-rear-bumper-cover/part-01.jpg", "/assets/acc/bmw-x1-e84-rear-bumper-cover/car-01.jpg"],
   },
   'bmw-x3-e83-headlight-dust-cover-latch-pl83480': {
     descriptionAr: "كلبس غطا التراب الخلفي للفانوس في BMW X3 E83، بيركب مكان الكلبس الأصلي اللي بيتكسر.",
