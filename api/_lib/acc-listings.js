@@ -2,6 +2,13 @@
 // الملف ده بيتولّد من scripts/gen-acc-listings.py — متعدّلوش بإيد.
 // النصوص منقولة بالحرف من الـ CSV، والجاليري من الصور الموجودة فعلاً في assets/acc/<slug>/.
 export const ACC_LISTINGS = {
+  '114-hitch-cover-mini-cooper-pl1844801': {
+    descriptionAr: "غطا فتحة الكوبل مقاس 1¼ بوصة على MINI Cooper، وفيه مكان للشعار تقدر تلونه زي ما تحب. المسافة من الضهر لمركز خرم مسمار الكوبل 63.5 مم، ولوحة الغطا 82.5 × 76 مم.",
+    descriptionEn: "A cover for a 1 1/4 inch hitch receiver on a MINI Cooper, with a recess you can paint in your own colour. The back plate to hitch pin centre is 63.5 mm and the plate is 82.5 by 76 mm.",
+    fitAr: "الكوبل الخلفي - غطا فتحة الكوبل 1¼ بوصة",
+    fitEn: "The tow hitch: the cover for a 1 1/4 inch hitch receiver",
+    gallery: ["/assets/acc/114-hitch-cover-mini-cooper-pl1844801/part-01.jpg", "/assets/acc/114-hitch-cover-mini-cooper-pl1844801/02.jpg"],
+  },
   '14-inch-basket-weave-wheel-centre-caps': {
     descriptionAr: "طبات جنط للجنوط ١٤ بوصة Basket Weave بتاعة BMW E30. الأصلية بقت صعب تتلاقى، والطبة دي بتركب في نص الجنط وبتقفل بنفس طريقة الأصلية، وبتتكون من ٣ قطع لكل جنط: الوش والكلبس والسداسي.",
     descriptionEn: "Centre caps for the 14 inch basket-weave alloys on a BMW E30. The originals are hard to find now; these go into the centre bore and lock the same way the original does, three parts per wheel: face, clip and hex.",
@@ -65,6 +72,13 @@ export const ACC_LISTINGS = {
     fitEn: "The centre console: the bezel around a Blaupunkt Frankfurt radio",
     gallery: ["/assets/acc/blaupunkt-frankfurt-radio-trim-bezel/part-01-location.jpg", "/assets/acc/blaupunkt-frankfurt-radio-trim-bezel/car-01-location.jpg"],
   },
+  'bluetooth-remote-mount-for-mini-countryman-cooper--pl178229': {
+    descriptionAr: "حاملة صغيرة بتتركب على سكة الكونسول الوسطاني في MINI Countryman ورا عصاية الفتيس، وبتحط فيها ريموت بلوتوث فوق أداة البلوتوث عشان تغير الأغاني من غير ما تبص على الموبايل. القطعتين بيتقفلوا على السكة بمغناطيس.",
+    descriptionEn: "A small mount that fits the centre console rail behind the gear lever on a MINI Countryman and holds a cheap Bluetooth remote above the adapter, so you can skip tracks without looking at your phone. Two halves sandwich the rail with magnets.",
+    fitAr: "الكونسول الوسطاني - سكة الكونسول ورا عصاية الفتيس",
+    fitEn: "The centre console: the rail behind the gear lever",
+    gallery: ["/assets/acc/bluetooth-remote-mount-for-mini-countryman-cooper--pl178229/part-01.jpg", "/assets/acc/bluetooth-remote-mount-for-mini-countryman-cooper--pl178229/02.jpg"],
+  },
   'bmw-3-e46-trunk-curtain-handle-bottom-part-pl777398': {
     descriptionAr: "الجزء السفلي من إيد ستارة الشنطة في BMW E46 تورينج. الجزء ده بيتكسر بسهولة لما تشد الإيد، والقطعة دي بتركب مكانه وترجع الإيد كاملة.",
     descriptionEn: "The bottom part of the boot curtain handle on a BMW E46 Touring. It snaps easily when the handle is pulled; this replaces it and makes the handle whole again.",
@@ -72,12 +86,33 @@ export const ACC_LISTINGS = {
     fitEn: "The boot: the bottom part of the luggage curtain handle",
     gallery: ["/assets/acc/bmw-3-e46-trunk-curtain-handle-bottom-part-pl777398/part-01.jpg", "/assets/acc/bmw-3-e46-trunk-curtain-handle-bottom-part-pl777398/03.jpg"],
   },
+  'bmw-breather-vent-hose-11151276485-pl1821505': {
+    descriptionAr: "خرطوم الفايظ اللي بيوصل من غطا التاكيهات لبيت الفلتر في مواتير BMW M30، بيركب مكان رقم 11151276485. المصمم عمله لعربية 535is. الخامة TPU 95A، والمصمم بيقول مش متأكد من عمره لأن المكان سخن.",
+    descriptionEn: "The breather hose from the valve cover to the intake boot on BMW M30 engines, replacing 11151276485, made for a 535is. It is 95A TPU; the author says he is not sure how long it lasts because that area runs hot.",
+    fitAr: "الموتور - الخرطوم من غطا التاكيهات لبيت الفلتر (intake boot)",
+    fitEn: "The engine: the hose from the valve cover to the intake boot",
+    gallery: [],
+  },
+  'bmw-cd43-volume-knob-pl1574226': {
+    descriptionAr: "زرار صوت لراديو BMW CD43 Business. الزرار الأصلي بيضيع أو يتكسر وأصعب حاجة تلاقيه لوحده؛ ده بيركب على عمود الزرار. الخامة ABS.",
+    descriptionEn: "A replacement volume knob for the BMW CD43 Business radio. The original goes missing or breaks and is hard to find on its own; this pushes onto the knob shaft. It is ABS.",
+    fitAr: "التابلوه - زرار الصوت في راديو BMW CD43",
+    fitEn: "The dashboard: the volume knob on the BMW CD43 Business radio",
+    gallery: [],
+  },
   'bmw-covering-cap-for-e46-60-90-etc-pl478023': {
     descriptionAr: "غطا بيقفل قاعدة المساعد الأمامي من فوق في حوض الموتور، رقم BMW 31311139453. بيركب في E46 وE60 وE90 وغيرهم، والغطا القديم بيتكسر أو يضيع والمية والتراب يدخلوا على القاعدة.",
     descriptionEn: "The cap that closes the top of the front strut mount under the bonnet, BMW 31311139453. It fits E46, E60, E90 and others; the old cap cracks or goes missing and water and grit get into the mount.",
     fitAr: "حوض الموتور - غطا قاعدة المساعد الأمامي (فوق القاعدة يمين وشمال)",
     fitEn: "Under the bonnet: the cap on top of the front strut mount, left and right",
     gallery: [],
+  },
+  'bmw-door-pull-grommet-pl548030': {
+    descriptionAr: "كاوتشة بتركب في إيد فتح الباب من جوه وفي وصلة الكالون في BMW التسعينات (E30 وE34 وE36 وE39). الأصلية كانت بلاستيك رخيص بيصفر ويتفتت؛ دي بتركب مكانها والخامة TPU.",
+    descriptionEn: "A grommet for the interior door handle and lock linkage on 90s BMWs (E30, E34, E36, E39). The factory ones were cheap plastic that yellows and falls apart; these are TPU.",
+    fitAr: "الباب - الكاوتشة اللي في إيد فتح الباب من جوه (عند مكان الكالون)",
+    fitEn: "The door: the grommet in the interior door handle and lock linkage",
+    gallery: ["/assets/acc/bmw-door-pull-grommet-pl548030/02.jpg", "/assets/acc/bmw-door-pull-grommet-pl548030/part-01.jpg"],
   },
   'bmw-e21-raydot-mirror-mounting-plates-pl1894757': {
     descriptionAr: "قاعدتين بتركبوا على مثلث المراية الأصلي في باب BMW E21، وبيخلوا المرايات المستديرة القديمة (Raydot) تركب على العربية بدل المراية الأصلية. كل قاعدة بتحتاج 2 هيت سِت إنسيرت.",
@@ -92,6 +127,27 @@ export const ACC_LISTINGS = {
     fitAr: "تحت التابلوه - جلبة حساس درجة حرارة الكابينة (ناحية عمود الدركسيون)",
     fitEn: "Under the dash by the steering column: the rubber boot on the cabin temperature sensor",
     gallery: ["/assets/acc/bmw-e24-e28-temperature-sensor-passenger-room-6411-pl1821511/part-01.jpg", "/assets/acc/bmw-e24-e28-temperature-sensor-passenger-room-6411-pl1821511/02.jpg"],
+  },
+  'bmw-e28-engine-hood-mechanism-handle-lever-5123186-pl1804369': {
+    descriptionAr: "دراع فتح الكابوت لرقم BMW 51231868556 في E28. الدراع الأصلي بيتكسر وتبقى بتفتح الكابوت بالبنسة زي ما حصل مع المصمم في 535is؛ التركيب بيحتاج تفك المسمار الأصلي وتحط مسمار 1/4 بوصة.",
+    descriptionEn: "The bonnet release lever for an E28, replacing BMW 51231868556. The original snaps and leaves you pulling the cable with pliers, as happened to the author on a 535is; fitting means drilling out the original rivet and using a 1/4 inch binding barrel screw.",
+    fitAr: "دراع فتح الكابوت - تحت التابلوه ناحية السواق",
+    fitEn: "The bonnet release: the lever under the dash on the driver's side",
+    gallery: ["/assets/acc/bmw-e28-engine-hood-mechanism-handle-lever-5123186-pl1804369/part-01.jpg", "/assets/acc/bmw-e28-engine-hood-mechanism-handle-lever-5123186-pl1804369/02.jpg"],
+  },
+  'bmw-e30-318i-relay-cover-pl1868868': {
+    descriptionAr: "غطا كتاوت بيركب بالكبس في حوض موتور BMW E30 318i (موتور M10). الغطا الأصلي بيتكسر من حرارة الموتور؛ الأفضل ASA أو PC عشان يستحمل.",
+    descriptionEn: "A relay cover that snaps into place in the engine bay of a BMW E30 318i with the M10 engine. The original goes brittle with engine heat; this one is best in ASA or PC.",
+    fitAr: "حوض الموتور - غطا الكتاوت (relay) في 318i بموتور M10",
+    fitEn: "The engine bay: the relay cover on a 318i with the M10 engine",
+    gallery: [],
+  },
+  'bmw-e30-e28-e24-grommet-accelerator-cable-to-throt-pl1873829': {
+    descriptionAr: "كاوتشة بتركب مكان رقم BMW 35411152744، بتركب في بيت الخانق وطرف كابل الأكسراتير بيدخل فيها. الكاوتشة الأصلية بتنشف وتتكسر والكابل يبقى سايب؛ المصمم عملها لعربية E28 535i بموتور M30B34 والخامة ASA.",
+    descriptionEn: "A grommet that replaces BMW 35411152744 where the barbed end of the accelerator cable enters the throttle housing. The original hardens and breaks and the cable comes loose; made on an E28 535i with the M30B34 and it is ASA.",
+    fitAr: "الموتور - الكاوتشة اللي بيدخل فيها كابل الأكسراتير عند بيت الخانق",
+    fitEn: "The engine bay: the grommet where the accelerator cable's barbed end enters the throttle housing",
+    gallery: ["/assets/acc/bmw-e30-e28-e24-grommet-accelerator-cable-to-throt-pl1873829/part-01.jpg", "/assets/acc/bmw-e30-e28-e24-grommet-accelerator-cable-to-throt-pl1873829/02.jpg"],
   },
   'bmw-e30-seitenspiegel-abdeckung-innen-cover-side-m-pl1673292': {
     descriptionAr: "غطا قاعدة المراية الجانبية من جوه الباب في BMW E30. الغطا ده بيغطي مكان تثبيت المراية في فرش الباب، ولو ضاع الفرش يبان مفتوح من عند القاعدة.",
@@ -121,6 +177,13 @@ export const ACC_LISTINGS = {
     fitEn: "The fuel filler door: the holder inside it that carries the cap",
     gallery: [],
   },
+  'bmw-e46-compact-trunk-floor-cover-7008562-pl873816': {
+    descriptionAr: "غطا أرضية شنطة BMW E46 كومباكت، متوفر نسختين: سادة أو بشعار M. الغطا الأصلي بيتكسر أو يضيع وفتحة الأرضية تبقى مكشوفة، والغطا ده بيركب مكانه.",
+    descriptionEn: "A boot floor cover for the BMW E46 Compact, in a plain version or one with the M logo. The original cover breaks or goes missing and leaves the floor opening exposed; this drops in its place.",
+    fitAr: "الشنطة - غطا أرضية الشنطة (المكان اللي فيه رقم 7008562)",
+    fitEn: "The boot floor: the cover for the floor opening",
+    gallery: [],
+  },
   'bmw-e46-interior-trim-clip-pl1933520': {
     descriptionAr: "ده البين اللي بيمسك شرايط الفرش في BMW الفئة التالتة E46، موديل ٩٨ لحد ٢٠٠٦. الشرايط دي هي الشرايح اللي على التابلوه وعلى أبواب العربية، والأصل منه بيتكسر أول ما تفك الشريحة، فتترخى وتزنّ في ودانك أو تفضل معلّقة. ده بيدخل في خرم الشريحة وبيتفتح وراها فيمسكها في التابلوه أو الباب، وبيتفك تاني بالضغط على السن.",
     descriptionEn: "The pin that holds the interior trim strips on the BMW 3 Series E46, 1998 to 2006. Those strips are the decorative trims across the dashboard and along the door panels, and the original pin snaps the first time a strip is levered off, which leaves the strip loose, rattling or hanging. This one goes through the hole in the strip and opens up behind it to hold the strip onto the dash or the door, and pressing the pin releases it again.",
@@ -134,6 +197,13 @@ export const ACC_LISTINGS = {
     fitAr: "الإكصدام الخلفي - غطا حساسات الركن الوسطانية (مع كوبل ثابت)",
     fitEn: "The rear bumper: the cover for the two middle parking sensors",
     gallery: [],
+  },
+  'bmw-e46-tailgate-handle-reinforcement-pieces-pl1746468': {
+    descriptionAr: "إنسيرتات بتتركب جوه إيد فتح باب الشنطة في BMW E46 لتقويتها وإصلاحها. المصمم جرّبها على سيدان بإيد جديدة برضه اتكسرت بعد سنين؛ الإنسيرتات بتمنع التكرار.",
+    descriptionEn: "Inserts that go inside the tailgate handle on a BMW E46 to reinforce and repair it. The author tested them on a sedan whose newer handle bar broke again after some years; these stop it happening a third time.",
+    fitAr: "باب الشنطة - إنسيرتات تقوية إيد فتح الشنطة",
+    fitEn: "The tailgate: the inserts that reinforce the boot handle",
+    gallery: ["/assets/acc/bmw-e46-tailgate-handle-reinforcement-pieces-pl1746468/part-01.jpg", "/assets/acc/bmw-e46-tailgate-handle-reinforcement-pieces-pl1746468/02.jpg"],
   },
   'bmw-e90-xdrive-transfer-case-mount-insert-pl1360693': {
     descriptionAr: "حشوة قاعدة علبة النقل في BMW E90 xDrive، الخامة TPU. بتركب في القاعدة الأصلية وتشددها من غير ما تغير القاعدة كلها، فتققل حركة علبة النقل والاهتزاز.",
@@ -184,6 +254,13 @@ export const ACC_LISTINGS = {
     fitEn: "The fuel filler: the tether from the back of the cap to the door",
     gallery: ["/assets/acc/bmw-gas-cap-tether-pl454289/part-01.jpg", "/assets/acc/bmw-gas-cap-tether-pl454289/03.jpg"],
   },
+  'bmw-getrag-shift-lever-carrier-bushings-pl1346260': {
+    descriptionAr: "جلب حاملة دراع الفتيس في فتيس Getrag 226، بتركب مكان الجلب البلاستيك اللي بتتهري ودراع الفتيس يبقى مهزوز. الخامة TPU؛ وممكن تحتاج تكبره أو تصغره حسب المقاس.",
+    descriptionEn: "The bushings in the shift lever carrier of a Getrag 226 gearbox, replacing the plastic ones that wear out and leave the lever loose. It is TPU; you may need to scale it to fit.",
+    fitAr: "الفتيس - جلب حاملة دراع الفتيس",
+    fitEn: "The gearbox: the bushings in the shift lever carrier",
+    gallery: [],
+  },
   'bmw-hood-release-handle-e46': {
     descriptionAr: "إيد فتح الكابوت في BMW E46. الإيد الأصلية بتتكسر بسرعة، والإيد دي أتخن وأقوى من الأصلية وبتركب في نفس المكان في الفبرة تحت التابلوه.",
     descriptionEn: "The hood release handle for a BMW E46. The original snaps easily; this one is thicker and stronger and fits the same spot in the trim under the dash.",
@@ -211,6 +288,27 @@ export const ACC_LISTINGS = {
     fitAr: "التابلوه - فتحة التكييف، قاعدة لحامل موبايل",
     fitEn: "The dashboard: the air vent, as a mount for a phone holder",
     gallery: ["/assets/acc/bmw-i3-vent-mount-pl602087/part-01.jpg", "/assets/acc/bmw-i3-vent-mount-pl602087/02.jpg"],
+  },
+  'bmw-i3-warndreieckhalterhazard-triangle-bracket-pl79096': {
+    descriptionAr: "حاملة مثلث التحذير في باب شنطة BMW i3، نسخة معدّلة: خروم المسامير اتظبطت لمسمار أطول، وفيه مفصلة وباب بيقفل على المثلث.",
+    descriptionEn: "The warning triangle holder for the BMW i3 boot lid, a modified version: the screw holes take a longer thread, and a hinge and flap close over the triangle. ",
+    fitAr: "الشنطة - حاملة مثلث التحذير (الهزارد) في باب الشنطة",
+    fitEn: "The boot lid: the bracket that holds the warning triangle",
+    gallery: ["/assets/acc/bmw-i3-warndreieckhalterhazard-triangle-bracket-pl79096/part-01.jpg", "/assets/acc/bmw-i3-warndreieckhalterhazard-triangle-bracket-pl79096/02.jpg"],
+  },
+  'bmw-mini-push-twist-clip-pl908802': {
+    descriptionAr: "كليبس لولبي (تدخلها وتلفها) زي اللي في BMW وMINI، من ضمن استخداماته تثبيت البطارية والتريم. الخامة PETG.",
+    descriptionEn: "A push-and-twist clip as used on BMW and MINI, among other things for the battery and trim. It is PETG.",
+    fitAr: "كليبس لولبي - المصدر مش محدد المكان بالظبط (من ضمن استخداماته تثبيت البطارية والتريم)",
+    fitEn: "A push-twist clip; the source does not name the exact position (it is used for things like the battery and trim)",
+    gallery: [],
+  },
+  'bmw-pipe-hose-holder-bracket-clip-pl1208703': {
+    descriptionAr: "كليبس تثبيت خرطوم/ماسورة في حوض الموتور، بيركب مكان رقم BMW 61131369832. الكليبس الأصلي بيتكسر من حرارة الموتور؛ لازم خامة تستحمل الحرارة العالية.",
+    descriptionEn: "A clip that holds a hose or pipe in the engine bay, replacing BMW 61131369832. The original goes brittle with engine heat; use a high temperature material only.",
+    fitAr: "حوض الموتور - كليبس تثبيت الخراطيم والمواسير",
+    fitEn: "The engine bay: the clip that holds a hose or pipe",
+    gallery: ["/assets/acc/bmw-pipe-hose-holder-bracket-clip-pl1208703/part-01.jpg", "/assets/acc/bmw-pipe-hose-holder-bracket-clip-pl1208703/03.jpg"],
   },
   'bmw-reverse-radio-side-cover-pair': {
     descriptionAr: "غطا جانبي لكاسيت BMW الأصلي (Reverse / Bavaria / Business) في E30 وE36 وE34 وE32، بيركب مكان القطعة رقم ٦٥١٢٦٩٠٧٨٢٣. الغطا الأصلي بيتكسر أو يضيع، والقطعة دي بتركب على جنب الكاسيت وتقفله. محتاجة صنفرة خفيفة قبل الدهان.",
@@ -281,6 +379,13 @@ export const ACC_LISTINGS = {
     fitAr: "فتحة الشحن - الشريطة اللي بتربط طبة الشحن بباب الفتحة (عربيات CCS والشحن السريع)",
     fitEn: "The charge port: the strap that ties the charge port covers to the charge door (CCS and fast charge cars)",
     gallery: ["/assets/acc/charge-cap-tether-strap/car-01-location.jpg", "/assets/acc/charge-cap-tether-strap/02.jpg", "/assets/acc/charge-cap-tether-strap/03.jpg"],
+  },
+  'child-seat-anchor-cover-trunk-for-bmw-x3-e83-pl193797': {
+    descriptionAr: "غطا نقاط تثبيت كرسي الطفل في شنطة BMW X3 E83 (المصمم عمله لعربية 2010). الغطا الأصلي بيقع أو يتكسر والفتحة تبقى مكشوفة، والغطا ده بيركب مكانه.",
+    descriptionEn: "The cover for the child seat anchor points in the boot of a BMW X3 E83, made on a 2010 car. The original drops out or cracks and leaves the anchor exposed; this fits in its place.",
+    fitAr: "الشنطة - غطا نقاط تثبيت كرسي الطفل في أرضية الشنطة",
+    fitEn: "The boot: the cover for the child seat anchor points in the boot floor",
+    gallery: [],
   },
   'cigarette-lighter-socket-retaining-ring': {
     descriptionAr: "حلقة تثبيت فيشة الولاعة في BMW X3 E83. الفيشة في الكونسول بتبقى سايبة أو بتلف مع الوقت، والحلقة دي بتمسكها في مكانها فمش هتشد الفيشة مع الولاعة وتطلع.",
@@ -716,6 +821,13 @@ export const ACC_LISTINGS = {
     fitEn: "The boot: under the load cover, to hold an umbrella",
     gallery: ["/assets/acc/f31-boot-umbrella-mount/02.jpg", "/assets/acc/f31-boot-umbrella-mount/car-01-location.jpg", "/assets/acc/f31-boot-umbrella-mount/03.jpg"],
   },
+  'fan-grille-for-rear-seats-for-bmw-vehicles-pl97207': {
+    descriptionAr: "شبكة فتحة التكييف الخلفية بين الكراسي في BMW E39 (وبتركب في موديلات تانية). الشبكة الأصلية بتتكسر وريشها بتقع؛ المقاسات مطابقة للأصل، ومحتاج قطعة صاج صغيرة بتعمل شغل السوستة.",
+    descriptionEn: "The grille for the rear air vent between the seats on a BMW E39, and it fits other models too. The original grille breaks and its slats drop out; the sizes match the original, and you need a small piece of sheet metal to act as the spring.",
+    fitAr: "الكونسول الخلفي - شبكة فتحة التكييف بين الكراسي الخلفية",
+    fitEn: "The rear console: the grille over the air vent between the rear seats",
+    gallery: [],
+  },
   'floor-sealing-plug': {
     descriptionAr: "طبات أرضية العربية في BMW Z3، اللي بتقعد تحت الموكيت والعزل. الأصلية بتقسى وتتفكك مع السنين والمية تدخل من الخرم، والطبات دي بتركب مكانها وتقفله.",
     descriptionEn: "The floor plugs on a BMW Z3 that sit under the carpet and sound deadening. The originals go brittle and fall apart with age and water gets in through the holes; these fit the same openings and seal them.",
@@ -954,12 +1066,33 @@ export const ACC_LISTINGS = {
     fitEn: "The engine bay: the cap on the washer fluid reservoir",
     gallery: [],
   },
+  'mesh-clip-trunk-bmw-e91-cover-7141855-pl980357': {
+    descriptionAr: "غطا كليبس شبكة الشنطة في BMW E91، بيركب مكان رقم OE 7141855. الكليبس الأصلي بيبان مكشوف أو بيتكسر؛ الغطا ده بيركب عليه ويرجع الشكل الأصلي. الخامة ABS.",
+    descriptionEn: "The cover for the boot mesh net clip on a BMW E91, replacing OE 7141855. The clip is left exposed or breaks; this cover sits over it. It is ABS.",
+    fitAr: "الشنطة - غطا كليبس شبكة الشنطة",
+    fitEn: "The boot: the cover for the mesh net clip",
+    gallery: ["/assets/acc/mesh-clip-trunk-bmw-e91-cover-7141855-pl980357/part-01.jpg", "/assets/acc/mesh-clip-trunk-bmw-e91-cover-7141855-pl980357/02.jpg"],
+  },
+  'mini-cooper-lock-grommet-pl436942': {
+    descriptionAr: "كاوتشة بتركب حوالين زرار الكالون في فرش باب MINI Cooper. الأصلية بتقع والزرار يبقى مكشوف؛ دي بتركب في نفس الخرم، وممكن تحتاج تكبّر الخرم شوية. الخامة PETG.",
+    descriptionEn: "The grommet that sits around the lock button in the door trim of a MINI Cooper. The original falls out and leaves the button bare; this fits the same hole, though you may need to open it up slightly. It is PETG.",
+    fitAr: "الباب - الكاوتشة اللي حوالين زرار الكالون في فرش الباب",
+    fitEn: "The door: the grommet around the lock button in the door trim",
+    gallery: [],
+  },
   'mini-cooper-r50-badge-pl1079988': {
     descriptionAr: "شعار MINI Cooper على الكبوت، أسود وأحمر. بيركب مكان الشعار القديم لما يبهت لونه أو يتكسر.",
     descriptionEn: "The MINI Cooper bonnet badge in black and red, to replace a faded or broken one.",
     fitAr: "الكبوت - الشعار الأمامي",
     fitEn: "The bonnet: the front badge",
     gallery: ["/assets/acc/mini-cooper-r50-badge-pl1079988/part-01.jpg", "/assets/acc/mini-cooper-r50-badge-pl1079988/02.jpg"],
+  },
+  'mini-cooper-r53-kyb-top-hat-cap-pl376616': {
+    descriptionAr: "غطا بتركب على قاعدة المساعد الأمامي في MINI R53 اللي مركب عليها مساعدين KYB. الغطا الأصلي مش بيمسك كويس والتراب يدخل على الرومان بلي؛ الغطا ده فيه ميل 2 درجة وضلوع بتمسك الفرق في المقاسات.",
+    descriptionEn: "A cap for the front strut top hat on a MINI R53 running KYB struts. Neither the OEM nor the supplied caps seal well and dirt gets into the bearing; this one uses a 2 degree taper and crush ribs to take up the tolerances.",
+    fitAr: "المساعد الأمامي - الغطا اللي فوق قاعدة المساعد (top hat)",
+    fitEn: "The front strut: the cap on top of the top hat",
+    gallery: [],
   },
   'mini-cooper-r53r52r50-downtube-replacement-cover-pl1735924': {
     descriptionAr: "غطا لمواسير الكونسول في MINI R50 وR52 وR53. المواسير اللي على جنب الكاسيت والزراير بتتكسر أو تتفك، والغطا ده بيقفل المكان ويسيب الكونسول نضيف.",
@@ -968,6 +1101,13 @@ export const ACC_LISTINGS = {
     fitEn: "The centre console: the cover that closes the downtube openings beside the radio and toggles",
     gallery: ["/assets/acc/mini-cooper-r53r52r50-downtube-replacement-cover-pl1735924/part-01.jpg", "/assets/acc/mini-cooper-r53r52r50-downtube-replacement-cover-pl1735924/02.jpg"],
   },
+  'mini-cooper-r56-headlight-lid-pl1378426': {
+    descriptionAr: "غطا ضهر الفانوس الأمامي في MINI R56، بيركب مكان الغطا اللي بيتكسر وانت بتغير اللمبة. السيل بيتطبق عليه بالظبط. الخامة PETG أو ABS أو ASA أو PC.",
+    descriptionEn: "The rear lid of the front headlight on a MINI R56, for when the cover breaks while you are changing a bulb. The seal fits straight onto it. Best in PETG, ABS, ASA or PC.",
+    fitAr: "الفانوس الأمامي - الغطا الخلفي للفانوس (اللي بيتفك لما تغير لمبة)",
+    fitEn: "The headlight: the rear lid that comes off to change a bulb",
+    gallery: ["/assets/acc/mini-cooper-r56-headlight-lid-pl1378426/part-01.jpg", "/assets/acc/mini-cooper-r56-headlight-lid-pl1378426/02.jpg"],
+  },
   'mini-cooper-r56-shift-boot-trim-modification-pl1744649': {
     descriptionAr: "تريم كيس الفتيس لـ MINI R56، نسخة معدّلة: الجزء العلوي PETG والإنسيرت السفلي TPU مرن، والارتفاع بيتظبط. الكليبسات الأصلية بتتكسر والتريم مش بيتباع لوحده.",
     descriptionEn: "The shift boot trim for a MINI R56, a modified version: the upper cup in PETG and a flexible TPU insert, with adjustable height. The stock clips break and the trim is not sold on its own.",
@@ -975,12 +1115,19 @@ export const ACC_LISTINGS = {
     fitEn: "The gear lever: the shift boot trim around the gaiter",
     gallery: ["/assets/acc/mini-cooper-r56-shift-boot-trim-modification-pl1744649/02.jpg", "/assets/acc/mini-cooper-r56-shift-boot-trim-modification-pl1744649/part-01.jpg"],
   },
-  'mini-r50-r52-r53-wheel-hub-cap-pl1032773': {
-    descriptionAr: "طبة جنط MINI الجيل الأول: R50 وR53 من ٢٠٠١ لـ٢٠٠٦، والكابريوليه R52 من ٢٠٠٤ لـ٢٠٠٨. بتركب في نص الجنط الأصلي من برّه، في الفتحة الوسطانية، على الأربع عجلات، وبتتمسك بسنونها جوّه الفتحة، مفيش مسامير ولا لزق. بتقفل مكان الطبة الأصلية لما تقع أو تتكسر أو لونها يبهت، وبترجّع الجنط شكله كامل.",
-    descriptionEn: "The centre cap for first-generation MINI alloy wheels: R50 and R53 from 2001 to 2006, and the R52 Cabrio from 2004 to 2008. It presses into the centre bore of the factory alloy wheel from the outside, on all four wheels, and holds itself in the bore with its own clips, with no screws or glue. It replaces the original cap when that falls out, cracks or fades, and makes the wheel look complete again.",
-    fitAr: "نص الجنط الألومنيوم الأصلي من برّه - الفتحة الوسطانية في قلب الجنط، على الأربع عجلات",
-    fitEn: "The centre bore of the factory alloy wheel, pressed in from the outside, on all four wheels",
+  'mini-f56-battery-tray-airbox-mount-pl1381181': {
+    descriptionAr: "كاوتشة تثبيت علبة الفلتر في حاملة البطارية، بتركب مكان رقم BMW 61219387574. بتركب في MINI F55 وF56 وBMW F40 وF44 وF48 وF39. الكاوتشة الأصلية بتنشف وتقطع والفلتر يبقى مهزوز؛ دي بترجعه. الخامة TPU 95A.",
+    descriptionEn: "The rubber that mounts the airbox on the battery tray holder, replacing BMW 61219387574. It fits MINI F55 and F56 and BMW F40, F44, F48 and F39. The original perishes and the airbox works loose; this holds it again. It is 95A TPU.",
+    fitAr: "قاعدة البطارية - كاوتشة تثبيت علبة الفلتر (airbox) في حاملة البطارية",
+    fitEn: "The battery tray: the rubber that mounts the airbox on the battery tray holder",
     gallery: [],
+  },
+  'mini-r50-r52-r53-wheel-hub-cap-pl1032773': {
+    descriptionAr: "كاب سنتر للجنط في MINI R50 وR52 وR53، عشان تغيره أو تلونه على مزاجك. المصمم عمله PETG.",
+    descriptionEn: "A hub cap that replaces the OEM centre cap on MINI R50, R52 and R53 wheels, so you can swap them or colour match. It is PETG.",
+    fitAr: "الجنط - كاب سنتر الجنط",
+    fitEn: "The wheel: the centre hub cap",
+    gallery: ["/assets/acc/mini-r50-r52-r53-wheel-hub-cap-pl1032773/part-01.jpg", "/assets/acc/mini-r50-r52-r53-wheel-hub-cap-pl1032773/02.jpg"],
   },
   'mini-r56-shift-boot-trim-pl1508968': {
     descriptionAr: "تريم لكيس الفتيس في MINI R56، معمول على شكل الأصلي عشان يعوّض الكليبسات المكسورة.",
@@ -1085,6 +1232,13 @@ export const ACC_LISTINGS = {
     descriptionEn: "The window carriage for a BMW E46. When the glass rises slowly or crookedly, the plastic carriage has cracked or worn on the track. This goes onto the window regulator track inside the door in place of the original.",
     fitAr: "جوه الباب - العربة اللي بتمشي في السكة وبتشيل زجاج الكهربا",
     fitEn: "Inside the door: the carriage that runs on the window regulator track and carries the glass",
+    gallery: [],
+  },
+  'r50-r53-mini-cooper-tow-hook-cover-pl1806860': {
+    descriptionAr: "غطا فتحة كلابة السحب في الإكصدام الأمامي لـ MINI الجيل الأول، بيركب مكان رقم 51117048253. المصمم قاسه بنفسه وده مش مطابق 100% للأصلي؛ ويفضل ABS.",
+    descriptionEn: "The tow hook cover for the front bumper of a first generation MINI, replacing 51117048253. The author measured it by eye, so it is not an exact match to the original; ideally in ABS.",
+    fitAr: "الإكصدام الأمامي - الغطا اللي بيقفل فتحة كلابة السحب",
+    fitEn: "The front bumper: the cover that closes the tow hook opening",
     gallery: [],
   },
   'r53-mini-cooper-blue-clip-dash-panel-clip-pl1878560': {
@@ -1339,6 +1493,13 @@ export const ACC_LISTINGS = {
     fitEn: "The tailgate: the boot handle with the lock",
     gallery: ["/assets/acc/trunk-handle-bmw-x5-pl492376/02.jpg", "/assets/acc/trunk-handle-bmw-x5-pl492376/part-01.jpg"],
   },
+  'turn-signal-cover-for-bmw-e30-pl764149': {
+    descriptionAr: "غطا ديكوري للإشارة الأمامية في BMW E30، بيتلزق على الإشارة بلزق. بيغطي الإشارة اللي اتكسرت أو بهت لونها ويرجع شكلها.",
+    descriptionEn: "A decorative overlay for the front indicator on a BMW E30 that sticks on with adhesive. It covers an indicator that is cracked or faded and tidies up the look.",
+    fitAr: "الإكصدام الأمامي - غطا الإشارة (فوق الإشارة الأمامية)",
+    fitEn: "The front bumper: the overlay that sits over the front indicator",
+    gallery: [],
+  },
   'under-seat-vent-cover': {
     descriptionAr: "غطا فتحة التكييف اللي تحت الكرسي الأمامي في BMW X3 G01 وX3 M F97. الفتحة سايبة مفتوحة، وأي حاجة صغيرة تقع تحت الكرسي بتدخل جوه المجرى. الغطا ده بيركب على الفتحة ويمنعها، والهوا لسه بيوصل.",
     descriptionEn: "A cover for the ventilation duct opening under the front seat of a BMW X3 G01 and X3 M F97. The duct is open, so anything small that falls under the seat can drop into it. This fits over the opening and closes it while the air still comes through.",
@@ -1352,6 +1513,13 @@ export const ACC_LISTINGS = {
     fitAr: "التابلوه - مكان شريط الزراير الفاضي اللي جنب زرار ASC/DSC",
     fitEn: "The dashboard: the blank button strip next to the ASC/DSC button",
     gallery: ["/assets/acc/usb-holder-for-bmw-e46/usb-holder-for-bmw-e46-2.jpg", "/assets/acc/usb-holder-for-bmw-e46/car-01-location.jpg", "/assets/acc/usb-holder-for-bmw-e46/usb-holder-for-bmw-e46-3.jpg"],
+  },
+  'washer-fluid-cap-for-rear-tank-bmw-e46-pl341146': {
+    descriptionAr: "طبة تنك مية المساحات الخلفي في BMW E46، معمولة على شكل الطبة الأصلية. الطبة الأصلية بتتكسر وانت بتفتحها؛ في نسختين واحدة فيها اللسان اللي بيثبت الطبة وواحدة من غيره. الخامة TPU.",
+    descriptionEn: "The cap for the rear washer fluid tank on a BMW E46, modelled from the original. The original cracks when you open it; there are two versions, one with the lash that secures the cap and one without. It is TPU.",
+    fitAr: "طبة تنك مية المساحات الخلفي",
+    fitEn: "The cap of the rear washer fluid tank",
+    gallery: [],
   },
   'washer-fluid-filler-funnel-1': {
     descriptionAr: "قمع مية المساحات في BMW F30. الفتحة الأصلية ضيقة والكيس بيتقلب، والقمع ده بيدخل في الفتحة فيخليك تعبي المية من غير ما تسيح على الموتور.",
