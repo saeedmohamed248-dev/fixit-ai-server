@@ -1101,6 +1101,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: ["/assets/acc/bmw-f20-phone-mount/car-01.jpg", "/assets/acc/bmw-f20-phone-mount/car-02.jpg"],
   },
+  'bmw-f20-wire-plug': {
+    descriptionAr: "سدادة بتقفل مكان الفيشة في باب BMW F20 وF21.",
+    descriptionEn: "",
+    fitAr: "الباب - فيشة الأسلاك",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-f20-wire-plug/part-01.jpg", "/assets/acc/bmw-f20-wire-plug/car-02.jpg"],
+  },
   'bmw-f21-f22-ooono-holder': {
     descriptionAr: "حامل بيركب على الشمسية في BMW F21 وF22 ويشيل جهاز OOONO.",
     descriptionEn: "",
@@ -1212,6 +1219,13 @@ export const ACC_LISTINGS = {
     fitAr: "الموتور - ماسورة السحب",
     fitEn: "",
     gallery: ["/assets/acc/bmw-f30-f11-intake-repair-clips/car-01.jpg", "/assets/acc/bmw-f30-f11-intake-repair-clips/car-02.jpg"],
+  },
+  'bmw-f30-f20-phone-cup-holder': {
+    descriptionAr: "حامل بيركب في حامل الكوباية في BMW F30 وF20 ويمسك الموبايل.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني - حامل الكوباية",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-f30-f20-phone-cup-holder/car-01.jpg", "/assets/acc/bmw-f30-f20-phone-cup-holder/car-02.jpg"],
   },
   'bmw-f30-f31-coin-holder': {
     descriptionAr: "حامل فكة بيركب في الكنسول الوسطاني جنب الهاند بريك في BMW F30 وF31.",
@@ -1395,6 +1409,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: ["/assets/acc/bmw-g22-armrest-organizer/car-01.jpg", "/assets/acc/bmw-g22-armrest-organizer/car-02.jpg"],
   },
+  'bmw-g30-cup-holder-extender': {
+    descriptionAr: "موسع بيركب جوه حامل الكوباية في BMW الفئة الخامسة G30 ويوسّعه لكوباية أكبر.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني - حامل الكوباية",
+    fitEn: "",
+    gallery: [],
+  },
   'bmw-gas-cap-tether-pl454289': {
     descriptionAr: "شريطة لطبة البنزين في BMW E46، المصمم عملها لعربية 330 كابريوليه موديل 2004. الشريطة الأصلية بتتكسر والطبة تبقى لوحدها؛ دي بتدخل في ضهر الطبة وبتتعلق في الباب. الخامة TPU.",
     descriptionEn: "A replacement tether for the fuel cap on a BMW E46, made for a 2004 330 convertible. The original snaps and the cap comes loose; this pushes into the back of the cap and hooks on the door. It is TPU.",
@@ -1465,6 +1486,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: ["/assets/acc/bmw-i3-charger-holder/car-01.jpg", "/assets/acc/bmw-i3-charger-holder/part-02.jpg"],
   },
+  'bmw-i3-cup-mount': {
+    descriptionAr: "حامل بيركب في حامل الكوباية في BMW i3 ويشيل الكوباية.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني - حامل الكوباية",
+    fitEn: "",
+    gallery: [],
+  },
   'bmw-i3-dashcam-mount': {
     descriptionAr: "حامل بيركب عند المراية في BMW i3 وبيشيل كاميرا العربية.",
     descriptionEn: "",
@@ -1528,6 +1556,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: ["/assets/acc/bmw-i3-safedrive-magsafe-mount/car-01.jpg", "/assets/acc/bmw-i3-safedrive-magsafe-mount/car-02.jpg"],
   },
+  'bmw-i3-safedrive-mount': {
+    descriptionAr: "قاعدة بتركب في التابلوه في BMW i3 وتشيل حامل الموبايل.",
+    descriptionEn: "",
+    fitAr: "التابلوه",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-i3-safedrive-mount/car-01.jpg", "/assets/acc/bmw-i3-safedrive-mount/car-02.jpg"],
+  },
   'bmw-i3-storage-tray-insert': {
     descriptionAr: "صينية بتركب في مكان التخزين في الكنسول الوسطاني في BMW i3.",
     descriptionEn: "A tray that fits the storage area in the centre console of a BMW i3.",
@@ -1562,6 +1597,13 @@ export const ACC_LISTINGS = {
     fitAr: "الشنطة - حاملة مثلث التحذير (الهزارد) في باب الشنطة",
     fitEn: "The boot lid: the bracket that holds the warning triangle",
     gallery: ["/assets/acc/bmw-i3-warndreieckhalterhazard-triangle-bracket-pl79096/part-01.jpg", "/assets/acc/bmw-i3-warndreieckhalterhazard-triangle-bracket-pl79096/02.jpg"],
+  },
+  'bmw-i3-wheel-hub-cover': {
+    descriptionAr: "غطا بيركب في نص العجلة في BMW i3 ويغطي الهب.",
+    descriptionEn: "",
+    fitAr: "العجلة - الهب",
+    fitEn: "",
+    gallery: [],
   },
   'bmw-idle-valve-mount-rubber-mounting-13411705564-pl1811785': {
     descriptionAr: "كاوتشة تثبيت صمام السلانسيه، بتركب مكان رقم BMW 13411705564. بتركب في E23 وE24 وE28 وE30 وE32 وE34 وE36 وE38 وE39 وE46 وE53 وZ1 وZ3 وZ8، والمصمم عملها لعربية E28 535i. الخامة TPU.",
@@ -2753,6 +2795,13 @@ export const ACC_LISTINGS = {
     fitEn: "The front bumper: the fog light",
     gallery: [],
   },
+  'mini-f54-clubman-trash-bin': {
+    descriptionAr: "سلة صغيرة بتركب في جيب الباب في MINI Clubman F54.",
+    descriptionEn: "",
+    fitAr: "الباب - جيب الباب",
+    fitEn: "",
+    gallery: ["/assets/acc/mini-f54-clubman-trash-bin/car-01.jpg", "/assets/acc/mini-f54-clubman-trash-bin/car-02.jpg"],
+  },
   'mini-f55-f56-f57-magsafe-pad': {
     descriptionAr: "شاحن لاسلكي بيركب في الكنسول الوسطاني قدام دراع الفتيس في MINI F55 وF56 وF57.",
     descriptionEn: "A wireless charging pad that fits the centre console in front of the gear lever on a MINI F55, F56 and F57.",
@@ -2780,6 +2829,13 @@ export const ACC_LISTINGS = {
     fitAr: "الكنسول الوسطاني - حامل الكوباية",
     fitEn: "",
     gallery: ["/assets/acc/mini-f56-cupholder-adapter/car-01.jpg", "/assets/acc/mini-f56-cupholder-adapter/car-02.jpg"],
+  },
+  'mini-f56-key-holder': {
+    descriptionAr: "حامل بيركب في الكنسول الوسطاني في MINI F56 ويشيل المفتاح.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/mini-f56-key-holder/part-01.jpg", "/assets/acc/mini-f56-key-holder/part-02.jpg"],
   },
   'mini-f56-phone-holder-arm': {
     descriptionAr: "دراع بيركب في التابلوه في MINI F56 ويشيل حامل الموبايل.",
@@ -2822,6 +2878,13 @@ export const ACC_LISTINGS = {
     fitAr: "الكبوت - فتحة التهوية",
     fitEn: "The bonnet: the vent opening",
     gallery: ["/assets/acc/mini-r50-cowl-vent-cover/car-01.jpg", "/assets/acc/mini-r50-cowl-vent-cover/03.jpg"],
+  },
+  'mini-r50-cup-holder-extension': {
+    descriptionAr: "قطعة بتركب في حامل الكوباية في MINI R50 وتوسّعه.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني - حامل الكوباية",
+    fitEn: "",
+    gallery: [],
   },
   'mini-r50-r52-battery-case-bracket': {
     descriptionAr: "كتيفة بتمسك علبة البطارية في حوض الموتور في MINI R50 وR52.",
@@ -2872,6 +2935,20 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: ["/assets/acc/mini-r50-r53-phone-holder/car-01.jpg", "/assets/acc/mini-r50-r53-phone-holder/car-02.jpg"],
   },
+  'mini-r50-r53-phone-mount-boss': {
+    descriptionAr: "قاعدة بيركب عليها حامل موبايل في الكنسول الوسطاني لـ MINI R50 وR53.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني - جنب دراع الفتيس",
+    fitEn: "",
+    gallery: [],
+  },
+  'mini-r50-r53-radio-holder': {
+    descriptionAr: "حامل بيركب في التابلوه في MINI R50 وR53 ويشيل جهاز اللاسلكي.",
+    descriptionEn: "",
+    fitAr: "التابلوه - حامل الجهاز",
+    fitEn: "",
+    gallery: ["/assets/acc/mini-r50-r53-radio-holder/car-01.jpg", "/assets/acc/mini-r50-r53-radio-holder/car-02.jpg"],
+  },
   'mini-r50-r53-rear-cup-holder-ring': {
     descriptionAr: "حلقة بتركب في فتحة حامل الكوباية الخلفي في MINI R50 وR53.",
     descriptionEn: "A ring that fits the rear cup holder opening on a MINI R50 and R53.",
@@ -2892,6 +2969,13 @@ export const ACC_LISTINGS = {
     fitAr: "الكنسول الوسطاني - مكان الكاسيت",
     fitEn: "",
     gallery: ["/assets/acc/mini-r50-radio-adapter/part-01.jpg", "/assets/acc/mini-r50-radio-adapter/car-02.jpg"],
+  },
+  'mini-r50-shift-knob-extension': {
+    descriptionAr: "قطعة بتطول دراع الفتيس في MINI R50 وتخلي المقبض أعلى.",
+    descriptionEn: "",
+    fitAr: "الفتيس - المقبض",
+    fitEn: "",
+    gallery: [],
   },
   'mini-r53-cup-holder-flexible': {
     descriptionAr: "حامل كوباية مرن بيركب في الكنسول الوسطاني في MINI Cooper S R53.",
@@ -2984,6 +3068,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: ["/assets/acc/mini-r56-quadlock-phone-holder/car-01.jpg", "/assets/acc/mini-r56-quadlock-phone-holder/car-02.jpg"],
   },
+  'mini-r56-r57-phone-holder': {
+    descriptionAr: "حامل بيركب على فتحة التهوية في MINI R56 وR57 ويمسك الموبايل.",
+    descriptionEn: "",
+    fitAr: "التابلوه - فتحة التهوية",
+    fitEn: "",
+    gallery: ["/assets/acc/mini-r56-r57-phone-holder/car-01.jpg", "/assets/acc/mini-r56-r57-phone-holder/car-02.jpg"],
+  },
   'mini-r56-rally-lamp-cover': {
     descriptionAr: "غطا بيركب على بيت كشاف الرالي في MINI Cooper R56 ويقفله.",
     descriptionEn: "A cover that fits the rally lamp housing on a MINI Cooper R56 and closes it.",
@@ -3004,6 +3095,20 @@ export const ACC_LISTINGS = {
     fitAr: "الفتيس - تريم كيس الفتيس (بيمسك الكيس في الكونسول)",
     fitEn: "The gear lever: the trim that holds the shift boot in the console",
     gallery: ["/assets/acc/mini-r56-shift-boot-trim-pl1508968/02.jpg", "/assets/acc/mini-r56-shift-boot-trim-pl1508968/part-01.jpg"],
+  },
+  'mini-r56-shift-knob-bfi': {
+    descriptionAr: "مقبض فتيس بيركب بمحول BFI على دراع الفتيس في MINI R56.",
+    descriptionEn: "",
+    fitAr: "الفتيس - المقبض",
+    fitEn: "",
+    gallery: [],
+  },
+  'mini-r56-stereo-storage-pocket': {
+    descriptionAr: "جيب بيركب في الكنسول الوسطاني تحت الكاسيت في MINI R56.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني - تحت الكاسيت",
+    fitEn: "",
+    gallery: [],
   },
   'mini-r56-warning-triangle-holder': {
     descriptionAr: "حامل بيركب بين الكراسي الخلفية في MINI R56 ويمسك مثلث التحذير.",
