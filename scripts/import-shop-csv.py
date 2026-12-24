@@ -124,6 +124,12 @@ DROP_PART_IMAGE = {
     'windshield-cowl-access-plug',
     'windshield-cowl-seal-repair',
     'wiper-clip',
+    'e28-518i-m10-throttle-linkage-nipple',
+    'e39-door-mirror-adjustment-pin',
+    'extended-wireless-charger-slider',
+    'f11-touring-left-cargo-cover-coupling',
+    'first-aid-compartment-carpet-clip',
+    'folding-top-hydraulic-motor-relocation-mount',
 }
 
 
