@@ -902,4 +902,7 @@ export const ACC_ADDED = {
   "bmw-x3-armrest-edge": "2026-12-25T00:35:00+02:00",
   "bmw-wheel-centering-rings": "2026-12-25T00:35:00+02:00",
   "bmw-oil-filter-wrench": "2026-12-25T00:35:00+02:00",
+  "bmw-rubber-jack-pad": "2026-12-25T00:58:00+02:00",
+  "bmw-jacking-pad-replacement": "2026-12-25T00:58:00+02:00",
+  "bmw-shift-knob-adapter": "2026-12-25T00:58:00+02:00",
 };
