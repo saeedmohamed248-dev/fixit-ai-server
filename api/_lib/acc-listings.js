@@ -863,6 +863,13 @@ export const ACC_LISTINGS = {
     fitEn: "The door: the lock knob (OEM 51 41 1 911 964 / 51 21 1 852 140)",
     gallery: [],
   },
+  'e21-moonroof-slider-replacement': {
+    descriptionAr: "سلايدر فتحة السقف في BMW E21، بيركب مكان السلايدر الأصلي ويرجّع الفتحة تشتغل.",
+    descriptionEn: "The sunroof slider for a BMW E21, fitting in place of the original and getting the roof moving again.",
+    fitAr: "السقف - فتحة السقف",
+    fitEn: "The roof: the sunroof",
+    gallery: ["/assets/acc/e21-moonroof-slider-replacement/02.jpg", "/assets/acc/e21-moonroof-slider-replacement/car-01.jpg"],
+  },
   'e21-recaro-seat-upper-outer-cover': {
     descriptionAr: "غطا كرسي Recaro في BMW E21، القطعة البلاستيك اللي على جنب الكرسي من فوق. الأصلية بتتكسر مع الوقت، ودي بتركب مكانها، وبتبقى راكب ومظبوط على الجنبين لأنك بتعكس الملف للكرسي التاني.",
     descriptionEn: "The plastic cover on the upper outer side of a Recaro seat in a BMW E21. The original cracks with age; this replaces it in the same place, and mirroring the model gives the other side of the car.",
@@ -911,6 +918,20 @@ export const ACC_LISTINGS = {
     fitAr: "درج التابلوه - القاعدة اللي بيمسك فيها الدرج، بدل الصامولة الفلات",
     fitEn: "The glovebox: the mount it hangs on, in place of the flat nut",
     gallery: ["/assets/acc/e28-glovebox-mount-reinforcement-bracket/e28-glovebox-mount-reinforcement-bracket.jpg", "/assets/acc/e28-glovebox-mount-reinforcement-bracket/part-02-part-white.jpg", "/assets/acc/e28-glovebox-mount-reinforcement-bracket/02.jpg"],
+  },
+  'e30-front-strut-wiring-holder': {
+    descriptionAr: "حامل بيمسك ضفيرة الكهرباء عند المساعد الأمامي في BMW E30، بيركب في مكانه الأصلي.",
+    descriptionEn: "The holder that keeps the wiring loom at the front strut on a BMW E30, fitting the original place.",
+    fitAr: "المساعد الأمامي - حامل الضفيرة",
+    fitEn: "The front strut: the wiring holder",
+    gallery: ["/assets/acc/e30-front-strut-wiring-holder/part-01.jpg", "/assets/acc/e30-front-strut-wiring-holder/02.jpg"],
+  },
+  'e30-seat-adjustment-knob': {
+    descriptionAr: "بكرة تعديل الكرسي في BMW E30، بتركب على محور الكرسي مكان البكرة الأصلية.",
+    descriptionEn: "The seat adjustment knob for a BMW E30, fitting onto the seat spindle in place of the original.",
+    fitAr: "الكرسي - بكرة التعديل",
+    fitEn: "The seat: the adjustment knob",
+    gallery: ["/assets/acc/e30-seat-adjustment-knob/part-01.jpg", "/assets/acc/e30-seat-adjustment-knob/02.jpg"],
   },
   'e30-taillight-clip': {
     descriptionAr: "كلبس بيمسك الفانوس الخلفي في جسم العربية في BMW E30، بيركب مكان الكلبس الأصلي اللي بيتكسر.",
@@ -1408,6 +1429,13 @@ export const ACC_LISTINGS = {
     fitAr: "الكونسول الوسطاني - جوه حامل الكوبايات بين الكرسيين",
     fitEn: "The centre console: inside the cup holder between the front seats",
     gallery: ["/assets/acc/hormann-garage-remote-cup-insert/part-01-location.jpg", "/assets/acc/hormann-garage-remote-cup-insert/hormann-garage-remote-cup-insert.jpg", "/assets/acc/hormann-garage-remote-cup-insert/hormann-garage-remote-cup-insert-2.jpg"],
+  },
+  'i3-parcel-shelf-clip': {
+    descriptionAr: "كلبس رف الشنطة في BMW i3، بيركب مكان الكلبس الأصلي اللي بيتكسر ويمسك الرف في مكانه.",
+    descriptionEn: "The parcel shelf clip for a BMW i3, replacing the original clip when it breaks and holding the shelf in place.",
+    fitAr: "الشنطة - رف الشنطة",
+    fitEn: "The boot: the parcel shelf",
+    gallery: [],
   },
   'ignition-lock-trim-ring': {
     descriptionAr: "حلقة الكونتاكت في BMW E30، بيركب مكان القطعة رقم ٣٢٣١١١٦٢٠٥٧. الحلقة البلاستيك اللي حوالين مفتاح الكونتاكت بتتكسر أو تطير، والحلقة دي بتركب مكانها وتقفل الفراغ حوالين المفتاح.",
@@ -2094,5 +2122,12 @@ export const ACC_LISTINGS = {
     fitAr: "الأكصدام الخلفي - الدليل",
     fitEn: "The rear bumper: the guide",
     gallery: ["/assets/acc/x5-e53-rear-bumper-guide/02.jpg", "/assets/acc/x5-e53-rear-bumper-guide/car-01.jpg"],
+  },
+  'z3-passenger-side-vent': {
+    descriptionAr: "فتحة التكييف ناحية الراكب في BMW Z3، بتركب في التابلوه مكان الفتحة الأصلية.",
+    descriptionEn: "The passenger side vent for a BMW Z3, fitting the dash in place of the original vent.",
+    fitAr: "التابلوه - فتحة التكييف ناحية الراكب",
+    fitEn: "The dash: the passenger vent",
+    gallery: [],
   },
 };
