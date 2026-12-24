@@ -1792,10 +1792,17 @@ function renderLayout(active = '') {
   window._active = active;
   const user = currentUser();
   const otherLang = LANG === 'ar' ? 'en' : 'ar';
+  // صفحات الاكسسوارات ليها مواعيدها (٤٨ ساعة استلام / ٣ أيام شحن)، فبنستبدل بانر «نفس اليوم»
+  // اللي خاص بالمتجر العادي عشان العميل ما يشوفش وعدين مختلفين على نفس الشاشة.
+  const accPage = /^\/(accessories|accessory|acc-order)(\.html)?$/.test(location.pathname);
+  const accTopbar = LANG === 'en'
+    ? 'Accessories: pickup from our Nasr City branch within 48 hours, or delivery anywhere in Egypt in 3 days'
+    : 'اكسسوارات: استلام من فرع مدينة نصر خلال ٤٨ ساعة أو شحن لكل المحافظات في ٣ أيام';
   const topbarMsg = isWholesale()
     ? `🇦🇪 ${t('ws_topbar')}`
-    : ((LANG === 'en' ? SETTINGS.topbarEn : SETTINGS.topbarAr) ||
-      `${t('topbar')} ${SITE.freeShippingOver ? `— ${t('topbar_free')} ${money(SITE.freeShippingOver)}` : ''}`);
+    : (accPage ? accTopbar
+      : ((LANG === 'en' ? SETTINGS.topbarEn : SETTINGS.topbarAr) ||
+        `${t('topbar')} ${SITE.freeShippingOver ? `— ${t('topbar_free')} ${money(SITE.freeShippingOver)}` : ''}`));
   // مبدّل العملة (يظهر في الجملة فقط)
   const curSwitch = isWholesale() ? `
     <div class="cur-switch" title="${t('cur_hint')}">
