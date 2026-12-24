@@ -903,5 +903,7 @@ export const ACC_PRICES = {
   "bmw-oil-filter-wrench": 250,
   "bmw-rubber-jack-pad": 300,
   "bmw-jacking-pad-replacement": 300,
-  "bmw-shift-knob-adapter": 250
+  "bmw-shift-knob-adapter": 250,
+  "bmw-i3-tablet-phone-mount": 400,
+  "bmw-dash-trim-clip": 150
 }
