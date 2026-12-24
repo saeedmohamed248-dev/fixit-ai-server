@@ -2,18 +2,35 @@
   "redirects": [
     {
       "source": "/product/:id",
-      "destination": "/shop.html",
-      "permanent": false
+      "destination": "/p/:id",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
     }
   ],
   "rewrites": [
     {
+      "source": "/accessories/:b(bmw|mini)/:m",
+      "destination": "/api/accpage?b=:b&m=:m"
+    },
+    {
       "source": "/accessories/:id",
-      "destination": "/accessory.html?id=:id"
+      "destination": "/api/accpage?id=:id"
     },
     {
       "source": "/accessories",
-      "destination": "/accessories.html"
+      "destination": "/api/accpage"
+    },
+    {
+      "source": "/bmw",
+      "destination": "/api/car?b=bmw"
+    },
+    {
+      "source": "/mini",
+      "destination": "/api/car?b=mini"
     },
     {
       "source": "/sitemap.xml",
@@ -63,6 +80,32 @@
     }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    },
+    {
+      "source": "/(admin|account|cart|carfile|pay-order|review|care-track|acc-order).html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        }
+      ]
+    },
     {
       "source": "/(admin|account|cart|carfile).html",
       "headers": [

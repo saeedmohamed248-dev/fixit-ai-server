@@ -25,7 +25,7 @@
   <main class="section">
     <div class="container">
       <nav class="breadcrumbs" style="margin-bottom:14px;">
-        <a href="/index.html" id="bc-home">الرئيسية</a> ← <a href="/accessories.html" id="bc-acc">اكسسوارات وكلبس</a> ← <span id="bc-name">…</span>
+        <a href="/" id="bc-home">الرئيسية</a> ← <a href="/accessories" id="bc-acc">اكسسوارات وكلبس</a> ← <span id="bc-name">…</span>
       </nav>
       <div id="acc-view"><div class="spinner">جاري التحميل...</div></div>
     </div>
@@ -57,7 +57,10 @@
     let proofImg = '';     // سكرين التحويل (dataURL)
     let busy = false;
 
-    const id = new URLSearchParams(location.search).get('id') || '';
+    // 🔗 الرابط الجديد /accessories/اسم-القطعة أو القديم /accessory.html?id=…
+    const id = new URLSearchParams(location.search).get('id') || ((m) => (m ? decodeURIComponent(m[1]) : ''))(location.pathname.match(/^\/accessories\/([^/]+)\/?$/));
+    const ssr = Boolean(document.querySelector('link[rel=canonical]'));
+    if (id && !ssr) { const c = document.createElement('link'); c.rel = 'canonical'; c.href = 'https://www.fixitauto.parts/accessories/' + encodeURIComponent(id); document.head.appendChild(c); }
     const DRAFT = 'acc_draft_v1';
 
     function draftGet() { try { return JSON.parse(sessionStorage.getItem(DRAFT) || '{}'); } catch { return {}; } }
@@ -75,7 +78,7 @@
       if (!P) return;
       // 🏷️ الاسم: بالإنجليزي لو الموقع إنجليزي والاسم الإنجليزي موجود
       const pname = (LANG === 'en' && String(P.nameEn || '').trim()) ? String(P.nameEn).trim() : P.name;
-      document.title = `${pname} | FixIt`;
+      if (!ssr || LANG === 'en') document.title = `${pname} | FixIt`;
       $('bc-name').textContent = pname;
       const models = (P.chassis || []).map((m) => `<span>${esc(m)}</span>`).join('');
       const yrs = (() => {
@@ -377,14 +380,14 @@
 
     /* ---------------- تحميل القطعة ---------------- */
     (async () => {
-      if (!id) { view.innerHTML = `<div class="acc-empty"><span class="ic">🔍</span>${L('اختار قطعة من صفحة اكسسوارات وكلبس', 'Pick a part from the accessories page')} — <a href="/accessories.html">${L('روح للقائمة', 'go to the list')}</a></div>`; return; }
+      if (!id) { view.innerHTML = `<div class="acc-empty"><span class="ic">🔍</span>${L('اختار قطعة من صفحة اكسسوارات وكلبس', 'Pick a part from the accessories page')} — <a href="/accessories">${L('روح للقائمة', 'go to the list')}</a></div>`; return; }
       try {
         const d = await api('/accessories?id=' + encodeURIComponent(id));
         P = d.product; S = d.settings || {};
         qty = 1; order = null;
         render();
       } catch (e) {
-        view.innerHTML = `<div class="acc-empty"><span class="ic">⚠️</span>${esc(e.message)} — <a href="/accessories.html">${L('رجوع للقائمة', 'back to the list')}</a></div>`;
+        view.innerHTML = `<div class="acc-empty"><span class="ic">⚠️</span>${esc(e.message)} — <a href="/accessories">${L('رجوع للقائمة', 'back to the list')}</a></div>`;
       }
     })();
   </script>

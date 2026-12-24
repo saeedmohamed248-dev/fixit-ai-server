@@ -235,12 +235,19 @@ function plainCopy(str) {
   t = t.replace(/\s{2,}/g, ' ').replace(/\s+([،,.!؟:])/g, '$1').replace(/^[\s،,.!؟:-]+/, '').replace(/[،,؛]\s*$/, '').trim();
   return t;
 }
+// 🤫 ملاحظات شغل داخلية ("المصدر مش محدد المكان"، "نتأكد قبل ما نكتبه للعميل") — العميل ميشوفهاش
+const INTERNAL = /المصدر|نكتبه للعميل|محتاجين نتأكد|\bthe source\b|\bsource (?:page|does)\b|needs? confirming|goes live/i;
+function noInternal(str) {
+  const t = String(str == null ? '' : str);
+  if (!INTERNAL.test(t)) return t;
+  return t.split(/(?<=[.!؟\n;])\s+|\s+[-–—]\s+/).filter((x) => !INTERNAL.test(x)).join(' ').replace(/[;؛\s]+$/, '').trim();
+}
 // نسخة العميل من المنتج: نفس البيانات بالظبط، بس من غير نص بيقارن بالأصلي
-function publicProduct(p) {
+export function publicProduct(p) {
   const out = { ...p };
   out.name = plainCopy(p.name) || p.name;
-  out.description = plainCopy(p.description);
-  out.fitLocation = plainCopy(p.fitLocation);
+  out.description = noInternal(plainCopy(p.description));
+  out.fitLocation = noInternal(plainCopy(p.fitLocation));
   // ❓ أي قيمة مجهولة مبتظهرش خالص: مفيش «غير مذكور» ولا شرطة ولا صف فاضي
   const unknown = (v) => {
     const t = String(v == null ? '' : v).trim();
@@ -268,7 +275,7 @@ function publicProduct(p) {
   // 📝 الوصف الطويل + مكان التركيب بالتفصيل + الجاليري (لو موجودين للقطعة)
   const lst = LISTINGS[out.id];
   if (lst && typeof lst === 'object') {
-    const put = (key, val) => { const v = String(val == null ? '' : val).trim(); if (v) out[key] = v; };
+    const put = (key, val) => { const v = noInternal(val).trim(); if (v) out[key] = v; };
     put('descriptionAr', lst.descriptionAr);
     put('descriptionEn', lst.descriptionEn);
     put('fitAr', lst.fitAr);
@@ -334,6 +341,12 @@ const STATUS_AR = {
   awaiting_payment: 'بانتظار الدفع', confirmed: 'اتأكد الدفع — جاري التنفيذ', in_production: 'جاري التجهيز',
   shipped: 'في الشحن', delivered: 'تم التسليم', cancelled: 'ملغي'
 };
+
+// 📤 نفس القايمة اللي العميل بيشوفها — لصفحات الـ SEO والسايت ماب (المخفي مابيطلعش)
+export async function publicAccessories() {
+  return (await loadProducts()).filter((p) => p && p.active !== false && !(offlineInfo(p) || {}).hidden).map((p) => publicProduct(withPhoto(p)));
+}
+export const publicAccSettings = async () => publicSettings(await loadSettings());
 
 export default async function handler(req, res) {
   if (cors(req, res)) return;

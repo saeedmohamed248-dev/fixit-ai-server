@@ -1,9 +1,18 @@
+# FixIt — https://www.fixitauto.parts
+# الصفحات بتجيب المنتجات من /api — لازم جوجل يقدر يقرا المسارات العامة دي، غير كده بيشوف المتجر فاضي
 User-agent: *
 Allow: /
-Disallow: /admin.html
-Disallow: /cart.html
-Disallow: /account.html
-Disallow: /wishlist.html
+Allow: /api/products
+Allow: /api/accessories
+Allow: /api/settings
+Allow: /api/reviews
+Allow: /api/questions
+Allow: /api/flash
+Allow: /api/cashback
+Allow: /api/containers
+Allow: /api/feed
 Disallow: /api/
+Disallow: /admin.html
+Disallow: /*?*token=
 
-Sitemap: https://fixitauto.parts/sitemap.xml
+Sitemap: https://www.fixitauto.parts/sitemap.xml

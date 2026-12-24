@@ -38,7 +38,7 @@ export default async function handler(req, res) {
       <div class="car-hero-btns"><a class="btn btn-outline" href="/request.html?q=${encodeURIComponent(n)}">🔎 اطلب القطعة دي</a></div>
     </div>
     <div class="products-grid">${cardsHtml(list) || '<div class="empty-state" style="grid-column:1/-1;">القطعة دي مش متاحة دلوقتي — اطلبها وهنوفّرها 🔎</div>'}</div>`;
-    return sendHtml(res, page({ host, path: `/oem/${n}`, title, desc, crumbs: [['أرقام القطع', null]], body, ld, ogImage: p0 && img(p0), noindex: !list.length, ogType: 'website' }));
+    return sendHtml(res, page({ host, path: `/oem/${n}`, title, desc, crumbs: [['أرقام القطع', null]], body, ld, ogImage: p0 && img(p0), noindex: !list.length || n.length < 7 }));
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }
