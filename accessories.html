@@ -130,7 +130,7 @@
       // الصورة الرئيسية = صورة القطعة، والتانية = القطعة في مكانها على العربية
       // · ولو فيه صورة واحدة بس بنعرضها هي بلافتتها الصح
       const mainImg = p.imagePrinted || p.imageInPlace || '';
-      const secondImg = p.imagePrinted && p.imageInPlace ? p.imageInPlace : '';
+      const secondImg = (p.imagePrinted && p.imageInPlace && p.imagePrinted !== p.imageInPlace) ? p.imageInPlace : '';
       const secondLbl = L('في مكانها', 'in place');
       const soloLbl = !p.imagePrinted && p.imageInPlace ? L('في مكانها', 'in place') : '';
       return `<a class="acc-card" href="/accessory.html?id=${encodeURIComponent(p.id)}">
@@ -147,7 +147,7 @@
           ${yrs ? `<span class="acc-years">📅 ${L('سنة الصنع', 'Years')}: <b>${esc(yrs)}</b></span>` : ''}
           ${p.fitLocation ? `<span class="acc-fit">📍 ${L('مكان التركيب', 'Fits at')}: <b>${esc(p.fitLocation)}</b></span>` : ''}
           ${p.description ? `<span class="acc-desc">${esc(p.description)}</span>` : ''}
-          <span class="acc-oem-line">${p.oem ? `OEM: <b dir="ltr">${esc(p.oem)}</b>` : L('OEM: غير مذكور', 'OEM: not stated')}${p.material ? ` · ${esc(p.material)}` : ''}</span>
+          ${(p.oem || p.material) ? `<span class="acc-oem-line">${p.oem ? `OEM: <b dir="ltr">${esc(p.oem)}</b>` : ''}${(p.oem && p.material) ? ' · ' : ''}${p.material ? esc(p.material) : ''}</span>` : ''}
           <span class="acc-card-foot">
             <span class="acc-price">${Number(p.price) > 0 ? money2(p.price) : `<small>${L('السعر عند الطلب', 'price on request')}</small>`}</span>
             <span class="btn btn-sm">${L('شوف التفاصيل', 'Details')}</span>

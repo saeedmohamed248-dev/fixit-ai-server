@@ -96,6 +96,14 @@ function publicProduct(p) {
   out.name = plainCopy(p.name) || p.name;
   out.description = plainCopy(p.description);
   out.fitLocation = plainCopy(p.fitLocation);
+  // ❓ أي قيمة مجهولة مبتظهرش خالص: مفيش «غير مذكور» ولا شرطة ولا صف فاضي
+  const unknown = /^\s*(غير مذكور|غير معروف|مش مذكور.*|not stated|unknown|—|-)?\s*$/i;
+  if (unknown.test(out.fitLocation)) out.fitLocation = '';
+  if (unknown.test(String(out.oem == null ? '' : out.oem))) out.oem = '';
+  if (unknown.test(String(out.material == null ? '' : out.material))) out.material = '';
+  if (unknown.test(String(out.name == null ? '' : out.name))) out.name = p.name || '';
+  // 🖼️ نفس الصورة متتكررش في مكانين
+  if (out.imagePrinted && out.imagePrinted === out.imageInPlace) out.imagePrinted = '';
   delete out.condition;
   return out;
 }

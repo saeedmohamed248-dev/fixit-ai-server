@@ -60,7 +60,7 @@
     /* ---------------- عرض صفحة القطعة ---------------- */
     function shotHtml(src, title, sub) {
       return `<figure class="acc-shot">
-        <img src="${esc(src || '/assets/acc/acc1-printed.svg')}" alt="${esc(title)}" loading="lazy">
+        <img src="${esc(src)}" alt="${esc(title)}" loading="lazy">
         <figcaption>${title} <small>${sub}</small></figcaption>
       </figure>`;
     }
@@ -95,14 +95,14 @@
       ].filter(([, v]) => v);
       const specHtml = `<dl class="acc-spec">
         ${specRows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}
-        <div><dt>OEM</dt><dd>${P.oem ? `<b dir="ltr">${esc(P.oem)}</b>` : `<span class="muted">${L('غير مذكور', 'not stated')}</span>`}</dd></div>
+        ${P.oem ? `<div><dt>OEM</dt><dd><b dir="ltr">${esc(P.oem)}</b></dd></div>` : ''}
       </dl>`;
       const ship = Number(S.shippingFee) || 0;
       view.innerHTML = `
       <div class="acc-layout">
         <div>
-          <div class="acc-pair ${(P.imagePrinted && P.imageInPlace) ? '' : 'single'}">
-            ${P.imagePrinted ? shotHtml(P.imagePrinted, L('القطعة', 'The part'), L('صورة القطعة', 'the part')) : ''}
+          <div class="acc-pair ${(P.imagePrinted && P.imageInPlace && P.imagePrinted !== P.imageInPlace) ? '' : 'single'}">
+            ${P.imagePrinted && P.imagePrinted !== P.imageInPlace ? shotHtml(P.imagePrinted, L('القطعة', 'The part'), L('صورة القطعة', 'the part')) : ''}
             ${P.imageInPlace ? shotHtml(P.imageInPlace, L('مكانها على العربية', 'In place on the car'), L('مكان التركيب', 'where it fits')) : ''}
             ${(!P.imagePrinted && !P.imageInPlace) ? `<div class="acc-noimg-box">📦 ${L('مفيش صور للقطعة دي لسه', 'No photos for this part yet')}</div>` : ''}
           </div>
