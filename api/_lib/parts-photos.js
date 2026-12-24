@@ -8,6 +8,7 @@
 import { getProducts, saveProducts, logActivity } from './db.js';
 import { PARTS_PHOTOS as PHOTOS } from './parts-photos-data.js';
 import { PARTS_PHOTO_REMOVALS as REMOVALS } from './parts-photos-removals.js';
+import { PARTS_PHOTOS_BY_ID as PHOTOS_BY_ID } from './parts-photos-by-id.js';
 
 const norm = (v) => String(v == null ? '' : v).trim().toLowerCase();
 // 🏷️ قاعدة البراند: الصورة لازم تكون نفس براند القطعة.
@@ -45,6 +46,17 @@ export async function applyPartsPhotos() {
     // 🏷️ نوع القطعة اللي الصورة اتاخدت منه (دفعات النوع) — للتوثيق بس، مش بيتعرض للعميل
     if (rec.typeKey) p.photoTypeKey = String(rec.typeKey);
     applied.push(sku);
+  }
+  // 🆔 القطع اللي ملهاش SKU: بتتطبق بمفتاح id القطعة، بنفس قواعد الفحص
+  for (const [id, rec] of Object.entries(PHOTOS_BY_ID || {})) {
+    const p = products.find((x) => String((x && x.id) || '') === String(id));
+    if (!p || !rec || !rec.image) { skipped.push([id, 'id:no-record']); continue; }
+    if (String(p.image || '').trim()) { skipped.push([id, 'id:already-has-image']); continue; }
+    if (!brandOk(rec, p)) { skipped.push([id, 'id:brand-mismatch:' + norm(rec.brandMatch)]); continue; }
+    p.image = String(rec.image);
+    p.imageSource = String(rec.imageSource || '');
+    if (rec.typeKey) p.photoTypeKey = String(rec.typeKey);
+    applied.push('id:' + id);
   }
   // 🧹 مسح الصور المرفوضة: بس لو الصورة اللي على الصف هي نفسها اللي في السجل
   const removed = [];
