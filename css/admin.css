@@ -365,7 +365,7 @@ html { background: #f3f5f8; }
 .dc-tip b, .dc-tip span { display: block; } .cl-leg { display: flex; gap: 18px; font-size: 13px; color: var(--sh-ink-text); }
 .cl-leg i, .dc-tip i { display: inline-block; width: 16px; height: 0; border-top: 2.5px solid var(--sh-sky); vertical-align: middle; margin-inline-end: 6px; } .cl-leg i.p, .dc-tip i.p { border-top: 2px dashed #727d8e; } .dc-tip i.c { border-color: var(--sh-primary); }
 .cl-goal { background: var(--sh-ink-2); padding: 22px 20px 18px; text-align: center; display: flex; flex-direction: column; align-items: center; }
-.cl-goal > p { font-size: 14px; color: var(--sh-ink-text); line-height: 1.6; } .gg { width: 100%; max-width: 236px; }
+.cl-goal.can-edit { cursor: pointer; } .cl-goal > p { font-size: 14px; color: var(--sh-ink-text); line-height: 1.6; } .gg { width: 100%; max-width: 236px; }
 .gg-b { fill: none; stroke: #303847; stroke-width: 9; stroke-linecap: round; } .gg-f { fill: none; stroke: var(--sh-sky); stroke-width: 9; stroke-linecap: round; }
 .gg-k { stroke: #5b6678; stroke-width: 1.4; } .gg-k.m { stroke: #c3cad6; stroke-width: 2; } .gg-n { stroke: #fff; stroke-width: 3; stroke-linecap: round; } .gg-c { fill: #fff; } .gg-due { stroke: #ffc24a; stroke-width: 3; stroke-linecap: round; }
 .gg-v { fill: #fff; font-size: 27px; font-weight: 800; font-family: inherit; } .cl-goal .gg-s b { color: #fff; font-size: 16px; } .cl-goal .gg-m { margin-top: 4px; }

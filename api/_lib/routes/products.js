@@ -10,10 +10,11 @@ import { tierConfig, withTier } from '../tiers.js';
 import { getSettings, getProducts, saveProducts, logActivity, getNotify, getUsers, getOrders } from '../db.js';
 import { autoPush } from '../autopush.js';
 import { adminIdentity, cors, requireAdmin, productCategory, productBrand, productSupplier, searchScore, carCodes, PRIORITY_MAKES } from '../util.js';
+import { nameEnOf } from '../name-en.js';
 
 // نضمن حقول العرض المشتقّة (فئة + نوع عربية + مورّد) للمنتجات الجاية من موس تك
 function withDerived(p) {
-  return { ...p, category: productCategory(p), brand: productBrand(p), supplier: productSupplier(p), fits: carCodes(p) };
+  return { ...p, nameEn: nameEnOf(p), nameEnAuto: !String(p.nameEn || '').trim() || undefined, category: productCategory(p), brand: productBrand(p), supplier: productSupplier(p), fits: carCodes(p) };
 }
 
 // حساب الحجم بالمتر المكعب من الأبعاد (سم): الطول×العرض×الارتفاع ÷ مليون
@@ -173,6 +174,9 @@ export default async function handler(req, res) {
       if (index === -1) return res.status(404).json({ error: 'المنتج غير موجود' });
       const before = products[index];
       const updated = { ...before, ...body, id: before.id };
+      // الاسم الإنجليزي التلقائي مابيتخزنش: لو رجع زي ما هو من فورم التعديل يفضل تلقائي ويتغيّر مع الاسم العربي
+      if ('nameEn' in body && !String(before.nameEn || '').trim() && [before.name, updated.name].some((name) => nameEnOf({ name }) === String(body.nameEn || '').trim())) updated.nameEn = '';
+      delete updated.nameEnAuto;
       if ('media' in body) updated.media = cleanMedia(body.media);
       if ('bundle' in body) updated.bundle = cleanBundle(body.bundle);
       if ('positions' in body) updated.positions = cleanPositions(body.positions);
