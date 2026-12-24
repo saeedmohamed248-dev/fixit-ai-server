@@ -262,7 +262,36 @@ BANNED_PHRASES = [
     ('بديل للقطعة', 'بيركب مكان القطعة'),
     ('وده بديل بيمسكها', 'وده بيمسكها'),
     ('وده بديل بيدخل', 'وده بيدخل'),
+    ('وده بديل بيركب', 'وده بيركب'),
+    ('ده بديل بيدخل', 'ده بيدخل'),
+    ('دي بديل بنفس المقاس', 'دي بنفس المقاس'),
+    ('دي بديل بتركب', 'دي بتركب'),
+    ('ده بديل بيركب', 'ده بيركب'),
 ]
+
+# 🚫 جُمل مقارنة بسعر الوكيل/التوكيل: بتتشال خالص (صاحب الموقع طلب كوبي بأقل حاجة ومفيش مقارنات)
+PRICE_CLAIMS = [
+    ('من غير ما تدفع تمن واحد من الوكالة', ''),
+    ('من غير ما تدفع تمن الوكالة', ''),
+    ('وسعره عند التوكيل غالي', ''),
+    ('وسعره عند الوكالة غالي', ''),
+    ('وسعرها عند التوكيل غالي', ''),
+    ('وسعرها عند الوكالة غالي', ''),
+]
+
+
+def strip_price_claims(text):
+    t = (text or '').strip()
+    if not t:
+        return ''
+    for bad, good in PRICE_CLAIMS:
+        if bad in t:
+            t = t.replace(bad, good)
+    t = re.sub(r'\s*و\s*\.', '.', t)
+    t = re.sub(r'\s+([،,.!؟:])', r'\1', t)
+    t = re.sub(r'\s{2,}', ' ', t).strip()
+    return t
+
 
 # ملاحظة: مفيش شيل أعمى لكلمة «بديل» لوحدها — أي صياغة مش معروفة بتوقف التوليد
 # (assert_clean تحت) عشان ما نطلعش عربي مكسور على الصفحة.
@@ -318,8 +347,8 @@ def main(paths):
 
                 # 📝 النصوص
                 if r.get('description_ar') or fit_ar:
-                    d_ar = sanitize_ar(r.get('description_ar'))
-                    f_ar = '' if blank_fit else sanitize_ar(fit_ar)
+                    d_ar = strip_price_claims(sanitize_ar(r.get('description_ar')))
+                    f_ar = '' if blank_fit else strip_price_claims(sanitize_ar(fit_ar))
                     assert_clean(slug, d_ar)
                     assert_clean(slug, f_ar)
                     texts[slug] = {
