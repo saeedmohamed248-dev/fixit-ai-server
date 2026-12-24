@@ -39,7 +39,7 @@ const lds = (h) => [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*
 const acc = await publicAccessories();
 const accId = acc.find((a) => (a.chassis || []).includes('F30')).id;
 const pages = [['/bmw', '/bmw'], ['/mini', '/mini'], ['/bmw/f30', '/bmw/f30'], ['/parts/brakes', '/parts/brakes'], ['/parts/cooling/f30', '/parts/cooling/f30'],
-  ['/p/a1', '/p/a1'], ['/oem/11518635089', '/oem/11518635089'], ['/guide', '/guide'], ['/guide/bmw-overheating', '/guide/bmw-overheating'],
+  ['/p/a1', '/p/a1'], ['/en/p/a1', '/en/p/a1'], ['/oem/11518635089', '/oem/11518635089'], ['/guide', '/guide'], ['/guide/bmw-overheating', '/guide/bmw-overheating'],
   ['/accessories', '/accessories'], ['/accessories/bmw/f30', '/accessories/bmw/f30'], ['/accessories/' + accId, '/accessories/' + accId]];
 const titles = new Set();
 for (const [u, canon] of pages) {
@@ -61,7 +61,7 @@ check('خلصانة = noindex', /content="noindex/.test((await get('/p/a3')).bod
 { const x = (await get('/sitemap.xml')).body; const locs = [...x.matchAll(/<loc>([^<]*)/g)].map((m) => m[1]);
   check('السايت ماب كله www', locs.every((l) => l.startsWith(W + '/'))); check('السايت ماب من غير تكرار', new Set(locs).size === locs.length); check('مفيش أكواد قصيرة', !locs.some((l) => l.endsWith('/oem/12345')));
   check('الإكسسوارات المعروضة بس', locs.filter((l) => /\/accessories\/[^/]+$/.test(l)).length === acc.length);
-  for (const l of locs.filter((_, i) => i % 97 === 0 && !locs[i].endsWith('.html') && locs[i] !== W + '/')) { const r = await get(l.slice(W.length)); check('سايت ماب ← ' + l, r.status === 200, r.status); } }
+  for (const l of locs.filter((x2, i) => (i % 97 === 0 || x2.includes('/en/p/')) && !x2.endsWith('.html') && x2 !== W + '/')) { const r = await get(l.slice(W.length)); check('سايت ماب ← ' + l, r.status === 200, r.status); } }
 check('ملاحظات داخلية مش ظاهرة', !acc.some((a) => /المصدر|نكتبه للعميل|the source|goes live/i.test([a.descriptionAr, a.descriptionEn, a.fitAr, a.fitEn, a.description].join(' '))));
 { const r = JSON.parse((await get('/api/reviews', { path: ['reviews'] })).body); check('التقييمات من غير بيانات العميل', r.length === 1 && !('userId' in r[0]) && !('orderNumber' in r[0])); }
 { const j = await get('/api/accessories', { path: ['accessories'] }); check('/api/accessories لسه JSON', j.body.startsWith('{"products"')); }

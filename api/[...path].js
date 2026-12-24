@@ -45,7 +45,7 @@ import accpage from './_lib/routes/accpage.js';
 const ROUTES = {
   whatsapp,
   products, orders, sync, diagnose, auth, reviews, coupons,
-  settings, activity, insights, requests, sitemap, questions, notify, pay, maintenance, containers, estimate, leadtime, track, describe, alerts, savings, feed, car, bmw: car, mini: car, item, p: item, category, parts: category, oem, guide, cashback, carts, mycar, staff, flash, push: pushRoute, care,
+  settings, activity, insights, requests, sitemap, questions, notify, pay, maintenance, containers, estimate, leadtime, track, describe, alerts, savings, feed, car, bmw: car, mini: car, item, p: item, en: item, category, parts: category, oem, guide, cashback, carts, mycar, staff, flash, push: pushRoute, care,
   accessories, acc: accessories, accpage,
 };
 
