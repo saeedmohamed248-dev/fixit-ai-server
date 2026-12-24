@@ -890,4 +890,9 @@ export const ACC_ADDED = {
   "bmw-x5-door-lock-grommet": "2026-12-25T00:05:00+02:00",
   "mini-r53-oil-funnel": "2026-12-25T00:05:00+02:00",
   "mini-r50-r52-r53-gauge-pod": "2026-12-25T00:05:00+02:00",
+  "bmw-fuel-cap-tether": "2026-12-25T00:10:00+02:00",
+  "mini-r53-turbo-manifold": "2026-12-25T00:10:00+02:00",
+  "bmw-x5-safedrive-holder": "2026-12-25T00:10:00+02:00",
+  "bmw-trunk-net-anchor": "2026-12-25T00:10:00+02:00",
+  "mini-ipad-dash-integration": "2026-12-25T00:10:00+02:00",
 };
