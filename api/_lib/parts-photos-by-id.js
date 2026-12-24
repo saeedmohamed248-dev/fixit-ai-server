@@ -1,0 +1,12 @@
+// 🆔 صور لقطع ملهاش SKU خالص — المفتاح هنا هو id القطعة نفسه، مش الـ SKU.
+// نفس القاعدة: بنكتب image و imageSource بس، ومبنلمسش أي حقل تاني.
+// الملف ده منفصل عن parts-photos-data.js عشان الـ builder مبيعيدش كتابته.
+export const PARTS_PHOTOS_BY_ID = {
+  // فيشة تيل f30 امامي — القطعة ملهاش SKU في المتجر، فاتربطت بالـ id
+  'p1797087528561': {
+    image: 'https://res.cloudinary.com/gbooxyif/image/upload/v1798151008/pmqqiseyewx0rutmnlrt.jpg',
+    imageSource: 'https://www.ebay.com/sch/i.html?_nkw=BMW+brake+pad+wear+sensor+front+F30&_sacat=0',
+    brandMatch: 'type-match',
+    typeKey: 'فيشه تيل f30 امامي'
+  }
+};
