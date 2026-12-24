@@ -13,6 +13,7 @@ import { adminIdentity, cors, requireAdmin, productCategory, productBrand, produ
 import { nameEnOf } from '../name-en.js';
 import { stripPlaceholderLines, cleanModels } from '../clean-copy.js';
 import { applyPartsPhotos } from '../parts-photos.js';
+import { applyPartsPrices } from '../price-fill.js';
 
 // نضمن حقول العرض المشتقّة (فئة + نوع عربية + مورّد) للمنتجات الجاية من موس تك
 function withDerived(p) {
@@ -33,6 +34,8 @@ export default async function handler(req, res) {
   try {
     // 🖼️ صور القطع الناقصة (دفعات المصادر) — بتتطبق مرة واحدة لكل SKU جديد، وبتكتب image/imageSource بس
     try { await applyPartsPhotos(); } catch (e) { console.log('[parts-photos] failed', e && e.message); }
+    // 💲 تسعير القطع اللي كانت من غير سعر — بيحط سعر للصفوف اللي سعرها صفر بس
+    try { await applyPartsPrices(); } catch (e) { console.log('[price-fill] failed', e && e.message); }
     const products = await getProducts();
 
     if (req.method === 'GET') {
