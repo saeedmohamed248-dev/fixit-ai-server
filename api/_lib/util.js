@@ -314,3 +314,7 @@ export function carCodes(p) {
   for (const m of hay.matchAll(CHASSIS_RE)) out.add(m[1].toUpperCase());
   return [...out];
 }
+
+// 🔢 أكواد موس تك الداخلية (مسلسل أو NEW-…/IMP-…) مش أرقام OEM: القطعة تتلاقى بيها في البحث، بس مابتتعرضش للعميل كرقم مصنع
+//    114170959xxxxx و 57104122xxxxx = مسلسلات اتولّدت من السيستم (14 و13 خانة) — رقم BMW الأصلي 11 خانة
+export const isInternalCode = (n) => { const s = String(n || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return /^11417095944\d{3}$/.test(s) || /^57104122\d{5}$/.test(s) || /^(NEW|IMP|AUTO)[0-9A-F]{5,}$/.test(s) || s.length < 4; };
