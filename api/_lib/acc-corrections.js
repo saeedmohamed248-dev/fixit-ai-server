@@ -299,7 +299,7 @@ export const ACC_CORRECTIONS = {
   'mini-f56-phone-holder-vent': {"chassis": [], "oem": null},
   'mini-f60-magsafe-holder': {"chassis": [], "oem": null},
   'mini-rear-middle-cupholder': {"chassis": [], "oem": null},
-  'bmw-snap-in-adaptor-tray': {"chassis": [], "yearFrom": null, "yearTo": null, "oem": null},
+  'bmw-snap-in-adaptor-tray': {"chassis": [], "yearFrom": null, "yearTo": null, "oem": null, "carModel": "BMW", "description": "صينية سناب إن بتركب في مكان سناب إن في الكنسول الوسطاني، وبتناسب موديلات BMW من فئتي E وF."},
   'bmw-f10-f11-console-tray': {"oem": null},
   'bmw-f10-f11-cupholder-phone-holder': {"oem": null},
   'bmw-f10-f11-iphone-holder': {"oem": null},
