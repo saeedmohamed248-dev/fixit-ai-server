@@ -8,4 +8,6 @@ export const ACC_REMOVED = [
   'bmw-e36-strut-mount-cap-kryt-vrchneho-ulozenia-pl318641',
   // نفس رقم OEM 51747390255 — اتدمجت في bmw-air-duct-hex-cover
   'bmw-air-scoop-oem-51747390255',
+  // نفس حامل SafeDrive ماج سيف بتاع bmw-i3-safedrive-magsafe-mount — اتدمج فيه (صور جوه العربية أحسن)
+  'bmw-i3-safedrive-magsafe',
 ];
