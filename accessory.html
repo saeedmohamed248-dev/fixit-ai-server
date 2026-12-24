@@ -229,7 +229,7 @@
           dots.forEach((d, j) => { d.style.background = j === idx ? '#1d4ed8' : '#d0d5dd'; });
         };
         SP.forEach((src) => { const pre = new Image(); pre.src = src; });
-        const step = () => Math.max(18, Math.round(stage.clientWidth / (n * 2)));
+        const step = () => Math.max(8, Math.round(stage.clientWidth / Math.max(1, n - 1)));
         stage.addEventListener('pointerdown', (e) => {
           startX = e.clientX; startIdx = idx; stage.style.cursor = 'grabbing';
           try { stage.setPointerCapture(e.pointerId); } catch { /* ignore */ }
