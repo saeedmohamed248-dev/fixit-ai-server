@@ -114,6 +114,13 @@ export const ACC_LISTINGS = {
     fitEn: "The dashboard: the volume knob on the BMW CD43 Business radio",
     gallery: [],
   },
+  'bmw-clip-8243922': {
+    descriptionAr: "كلبس بيمسك التجليد في مكانه، بيركب بالضغط في الخرم الأصلي.",
+    descriptionEn: "A clip that holds the trim in place, pressing into the original hole.",
+    fitAr: "تريم العربية - الكلبس",
+    fitEn: "Body trim: the clip",
+    gallery: ["/assets/acc/bmw-clip-8243922/part-01.jpg", "/assets/acc/bmw-clip-8243922/02.jpg"],
+  },
   'bmw-covering-cap-for-e46-60-90-etc-pl478023': {
     descriptionAr: "غطا بيقفل قاعدة المساعد الأمامي من فوق في حوض الموتور، رقم BMW 31311139453. بيركب في E46 وE60 وE90 وغيرهم، والغطا القديم بيتكسر أو يضيع والمية والتراب يدخلوا على القاعدة.",
     descriptionEn: "The cap that closes the top of the front strut mount under the bonnet, BMW 31311139453. It fits E46, E60, E90 and others; the old cap cracks or goes missing and water and grit get into the mount.",
@@ -611,6 +618,13 @@ export const ACC_LISTINGS = {
     fitEn: "The boot/trunk: the parcel net anchor slots",
     gallery: [],
   },
+  'bmw-valve-cover-cap-11121726089': {
+    descriptionAr: "غطا فتحة الزيت في غطا الموتور، بتركب مكان الغطا الأصلي وبتقفل الفتحة.",
+    descriptionEn: "The oil filler cap on the valve cover, fitting the original cap position and sealing the opening.",
+    fitAr: "الموتور - غطا الموتور",
+    fitEn: "The engine: the valve cover",
+    gallery: [],
+  },
   'bmw-vent-bowden-cable-clip-pl372721': {
     descriptionAr: "كليبس بيمسك كابل البودن بتاع سلايدر فتحة التكييف في BMW E28، وممكن يشتغل في موديلات قديمة تانية بنفس النظام. الكليبس الأصلي بيتكسر والسلايدر يبقى مش شغال. الخامة PETG.",
     descriptionEn: "The clip that holds the Bowden cable of the vent slider on a BMW E28, and probably other vintage BMWs with the same setup. The original breaks and the slider stops working. It is PETG.",
@@ -653,6 +667,13 @@ export const ACC_LISTINGS = {
     fitEn: "The front bumper: the duct that feeds air to the airbox",
     gallery: ["/assets/acc/bumper-inlet-airbox-duct/part-02-part-white.jpg", "/assets/acc/bumper-inlet-airbox-duct/bumper-inlet-airbox-duct.jpg", "/assets/acc/bumper-inlet-airbox-duct/bumper-inlet-airbox-duct-2.jpg", "/assets/acc/bumper-inlet-airbox-duct/02.jpg"],
   },
+  'bumper-pdc-stub-extended': {
+    descriptionAr: "وصلة بتركب في الأكصدام وتثبت حساس الركن، نسخة أطول عشان الحساس يقعد في مكانه صح.",
+    descriptionEn: "A stub that fits the bumper and holds the parking sensor, the longer version so the sensor sits at the right depth.",
+    fitAr: "الأكصدام - حساس الركن",
+    fitEn: "The bumper: the parking sensor",
+    gallery: ["/assets/acc/bumper-pdc-stub-extended/part-01.jpg", "/assets/acc/bumper-pdc-stub-extended/car-01.jpg"],
+  },
   'bwm-e46-windshield-washer-filter-strainer-holder': {
     descriptionAr: "",
     descriptionEn: "",
@@ -666,6 +687,13 @@ export const ACC_LISTINGS = {
     fitAr: "حوض الموتور - القاعدة الأمامية لبيت فلتر التكييف",
     fitEn: "The engine bay: the front mount of the cabin filter housing",
     gallery: ["/assets/acc/cabin-filter-housing-front-mount/cabin-filter-housing-front-mount.jpg", "/assets/acc/cabin-filter-housing-front-mount/02.jpg"],
+  },
+  'cable-holder-33181181218': {
+    descriptionAr: "حامل بيمسك الكابل في مكانه، بيركب بالضغط في الخرم الأصلي.",
+    descriptionEn: "A holder that keeps the cable in place, pressing into the original hole.",
+    fitAr: "تحت العربية - مسار الكابل",
+    fitEn: "Under the car: the cable run",
+    gallery: [],
   },
   'centre-console-cable-pass-through-blank': {
     descriptionAr: "غطا خرم الزرار الفاضي في كونسول BMW Z3، بس فيه فتحة تقدر تمرر منها سلك شحن أو سلك صوت. بتركب في الخرم بالضغط، فتقفل الفتحة وفي نفس الوقت تعدي السلك.",
@@ -714,6 +742,13 @@ export const ACC_LISTINGS = {
     descriptionEn: "A gear knob that clips onto the shift stick for the models listed. The original knob cracks or the leather wears through, and this presses onto the stick and locks with the same clip.",
     fitAr: "عصاية الفتيس - البلف اللي بيدخل بالكلبس على العصاية",
     fitEn: "The shifter: the knob that clips onto the shift stick",
+    gallery: [],
+  },
+  'clip-51131869959': {
+    descriptionAr: "كلبس بمسماره بيمسك التجليد في مكانه، بيركب في الخرم الأصلي.",
+    descriptionEn: "A clip with its screw that holds the trim in place, fitting the original hole.",
+    fitAr: "تريم العربية - الكلبس",
+    fitEn: "Body trim: the clip",
     gallery: [],
   },
   'compact-rear-shelf-retaining-clip-for-bmw-e46': {
@@ -877,6 +912,13 @@ export const ACC_LISTINGS = {
     fitEn: "The glovebox: the mount it hangs on, in place of the flat nut",
     gallery: ["/assets/acc/e28-glovebox-mount-reinforcement-bracket/e28-glovebox-mount-reinforcement-bracket.jpg", "/assets/acc/e28-glovebox-mount-reinforcement-bracket/part-02-part-white.jpg", "/assets/acc/e28-glovebox-mount-reinforcement-bracket/02.jpg"],
   },
+  'e30-taillight-clip': {
+    descriptionAr: "كلبس بيمسك الفانوس الخلفي في جسم العربية في BMW E30، بيركب مكان الكلبس الأصلي اللي بيتكسر.",
+    descriptionEn: "The clip that holds the rear light in the body on a BMW E30, replacing the original clip when it breaks.",
+    fitAr: "الشباك الخلفي - الفانوس",
+    fitEn: "The rear: the taillight",
+    gallery: ["/assets/acc/e30-taillight-clip/part-01.jpg", "/assets/acc/e30-taillight-clip/car-01.jpg"],
+  },
   'e31-heater-valve-cover': {
     descriptionAr: "غطا صمام السخان في BMW E31. بيركب على الصمام في حوض الموتور ويحميه، وفيه مكان لمغناطيس ١٠×٢ مم يمسكه على مسامير الصمام، فالغطا يقعد ثابت وميتحركش مع حرارة الموتور.",
     descriptionEn: "A cover for the heater valve on a BMW E31. It sits over the valve in the engine bay and has recesses for 10x2 mm magnets that hold it to the valve bolts, so it stays put instead of shifting with engine heat.",
@@ -940,6 +982,27 @@ export const ACC_LISTINGS = {
     fitEn: "The trunk floor panel: the twist lock that pins the carpeted floor board onto the metal strap in the middle of the boot",
     gallery: ["/assets/acc/e36-e39-trunk-floor-twist-lock/01.jpg", "/assets/acc/e36-e39-trunk-floor-twist-lock/e36-e39-trunk-floor-twist-lock.jpg"],
   },
+  'e38-decor-repair-kit': {
+    descriptionAr: "قطع إصلاح بترجع تريم الديكور في BMW E38 يمسك في مكانه من غير لزق.",
+    descriptionEn: "Repair pieces that get the decor trim on a BMW E38 holding again without glue.",
+    fitAr: "تريم التابلوه - الديكور",
+    fitEn: "The dash trim: the decor",
+    gallery: ["/assets/acc/e38-decor-repair-kit/part-01.jpg", "/assets/acc/e38-decor-repair-kit/car-01.jpg"],
+  },
+  'e38-passenger-airbag-cover-clip': {
+    descriptionAr: "كلبس بيمسك غطا الإيرباج ناحية الراكب في BMW E38، بيركب عند فتحة التكييف ويمنع الغطا إنه يترخى.",
+    descriptionEn: "The clip that holds the passenger airbag cover on a BMW E38; it fits by the dash vent and keeps the cover from working loose.",
+    fitAr: "التابلوه - غطا الإيرباج ناحية الراكب",
+    fitEn: "The dash: the passenger airbag cover",
+    gallery: ["/assets/acc/e38-passenger-airbag-cover-clip/part-01.jpg", "/assets/acc/e38-passenger-airbag-cover-clip/car-01.jpg"],
+  },
+  'e38-under-dash-panel-fix-kit': {
+    descriptionAr: "طقم بيرجع البلاستيك اللي تحت التابلوه في BMW E38 يمسك في مكانه بعد ما الكسرات بتاعته تتكسر.",
+    descriptionEn: "A kit that gets the panel under the dash on a BMW E38 holding again once its mountings have broken.",
+    fitAr: "التابلوه - البلاستيك تحت التابلوه",
+    fitEn: "The dash: the under-dash panel",
+    gallery: ["/assets/acc/e38-under-dash-panel-fix-kit/part-01.jpg", "/assets/acc/e38-under-dash-panel-fix-kit/car-01.jpg"],
+  },
   'e39-center-console-sliding-cover': {
     descriptionAr: "غطا التخزين اللي بيتزحلق في الكونسول الوسطاني لـ BMW E39. الغطا الأصلي بيتكسر أو يعلق، وده بيركب بنفس المقاس في مكانه وبيتحرك على المجرى، وبيتقفل الفتحة اللي جنب عصاية الفتيس.",
     descriptionEn: "The sliding cover for the centre console storage on a BMW E39. The original breaks or jams; this replacement goes into the same track and slides over the compartment next to the shifter.",
@@ -975,6 +1038,13 @@ export const ACC_LISTINGS = {
     fitEn: "The bonnet: the clips that hold the BMW roundel",
     gallery: ["/assets/acc/e39-hood-roundel-mounting-clip/01.jpg", "/assets/acc/e39-hood-roundel-mounting-clip/02.jpg", "/assets/acc/e39-hood-roundel-mounting-clip/e39-hood-roundel-mounting-clip.jpg", "/assets/acc/e39-hood-roundel-mounting-clip/e39-hood-roundel-mounting-clip-3.jpg"],
   },
+  'e39-light-cover': {
+    descriptionAr: "غطا بيركب في جسم العربية عند الفانوس في BMW E39 ويقفل الفتحة.",
+    descriptionEn: "A cover that fits into the body by the light on a BMW E39 and closes the opening.",
+    fitAr: "الفانوس - الغطا في الجسم",
+    fitEn: "The light: the cover in the body",
+    gallery: [],
+  },
   'e39-oval-mirror-cliptab-fix': {
     descriptionAr: "لسان الكليبس جوه بيت المراية البيضاوي في BMW E39 وE46. اللسان بيتكسر والمراية تبقى مرتخية أو مش ثابتة، والقطعة دي بتتلزق في مكان اللسان المكسور بلزق قوي وتمسك المراية تاني.",
     descriptionEn: "The clip tab inside the oval mirror housing on a BMW E39 and E46. When the tab breaks the mirror sits loose, and this glues into the place of the missing tab and holds the housing again.",
@@ -1003,6 +1073,13 @@ export const ACC_LISTINGS = {
     fitEn: "The rear air vent: the grille on the back of the centre console between the front seats that blows air to the rear passengers",
     gallery: ["/assets/acc/e39-rear-cabin-vent-grille-repair-set/03.jpg", "/assets/acc/e39-rear-cabin-vent-grille-repair-set/01.jpg", "/assets/acc/e39-rear-cabin-vent-grille-repair-set/02.jpg"],
   },
+  'e39-trunk-door-trim-clip-holder': {
+    descriptionAr: "حامل بيمسك كلبس تريم باب الشنطة في BMW E39، بيركب مكان الحامل الأصلي اللي بيتكسر.",
+    descriptionEn: "The holder for the boot door trim clip on a BMW E39, replacing the original holder when it breaks.",
+    fitAr: "باب الشنطة - تريم الباب",
+    fitEn: "The boot door: the trim",
+    gallery: ["/assets/acc/e39-trunk-door-trim-clip-holder/part-01.jpg", "/assets/acc/e39-trunk-door-trim-clip-holder/02.jpg"],
+  },
   'e39-trunk-lid-travel-buffer': {
     descriptionAr: "بفّر الشنطة في BMW الفئة الخامسة E39 السيدان، من ١٩٩٥ لـ٢٠٠٣. ده القطعة الصغيرة اللي على مفصلة الشنطة ناحية اليمين وانت واقف ورا العربية؛ دراع الشنطة بيستند عليها لما تتفتح لآخرها فبيمنعه يزيد عن حده. أول ما تتكسر أو تقع، الدراع بيروح أبعد من اللازم ويبدأ يلوي مساعدين الشنطة، ودي بترجّع الوقفة مكانها. بتركب في نفس المكان بنفس التثبيت.",
     descriptionEn: "The trunk lid buffer on the BMW 5 Series E39 sedan, 1995 to 2003. It is the small block on the right-hand trunk hinge, as you stand behind the car, that the hinge arm comes to rest on when the lid is wide open, so the lid stops where it should. Once it cracks or drops off, the arm travels too far and starts bending the trunk gas struts, and this puts the stop back where it belongs. It mounts in the original position on the original fixing.",
@@ -1022,6 +1099,13 @@ export const ACC_LISTINGS = {
     descriptionEn: "The clip for the curved gutter trim on a BMW E46. The trim along the roof edge lifts at the end where the original clips break, and this glues onto the trim and presses into place.",
     fitAr: "حرف الزجاج/السقف - كلبس شريط الفبرة المنحني",
     fitEn: "The window and roof edge: the clip for the curved gutter trim",
+    gallery: [],
+  },
+  'e46-drift-bumper-mounts': {
+    descriptionAr: "كتائف بتربط الأكصدام في جسم العربية في BMW E46 وتخليه يتفك ويركب بسرعة من غير ما تفك حاجة تانية.",
+    descriptionEn: "Mounts that hold the bumper to the body on a BMW E46 and let it come off and go back on quickly without stripping anything else.",
+    fitAr: "الأكصدام - الكتائف",
+    fitEn: "The bumper: the mounts",
     gallery: [],
   },
   'e46-steering-wheel-hole-cap': {
@@ -1143,6 +1227,13 @@ export const ACC_LISTINGS = {
     fitEn: "The fuel filler: the tether that holds the fuel cap",
     gallery: ["/assets/acc/f11-fuel-cap-tether/02.jpg", "/assets/acc/f11-fuel-cap-tether/f11-fuel-cap-tether.jpg", "/assets/acc/f11-fuel-cap-tether/car-01-location.jpg"],
   },
+  'f30-f31-headlight-bracket-51647285598': {
+    descriptionAr: "كتيفة تثبيت الفانوس في BMW F30 وF31، بتركب في حوض الموتور وتمسك الفانوس في مكانه.",
+    descriptionEn: "The headlight mounting bracket for a BMW F30 and F31, fitting in the engine bay and holding the light in place.",
+    fitAr: "حوض الموتور - كتيفة الفانوس",
+    fitEn: "The engine bay: the headlight bracket",
+    gallery: [],
+  },
   'f31-boot-umbrella-mount': {
     descriptionAr: "قاعدة تثبيت شمسية في شنطة BMW F31 تورينج. بتركب تحت الغطا وتمسك الشمسية في مكانها، فمش بتترمي في الشنطة ولا بتتحرك مع الفرملة.",
     descriptionEn: "A mount that holds an umbrella in the boot of a BMW F31 Touring. It fits under the load cover and keeps the umbrella in place instead of sliding around the boot or rolling under braking.",
@@ -1185,6 +1276,13 @@ export const ACC_LISTINGS = {
     fitEn: "The boot: the mount that holds the soft-top hydraulic motor on the rear wall",
     gallery: [],
   },
+  'foot-panel-door-panel-clip': {
+    descriptionAr: "كلبس بيمسك تجليد الأرضية عند العتب وتجليد الباب، بيركب في الخرم الأصلي.",
+    descriptionEn: "A clip for the footwell trim at the sill and the door panel, fitting the original hole.",
+    fitAr: "العتب - تجليد الأرضية والباب",
+    fitEn: "The sill: footwell and door trim",
+    gallery: ["/assets/acc/foot-panel-door-panel-clip/02.jpg", "/assets/acc/foot-panel-door-panel-clip/car-01.jpg"],
+  },
   'front-strut-mount-protective-cap': {
     descriptionAr: "غطا قاعدة المساعد الأمامي في BMW E36. بيركب فوق القاعدة في حوض الموتور ويغطي الرولمان، فميمنعش التراب والمية إنهم يدخلوا الرولمان ويبوظوه.",
     descriptionEn: "A protective cap for the front strut mount on a BMW E36. It sits on top of the mount in the engine bay and covers the bearing, so dirt and water stay out of it instead of working the bearing loose.",
@@ -1212,6 +1310,13 @@ export const ACC_LISTINGS = {
     fitAr: "فتحة البنزين - الشريطة اللي بتربط طبة البنزين في الباب",
     fitEn: "The fuel filler: the lanyard that ties the fuel cap to the flap",
     gallery: ["/assets/acc/fuel-cap-retaining-lanyard/02.jpg", "/assets/acc/fuel-cap-retaining-lanyard/fuel-cap-retaining-lanyard.jpg", "/assets/acc/fuel-cap-retaining-lanyard/03.jpg", "/assets/acc/fuel-cap-retaining-lanyard/fuel-cap-retaining-lanyard-2.jpg"],
+  },
+  'fuel-cap-tether-replacement': {
+    descriptionAr: "سلك بيمسك غطا التانك في باب التانك، بيركب في ضهر الغطا وفي الباب عشان الغطا ما يتوهش.",
+    descriptionEn: "A tether that keeps the fuel cap on the car; it clips into the back of the cap and onto the filler door so the cap is not lost.",
+    fitAr: "باب التانك - سلك الغطا",
+    fitEn: "The fuel filler door: the cap tether",
+    gallery: [],
   },
   'fuse-box-cover-1': {
     descriptionAr: "غطا علبة الفيوزات في BMW E30، بدل الغطا الأصلي لو ضاع أو اتكسر. المقاسات مظبوطة عليه، وبيركب بنفس الطريقة وبيستخدم قفل الغطا الأصلي.",
@@ -1254,6 +1359,13 @@ export const ACC_LISTINGS = {
     fitAr: "درج التابلوه - بلاك كالون الدرج",
     fitEn: "The glovebox: the latch strike plate",
     gallery: ["/assets/acc/glovebox-latch-strike-plate/glovebox-latch-strike-plate.jpg", "/assets/acc/glovebox-latch-strike-plate/02.jpg"],
+  },
+  'grommet-51131840154': {
+    descriptionAr: "جلبة بلاستيك بتركب في الخرم وتمسك المسمار أو الكلبس، بنفس مقاسات الأصلية.",
+    descriptionEn: "A plastic grommet that fits the hole and holds the screw or clip, made to the original size.",
+    fitAr: "تريم العربية - الخرم اللي بياخد الجلبة",
+    fitEn: "Body trim: the grommet hole",
+    gallery: ["/assets/acc/grommet-51131840154/part-01.jpg", "/assets/acc/grommet-51131840154/02.jpg"],
   },
   'hazard-lock-button-cover-for-bmw-e46-3-series': {
     descriptionAr: "غطا زرار الهزارد والقفل في BMW E46. بيركب فوق الزرارين في الكونسول بقفلة محكمة، فمش بيتحرك، وبيمنع أي حاجة (كف أو كيس أو رجل كلب) إنها تدوس على الزرار، وفي نفس الوقت صوابعك توصله بسهولة.",
@@ -1801,6 +1913,13 @@ export const ACC_LISTINGS = {
     fitEn: "Under the car: the dust cap on the steering gear input where the column shaft meets it",
     gallery: ["/assets/acc/steering-gear-input-dust-cover/part-02-part-black.jpg", "/assets/acc/steering-gear-input-dust-cover/car-01-location.jpg", "/assets/acc/steering-gear-input-dust-cover/steering-gear-input-dust-cover.jpg"],
   },
+  'stowed-wind-deflector-mount-set': {
+    descriptionAr: "",
+    descriptionEn: "",
+    fitAr: "",
+    fitEn: "",
+    gallery: ["/assets/acc/stowed-wind-deflector-mount-set/stowed-wind-deflector-mount-set.jpg", "/assets/acc/stowed-wind-deflector-mount-set/stowed-wind-deflector-mount-set-2.jpg", "/assets/acc/stowed-wind-deflector-mount-set/stowed-wind-deflector-mount-set-3.jpg"],
+  },
   'sunroof-knob-for-bmw-vehicle-pl898963': {
     descriptionAr: "مقبض لكرنك فتحة السقف اليدوي في BMW E30، المصمم عمله لعربية موديل 1985. المقبض بيلف مع الكرنك: بتحط الكولار على العمود، نقطة سوبر جلو من بره، وتزحلق المقبض عليه.",
     descriptionEn: "A replacement knob for the crank sunroof on a BMW E30, made for a 1985 car. The knob spins with the crank: put the collar on the shaft, a drop of superglue on its outside, and push the knob on.",
@@ -1968,5 +2087,12 @@ export const ACC_LISTINGS = {
     fitAr: "دراع المساحة - الكليبس اللي بيمسك ريشة المساحة",
     fitEn: "The wiper arm: the clip that holds the blade",
     gallery: ["/assets/acc/wiper-clip/02.jpg", "/assets/acc/wiper-clip/wiper-clip.jpg"],
+  },
+  'x5-e53-rear-bumper-guide': {
+    descriptionAr: "دليل بيمسك الأكصدام الخلفي في مكانه في BMW X5 E53، بيركب على جسم العربية تحت الأكصدام.",
+    descriptionEn: "The guide that holds the rear bumper in place on a BMW X5 E53, fitting to the body under the bumper.",
+    fitAr: "الأكصدام الخلفي - الدليل",
+    fitEn: "The rear bumper: the guide",
+    gallery: ["/assets/acc/x5-e53-rear-bumper-guide/02.jpg", "/assets/acc/x5-e53-rear-bumper-guide/car-01.jpg"],
   },
 };

@@ -143,7 +143,7 @@ export const ACC_OFFLINE = {
     'short-shifter-gear-knob': { carImage: '/assets/acc/short-shifter-gear-knob/car-01-location.jpg' },
     'snap-in-wireless-charger-width-upgrade-clip': { reason: 'no-image' },
     'steering-gear-input-dust-cover': { carImage: '/assets/acc/steering-gear-input-dust-cover/car-01-location.jpg', solo: true },
-    'stowed-wind-deflector-mount-set': { reason: 'bad-image' },
+    'stowed-wind-deflector-mount-set': { solo: true, carImage: '/assets/acc/stowed-wind-deflector-mount-set/stowed-wind-deflector-mount-set.jpg' },
     'switch-cover': { carImage: '/assets/acc/switch-cover/car-01-location.jpg', solo: true },
     'tank-line-holder': { image: '/assets/acc/tank-line-holder/part-01.jpg' },
     'touring-side-cover-latch-striker': { image: '/assets/acc/touring-side-cover-latch-striker/part-01.jpg' },
@@ -196,5 +196,6 @@ export const ACC_OFFLINE = {
     'mirror-glass-carrier-plate': { solo: true, image: '/assets/acc/mirror-glass-carrier-plate/02.jpg', carImage: '/assets/acc/mirror-glass-carrier-plate/mirror-glass-carrier-plate-3.jpg' },
     'parking-brake-nook-storage-insert': { solo: true, image: '/assets/acc/parking-brake-nook-storage-insert/car-01-location.jpg', carImage: '/assets/acc/parking-brake-nook-storage-insert/car-01-location.jpg' },
     'compact-rear-shelf-retaining-clip-for-bmw-e46': { solo: true, image: '/assets/acc/compact-rear-shelf-retaining-clip-for-bmw-e46/01.jpg' },
+    'bmw-hood-release-handle-e46': { solo: true, image: '/assets/acc/bmw-hood-release-handle-e46/bmw-hood-release-handle-e46.jpg' },
   }
 };
