@@ -19,6 +19,8 @@ import re
 import shutil
 import sys
 
+from seed_copy import clean_seed_copy
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'assets', 'acc')
 SEED_JS = os.path.join(ROOT, 'api', '_lib', 'acc-seed.js')
@@ -261,10 +263,10 @@ def main():
             'oem': clean_oem(r['oem']),
             # 🔴 السعر مش موجود في الـ CSV — بنسيب 0 = «السعر عند الطلب» لحد ما صاحب المتجر يحدده
             'price': 0,
-            'description': r['desc_ar'].strip(),
+            'description': clean_seed_copy(r['desc_ar']),
             'fitLocation': r['where_ar'].strip(),
             'sizeMm': it['size'],               # المقاسات من الـ CSV (الدفعة 1 مفيهاش)
-            'condition': it['condition'],       # «بديل تجاري، مش قطعة أصلية»
+            'condition': clean_seed_copy(it['condition']),   # النص المخزّن من غير كلام «بديل»
             'material': '',                     # الخامة مش مذكورة في المصدر
             'imagePrinted': f'/assets/acc/{pid}/{part}' if part else '',
             'imageInPlace': f'/assets/acc/{pid}/{place}' if place else '',
