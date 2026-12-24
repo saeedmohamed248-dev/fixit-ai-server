@@ -85,11 +85,22 @@ const OFFLINE = (ACC_OFFLINE && ACC_OFFLINE.products) || {};
 const offlineInfo = (p) => {
   const entry = OFFLINE[p.id] || OFFLINE[p.slug];
   if (entry) {
-    // لو اتحطت صورة بديلة يبقى القطعة رجعت للموقع تاني
-    if (entry.image) return { ...entry, hidden: false };
+    const hasPhoto = Boolean(entry.image || entry.carImage);
+    // لو فيه صورة جديدة يبقى القطعة رجعت للموقع تاني
+    if (hasPhoto) return { ...entry, hidden: false };
     return { ...entry, hidden: true };
   }
   return p.offline === true ? { reason: 'manual', hidden: true } : null;
+};
+// 🖼️ تطبيق صورة جديدة على القطعة (لو موجودة) قبل ما تطلع للعميل
+const withPhoto = (p) => {
+  const off = offlineInfo(p);
+  if (!off || off.hidden) return p;
+  const out = { ...p };
+  if (off.solo) { out.imagePrinted = ''; out.imageInPlace = ''; }
+  if (off.image) out.imagePrinted = off.image;
+  if (off.carImage) out.imageInPlace = off.carImage;
+  return out;
 };
 
 // ✂️ نصوص العميل: مفيش كلام عن «بديل» ولا مقارنة بالأصلي — القطعة بتتكلم عن نفسها
@@ -186,14 +197,14 @@ export default async function handler(req, res) {
         const off = offlineInfo(p);
         if (off && off.hidden && !admin(req)) return res.status(404).json({ error: 'غير متاح مؤقتا', offline: true, reason: off.reason });
         const s = await loadSettings();
-        return res.status(200).json({ product: admin(req) ? { ...p, offline: Boolean(off && off.hidden), offlineReason: off ? off.reason : '' } : publicProduct({ ...p, ...(off && off.image ? { imagePrinted: off.image, imageInPlace: '' } : {}) }), settings: publicSettings(s) });
+        return res.status(200).json({ product: admin(req) ? { ...p, offline: Boolean(off && off.hidden), offlineReason: off ? off.reason : '' } : publicProduct(withPhoto(p)), settings: publicSettings(s) });
       }
       const isAdmin = admin(req);
       if (req.query.all && !isAdmin) return res.status(401).json({ error: 'للمالك بس' });
       const list = (req.query.all ? products : products.filter((p) => p.active !== false && !(offlineInfo(p) || {}).hidden))
         .slice().sort((a, b) => (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name)));
       const s = await loadSettings();
-      const pub = isAdmin ? list : list.map(publicProduct);
+      const pub = isAdmin ? list : list.map((p) => publicProduct(withPhoto(p)));
       return res.status(200).json({ products: pub, settings: publicSettings(s), count: pub.length });
     }
 
