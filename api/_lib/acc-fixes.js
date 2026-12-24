@@ -11,7 +11,7 @@ export const ACC_FIXES = {
   'e36-e39-trunk-floor-twist-lock': {"carMake": "BMW", "carModel": "3 Series (E36) / 5 Series (E39)", "chassis": ["E36", "E39"], "yearFrom": 1990, "yearTo": 2003, "fitLocation": "أرضية الشنطة"},
   'e39-door-mirror-adjustment-pin': {"carMake": "BMW", "carModel": "5 Series (E39)", "chassis": ["E39"], "yearFrom": 1995, "yearTo": 2003, "fitLocation": "جوه بيت المراية في الباب"},
   'e39-rear-cabin-vent-grille-repair-set': {"carMake": "BMW", "carModel": "5 Series (E39)", "chassis": ["E39"], "yearFrom": 1995, "yearTo": 2003, "fitLocation": "فتحة التكييف الخلفية"},
-  'e39-trunk-lid-travel-buffer': {"carMake": "BMW", "carModel": "5 Series (E39) sedan", "chassis": ["E39"], "yearFrom": 1995, "yearTo": 2003, "fitLocation": "مفصلة الشنطة ناحية اليمين وانت واقف ورا العربية", "nameFrom": "الشنطة", "name": "بفّر الشنطة"},
+  'e39-trunk-lid-travel-buffer': {"carMake": "BMW", "carModel": "5 Series (E39) sedan", "chassis": ["E39"], "yearFrom": 1995, "yearTo": 2003, "fitLocation": "مفصلة الشنطة ناحية اليمين وانت واقف ورا العربية"},
   'e39-trunk-toolbox-retaining-strap': {"carMake": "BMW", "carModel": "5 Series (E39)", "chassis": ["E39"], "yearFrom": 1995, "yearTo": 2003, "fitLocation": "شنطة العربية"},
   'e61-door-wiring-cable-holder': {"carMake": "BMW", "carModel": "5 Series Touring (E61)", "chassis": ["E61"], "yearFrom": 2003, "yearTo": 2010, "fitLocation": "جوه الباب"},
   'engine-bay-inspection-lamp-holder': {"carMake": "BMW", "carModel": "3 Series (E36)", "chassis": ["E36"], "yearFrom": 1990, "yearTo": 2000, "fitLocation": "حوض الموتور"},

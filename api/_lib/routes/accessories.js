@@ -23,12 +23,13 @@ import { cors, requireAdmin, rateLimit, validPhone, adminIdentity } from '../uti
 import { ACC_SEED, ACC_NAME_FIX } from '../acc-seed.js';
 import { ACC_LISTINGS } from '../acc-listings.js';
 import { ACC_FIXES } from '../acc-fixes.js';
+import { ACC_CORRECTIONS } from '../acc-corrections.js';
 
 const KEY_PRODUCTS = 'acc_products';
 const KEY_ORDERS = 'acc_orders';
 const KEY_SETTINGS = 'acc_settings';
 const KEY_SEED_VERSION = 'acc_seed_version';
-const SEED_VERSION = 4; // ١ = أول ١٨٢ قطعة، ٢ = +١١٢ قطعة جديدة بصور حقيقية، ٣ = تصحيح الأسماء المكررة، ٤ = تصحيحات البيانات (ماركة/موديل/شاسيه/سنوات/مكان التركيب/اسم الشنطة)
+const SEED_VERSION = 5; // ١ = أول ١٨٢ قطعة، ٢ = +١١٢ قطعة جديدة، ٣ = تصحيح الأسماء المكررة، ٤ = تصحيحات بيانات الدفعة الأولى، ٥ = تصحيحات الأسماء والسنوات والشاسيه ومكان التركيب من ملفات صاحب الموقع
 const PROOF_PREFIX = 'accproof:';
 
 // 🏦 الدفع انستاباي بس — بيانات الحساب بتتغيّر من اللوحة (بتتجيب أول مرة من js/config.js)
@@ -129,6 +130,28 @@ const applyFixes = (list) => {
   });
 };
 
+// 🛠️ تصحيحات البيانات من ملفات صاحب الموقع — القيمة بالحرف، والفاضي معناه الحقل بيتشال
+const CORR = (ACC_CORRECTIONS && typeof ACC_CORRECTIONS === 'object') ? ACC_CORRECTIONS : {};
+const CORR_REQUIRED = ['name', 'nameEn', 'carMake', 'carModel'];
+const applyCorrections = (list) => {
+  const keys = Object.keys(CORR);
+  if (!keys.length) return list;
+  return list.map((p) => {
+    const c = p && CORR[p.id];
+    if (!c) return p;
+    const next = { ...p };
+    for (const k of Object.keys(c)) {
+      const v = c[k];
+      if (v === null || v === '') {
+        if (!CORR_REQUIRED.includes(k)) delete next[k];   // الحقل بيتشال خالص
+        continue;
+      }
+      next[k] = Array.isArray(v) ? v.slice() : v;
+    }
+    return next;
+  });
+};
+
 /* ---------------- أدوات ---------------- */
 const toLatin = (x) => String(x || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const normPhone = (x) => { let d = toLatin(x).replace(/\D/g, ''); if (/^20(1\d{9})$/.test(d)) d = '0' + d.slice(2); if (/^1\d{9}$/.test(d)) d = '0' + d; return d; };
@@ -141,7 +164,7 @@ const urlOk = (v) => { const t = String(v || '').trim(); return /^https?:\/\//i.
 async function loadProducts() {
   const stored = await getKV(KEY_PRODUCTS, null);
   if (!Array.isArray(stored)) {
-    const seed = applyFixes(SEED_PRODUCTS.map((p) => ({ ...p })));
+    const seed = applyCorrections(applyFixes(SEED_PRODUCTS.map((p) => ({ ...p }))));
     await setKV(KEY_PRODUCTS, seed);
     await setKV(KEY_SEED_VERSION, SEED_VERSION);
     return seed;
@@ -152,8 +175,8 @@ async function loadProducts() {
   const have = new Set(stored.map((p) => p && p.id));
   const added = SEED_PRODUCTS.filter((p) => p && !have.has(p.id)).map((p) => ({ ...p }));
   const merged = added.length ? stored.concat(added) : stored;
-  // v3: تصحيح الأسماء المكررة، v4: تصحيحات البيانات — بتتكتب مرة واحدة في قاعدة البيانات
-  const next = applyFixes(applyNameFix(merged));
+  // v3: الأسماء المكررة، v4: تصحيحات الدفعة الأولى، v5: تصحيحات الأسماء والسنوات — بتتكتب مرة واحدة في قاعدة البيانات
+  const next = applyCorrections(applyFixes(applyNameFix(merged)));
   await setKV(KEY_PRODUCTS, next);
   await setKV(KEY_SEED_VERSION, SEED_VERSION);
   return next;

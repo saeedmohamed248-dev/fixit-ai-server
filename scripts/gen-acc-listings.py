@@ -34,10 +34,6 @@ ROLE_RANK = {
     'fitted': 2,
 }
 
-# ✏️ تصحيحات أسماء اتقالت من صاحب الموقع (الـ CSV ملهوش عمود اسم)
-NAME_FIX = {
-    'e39-trunk-lid-travel-buffer': ('الشنطة', 'بفّر الشنطة'),
-}
 
 # 🚫 «مكان التركيب» اللي الـ CSV بيقول عليه مش متأكد منه: السطر بيتشال خالص
 NOT_ESTABLISHED = ('غير محدد', 'not established', 'could not establish')
@@ -293,8 +289,6 @@ def main(paths):
                     fix['yearFrom'], fix['yearTo'] = yr
                 if fit_ar and not blank_fit:
                     fix['fitLocation'] = short_fit(fit_ar)
-                if slug in NAME_FIX:
-                    fix['nameFrom'], fix['name'] = NAME_FIX[slug]
                 if fix:
                     fixes[slug] = fix
 
