@@ -905,4 +905,6 @@ export const ACC_ADDED = {
   "bmw-rubber-jack-pad": "2026-12-25T00:58:00+02:00",
   "bmw-jacking-pad-replacement": "2026-12-25T00:58:00+02:00",
   "bmw-shift-knob-adapter": "2026-12-25T00:58:00+02:00",
+  "bmw-i3-tablet-phone-mount": "2026-12-25T01:05:00+02:00",
+  "bmw-dash-trim-clip": "2026-12-25T01:05:00+02:00",
 };

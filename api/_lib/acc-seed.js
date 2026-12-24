@@ -24208,7 +24208,59 @@ export const ACC_SEED = [
   "demo": false,
   "sort": 1381,
   "createdAt": "2026-12-25T00:00:00.000Z"
+},,
+{
+  "id": "bmw-i3-tablet-phone-mount",
+  "name": "حامل تابلت وموبايل i3",
+  "nameEn": "i3 tablet and phone mount",
+  "carMake": "BMW",
+  "carModel": "i3",
+  "chassis": [
+    "I01"
+  ],
+  "yearFrom": null,
+  "yearTo": null,
+  "oem": "",
+  "price": 0,
+  "description": "حامل بيركب في الكنسول الوسطاني وبيشيل تابلت أو موبايل قدام السواق.",
+  "fitLocation": "الكنسول الوسطاني",
+  "sizeMm": "",
+  "condition": "",
+  "material": "",
+  "imagePrinted": "",
+  "imageInPlace": "/assets/acc/bmw-i3-tablet-phone-mount/car-01.jpg",
+  "sourceUrl": "https://www.thingiverse.com/thing:1912781",
+  "madeToOrder": false,
+  "active": true,
+  "demo": false,
+  "sort": 1382,
+  "createdAt": "2026-12-25T00:00:00.000Z"
 },
+{
+  "id": "bmw-dash-trim-clip",
+  "name": "كلبس تثبيت فرش التابلوه",
+  "nameEn": "dash trim clip",
+  "carMake": "BMW",
+  "carModel": "",
+  "chassis": [],
+  "yearFrom": null,
+  "yearTo": null,
+  "oem": "51458266814",
+  "price": 0,
+  "description": "كلبس بيرجّع يثبّت فرش التابلوه في مكانه، وبيتركب مكان الكلبس القديم.",
+  "fitLocation": "التابلوه",
+  "sizeMm": "",
+  "condition": "",
+  "material": "",
+  "imagePrinted": "",
+  "imageInPlace": "/assets/acc/bmw-dash-trim-clip/car-01.jpg",
+  "sourceUrl": "https://www.thingiverse.com/thing:2191600",
+  "madeToOrder": false,
+  "active": true,
+  "demo": false,
+  "sort": 1383,
+  "createdAt": "2026-12-25T00:00:00.000Z"
+}
 ];
 
 // ✏️ تصحيح أسماء اتكرر فيها كلمة مرتين — للصفوف الموجودة في قاعدة البيانات كمان
