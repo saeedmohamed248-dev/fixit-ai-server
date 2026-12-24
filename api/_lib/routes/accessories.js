@@ -68,6 +68,46 @@ const applyNameFix = (list) => {
   });
 };
 
+// 🧭 اسم الموديل بالعربي — بيتحسب من carModel المخزّن، ولو مش عارفينه بنرجّع فاضي
+// (وساعتها الصفحة بتعرض اللاتيني معزول bdi عشان الأرقام ما تتقلبش في سطر عربي)
+const AR_ORD = { 1: 'الأولى', 2: 'الثانية', 3: 'الثالثة', 4: 'الرابعة', 5: 'الخامسة', 6: 'السادسة', 7: 'السابعة', 8: 'الثامنة' };
+const modelArFrom = (model) => {
+  const m = String(model || '').trim();
+  if (!m) return '';
+  const one = (seg) => {
+    let mm = /^(\d) Series Touring(?: \(([^)]*)\))?$/.exec(seg);
+    if (mm) return `الفئة ${AR_ORD[mm[1]] || ''} تورينج${mm[2] ? ` (${mm[2]})` : ''}`;
+    mm = /^(\d) Series(?: \(([^)]*)\))?(?: (sedan|coupe|convertible))?$/i.exec(seg);
+    if (mm) {
+      let out = `الفئة ${AR_ORD[mm[1]] || ''}`;
+      if (mm[2]) out += ` (${mm[2]})`;
+      if (mm[3]) out += ' ' + ({ sedan: 'سيدان', coupe: 'كوبيه', convertible: 'كابريو' }[mm[3].toLowerCase()] || '');
+      return out.trim();
+    }
+    let mc = /^MINI Cabrio(?: \((1st|2nd) generation\))?$/i.exec(seg);
+    if (mc) return 'ميني كابريو' + (mc[1] === '1st' ? ' (الجيل الأول)' : mc[1] === '2nd' ? ' (الجيل الثاني)' : '');
+    if (/^MINI Countryman$/i.test(seg)) return 'ميني كانتريمان';
+    if (/^MINI Convertible$/i.test(seg)) return 'ميني كابريو';
+    mm = /^MINI(?: Hatch(?: \((1st|2nd) gen\))?)?$/i.exec(seg);
+    if (mm) {
+      const g = mm[1] === '1st' ? ' (الجيل الأول)' : mm[1] === '2nd' ? ' (الجيل الثاني)' : '';
+      return /Hatch/i.test(seg) ? `ميني هاتش${g}` : 'ميني';
+    }
+    if (/^BMW \(fits many models\)$/i.test(seg)) return 'BMW (بتناسب موديلات كتير)';
+    return '';
+  };
+  const multi = /^([\d,\s]+)\s+Series and (.+)$/.exec(m);
+  if (multi) {
+    const nums = multi[1].match(/\d/g) || [];
+    const words = nums.map((n) => AR_ORD[n]);
+    if (words.length && words.every(Boolean)) return 'الفئات ' + words.join(' و') + ' و' + multi[2].trim();
+    return '';
+  }
+  const parts = m.split(' / ').map((x) => x.trim()).filter(Boolean);
+  const out = parts.map(one);
+  return out.length && out.every(Boolean) ? out.join(' / ') : '';
+};
+
 // 🛠️ تصحيحات البيانات من الـ CSV بتاع صاحب الموقع (بتتطبق على الصفوف المخزّنة مرة واحدة)
 const FIXES = (ACC_FIXES && typeof ACC_FIXES === 'object') ? ACC_FIXES : {};
 const applyFixes = (list) => {
@@ -192,6 +232,9 @@ function publicProduct(p) {
     return Math.max.apply(null, parts) > 1;
   };
   if (!sizeOk(out.sizeMm)) out.sizeMm = '';
+  // 🧭 اسم الموديل بالعربي (بيتحسب من carModel بعد تصحيحات الـ CSV)
+  const modelAr = modelArFrom(out.carModel);
+  if (modelAr) out.modelAr = modelAr; else delete out.modelAr;
   // 🖼️ نفس الصورة متتكررش في مكانين
   if (out.imagePrinted && out.imagePrinted === out.imageInPlace) out.imagePrinted = '';
   // 📝 الوصف الطويل + مكان التركيب بالتفصيل + الجاليري (لو موجودين للقطعة)

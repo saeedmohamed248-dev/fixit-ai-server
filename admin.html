@@ -4846,7 +4846,7 @@ ${items}
       const rows = accState.products.map((p) => `<tr>
         <td><img src="${esc(p.imagePrinted || p.imageInPlace || '/assets/favicon.png')}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);"></td>
         <td><b>${esc(p.name)}</b>${p.demo ? ' <span class="badge" style="background:#fff7e6;color:#8a5a00;">عيّنة</span>' : ''}<br><small class="muted">${esc(p.description || '').slice(0, 70)}</small></td>
-        <td><b>${esc(p.carMake || '')}</b>${p.carModel ? ` · ${esc(p.carModel)}` : ''}<br><small class="muted" dir="ltr">${(p.chassis || []).join(' · ') || '—'}</small></td>
+        <td><b>${esc(p.carMake || '')}</b>${p.carModel ? ` · <bdi>${esc(p.carModel)}</bdi>` : ''}<br><small class="muted" dir="ltr">${(p.chassis || []).join(' · ') || '—'}</small></td>
         <td>${(Number(p.yearFrom) || Number(p.yearTo)) ? `<span dir="ltr">${Number(p.yearFrom) || ''}${Number(p.yearFrom) && Number(p.yearTo) && Number(p.yearFrom) !== Number(p.yearTo) ? ' – ' : ''}${Number(p.yearFrom) === Number(p.yearTo) ? '' : (Number(p.yearTo) || '')}</span>` : '<span class="muted">—</span>'}</td>
         <td dir="ltr">${esc(p.oem || '—')}</td>
         <td>${Number(p.price) > 0 ? `<b>${accMoney(p.price)}</b>` : '<span class="status-pill st-new">عند الطلب</span>'}</td>

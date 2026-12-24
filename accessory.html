@@ -87,7 +87,9 @@
         if (b) return L(`حتى ${b}`, `up to ${b}`);
         return '';
       })();
-      const carLine = [P.carMake, P.carModel].filter(Boolean).join(' · ');
+      // 🧭 الموديل بلغة الموقع، ومعزول bdi عشان الأرقام واللاتيني ما يتقلبوش جوه سطر عربي
+      const modelTxt = (LANG === 'en' ? P.carModel : (P.modelAr || P.carModel)) || '';
+      const carLine = [P.carMake, modelTxt].filter(Boolean).join(' · ');
       // 🖼️ جاليري الصور: لحد ٤ صور، مفيش صورة متكررة ولا مكان فاضي
       const G = (() => {
         const arr = Array.isArray(P.gallery) ? P.gallery : [];
@@ -113,7 +115,7 @@
         ? `\u200e${P.sizeMm}\u200e` : '';
       const specRows = [
         [L('الماركة', 'Make'), P.carMake || ''],
-        [L('الموديل', 'Model'), P.carModel || ''],
+        [L('الموديل', 'Model'), modelTxt, 'bdi'],
         [L('كود الشاسيه', 'Chassis'), `\u200e${(P.chassis || []).join(' · ')}\u200e`],
         [L('سنوات الصنع', 'Years'), yrs],
         [L('مكان التركيب', 'Fits at'), fitLong ? '' : (P.fitLocation || '')],
@@ -121,7 +123,7 @@
         [L('الخامة', 'Material'), P.material || ''],
       ].filter(([, v]) => v);
       const specHtml = `<dl class="acc-spec">
-        ${specRows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}
+        ${specRows.map(([k, v, mode]) => `<div><dt>${k}</dt><dd>${mode === 'bdi' ? `<bdi>${esc(v)}</bdi>` : esc(v)}</dd></div>`).join('')}
         ${P.oem ? `<div><dt>OEM</dt><dd><b dir="ltr">${esc(P.oem)}</b></dd></div>` : ''}
       </dl>`;
       const ship = Number(S.shippingFee) || 0;
@@ -140,7 +142,7 @@
         <aside class="acc-buy">
           ${P.demo ? `<div class="acc-warn" style="margin-bottom:10px;">🧪 ${L('دي قطعة تجريبية (عيّنة) — البيانات والصور بتتبدّل ببيانات حقيقية قبل ما تتباع.', 'This is a sample item — its data and photos get replaced with real ones before it is sold.')}</div>` : ''}
           <h1>${esc(pname)}</h1>
-          <div class="acc-carline" style="margin-top:6px;">${esc(carLine)}</div>
+          <div class="acc-carline" style="margin-top:6px;"><bdi>${esc(carLine)}</bdi></div>
           <div class="acc-models" style="margin-top:8px;">${models}</div>
           ${specHtml}
           ${descLong ? `<p class="acc-longdesc">${esc(descLong)}</p>` : ''}
@@ -225,7 +227,7 @@
       if (d.phone) $('f-phone').value = d.phone;
 
       const ask = $('ask-price');
-      if (ask) ask.href = waLink(L('أهلاً، عايز أعرف سعر القطعة دي: ', 'Hi, I would like the price for: ') + pname + ' — ' + (P.carMake || '') + ' ' + (P.carModel || '') + ' ' + ((P.chassis || []).join(' / ')) + '\n' + location.href);
+      if (ask) ask.href = waLink(L('أهلاً، عايز أعرف سعر القطعة دي: ', 'Hi, I would like the price for: ') + pname + ' — ' + (P.carMake || '') + ' ' + (modelTxt || '') + ' ' + ((P.chassis || []).join(' / ')) + '\n' + location.href);
       $('order-form').addEventListener('submit', submitOrder);
       if (order) renderPay();
     }

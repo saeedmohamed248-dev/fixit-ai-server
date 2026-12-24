@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#101828">
   <link rel="canonical" href="https://fixitauto.parts/accessories.html">
   <link rel="stylesheet" href="/css/style.css?v=20261223a">
-  <link rel="stylesheet" href="/css/acc.css?v=20261224b">
+  <link rel="stylesheet" href="/css/acc.css?v=20261224c">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -126,7 +126,8 @@
 
     function cardHtml(p) {
       const yrs = yearsTxt(p);
-      const car = [p.carMake, p.carModel].filter(Boolean).join(' · ');
+      // 🧭 الموديل: عربي في الوضع العربي (لو موجود) ولاتيني في الإنجليزي — ومعزول bdi عشان الأرقام ما تتقلبش
+      const car = [p.carMake, (LANG === 'en' ? p.carModel : (p.modelAr || p.carModel))].filter(Boolean).join(' · ');
       // الصورة الرئيسية = صورة القطعة، والتانية = القطعة في مكانها على العربية
       // · ولو فيه صورة واحدة بس بنعرضها هي بلافتتها الصح
       const mainImg = p.imagePrinted || p.imageInPlace || '';
@@ -141,7 +142,7 @@
           <span class="acc-flag">${L('بالطلب', 'to order')}</span>
         </span>
         <span class="acc-card-body">
-          <span class="acc-carline">${esc(car || p.carMake || '')}</span>
+          <span class="acc-carline"><bdi>${esc(car || p.carMake || '')}</bdi></span>
           <h3>${esc(p.name)}</h3>
           <span class="acc-models">${chassisChips(p)}</span>
           ${yrs ? `<span class="acc-years">📅 ${L('سنة الصنع', 'Years')}: <b>${esc(yrs)}</b></span>` : ''}
@@ -161,14 +162,14 @@
     let accAll = [], accModel = '', accShown = PAGE;
     const accBar = document.getElementById('acc-filter');
 
-    function modelOf(p) { return String(p.carModel || '').trim() || '—'; }
+    function modelOf(p) { const m = LANG === 'en' ? p.carModel : (p.modelAr || p.carModel); return String(m || '').trim() || '—'; }
 
     function drawBar() {
       if (!accBar) return;
       const counts = {};
       accAll.forEach((p) => { const m = modelOf(p); counts[m] = (counts[m] || 0) + 1; });
       const models = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b, 'ar'));
-      const chip = (key, label, n) => `<button class="acc-chip${accModel === key ? ' on' : ''}" data-model="${esc(key)}">${esc(label)} <b>${n}</b></button>`;
+      const chip = (key, label, n) => `<button class="acc-chip${accModel === key ? ' on' : ''}" data-model="${esc(key)}"><bdi>${esc(label)}</bdi> <b>${n}</b></button>`;
       accBar.innerHTML = chip('', L('كل الموديلات', 'All models'), accAll.length)
         + models.map((m) => chip(m, m, counts[m])).join('');
       accBar.querySelectorAll('[data-model]').forEach((b) => b.addEventListener('click', () => {

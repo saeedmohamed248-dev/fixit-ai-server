@@ -183,6 +183,43 @@ def build(texts, photos):
     return out
 
 
+ORD_AR = {1: 'الأولى', 2: 'الثانية', 3: 'الثالثة', 4: 'الرابعة', 5: 'الخامسة',
+          6: 'السادسة', 7: 'السابعة', 8: 'الثامنة'}
+
+
+def model_ar(model):
+    """اسم الموديل بالعربي — بيرجع '' لو مش عارف يترجمه (وقتها بنعرض اللاتيني معزول LTR)"""
+    m = (model or '').strip()
+    if not m:
+        return ''
+    if re.match(r'^MINI Hatch / MINI Cabrio \(1st generation\)$', m, re.I):
+        return 'ميني هاتش / ميني كابريو (الجيل الأول)'
+    multi = re.match(r'^([\d,\s]+)\s+Series and (.+)$', m)
+    if multi:
+        nums = [int(x) for x in re.findall(r'\d', multi.group(1))]
+        words = [ORD_AR.get(n) for n in nums]
+        if all(words):
+            return 'الفئات ' + ' و'.join(words) + ' و' + multi.group(2).strip()
+        return ''
+    out = []
+    for seg in [x.strip() for x in m.split(' / ') if x.strip()]:
+        mm = re.match(r'^(\d) Series Touring(?: \(([^)]*)\))?$', seg)
+        if mm:
+            out.append('الفئة %s تورينج%s' % (ORD_AR.get(int(mm.group(1)), ''), (' (%s)' % mm.group(2)) if mm.group(2) else ''))
+            continue
+        mm = re.match(r'^(\d) Series(?: \(([^)]*)\))?(?: (sedan|coupe|convertible))?$', seg, re.I)
+        if mm:
+            body = 'الفئة %s' % ORD_AR.get(int(mm.group(1)), '')
+            if mm.group(2):
+                body += ' (%s)' % mm.group(2)
+            if mm.group(3):
+                body += ' ' + {'sedan': 'سيدان', 'coupe': 'كوبيه', 'convertible': 'كابريو'}[mm.group(3).lower()]
+            out.append(body)
+            continue
+        return ''          # فيه جزء مش مترجم — نسيب الموديل كله لاتيني
+    return ' / '.join(out)
+
+
 def short_fit(text):
     """مكان التركيب المختصر = أول جزء قبل الشرطة"""
     t = (text or '').strip()
