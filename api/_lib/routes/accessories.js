@@ -27,6 +27,7 @@ import { ACC_CREDIT } from '../acc-credit.js';
 import { ACC_CORRECTIONS } from '../acc-corrections.js';
 import { ACC_ADDED } from '../acc-added.js';
 import { ACC_REMOVED } from '../acc-removed.js';
+import { applyAccPrices } from '../price-fill.js';
 
 const KEY_PRODUCTS = 'acc_products';
 const KEY_ORDERS = 'acc_orders';
@@ -168,7 +169,7 @@ const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 // روابط الصور: https أو مسار جوه الموقع (زي /assets/...)
 const urlOk = (v) => { const t = String(v || '').trim(); return /^https?:\/\//i.test(t) || /^\/[\w\-./]*\.(svg|png|jpe?g|webp|avif)$/i.test(t) ? t.slice(0, 600) : ''; };
 
-async function loadProducts() {
+async function loadProductsRaw() {
   const stored = await getKV(KEY_PRODUCTS, null);
   if (!Array.isArray(stored)) {
     const seed = applyRemovals(applyCorrections(applyFixes(SEED_PRODUCTS.map((p) => ({ ...p })))));
@@ -188,6 +189,14 @@ async function loadProducts() {
   await setKV(KEY_SEED_VERSION, SEED_VERSION);
   return next;
 }
+// 💲 تسعير الاكسسوارات اللي كانت من غير سعر: بيتطبّق على الليستة المقروءة مرة واحدة،
+//    وأي صف ليه سعر أكبر من صفر بيتخطى (القاعدة متطبّقة في price-fill.js).
+async function loadProducts() {
+  const list = await loadProductsRaw();
+  try { await applyAccPrices(list); } catch (e) { console.log('[price-fill] acc failed', e && e.message); }
+  return list;
+}
+
 const loadOrders = async () => (await getKV(KEY_ORDERS, null)) || [];
 const saveOrders = (list) => setKV(KEY_ORDERS, list);
 
