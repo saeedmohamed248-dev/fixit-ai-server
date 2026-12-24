@@ -12,7 +12,8 @@ const norm = (v) => String(v == null ? '' : v).trim().toLowerCase();
 // أي صف من غير brand_match = مش متأكد → مبيتطبقش.
 const brandOk = (rec, p) => {
   const bm = norm(rec && rec.brandMatch);
-  if (bm === 'exact') return true;
+  // type-match = نفس نوع القطعة والصورة من غير أي اسم براند أو لوجو أو علامة (اتأكد منها يدويًا)
+  if (bm === 'exact' || bm === 'type-match') return true;
   if (bm === 'oem-only' || bm === 'none') return !String((p && p.brand) || '').trim();
   return false;
 };

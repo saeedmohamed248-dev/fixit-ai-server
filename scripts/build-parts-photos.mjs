@@ -39,7 +39,7 @@ for (const line of rows) {
   const j = await r.json().catch(() => ({}));
   if (!j.secure_url) { skipped.push([sku, 'upload failed']); continue; }
   const bm = (cells[iBrand] || '').trim().toLowerCase();
-  if (!['exact', 'oem-only', 'none'].includes(bm)) { skipped.push([sku, 'bad brand_match: ' + (bm || '(empty)')]); continue; }
+  if (!['exact', 'type-match', 'oem-only', 'none'].includes(bm)) { skipped.push([sku, 'bad brand_match: ' + (bm || '(empty)')]); continue; }
   map[sku] = { image: j.secure_url, imageSource: (cells[iSrc] || cells[iImg] || '').trim(), brandMatch: bm };
   added++;
 }
