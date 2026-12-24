@@ -212,6 +212,13 @@ export const ACC_LISTINGS = {
     fitEn: "The engine bay: the brake fluid reservoir",
     gallery: [],
   },
+  'bmw-e30-ac-compressor-bracket': {
+    descriptionAr: "كتيفة بتركب في الموتور وتمسك كومبروسر التكييف Sanden في BMW E30.",
+    descriptionEn: "A bracket that fits the engine and holds the Sanden AC compressor on a BMW E30.",
+    fitAr: "الموتور - كومبروسر التكييف",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e30-ac-compressor-bracket/car-01.jpg", "/assets/acc/bmw-e30-ac-compressor-bracket/car-02.jpg"],
+  },
   'bmw-e30-bumper-clip': {
     descriptionAr: "كلبس بيركب في أكصدام BMW E30 ويمسكه في مكانه.",
     descriptionEn: "A clip that fits the bumper of a BMW E30 and holds it in place.",
@@ -282,6 +289,20 @@ export const ACC_LISTINGS = {
     fitEn: "The front bumper: the plugs that close the number plate holes on a late E30",
     gallery: [],
   },
+  'bmw-e30-front-grille': {
+    descriptionAr: "الشبكة الأمامية لـ BMW E30، بتركب في مقدمة العربية مكان الأصلية.",
+    descriptionEn: "The front grille for a BMW E30, fitting in place of the original.",
+    fitAr: "المقدمة - الشبكة",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e30-front-grille/car-01.jpg", "/assets/acc/bmw-e30-front-grille/car-02.jpg"],
+  },
+  'bmw-e30-headlight-aim-switch-bracket': {
+    descriptionAr: "كتيفة بتركب في التابلوه وتمسك مفتاح ضبط الفانوس في BMW E30.",
+    descriptionEn: "A bracket that fits the dashboard and holds the headlight aim switch on a BMW E30.",
+    fitAr: "التابلوه - مفتاح ضبط الفانوس",
+    fitEn: "",
+    gallery: [],
+  },
   'bmw-e30-rear-sun-shade-hook-pl556021': {
     descriptionAr: "كلابة ستارة الشمس الخلفية (الناحية الشمال) في BMW E30، بتركب في مكان الكلابة الأصلية.",
     descriptionEn: "The rear sun shade hook (left side) for a BMW E30, fitting the original hook position.",
@@ -302,6 +323,13 @@ export const ACC_LISTINGS = {
     fitAr: "الباب - الغطا الداخلي عند قاعدة المراية الجانبية",
     fitEn: "The door: the inner cover at the base of the side mirror",
     gallery: ["/assets/acc/bmw-e30-seitenspiegel-abdeckung-innen-cover-side-m-pl1673292/part-01.jpg", "/assets/acc/bmw-e30-seitenspiegel-abdeckung-innen-cover-side-m-pl1673292/02.jpg"],
+  },
+  'bmw-e30-strut-pin-nut-cap': {
+    descriptionAr: "غطا بيركب على صامولة المساعد الأمامي في BMW E30 ويغطيها.",
+    descriptionEn: "A cap that fits over the front strut pin nut on a BMW E30.",
+    fitAr: "حوض الموتور - المساعد الأمامي",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e30-strut-pin-nut-cap/car-01.jpg", "/assets/acc/bmw-e30-strut-pin-nut-cap/car-02.jpg"],
   },
   'bmw-e30-sunroof-motor-cover-pl206984': {
     descriptionAr: "غطا موتور فتحة السقف في BMW E30، بيغطي الموتور في السقف ويرجّع الشكل الأصلي.",
@@ -324,6 +352,13 @@ export const ACC_LISTINGS = {
     fitEn: "The bumper: the tow hook opening",
     gallery: ["/assets/acc/bmw-e30-tow-hook-cover/part-01.jpg", "/assets/acc/bmw-e30-tow-hook-cover/part-02.jpg"],
   },
+  'bmw-e30-valance-grille': {
+    descriptionAr: "شبكة بتركب في الفالنس تحت الأكصدام الأمامي في BMW E30.",
+    descriptionEn: "A grille that fits the valance under the front bumper of a BMW E30.",
+    fitAr: "الأكصدام الأمامي - الفالنس",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e30-valance-grille/car-01.jpg", "/assets/acc/bmw-e30-valance-grille/car-02.jpg"],
+  },
   'bmw-e30-wheel-wrench-holder-clip-pl508310': {
     descriptionAr: "كلبس بيمسك مفتاح العجل في الشنطة في BMW E30، بيركب في الخرم الأصلي وبيمسك المفتاح الأصلي كمان.",
     descriptionEn: "The clip that holds the wheel wrench in the boot of a BMW E30, fitting the original hole and holding the original wrench.",
@@ -336,6 +371,13 @@ export const ACC_LISTINGS = {
     descriptionEn: "A cap that fits the manual window handle on a BMW E30 and covers the screw.",
     fitAr: "الباب - دراع الزجاج",
     fitEn: "The door: the window handle",
+    gallery: [],
+  },
+  'bmw-e31-gear-lever-cover': {
+    descriptionAr: "غطا بيركب على دراع الفتيس في BMW E31.",
+    descriptionEn: "A cover that fits the gear lever on a BMW E31.",
+    fitAr: "الفتيس - الدراع",
+    fitEn: "",
     gallery: [],
   },
   'bmw-e34-breadbox-handle-pl1834573': {
@@ -534,6 +576,13 @@ export const ACC_LISTINGS = {
     fitEn: "The boot lid: the handle fixing",
     gallery: [],
   },
+  'bmw-e46-button-blind-cover': {
+    descriptionAr: "غطا بيركب في فتحة زرار فاضية في التابلوه في BMW E46.",
+    descriptionEn: "A cover that fits an empty switch opening in the dashboard of a BMW E46.",
+    fitAr: "التابلوه - فتحة زرار",
+    fitEn: "",
+    gallery: [],
+  },
   'bmw-e46-cargo-trim-cover-cap': {
     descriptionAr: "غطا بيركب في فرش الشنطة في BMW E46 Touring ويغطي فتحة التثبيت.",
     descriptionEn: "A cap that fits the boot trim on a BMW E46 Touring and covers the fixing opening.",
@@ -730,6 +779,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: [],
   },
+  'bmw-e46-tweeter-mounting-bracket': {
+    descriptionAr: "كتيفة بيركب فيها التويتر في الباب في BMW E46.",
+    descriptionEn: "A bracket that holds the door tweeter on a BMW E46.",
+    fitAr: "الباب - التويتر",
+    fitEn: "",
+    gallery: [],
+  },
   'bmw-e46-vent-repair-part': {
     descriptionAr: "قطعة بتركب في فتحة التهوية في BMW E46 وتصلح الريشة اللي بتتكسر.",
     descriptionEn: "A part that fits the air vent on a BMW E46 and repairs the louver that breaks.",
@@ -876,6 +932,13 @@ export const ACC_LISTINGS = {
     fitAr: "الكنسول الوسطاني - الغطا الخلفي",
     fitEn: "The centre console: the rear cover",
     gallery: ["/assets/acc/bmw-e92-e93-rear-console-slider/part-01.jpg", "/assets/acc/bmw-e92-e93-rear-console-slider/02.jpg"],
+  },
+  'bmw-e93-bumper-washer-cap': {
+    descriptionAr: "غطا بيركب مكان غسيل الفانوس في أكصدام M في BMW E93.",
+    descriptionEn: "A cover that fits the headlight washer position in the M bumper of a BMW E93.",
+    fitAr: "الأكصدام الأمامي - غسيل الفانوس",
+    fitEn: "",
+    gallery: [],
   },
   'bmw-e9x-bumper-tow-hook-cover': {
     descriptionAr: "غطا فتحة القطر في الأكصدام لـ BMW E90 وE91 وE92 وE93، بيركب في الفتحة بنفس المقاسات.",
