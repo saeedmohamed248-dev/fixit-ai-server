@@ -86,12 +86,33 @@ export const ACC_LISTINGS = {
     fitEn: "The centre console: the rail behind the gear lever",
     gallery: ["/assets/acc/bluetooth-remote-mount-for-mini-countryman-cooper--pl178229/part-01.jpg", "/assets/acc/bluetooth-remote-mount-for-mini-countryman-cooper--pl178229/02.jpg"],
   },
+  'bmw-2-series-magsafe-mount': {
+    descriptionAr: "حامل ماج سيف الفئة الثانية بيركب في الكنسول الوسطاني في BMW 2 Series.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: [],
+  },
   'bmw-3-e46-trunk-curtain-handle-bottom-part-pl777398': {
     descriptionAr: "الجزء السفلي من إيد ستارة الشنطة في BMW E46 تورينج. الجزء ده بيتكسر بسهولة لما تشد الإيد، والقطعة دي بتركب مكانه وترجع الإيد كاملة.",
     descriptionEn: "The bottom part of the boot curtain handle on a BMW E46 Touring. It snaps easily when the handle is pulled; this replaces it and makes the handle whole again.",
     fitAr: "الشنطة - الجزء السفلي من إيد ستارة الشنطة",
     fitEn: "The boot: the bottom part of the luggage curtain handle",
     gallery: ["/assets/acc/bmw-3-e46-trunk-curtain-handle-bottom-part-pl777398/part-01.jpg", "/assets/acc/bmw-3-e46-trunk-curtain-handle-bottom-part-pl777398/03.jpg"],
+  },
+  'bmw-3-series-magsafe-console-insert': {
+    descriptionAr: "إنسيرت كنسول ماج سيف الفئة الثالثة بيركب في الكنسول الوسطاني في BMW 3 Series.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-3-series-magsafe-console-insert/part-01.jpg", "/assets/acc/bmw-3-series-magsafe-console-insert/car-02.jpg"],
+  },
+  'bmw-active-tourer-armrest-tray': {
+    descriptionAr: "صينية مسند اليد Active Tourer بيركب في تخزين مسند اليد في BMW 2 Series Active Tourer.",
+    descriptionEn: "",
+    fitAr: "تخزين مسند اليد",
+    fitEn: "",
+    gallery: [],
   },
   'bmw-air-duct-hex-cover': {
     descriptionAr: "غطا مجرى الهوا بكود BMW 51747390255، بيركب بالكبس في مكانه.",
@@ -1227,6 +1248,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: [],
   },
+  'bmw-f10-f11-diff-bushing-insert': {
+    descriptionAr: "إنسيرت كاوتش الديفرنشيال F10/F11 بيركب في الشاسيه الخلفي - كرسي الديفرنشيال في BMW 5 Series.",
+    descriptionEn: "",
+    fitAr: "الشاسيه الخلفي - كرسي الديفرنشيال",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-f10-f11-diff-bushing-insert/part-01.jpg", "/assets/acc/bmw-f10-f11-diff-bushing-insert/car-02.jpg"],
+  },
   'bmw-f10-f11-door-handle-cover': {
     descriptionAr: "غطا بيركب في فتحة إيد فتح الباب من جوه في BMW الفئة الخامسة F10 وF11.",
     descriptionEn: "A cover that fits the interior door pull recess on a BMW 5 Series F10 and F11.",
@@ -1248,6 +1276,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: [],
   },
+  'bmw-f10-f11-phone-holder-anker': {
+    descriptionAr: "حامل موبايل Anker PowerWave F10/F11 بيركب في الكنسول الوسطاني في BMW 5 Series.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-f10-f11-phone-holder-anker/car-01.jpg", "/assets/acc/bmw-f10-f11-phone-holder-anker/car-02.jpg"],
+  },
   'bmw-f10-isofix-cover': {
     descriptionAr: "غطا إيزوفيكس F10 بيركب في الكنبة الخلفية - فتحات الإيزوفيكس في BMW 5 Series.",
     descriptionEn: "",
@@ -1261,6 +1296,13 @@ export const ACC_LISTINGS = {
     fitAr: "الكنسول الوسطاني - التخزين",
     fitEn: "",
     gallery: [],
+  },
+  'bmw-f10-phone-holder': {
+    descriptionAr: "حامل موبايل F10 بيركب في فتحة التهوية في التابلوه في BMW 5 Series.",
+    descriptionEn: "",
+    fitAr: "فتحة التهوية في التابلوه",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-f10-phone-holder/car-01.jpg", "/assets/acc/bmw-f10-phone-holder/car-02.jpg"],
   },
   'bmw-f11-speaker-door-cover': {
     descriptionAr: "غطا بيركب مكان سماعة الباب في BMW F11 ويغطي السماعة.",
@@ -1317,6 +1359,13 @@ export const ACC_LISTINGS = {
     fitAr: "فتحة التهوية في التابلوه",
     fitEn: "",
     gallery: ["/assets/acc/bmw-f20-f30-phone-mount-ball/car-01.jpg", "/assets/acc/bmw-f20-f30-phone-mount-ball/car-02.jpg"],
+  },
+  'bmw-f20-hatrack-eyelet': {
+    descriptionAr: "حلقة تثبيت الرف الخلفي F20 LCI بيركب في مكان تثبيت الرف الخلفي في BMW 1 Series.",
+    descriptionEn: "",
+    fitAr: "مكان تثبيت الرف الخلفي",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-f20-hatrack-eyelet/car-01.jpg", "/assets/acc/bmw-f20-hatrack-eyelet/part-02.jpg"],
   },
   'bmw-f20-key-holder': {
     descriptionAr: "حامل مفاتيح بيركب على الحيطة أو في الجراج وشكله مقدمة BMW F20.",
@@ -1822,6 +1871,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: [],
   },
+  'bmw-g30-g31-phone-holder': {
+    descriptionAr: "حامل موبايل G30/G31 بيركب في الكنسول الوسطاني في BMW 5 Series.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-g30-g31-phone-holder/car-01.jpg", "/assets/acc/bmw-g30-g31-phone-holder/car-02.jpg"],
+  },
   'bmw-g42-magnetic-phone-mount': {
     descriptionAr: "حامل موبايل مغناطيسي G42 بيركب في الكنسول الوسطاني في BMW 2 Series.",
     descriptionEn: "",
@@ -1955,6 +2011,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: [],
   },
+  'bmw-i3-iphone-dock': {
+    descriptionAr: "قاعدة آيفون i3 بيركب في الكنسول الوسطاني في BMW i3.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: [],
+  },
   'bmw-i3-iphone-holder': {
     descriptionAr: "حامل بيركب في الكنسول الوسطاني في BMW i3 ويمسك الآيفون.",
     descriptionEn: "",
@@ -1995,6 +2058,13 @@ export const ACC_LISTINGS = {
     descriptionEn: "A clip that pushes into the holes of the REX engine cover on a BMW i3. The author says it has not been tested, so fit it at your own risk.",
     fitAr: "غطا موتور REX - الكليبس اللي بيدخل في خروم الغطا",
     fitEn: "The REX engine cover: the clip that pushes into its holes",
+    gallery: [],
+  },
+  'bmw-i3-safedrive-magsafe': {
+    descriptionAr: "حامل ماج سيف على قاعدة SafeDrive i3 بيركب في التابلوه في BMW i3.",
+    descriptionEn: "",
+    fitAr: "التابلوه",
+    fitEn: "",
     gallery: [],
   },
   'bmw-i3-safedrive-magsafe-mount': {
@@ -2060,6 +2130,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: ["/assets/acc/bmw-i4-console-gridfinity-organizer/car-01.jpg", "/assets/acc/bmw-i4-console-gridfinity-organizer/part-02.jpg"],
   },
+  'bmw-i4-console-organizer': {
+    descriptionAr: "منظم كنسول i4 بيركب في الكنسول الوسطاني في BMW i4.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-i4-console-organizer/car-01.jpg", "/assets/acc/bmw-i4-console-organizer/part-02.jpg"],
+  },
   'bmw-i4-console-tray': {
     descriptionAr: "صينية كنسول i4 بيركب في الكنسول الوسطاني في BMW i4.",
     descriptionEn: "",
@@ -2073,6 +2150,13 @@ export const ACC_LISTINGS = {
     fitAr: "تريم التابلوه",
     fitEn: "",
     gallery: ["/assets/acc/bmw-i4-i5-phone-ram-mount/car-01.jpg", "/assets/acc/bmw-i4-i5-phone-ram-mount/car-02.jpg"],
+  },
+  'bmw-i4-phone-frame': {
+    descriptionAr: "إطار موبايل للشحن الحثي i4 بيركب في صينية الشحن في الكنسول الوسطاني في BMW i4.",
+    descriptionEn: "",
+    fitAr: "صينية الشحن في الكنسول الوسطاني",
+    fitEn: "",
+    gallery: [],
   },
   'bmw-i4-rear-console-tray': {
     descriptionAr: "صينية الكنسول الخلفي i4 بيركب في الكنسول الخلفي في BMW i4.",
@@ -2088,12 +2172,26 @@ export const ACC_LISTINGS = {
     fitEn: "The engine: the rubber mounting that holds the idle control valve",
     gallery: [],
   },
+  'bmw-ix-magsafe-holder': {
+    descriptionAr: "حامل ماج سيف iX بيركب في الكنسول الوسطاني في BMW iX.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-ix-magsafe-holder/part-01.jpg", "/assets/acc/bmw-ix-magsafe-holder/part-02.jpg"],
+  },
   'bmw-ix-magsafe-mount': {
     descriptionAr: "حامل ماج سيف iX بيركب في الكنسول الوسطاني في BMW iX.",
     descriptionEn: "",
     fitAr: "الكنسول الوسطاني",
     fitEn: "",
     gallery: ["/assets/acc/bmw-ix-magsafe-mount/car-01.jpg", "/assets/acc/bmw-ix-magsafe-mount/part-02.jpg"],
+  },
+  'bmw-ix-magsafe-mount-cable': {
+    descriptionAr: "حامل ماج سيف بتنظيم كابل iX بيركب في التابلوه في BMW iX.",
+    descriptionEn: "",
+    fitAr: "التابلوه",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-ix-magsafe-mount-cable/car-01.jpg", "/assets/acc/bmw-ix-magsafe-mount-cable/part-02.jpg"],
   },
   'bmw-ix-magsafe-mount-sizes': {
     descriptionAr: "حامل ماج سيف iX بمقاسات ٦٤ و٦٠ و٥٥ مم بيركب في الكنسول الوسطاني في BMW iX.",
@@ -2248,6 +2346,13 @@ export const ACC_LISTINGS = {
     fitAr: "الأكصدام الخلفي - الفتحة",
     fitEn: "The rear bumper: the opening",
     gallery: ["/assets/acc/bmw-x1-e84-rear-bumper-cover/part-01.jpg", "/assets/acc/bmw-x1-e84-rear-bumper-cover/car-01.jpg"],
+  },
+  'bmw-x1-magsafe-cupholder': {
+    descriptionAr: "حامل ماج سيف في حامل الكوباية X1/iX1 بيركب في حامل الكوباية في الكنسول الوسطاني في BMW X1.",
+    descriptionEn: "",
+    fitAr: "حامل الكوباية في الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-x1-magsafe-cupholder/car-01.jpg", "/assets/acc/bmw-x1-magsafe-cupholder/car-02.jpg"],
   },
   'bmw-x1-magsafe-phone-holder': {
     descriptionAr: "حامل ماج سيف بيركب على التابلوه في BMW X1.",
@@ -3257,12 +3362,40 @@ export const ACC_LISTINGS = {
     fitEn: "The centre console: the cup holder",
     gallery: ["/assets/acc/mini-cooper-cup-holder-insert/part-01.jpg", "/assets/acc/mini-cooper-cup-holder-insert/car-01.jpg"],
   },
+  'mini-cooper-cupholder': {
+    descriptionAr: "حامل كوباية MINI Cooper بيركب في الكنسول الوسطاني في MINI Cooper.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: [],
+  },
+  'mini-cooper-cupholder-hinge': {
+    descriptionAr: "مفصلة حامل الكوباية MINI Cooper بيركب في دراع حامل الكوباية في MINI Cooper.",
+    descriptionEn: "",
+    fitAr: "دراع حامل الكوباية",
+    fitEn: "",
+    gallery: ["/assets/acc/mini-cooper-cupholder-hinge/part-01.jpg", "/assets/acc/mini-cooper-cupholder-hinge/part-02.jpg"],
+  },
+  'mini-cooper-dash-mount': {
+    descriptionAr: "حامل على التابلوه MagicMount MINI Cooper بيركب في التابلوه في MINI Cooper.",
+    descriptionEn: "",
+    fitAr: "التابلوه",
+    fitEn: "",
+    gallery: [],
+  },
   'mini-cooper-lock-grommet-pl436942': {
     descriptionAr: "كاوتشة بتركب حوالين زرار الكالون في فرش باب MINI Cooper. الأصلية بتقع والزرار يبقى مكشوف؛ دي بتركب في نفس الخرم، وممكن تحتاج تكبّر الخرم شوية. الخامة PETG.",
     descriptionEn: "The grommet that sits around the lock button in the door trim of a MINI Cooper. The original falls out and leaves the button bare; this fits the same hole, though you may need to open it up slightly. It is PETG.",
     fitAr: "الباب - الكاوتشة اللي حوالين زرار الكالون في فرش الباب",
     fitEn: "The door: the grommet around the lock button in the door trim",
     gallery: [],
+  },
+  'mini-cooper-phone-bottle-mount': {
+    descriptionAr: "حامل موبايل وازازة MINI Cooper بيركب في الكنسول الوسطاني في MINI Cooper.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/mini-cooper-phone-bottle-mount/car-01.jpg", "/assets/acc/mini-cooper-phone-bottle-mount/car-02.jpg"],
   },
   'mini-cooper-powersteering-pump-control-plug-pl1586941': {
     descriptionAr: "فيشة بتركب على منفذ التحكم في طرمبة الدركسيون الكهربا في MINI من 2002 لـ2008. بتخليك تشغل الطرمبة وانت بره العربية: الطرف 1 على 12 فولت ونبضة على الطرف 2 عشان تبدأ.",
@@ -3340,6 +3473,13 @@ export const ACC_LISTINGS = {
     fitAr: "الكنسول الوسطاني - قدام الفتيس",
     fitEn: "",
     gallery: ["/assets/acc/mini-f55-f56-f57-magsafe-pad/car-01.jpg", "/assets/acc/mini-f55-f56-f57-magsafe-pad/car-02.jpg"],
+  },
+  'mini-f56-armrest-blanking-plug': {
+    descriptionAr: "سدادة مسند اليد F56 بيركب في مسند اليد في MINI Cooper.",
+    descriptionEn: "",
+    fitAr: "مسند اليد",
+    fitEn: "",
+    gallery: ["/assets/acc/mini-f56-armrest-blanking-plug/car-01.jpg", "/assets/acc/mini-f56-armrest-blanking-plug/car-02.jpg"],
   },
   'mini-f56-armrest-kit': {
     descriptionAr: "طقم إنسيرت مسند اليد F56 بيركب في تخزين مسند اليد في MINI Cooper.",
@@ -3502,6 +3642,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: [],
   },
+  'mini-r50-cupholder-extension': {
+    descriptionAr: "مطول حامل الكوباية R50 بيركب في حامل الكوباية في الكنسول الوسطاني في MINI Cooper.",
+    descriptionEn: "",
+    fitAr: "حامل الكوباية في الكنسول الوسطاني",
+    fitEn: "",
+    gallery: [],
+  },
   'mini-r50-r52-battery-case-bracket': {
     descriptionAr: "كتيفة بتمسك علبة البطارية في حوض الموتور في MINI R50 وR52.",
     descriptionEn: "A bracket that holds the battery case in the engine bay of a MINI R50 and R52.",
@@ -3515,6 +3662,13 @@ export const ACC_LISTINGS = {
     fitAr: "الأكصدام الأمامي - فتحة كشاف الشبورة",
     fitEn: "",
     gallery: ["/assets/acc/mini-r50-r52-fog-lamp-tube-cover/car-01.jpg", "/assets/acc/mini-r50-r52-fog-lamp-tube-cover/car-02.jpg"],
+  },
+  'mini-r50-r52-r53-cupholders': {
+    descriptionAr: "حاملات كوباية R50/R52/R53 بيركب في الكنسول الوسطاني في MINI Cooper.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/mini-r50-r52-r53-cupholders/car-01.jpg", "/assets/acc/mini-r50-r52-r53-cupholders/car-02.jpg"],
   },
   'mini-r50-r52-r53-headlight-cap': {
     descriptionAr: "غطا بيركب على ضهر الفانوس ويقفل فتحة اللمبة في MINI من R50 لـ R53.",
@@ -3635,6 +3789,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: ["/assets/acc/mini-r53-cupholder/car-01.jpg", "/assets/acc/mini-r53-cupholder/car-02.jpg"],
   },
+  'mini-r53-phone-holder-screen': {
+    descriptionAr: "حامل موبايل عند الشاشة R53 بيركب في العداد الوسطاني في MINI Cooper S.",
+    descriptionEn: "",
+    fitAr: "العداد الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/mini-r53-phone-holder-screen/car-01.jpg", "/assets/acc/mini-r53-phone-holder-screen/car-02.jpg"],
+  },
   'mini-r53-power-steering-fan-grille': {
     descriptionAr: "شبكة بتركب على مروحة تبريد طرمبة الدركسيون في MINI Cooper S R53.",
     descriptionEn: "A grille that fits the power steering pump cooling fan on a MINI Cooper S R53.",
@@ -3683,6 +3844,13 @@ export const ACC_LISTINGS = {
     fitAr: "الشنطة - إيد الفتح",
     fitEn: "",
     gallery: ["/assets/acc/mini-r56-boot-handle/part-01.jpg", "/assets/acc/mini-r56-boot-handle/part-02.jpg"],
+  },
+  'mini-r56-bottle-holder': {
+    descriptionAr: "حامل ازازة R56 بيركب في الكنسول الوسطاني في MINI Cooper S.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/mini-r56-bottle-holder/part-01.jpg", "/assets/acc/mini-r56-bottle-holder/part-02.jpg"],
   },
   'mini-r56-carplay-tablet-mount': {
     descriptionAr: "حامل تابلت كار بلاي R56 بيركب في التابلوه في MINI Cooper.",
@@ -3768,6 +3936,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: ["/assets/acc/mini-r56-r57-phone-holder/car-01.jpg", "/assets/acc/mini-r56-r57-phone-holder/car-02.jpg"],
   },
+  'mini-r56-r57-usb-c-charger': {
+    descriptionAr: "شاحن USB-C مزدوج R56/R57 بيركب في الكنسول الوسطاني في MINI Cooper.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/mini-r56-r57-usb-c-charger/car-01.jpg", "/assets/acc/mini-r56-r57-usb-c-charger/car-02.jpg"],
+  },
   'mini-r56-rally-lamp-cover': {
     descriptionAr: "غطا بيركب على بيت كشاف الرالي في MINI Cooper R56 ويقفله.",
     descriptionEn: "A cover that fits the rally lamp housing on a MINI Cooper R56 and closes it.",
@@ -3795,6 +3970,13 @@ export const ACC_LISTINGS = {
     fitAr: "الفتيس - المقبض",
     fitEn: "",
     gallery: [],
+  },
+  'mini-r56-speaker-cover-plug': {
+    descriptionAr: "سدادة فتحة سماعة الباب R56 بيركب في فتحة السماعة في الباب في MINI Cooper.",
+    descriptionEn: "",
+    fitAr: "فتحة السماعة في الباب",
+    fitEn: "",
+    gallery: ["/assets/acc/mini-r56-speaker-cover-plug/car-01.jpg", "/assets/acc/mini-r56-speaker-cover-plug/part-02.jpg"],
   },
   'mini-r56-stereo-storage-pocket': {
     descriptionAr: "جيب بيركب في الكنسول الوسطاني تحت الكاسيت في MINI R56.",
