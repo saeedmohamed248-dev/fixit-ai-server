@@ -5287,13 +5287,6 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: [],
   },
-  'bmw-ix1-u11-cupholder-insert': {
-    descriptionAr: "حامل كوبايتين iX1 U11 بيركب في حامل الكوباية في الكنسول الوسطاني في BMW X1 وiX1.",
-    descriptionEn: "",
-    fitAr: "حامل الكوباية في الكنسول الوسطاني",
-    fitEn: "",
-    gallery: [],
-  },
   'bmw-i3-trash-bin': {
     descriptionAr: "سلة مهملات i3 بتركب في جيب الباب في BMW i3.",
     descriptionEn: "",

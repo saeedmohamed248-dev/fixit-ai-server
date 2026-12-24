@@ -747,7 +747,6 @@ export const ACC_FIXES = {
   'bmw-i4-magsafe-charger': {"carMake": "BMW", "carModel": "i4", "chassis": ["G26"], "fitLocation": "الكنسول الوسطاني"},
   'bmw-x1-u11-console-organizer': {"carMake": "BMW", "carModel": "X1", "chassis": ["U11"], "fitLocation": "الكنسول الوسطاني"},
   'bmw-ix-lightning-charger-mount': {"carMake": "BMW", "carModel": "iX", "chassis": ["I15"], "fitLocation": "الكنسول الوسطاني"},
-  'bmw-ix1-u11-cupholder-insert': {"carMake": "BMW", "carModel": "X1 / iX1", "chassis": ["U11"], "fitLocation": "حامل الكوباية في الكنسول الوسطاني"},
   'bmw-i3-trash-bin': {"carMake": "BMW", "carModel": "i3", "chassis": ["I01"], "fitLocation": "جيب الباب"},
   'mini-cooper-ultragauge-mount': {"carMake": "MINI", "carModel": "Cooper", "fitLocation": "التابلوه"},
   'bmw-i5-saphe-pro-holder': {"carMake": "BMW", "carModel": "5 Series", "fitLocation": "التابلوه"},

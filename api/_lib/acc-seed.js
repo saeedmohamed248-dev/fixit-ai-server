@@ -20655,33 +20655,6 @@ export const ACC_SEED = [
     "createdAt": "2026-12-24T00:00:00.000Z"
   },
   {
-    "id": "bmw-ix1-u11-cupholder-insert",
-    "name": "حامل كوبايتين iX1 U11",
-    "nameEn": "iX1 U11 cup holder insert",
-    "carMake": "BMW",
-    "carModel": "X1 / iX1",
-    "chassis": [
-      "U11"
-    ],
-    "yearFrom": null,
-    "yearTo": null,
-    "oem": "",
-    "price": 0,
-    "description": "حامل كوبايتين iX1 U11 بيركب في حامل الكوباية في الكنسول الوسطاني في BMW X1 وiX1.",
-    "fitLocation": "حامل الكوباية في الكنسول الوسطاني",
-    "sizeMm": "",
-    "condition": "",
-    "material": "",
-    "imagePrinted": "/assets/acc/bmw-ix1-u11-cupholder-insert/part-01.jpg",
-    "imageInPlace": "",
-    "sourceUrl": "https://www.thingiverse.com/thing:6404698",
-    "madeToOrder": false,
-    "active": true,
-    "demo": false,
-    "sort": 1245,
-    "createdAt": "2026-12-24T00:00:00.000Z"
-  },
-  {
     "id": "bmw-i3-trash-bin",
     "name": "سلة مهملات i3",
     "nameEn": "i3 trash bin",

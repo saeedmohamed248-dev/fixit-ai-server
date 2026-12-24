@@ -143,7 +143,11 @@
     // 🚗 سطر «بتتركّب على»: كل أكواد الشاسيه المخزّنة للقطعة، والقطعة العامة ليها شارة واضحة
     function fitsLine(p) {
       const codes = (p.chassis || []).map((c) => String(c).trim()).filter(Boolean);
-      if (!codes.length) return `<span class="acc-gen-badge">${L('بيتركّب على موديلات كتير', 'Fits many models')}</span>`;
+      if (!codes.length) {
+        // الشارة بتظهر بس لو القطعة مش محددة موديل ولا شاسيه — لو فيه موديل مكتوب، مفيش شارة
+        const mdl = String(p.carModel || '').trim();
+        return mdl ? '' : `<span class="acc-gen-badge">${L('بيتركّب على موديلات كتير', 'Fits many models')}</span>`;
+      }
       const q = String(accQuery || '').toUpperCase();
       const chip = (c) => `<span${q && String(c).toUpperCase().indexOf(q) === 0 ? ' class="hit"' : ''}>${esc(c)}</span>`;
       return `<span class="acc-fits"><span class="acc-fitlbl">${L('بتتركّب على', 'Fits')}</span><span class="acc-models">${codes.map(chip).join('')}</span></span>`;
