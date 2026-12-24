@@ -24,12 +24,13 @@ import { ACC_SEED, ACC_NAME_FIX } from '../acc-seed.js';
 import { ACC_LISTINGS } from '../acc-listings.js';
 import { ACC_FIXES } from '../acc-fixes.js';
 import { ACC_CORRECTIONS } from '../acc-corrections.js';
+import { ACC_REMOVED } from '../acc-removed.js';
 
 const KEY_PRODUCTS = 'acc_products';
 const KEY_ORDERS = 'acc_orders';
 const KEY_SETTINGS = 'acc_settings';
 const KEY_SEED_VERSION = 'acc_seed_version';
-const SEED_VERSION = 9; // ١ = أول ١٨٢ قطعة، ٢ = +١١٢ قطعة جديدة، ٣ = تصحيح الأسماء المكررة، ٤ = تصحيحات بيانات الدفعة الأولى، ٥ = تصحيحات الأسماء والسنوات والشاسيه ومكان التركيب من ملفات صاحب الموقع، ٦ = صور بطاقة الشبكة تطابق صورة الجاليري، ٧ = تصحيحات الدفعة الرابعة (أسماء ومكان تركيب) + مكان التركيب الناقص من ملفات الدفعات، ٨ = تصحيحات الدفعة الخامسة (مكان تركيب وشاسيه وأسماء)، ٩ = تصحيحات الدفعة السادسة
+const SEED_VERSION = 10; // ١ = أول ١٨٢ قطعة، ٢ = +١١٢ قطعة جديدة، ٣ = تصحيح الأسماء المكررة، ٤ = تصحيحات بيانات الدفعة الأولى، ٥ = تصحيحات الأسماء والسنوات والشاسيه ومكان التركيب من ملفات صاحب الموقع، ٦ = صور بطاقة الشبكة تطابق صورة الجاليري، ٧ = تصحيحات الدفعة الرابعة (أسماء ومكان تركيب) + مكان التركيب الناقص من ملفات الدفعات، ٨ = تصحيحات الدفعة الخامسة (مكان تركيب وشاسيه وأسماء)، ٩ = تصحيحات الدفعة السادسة، ١٠ = تصحيحات وصور الدفعة السابعة + شيل القطعة المكررة
 const PROOF_PREFIX = 'accproof:';
 
 // 🏦 الدفع انستاباي بس — بيانات الحساب بتتغيّر من اللوحة (بتتجيب أول مرة من js/config.js)
@@ -152,6 +153,10 @@ const applyCorrections = (list) => {
   });
 };
 
+// 🗑️ القطع المشالة نهائياً (acc-removed.js) — الصف بيتشال من البيانات، مش بيتخفي
+const REMOVED = new Set(Array.isArray(ACC_REMOVED) ? ACC_REMOVED : []);
+const applyRemovals = (list) => (REMOVED.size ? list.filter((p) => p && !REMOVED.has(p.id)) : list);
+
 /* ---------------- أدوات ---------------- */
 const toLatin = (x) => String(x || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const normPhone = (x) => { let d = toLatin(x).replace(/\D/g, ''); if (/^20(1\d{9})$/.test(d)) d = '0' + d.slice(2); if (/^1\d{9}$/.test(d)) d = '0' + d; return d; };
@@ -164,7 +169,7 @@ const urlOk = (v) => { const t = String(v || '').trim(); return /^https?:\/\//i.
 async function loadProducts() {
   const stored = await getKV(KEY_PRODUCTS, null);
   if (!Array.isArray(stored)) {
-    const seed = applyCorrections(applyFixes(SEED_PRODUCTS.map((p) => ({ ...p }))));
+    const seed = applyRemovals(applyCorrections(applyFixes(SEED_PRODUCTS.map((p) => ({ ...p })))));
     await setKV(KEY_PRODUCTS, seed);
     await setKV(KEY_SEED_VERSION, SEED_VERSION);
     return seed;
@@ -176,7 +181,7 @@ async function loadProducts() {
   const added = SEED_PRODUCTS.filter((p) => p && !have.has(p.id)).map((p) => ({ ...p }));
   const merged = added.length ? stored.concat(added) : stored;
   // v3: الأسماء المكررة، v4: تصحيحات الدفعة الأولى، v5: تصحيحات الأسماء والسنوات، v6: صور بطاقة الشبكة — بتتكتب مرة واحدة في قاعدة البيانات
-  const next = applyCorrections(applyFixes(applyNameFix(merged)));
+  const next = applyRemovals(applyCorrections(applyFixes(applyNameFix(merged))));
   await setKV(KEY_PRODUCTS, next);
   await setKV(KEY_SEED_VERSION, SEED_VERSION);
   return next;

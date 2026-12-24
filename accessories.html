@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#101828">
   <link rel="canonical" href="https://fixitauto.parts/accessories.html">
   <link rel="stylesheet" href="/css/style.css?v=20261223a">
-  <link rel="stylesheet" href="/css/acc.css?v=20261224c">
+  <link rel="stylesheet" href="/css/acc.css?v=20261224d">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -60,7 +60,16 @@
           <h2 id="list-title">القطع المتاحة</h2>
           <a href="/shop.html" id="list-alt">قطع الغيار العادية ←</a>
         </div>
-        <div class="acc-filter" id="acc-filter"></div>
+        <div class="acc-fbar" id="acc-fbar">
+          <button type="button" class="acc-ftoggle" id="acc-ftoggle" aria-expanded="false" aria-controls="acc-filter">
+            <span class="acc-ficon" aria-hidden="true">⚙️</span>
+            <span class="acc-ftxt" id="acc-ftxt">الفلاتر</span>
+            <span class="acc-fcur" id="acc-fcur">كل الموديلات</span>
+            <span class="acc-fchev" aria-hidden="true">⌄</span>
+          </button>
+          <div class="acc-filter" id="acc-filter"></div>
+        </div>
+        <div class="acc-fbackdrop" id="acc-fbackdrop" hidden></div>
         <div class="acc-grid" id="cards"><div class="spinner">جاري التحميل...</div></div>
         <div class="acc-more-wrap"><button class="btn btn-outline" id="acc-more" style="display:none;"></button></div>
       </div>
@@ -161,6 +170,20 @@
     const PAGE = 24;
     let accAll = [], accModel = '', accShown = PAGE;
     const accBar = document.getElementById('acc-filter');
+    const accFbar = document.getElementById('acc-fbar');
+    const accFtoggle = document.getElementById('acc-ftoggle');
+    const accFcur = document.getElementById('acc-fcur');
+    const accFback = document.getElementById('acc-fbackdrop');
+    // 📱 على الموبايل الفلاتر مقفولة افتراضيًا: صف واحد فيه «الفلاتر» + الموديل المختار
+    function setFiltersOpen(open) {
+      if (!accFbar) return;
+      accFbar.classList.toggle('open', !!open);
+      if (accFtoggle) accFtoggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (accFback) accFback.hidden = !open;
+    }
+    if (accFtoggle) accFtoggle.addEventListener('click', () => setFiltersOpen(!accFbar.classList.contains('open')));
+    if (accFback) accFback.addEventListener('click', () => setFiltersOpen(false));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setFiltersOpen(false); });
 
     function modelOf(p) { const m = LANG === 'en' ? p.carModel : (p.modelAr || p.carModel); return String(m || '').trim() || '—'; }
 
@@ -172,8 +195,11 @@
       const chip = (key, label, n) => `<button class="acc-chip${accModel === key ? ' on' : ''}" data-model="${esc(key)}"><bdi>${esc(label)}</bdi> <b>${n}</b></button>`;
       accBar.innerHTML = chip('', L('كل الموديلات', 'All models'), accAll.length)
         + models.map((m) => chip(m, m, counts[m])).join('');
+      const ftxt = document.getElementById('acc-ftxt');
+      if (ftxt) ftxt.textContent = L('الفلاتر', 'Filters');
+      if (accFcur) accFcur.textContent = accModel || L('كل الموديلات', 'All models');
       accBar.querySelectorAll('[data-model]').forEach((b) => b.addEventListener('click', () => {
-        accModel = b.dataset.model; accShown = PAGE; drawBar(); drawCards();
+        accModel = b.dataset.model; accShown = PAGE; drawBar(); drawCards(); setFiltersOpen(false);
       }));
     }
 

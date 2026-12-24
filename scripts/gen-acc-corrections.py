@@ -38,6 +38,12 @@ NUMERIC = {'yearFrom', 'yearTo', 'price'}
 # ✋ تصحيحات مش جاية من ملف — صور البطاقة في الشبكة لازم تطابق صورة الجاليري الأولى
 # (الصورة القديمة اللي كانت مربوطة بالصف هي نفسها صورة تانية أو ملهاش علاقة بالقطعة)
 EXTRA_CORRECTIONS = {
+    # ✋ قرار صاحب الموقع: الهوك ده للكوبيه E92 بس. المصدر بيتكلم عن الكوبيه،
+    #    والتركيب غير المؤكد أسوأ من نطاق أضيق — فالشاسيه واسم الموديل على E92.
+    'e92-seat-belt-presenter-extension-hook': {
+        'chassis': ['E92'],
+        'carModel': '3 Series Coupe (E92)',
+    },
     'e60-e61-trailer-socket-mounting-bracket': {
         'imagePrinted': '/assets/acc/e60-e61-trailer-socket-mounting-bracket/01.jpg',
     },

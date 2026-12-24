@@ -20,6 +20,16 @@ except Exception:          # لو PIL مش موجود، بنكتفي بتطاب�
     Image = None
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REMOVED_JS = os.path.join(ROOT, 'api', '_lib', 'acc-removed.js')
+
+
+def removed_slugs():
+    """القطع المشالة نهائياً (acc-removed.js) — مش بتتولد لها صفحات ولا صور"""
+    try:
+        src = open(REMOVED_JS, encoding='utf-8').read()
+        return set(re.findall(r"'([^']+)'", src))
+    except Exception:
+        return set()
 ASSETS = os.path.join(ROOT, 'assets', 'acc')
 OUT = os.path.join(ROOT, 'api', '_lib', 'acc-listings.js')
 OUT_FIX = os.path.join(ROOT, 'api', '_lib', 'acc-fixes.js')
@@ -258,8 +268,10 @@ BANNED_PHRASES = [
     ('قطعة بديلة للأصلية', 'قطعة بتركب في مكان القطعة الأصلية'),
     ('مش قطعة أصلية', ''),
     ('مش أصلية', ''),
+    ('بديل مؤقت للقطعة رقم', 'بيركب مكان القطعة رقم'),
     ('بديل للقطعة رقم', 'بيركب مكان القطعة رقم'),
     ('بديل للقطعة', 'بيركب مكان القطعة'),
+    ('غطا بديل لمواسير', 'غطا لمواسير'),
     ('وده بديل بيمسكها', 'وده بيمسكها'),
     ('وده بديل بيدخل', 'وده بيدخل'),
     ('وده بديل بيركب', 'وده بيركب'),
@@ -269,10 +281,39 @@ BANNED_PHRASES = [
     ('ده بديل بيركب', 'ده بيركب'),
 ]
 
+# 🚫 نفس القواعد على النص الإنجليزي: مفيش طباعة/طابعة، ولا مقارنة بسعر الوكيل، ولا «نسخة من الأصل»
+EN_PHRASES = [
+    ('and this is a copy of the original shape and curve that presses back into place.',
+     'and this has the same shape and curve and presses back into place.'),
+    ('The original breaks or goes missing and costs a lot from the dealer; this fits in its place',
+     'The original breaks or goes missing; this fits in its place'),
+    ('Print it in PETG.', 'It is PETG.'),
+    ('Print it in ASA so it takes the sun.', 'It is ASA so it takes the sun.'),
+    ('After printing, drill the centre hole with a 7.5 mm bit halfway from the visible side.',
+     'The centre hole takes a 7.5 mm bit, drilled halfway from the visible side.'),
+    ('of a BMW Z3, an exact copy of the factory part.', 'of a BMW Z3.'),
+    ('and this fits the opening and closes it without paying dealer prices.',
+     'and this fits the opening and closes it.'),
+    ('so check yours before printing.', 'so check yours before fitting.'),
+    ('on a BMW E90 xDrive, printed in TPU.', 'on a BMW E90 xDrive, in TPU.'),
+    ('so you print the one that matches your car.', 'so pick the one that matches your car.'),
+]
+
+# 🚫 كلام عن الطباعة/الطابعة/3D ممنوع على العميل — بنسيب الخامة نفسها وبس
+PRINT_PHRASES = [
+    ('ريش الفتحة. بيتطبع بـ PETG.', 'ريش الفتحة، والخامة PETG.'),
+    ('xDrive، بتتطبع TPU.', 'xDrive، الخامة TPU.'),
+    ('تغطيه تاني. تتطبع بـ ASA عشان تستحمل الشمس.', 'تغطيه تاني، والخامة ASA عشان تستحمل الشمس.'),
+]
+
 # 🚫 جُمل مقارنة بسعر الوكيل/التوكيل: بتتشال خالص (صاحب الموقع طلب كوبي بأقل حاجة ومفيش مقارنات)
 PRICE_CLAIMS = [
     ('من غير ما تدفع تمن واحد من الوكالة', ''),
     ('من غير ما تدفع تمن الوكالة', ''),
+    ('وسعره في التوكيل غالي', ''),
+    ('وسعره في الوكالة غالي', ''),
+    ('وسعرها في التوكيل غالي', ''),
+    ('وسعرها في الوكالة غالي', ''),
     ('وسعره عند التوكيل غالي', ''),
     ('وسعره عند الوكالة غالي', ''),
     ('وسعرها عند التوكيل غالي', ''),
@@ -285,6 +326,9 @@ def strip_price_claims(text):
     if not t:
         return ''
     for bad, good in PRICE_CLAIMS:
+        if bad in t:
+            t = t.replace(bad, good)
+    for bad, good in PRINT_PHRASES:
         if bad in t:
             t = t.replace(bad, good)
     t = re.sub(r'\s*و\s*\.', '.', t)
@@ -309,8 +353,23 @@ def sanitize_ar(text):
     return t
 
 
+def sanitize_en(text):
+    t = (text or '').strip()
+    if not t:
+        return ''
+    for bad, good in EN_PHRASES:
+        if bad in t:
+            t = t.replace(bad, good)
+    return t
+
+
+def assert_clean_en(slug, text):
+    if re.search(r'\bprint(ed|er|ing)?\b|3D|dealer|agency price|copy of the original|exact copy', text or '', re.I):
+        raise SystemExit('نص إنجليزي ممنوع لسه موجود في %s: %s' % (slug, text[:120]))
+
+
 def assert_clean(slug, text):
-    if re.search(r'بديل|بديلة|بدائل|مش أصلية', text or ''):
+    if re.search(r'بديل|بديلة|بدائل|مش أصلية|تطبع|يتطبع|بيتطبع|طباعة|مطبوع|برينتر|3D', text or ''):
         raise SystemExit('نص ممنوع لسه موجود في %s: %s' % (slug, text[:120]))
 
 
@@ -325,11 +384,12 @@ def chassis_list(text):
 
 def main(paths):
     texts, photos, fixes = {}, {}, {}
+    gone = removed_slugs()
     for path in paths:
         with open(path, encoding='utf-8-sig', newline='') as fh:
             for i, r in enumerate(csv.DictReader(fh)):
                 slug = (r.get('slug') or r.get('id') or '').strip()
-                if not slug:
+                if not slug or slug in gone:
                     continue
                 fit_ar = (r.get('fit_location_ar') or '').strip()
                 fit_en = (r.get('fit_location_en') or '').strip()
@@ -351,11 +411,15 @@ def main(paths):
                     f_ar = '' if blank_fit else strip_price_claims(sanitize_ar(fit_ar))
                     assert_clean(slug, d_ar)
                     assert_clean(slug, f_ar)
+                    d_en = sanitize_en(r.get('description_en'))
+                    f_en = '' if blank_fit else sanitize_en(fit_en)
+                    assert_clean_en(slug, d_en)
+                    assert_clean_en(slug, f_en)
                     texts[slug] = {
                         'descriptionAr': d_ar,
-                        'descriptionEn': (r.get('description_en') or '').strip(),
+                        'descriptionEn': d_en,
                         'fitAr': f_ar,
-                        'fitEn': '' if blank_fit else fit_en,
+                        'fitEn': f_en,
                     }
 
                 # 🛠️ تصحيحات الصف المخزّن
