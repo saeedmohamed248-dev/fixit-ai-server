@@ -29,7 +29,7 @@ const KEY_PRODUCTS = 'acc_products';
 const KEY_ORDERS = 'acc_orders';
 const KEY_SETTINGS = 'acc_settings';
 const KEY_SEED_VERSION = 'acc_seed_version';
-const SEED_VERSION = 5; // ١ = أول ١٨٢ قطعة، ٢ = +١١٢ قطعة جديدة، ٣ = تصحيح الأسماء المكررة، ٤ = تصحيحات بيانات الدفعة الأولى، ٥ = تصحيحات الأسماء والسنوات والشاسيه ومكان التركيب من ملفات صاحب الموقع
+const SEED_VERSION = 6; // ١ = أول ١٨٢ قطعة، ٢ = +١١٢ قطعة جديدة، ٣ = تصحيح الأسماء المكررة، ٤ = تصحيحات بيانات الدفعة الأولى، ٥ = تصحيحات الأسماء والسنوات والشاسيه ومكان التركيب من ملفات صاحب الموقع، ٦ = صور بطاقة الشبكة تطابق صورة الجاليري
 const PROOF_PREFIX = 'accproof:';
 
 // 🏦 الدفع انستاباي بس — بيانات الحساب بتتغيّر من اللوحة (بتتجيب أول مرة من js/config.js)
@@ -175,7 +175,7 @@ async function loadProducts() {
   const have = new Set(stored.map((p) => p && p.id));
   const added = SEED_PRODUCTS.filter((p) => p && !have.has(p.id)).map((p) => ({ ...p }));
   const merged = added.length ? stored.concat(added) : stored;
-  // v3: الأسماء المكررة، v4: تصحيحات الدفعة الأولى، v5: تصحيحات الأسماء والسنوات — بتتكتب مرة واحدة في قاعدة البيانات
+  // v3: الأسماء المكررة، v4: تصحيحات الدفعة الأولى، v5: تصحيحات الأسماء والسنوات، v6: صور بطاقة الشبكة — بتتكتب مرة واحدة في قاعدة البيانات
   const next = applyCorrections(applyFixes(applyNameFix(merged)));
   await setKV(KEY_PRODUCTS, next);
   await setKV(KEY_SEED_VERSION, SEED_VERSION);

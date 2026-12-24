@@ -261,6 +261,13 @@ export const ACC_LISTINGS = {
     fitEn: "The boot: the strap that holds the tool box against the side of the trunk",
     gallery: [],
   },
+  'e60-e61-trailer-socket-mounting-bracket': {
+    descriptionAr: "",
+    descriptionEn: "",
+    fitAr: "",
+    fitEn: "",
+    gallery: ["/assets/acc/e60-e61-trailer-socket-mounting-bracket/01.jpg", "/assets/acc/e60-e61-trailer-socket-mounting-bracket/02.jpg", "/assets/acc/e60-e61-trailer-socket-mounting-bracket/03.jpg"],
+  },
   'e61-door-wiring-cable-holder': {
     descriptionAr: "حاملة سلك الباب في BMW E61. بتثبت ضفيرة الكهربا بتاعة الباب في خرم ٧ مم في صاج الباب، عشان السلك يفضل في مساره وميتعلقش ولا يتقطع وانت بتفتح وتقفل الباب.",
     descriptionEn: "A cable holder for the door on a BMW E61. It holds the door wiring loom in the 7 mm hole in the door shell, so the loom stays on its route instead of hanging loose and wearing through as the door opens and closes.",
@@ -617,6 +624,13 @@ export const ACC_LISTINGS = {
     fitAr: "عصاية الفتيس القصيرة - طرف العصاية فوق",
     fitEn: "The top of a short-shift gear lever",
     gallery: ["/assets/acc/short-shifter-gear-knob/part-02-part-white.jpg", "/assets/acc/short-shifter-gear-knob/car-01-location.jpg", "/assets/acc/short-shifter-gear-knob/01.jpg"],
+  },
+  'side-repeater-electrical-connector-housing': {
+    descriptionAr: "",
+    descriptionEn: "",
+    fitAr: "",
+    fitEn: "",
+    gallery: ["/assets/acc/side-repeater-electrical-connector-housing/01.jpg", "/assets/acc/side-repeater-electrical-connector-housing/02.jpg"],
   },
   'steering-gear-input-dust-cover': {
     descriptionAr: "",

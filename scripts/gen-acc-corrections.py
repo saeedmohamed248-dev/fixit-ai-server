@@ -35,6 +35,18 @@ FIELD_MAP = {
 }
 NUMERIC = {'yearFrom', 'yearTo', 'price'}
 
+# ✋ تصحيحات مش جاية من ملف — صور البطاقة في الشبكة لازم تطابق صورة الجاليري الأولى
+# (الصورة القديمة اللي كانت مربوطة بالصف هي نفسها صورة تانية أو ملهاش علاقة بالقطعة)
+EXTRA_CORRECTIONS = {
+    'e60-e61-trailer-socket-mounting-bracket': {
+        'imagePrinted': '/assets/acc/e60-e61-trailer-socket-mounting-bracket/01.jpg',
+    },
+    'side-repeater-electrical-connector-housing': {
+        'imagePrinted': '/assets/acc/side-repeater-electrical-connector-housing/01.jpg',
+        'imageInPlace': None,
+    },
+}
+
 
 def seed_ids():
     try:
@@ -71,6 +83,9 @@ def main(paths):
                         unknown.append('%s: رقم غلط (%s=%s)' % (slug, field, raw))
                 else:
                     out[slug][key] = raw
+
+    for slug, fields in EXTRA_CORRECTIONS.items():
+        out.setdefault(slug, {}).update(fields)
 
     ids = seed_ids()
     missing = sorted(s for s in seen if ids and s not in ids)
