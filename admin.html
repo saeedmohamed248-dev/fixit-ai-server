@@ -2874,7 +2874,9 @@ ${items}
         if (f === 'models' || f === 'bundle' || f === 'partNumbers') body[f] = v.split(',').map((s) => s.trim()).filter(Boolean);
         else body[f] = v;
       });
-      if (!body.name || !body.price) return toast('⚠️ الاسم والسعر مطلوبين');
+      if (!body.name) return toast('⚠️ اسم القطعة مطلوب');
+      if (!body.carModel) return toast('⚠️ اكتب موديل العربية (مثال: 3 Series)');
+      if (!String(body.chassis || '').trim()) return toast('⚠️ اكتب كود الشاسيه (مثال: F30)');
       if (mediaBusy) return toast('⏳ استنى لحد ما الرفع يخلص');
       Object.assign(body, mediaToFields(mediaList));
       body.positions = [...document.querySelectorAll('#m-positions input[type=checkbox]:checked')].map((c) => c.value);
@@ -4844,9 +4846,10 @@ ${items}
       const rows = accState.products.map((p) => `<tr>
         <td><img src="${esc(p.imagePrinted || p.imageInPlace || '/assets/favicon.png')}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);"></td>
         <td><b>${esc(p.name)}</b>${p.demo ? ' <span class="badge" style="background:#fff7e6;color:#8a5a00;">عيّنة</span>' : ''}<br><small class="muted">${esc(p.description || '').slice(0, 70)}</small></td>
-        <td dir="ltr">${esc(p.carMake || '')} ${(p.models || []).join(' · ')}</td>
+        <td><b>${esc(p.carMake || '')}</b>${p.carModel ? ` · ${esc(p.carModel)}` : ''}<br><small class="muted" dir="ltr">${(p.chassis || []).join(' · ') || '—'}</small></td>
+        <td>${(Number(p.yearFrom) || Number(p.yearTo)) ? `<span dir="ltr">${Number(p.yearFrom) || ''}${Number(p.yearFrom) && Number(p.yearTo) && Number(p.yearFrom) !== Number(p.yearTo) ? ' – ' : ''}${Number(p.yearFrom) === Number(p.yearTo) ? '' : (Number(p.yearTo) || '')}</span>` : '<span class="muted">—</span>'}</td>
         <td dir="ltr">${esc(p.oem || '—')}</td>
-        <td><b>${accMoney(p.price)}</b></td>
+        <td>${Number(p.price) > 0 ? `<b>${accMoney(p.price)}</b>` : '<span class="status-pill st-new">عند الطلب</span>'}</td>
         <td>${p.active === false ? '<span class="status-pill st-cancelled">مخفية</span>' : '<span class="status-pill st-confirmed">معروضة</span>'}</td>
         <td><button class="btn btn-sm btn-outline" data-acc-edit="${esc(p.id)}">تعديل</button>
           <button class="btn btn-sm btn-danger" data-acc-del="${esc(p.id)}">حذف</button></td>
@@ -4856,9 +4859,9 @@ ${items}
           <h3 style="margin:0;">🖨️ القطع المطبوعة</h3>
           <button class="btn btn-sm" id="acc-new">➕ ضيف قطعة</button>
         </div>
-        <div class="note" style="margin-bottom:10px;">كل قطعة محتاجة صورتين: صورة القطعة الأصلية في مكانها في العربية، وصورة القطعة المطبوعة. القطع اللي معلّمة «عيّنة» دي بيانات تجريبية — عدّلها أو احذفها.</div>
+        <div class="note" style="margin-bottom:10px;">كل قطعة ليها صورة على الأقل: صورة القطعة المطبوعة و/أو صورتها الأصلية في مكانها في العربية. السعر 0 معناه إن القطعة بتظهر «السعر عند الطلب» ومحدش يقدر يطلبها لحد ما تحدده.</div>
         ${accState.products.length ? `<div class="table-wrap"><table class="table">
-          <tr><th>الصورة</th><th>الاسم</th><th>الموديلات</th><th>OEM</th><th>السعر</th><th>الحالة</th><th></th></tr>${rows}
+          <tr><th>الصورة</th><th>الاسم</th><th>العربية</th><th>السنوات</th><th>OEM</th><th>السعر</th><th>الحالة</th><th></th></tr>${rows}
         </table></div>` : `<div class="empty-state"><span class="icon">🖨️</span>لسه مفيش قطع — اضغط «ضيف قطعة»</div>`}
       </div>`;
     }
@@ -4871,10 +4874,16 @@ ${items}
         <div class="form-grid">
           ${f('acc-name', 'اسم القطعة (عربي) *', p.name)}
           ${f('acc-nameEn', 'الاسم بالإنجليزي', p.nameEn, 'dir="ltr"')}
-          <div><label>الماركة</label><select id="acc-carMake"><option ${p.carMake !== 'MINI' ? 'selected' : ''}>BMW</option><option ${p.carMake === 'MINI' ? 'selected' : ''}>MINI</option></select></div>
-          ${f('acc-models', 'الموديلات اللي بتركب عليها (مفصولة بفاصلة)', (p.models || []).join(', '), 'dir="ltr" placeholder="F30, F35"')}
-          ${f('acc-oem', 'رقم OEM (اختياري)', p.oem, 'dir="ltr"')}
-          ${f('acc-price', 'السعر (ج.م) *', p.price, 'type="number" min="0"')}
+          <div><label>الماركة *</label><select id="acc-carMake"><option ${p.carMake !== 'MINI' ? 'selected' : ''}>BMW</option><option ${p.carMake === 'MINI' ? 'selected' : ''}>MINI</option></select></div>
+          ${f('acc-carModel', 'الموديل * (مثال: 3 Series)', p.carModel, 'placeholder="3 Series / Cooper"')}
+          ${f('acc-chassis', 'كود الشاسيه * (أكتر من كود بفاصلة)', (p.chassis || []).join(', '), 'dir="ltr" placeholder="F30, F35"')}
+          <div><label>سنة الصنع — من</label><input id="acc-yearFrom" type="number" min="1950" max="2100" value="${Number(p.yearFrom) || ''}" placeholder="2011"></div>
+          <div><label>سنة الصنع — إلى</label><input id="acc-yearTo" type="number" min="1950" max="2100" value="${Number(p.yearTo) || ''}" placeholder="2019"></div>
+          ${f('acc-oem', 'رقم OEM', p.oem, 'dir="ltr" placeholder="5111730"')}
+          ${f('acc-material', 'الخامة', p.material, 'placeholder="بلاستيك مطبوع PETG"')}
+          <div class="full"><label>مكان التركيب على العربية</label><input id="acc-fitLocation" value="${esc(p.fitLocation || '')}" placeholder="مثال: شبكة التهوية الأمامية — الكلبس العلوي"></div>
+          ${f('acc-price', 'السعر (ج.م) — سيبها 0 = «السعر عند الطلب»', p.price, 'type="number" min="0"')}
+          ${f('acc-sourceUrl', 'لينك المصدر (للمراجعة الداخلية — مش بيظهر للعميل)', p.sourceUrl, 'dir="ltr" placeholder="https://www.printables.com/model/..."')}
           ${f('acc-sort', 'ترتيب الظهور (الأصغر الأول)', p.sort || 0, 'type="number"')}
           <div><label>ظاهرة في الموقع؟</label><select id="acc-active"><option value="1" ${p.active !== false ? 'selected' : ''}>نعم</option><option value="0" ${p.active === false ? 'selected' : ''}>لا (مخفية)</option></select></div>
           <div><label>بالطلب (Made to order)</label><select id="acc-madeToOrder"><option value="1" ${p.madeToOrder !== false ? 'selected' : ''}>نعم — بتتطبع بعد الطلب</option><option value="0" ${p.madeToOrder === false ? 'selected' : ''}>لا</option></select></div>
@@ -4883,7 +4892,7 @@ ${items}
         </div>
 
         <div class="form-grid" style="margin-top:14px;">
-          <div class="full"><label>📷 صورة القطعة الأصلية في مكانها في العربية *</label>
+          <div class="full"><label>📷 صورة القطعة الأصلية في مكانها في العربية</label>
             <input id="acc-inPlace" value="${esc(p.imageInPlace || '')}" dir="ltr" placeholder="https://...">
             <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
               <label class="btn btn-sm btn-outline" style="cursor:pointer;margin:0;">📤 ارفع صورة<input type="file" accept="image/*" data-acc-up="inPlace" hidden></label>
@@ -4891,7 +4900,7 @@ ${items}
             </div>
             <div id="acc-prev-inPlace" style="margin-top:8px;">${p.imageInPlace ? `<img src="${esc(p.imageInPlace)}" style="width:100%;max-width:220px;border-radius:10px;border:1px solid var(--line);">` : ''}</div>
           </div>
-          <div class="full"><label>📷 صورة القطعة المطبوعة *</label>
+          <div class="full"><label>📷 صورة القطعة المطبوعة</label>
             <input id="acc-printed" value="${esc(p.imagePrinted || '')}" dir="ltr" placeholder="https://...">
             <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
               <label class="btn btn-sm btn-outline" style="cursor:pointer;margin:0;">📤 ارفع صورة<input type="file" accept="image/*" data-acc-up="printed" hidden></label>
@@ -4913,12 +4922,15 @@ ${items}
       const body = {
         id: (accState.editing || {}).id,
         name: g('acc-name'), nameEn: g('acc-nameEn'), carMake: g('acc-carMake'),
-        models: g('acc-models'), oem: g('acc-oem'), price: g('acc-price'), sort: g('acc-sort'),
+        carModel: g('acc-carModel'), chassis: g('acc-chassis'),
+        yearFrom: g('acc-yearFrom'), yearTo: g('acc-yearTo'),
+        oem: g('acc-oem'), material: g('acc-material'), fitLocation: g('acc-fitLocation'),
+        price: g('acc-price'), sort: g('acc-sort'), sourceUrl: g('acc-sourceUrl'),
         active: g('acc-active') === '1', madeToOrder: g('acc-madeToOrder') === '1', demo: g('acc-demo') === '1',
         description: g('acc-description'), imageInPlace: g('acc-inPlace'), imagePrinted: g('acc-printed')
       };
       if (!body.name || !body.price) return toast('⚠️ الاسم والسعر مطلوبين');
-      if (!body.imageInPlace || !body.imagePrinted) return toast('⚠️ لازم الصورتين (الأصلية في مكانها + المطبوعة)');
+      if (!body.imageInPlace && !body.imagePrinted) return toast('⚠️ لازم صورة واحدة على الأقل (القطعة أو مكانها)');
       const btn = document.getElementById('acc-save'); btn.disabled = true;
       try {
         if (body.id) await api('/accessories', { method: 'PUT', headers: authHeaders(), body: JSON.stringify(body) });

@@ -69,15 +69,40 @@
       if (!P) return;
       document.title = `${P.name} — اكسسوار مطبوع بالطلب | FixIt`;
       $('bc-name').textContent = P.name;
-      const models = (P.models || []).map((m) => `<span>${esc(m)}</span>`).join('') || `<span>${esc(P.carMake || '')}</span>`;
+      const models = (P.chassis || []).map((m) => `<span>${esc(m)}</span>`).join('');
+      const yrs = (() => {
+        const a = Number(P.yearFrom) || 0, b = Number(P.yearTo) || 0;
+        // LRM حوالين النطاق عشان يترسم 2011 – 2019 مش 2019 – 2011 جوه نص عربي
+        if (a && b && a !== b) return `\u200e${a} – ${b}\u200e`;
+        if (a && b) return String(a);
+        if (a) return L(`من ${a}`, `from ${a}`);
+        if (b) return L(`حتى ${b}`, `up to ${b}`);
+        return '';
+      })();
+      const carLine = [P.carMake, P.carModel].filter(Boolean).join(' · ');
+      // 📋 جدول المواصفات — كل حاجة في سطر لوحدها وواضحة
+      const specRows = [
+        [L('الماركة', 'Make'), P.carMake || ''],
+        [L('الموديل', 'Model'), P.carModel || ''],
+        [L('كود الشاسيه', 'Chassis'), `\u200e${(P.chassis || []).join(' · ')}\u200e`],
+        [L('سنوات الصنع', 'Years'), yrs],
+        [L('مكان التركيب', 'Fits at'), P.fitLocation || ''],
+        [L('الخامة', 'Material'), P.material || ''],
+      ].filter(([, v]) => v);
+      const specHtml = `<dl class="acc-spec">
+        ${specRows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}
+        <div><dt>OEM</dt><dd>${P.oem ? `<b dir="ltr">${esc(P.oem)}</b>` : `<span class="muted">${L('غير مذكور', 'not stated')}</span>`}</dd></div>
+      </dl>`;
       const ship = Number(S.shippingFee) || 0;
       view.innerHTML = `
       <div class="acc-layout">
         <div>
-          <div class="acc-pair">
-            ${shotHtml(P.imageInPlace, L('القطعة الأصلية في مكانها', 'The original, in place'), L('مكان التركيب في العربية', 'where it fits'))}
-            ${shotHtml(P.imagePrinted, L('القطعة اللي بنطبعها', 'The part we print'), L('بعد الطباعة', 'after printing'))}
+          <div class="acc-pair ${(P.imagePrinted && P.imageInPlace) ? '' : 'single'}">
+            ${P.imagePrinted ? shotHtml(P.imagePrinted, L('القطعة المطبوعة', 'The printed part'), L('صورة القطعة', 'the part')) : ''}
+            ${P.imageInPlace ? shotHtml(P.imageInPlace, L('القطعة الأصلية في مكانها', 'The original, in place'), L('مكان التركيب في العربية', 'where it fits')) : ''}
+            ${(!P.imagePrinted && !P.imageInPlace) ? `<div class="acc-noimg-box">🖨️ ${L('مفيش صور للقطعة دي لسه', 'No photos for this part yet')}</div>` : ''}
           </div>
+          ${P.fitLocation ? `<div class="acc-fitbar">📍 <b>${L('مكان التركيب', 'Fits at')}:</b> ${esc(P.fitLocation)}</div>` : ''}
           ${P.description ? `<div class="acc-box" style="margin-top:14px;"><h4>📝 ${L('عن القطعة', 'About this part')}</h4><p style="font-size:14.5px;line-height:1.8;">${esc(P.description)}</p></div>` : ''}
           <div class="acc-box" style="margin-top:12px;">
             <h4>🖨️ ${L('ليه مطبوعة مش أصلية؟', 'Why printed instead of original?')}</h4>
@@ -90,10 +115,15 @@
         </div>
 
         <aside class="acc-buy">
+          ${P.demo ? `<div class="acc-warn" style="margin-bottom:10px;">🧪 ${L('دي قطعة تجريبية (عيّنة) — البيانات والصور بتتبدّل ببيانات حقيقية قبل ما تتباع.', 'This is a sample item — its data and photos get replaced with real ones before it is sold.')}</div>` : ''}
           <h1>${esc(P.name)}</h1>
+          <div class="acc-carline" style="margin-top:6px;">${esc(carLine)}</div>
           <div class="acc-models" style="margin-top:8px;">${models}</div>
-          ${P.oem ? `<div class="acc-oem" style="margin-top:6px;">OEM: ${esc(P.oem)}</div>` : ''}
-          <div class="price-row"><b>${money2(P.price)}</b><small>${L('سعر القطعة', 'per part')}</small></div>
+          ${specHtml}
+          ${Number(P.price) > 0
+            ? `<div class="price-row"><b>${money2(P.price)}</b><small>${L('سعر القطعة', 'per part')}</small></div>`
+            : `<div class="price-row"><b class="muted" style="font-size:22px;">${L('السعر عند الطلب', 'Price on request')}</b></div>
+               <div class="acc-warn" style="margin-bottom:10px;">${L('السعر لسه ما اتحددش للقطعة دي — كلّمنا على واتساب ونقولك السعر ونكمّل الطلب.', 'The price for this part is not set yet — message us on WhatsApp and we will quote it and take the order.')}</div>`}
 
           <div class="acc-box">
             <h4>🖨️ ${L('القطعة بتتعمل بالطلب', 'Made to order')}</h4>
@@ -108,7 +138,8 @@
             <ul><li>${L('الطلب بيتسجل «بانتظار الدفع» ومابيبدأش تنفيذ إلا بعد ما نتأكد من التحويل.', 'Your order is saved as “awaiting payment” and only enters production once we confirm the transfer.')}</li></ul>
           </div>
 
-          <form class="acc-form" id="order-form" autocomplete="on">
+          ${Number(P.price) > 0 ? '' : `<a class="btn btn-lg" id="ask-price" target="_blank" rel="noopener" style="margin-top:6px;">💬 ${L('كلّمنا على واتساب عن القطعة دي', 'Message us about this part')}</a>`}
+          <form class="acc-form" id="order-form" autocomplete="on" ${Number(P.price) > 0 ? '' : 'style="display:none"'}>
             <div class="row2">
               <div><label for="f-name">${L('الاسم', 'Name')}</label><input id="f-name" name="name" required placeholder="${L('اسمك بالكامل', 'Your full name')}"></div>
               <div><label for="f-phone">${L('الموبايل', 'Mobile')}</label><input id="f-phone" name="phone" inputmode="tel" required placeholder="01xxxxxxxxx" dir="ltr"></div>
@@ -163,6 +194,8 @@
       if (d.name) $('f-name').value = d.name;
       if (d.phone) $('f-phone').value = d.phone;
 
+      const ask = $('ask-price');
+      if (ask) ask.href = waLink(L('أهلاً، عايز أعرف سعر القطعة دي: ', 'Hi, I would like the price for: ') + P.name + ' — ' + (P.carMake || '') + ' ' + (P.carModel || '') + ' ' + ((P.chassis || []).join(' / ')) + '\n' + location.href);
       $('order-form').addEventListener('submit', submitOrder);
       if (order) renderPay();
     }

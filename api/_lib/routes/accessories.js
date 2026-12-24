@@ -19,6 +19,7 @@
 import { getKV, setKV, logActivity } from '../db.js';
 import { pushAdmins } from '../push.js';
 import { cors, requireAdmin, rateLimit, validPhone, adminIdentity } from '../util.js';
+import { ACC_SEED } from '../acc-seed.js';
 
 const KEY_PRODUCTS = 'acc_products';
 const KEY_ORDERS = 'acc_orders';
@@ -43,38 +44,9 @@ const GOVERNORATES = ['القاهرة', 'الجيزة', 'القليوبية', '�
   'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس', 'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا',
   'الأقصر', 'أسوان', 'البحر الأحمر', 'مطروح', 'الوادي الجديد', 'شمال سيناء', 'جنوب سيناء'];
 
-// 🧪 منتجات تجريبية (٤ قطع) — بتتزرع أول مرة بس عشان القسم يبان شغال.
-//    كلها معلّمة demo:true لحد ما صاحب المتجر يعدّلها أو يحذفها من اللوحة.
-const DEMO_PRODUCTS = [
-  {
-    id: 'acc1', name: 'كلبس تثبيت شبكة التهوية الأمامية', nameEn: 'Front grille retainer clip',
-    carMake: 'BMW', models: ['F30', 'F35'], oem: '', price: 350,
-    description: 'كلبس بلاستيك بيتطبع بالطلب بدل الأصلي اللي بيتكسر. بيرجّع الشبكة ثابتة زي الأول من غير لزق ولا تفكيك.',
-    imageInPlace: '/assets/acc/acc1-place.svg', imagePrinted: '/assets/acc/acc1-printed.svg',
-    madeToOrder: true, demo: true, active: true, sort: 1
-  },
-  {
-    id: 'acc2', name: 'طقم كلبسات إكصدام خلفي', nameEn: 'Rear bumper clip set',
-    carMake: 'MINI', models: ['R56', 'R55'], oem: '', price: 250,
-    description: 'طقم ٦ كلبسات لتثبيت الإكصدام الخلفي. البلاستيك بيتطبع بخامة مرنة بتستحمل الحرارة والمياه.',
-    imageInPlace: '/assets/acc/acc2-place.svg', imagePrinted: '/assets/acc/acc2-printed.svg',
-    madeToOrder: true, demo: true, active: true, sort: 2
-  },
-  {
-    id: 'acc3', name: 'قاعدة موبايل لفتحة التكييف', nameEn: 'Vent phone mount',
-    carMake: 'BMW', models: ['F10', 'G30'], oem: '', price: 450,
-    description: 'قاعدة بتتركب على فتحة التكييف بمقاس الفتحة بالظبط — من غير كليبسات تبوّظ الريشة.',
-    imageInPlace: '/assets/acc/acc3-place.svg', imagePrinted: '/assets/acc/acc3-printed.svg',
-    madeToOrder: true, demo: true, active: true, sort: 3
-  },
-  {
-    id: 'acc4', name: 'غطاء كليبس كرتيرة سفلي', nameEn: 'Underbody splash shield clip',
-    carMake: 'BMW', models: ['E90'], oem: '', price: 300,
-    description: 'كلبس تثبيت الكرتيرة السفلية — القطعة اللي بتطير على المطبات. بيتطبع بخامة مقاومة للمياه.',
-    imageInPlace: '/assets/acc/acc4-place.svg', imagePrinted: '/assets/acc/acc4-printed.svg',
-    madeToOrder: true, demo: true, active: true, sort: 4
-  }
-];
+// 🗂️ القطع الحقيقية: بتتولّد من shop_products.csv بـ scripts/import-shop-csv.py
+//    وبتتزرع أول مرة بس (بعد كده تعديلات لوحة التحكم هي المصدر).
+const SEED_PRODUCTS = ACC_SEED;
 
 /* ---------------- أدوات ---------------- */
 const toLatin = (x) => String(x || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -88,7 +60,7 @@ const urlOk = (v) => { const t = String(v || '').trim(); return /^https?:\/\//i.
 async function loadProducts() {
   const stored = await getKV(KEY_PRODUCTS, null);
   if (Array.isArray(stored)) return stored;
-  const seed = DEMO_PRODUCTS.map((p, i) => ({ ...p, createdAt: new Date(Date.now() - (DEMO_PRODUCTS.length - i) * 60000).toISOString() }));
+  const seed = SEED_PRODUCTS.map((p) => ({ ...p }));
   await setKV(KEY_PRODUCTS, seed);
   return seed;
 }
@@ -108,16 +80,26 @@ const publicSettings = (s) => ({
 });
 
 function cleanProduct(b, before = {}) {
-  const models = (Array.isArray(b.models) ? b.models : String(b.models || '').split(/[,،]/))
-    .map((m) => txt(m, 20).toUpperCase()).filter(Boolean).slice(0, 12);
-  return {
+  // 🔢 أكواد الشاسيه: مصفوفة أو نص مفصول بفاصلة (بندعم models القديم كمان)
+  const rawChassis = Array.isArray(b.chassis) ? b.chassis : String(b.chassis != null ? b.chassis : (b.models != null ? b.models : '')).split(/[,،]/);
+  const chassis = [...new Set(rawChassis.map((m) => txt(m, 20).toUpperCase()).filter(Boolean))].slice(0, 12);
+  const year = (v) => { const n = Math.round(num(v)); return n >= 1950 && n <= 2100 ? n : 0; };
+  let yearFrom = year(b.yearFrom), yearTo = year(b.yearTo);
+  if (yearFrom && yearTo && yearTo < yearFrom) { const t = yearFrom; yearFrom = yearTo; yearTo = t; }
+  const out = {
     ...before,
     id: before.id || 'acc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4),
     name: txt(b.name, 120) || before.name || '',
     nameEn: txt(b.nameEn, 120),
     carMake: b.carMake === 'MINI' ? 'MINI' : 'BMW',
-    models,
+    carModel: txt(b.carModel, 60),
+    chassis,
+    yearFrom,
+    yearTo,
     oem: txt(b.oem, 40),
+    fitLocation: txt(b.fitLocation, 180),
+    material: txt(b.material, 60),
+    sourceUrl: urlOk(b.sourceUrl),
     price: Math.max(0, Math.round(num(b.price))),
     description: txt(b.description, 1200),
     imageInPlace: urlOk(b.imageInPlace),
@@ -129,6 +111,8 @@ function cleanProduct(b, before = {}) {
     createdAt: before.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
+  delete out.models;
+  return out;
 }
 
 // فحص سريع: هل الطلب جاي من لوحة التحكم؟ (عشان ?all=1 والمنتجات المخفية)
@@ -166,8 +150,10 @@ export default async function handler(req, res) {
       if (!requireAdmin(req, res, 'products')) return;
       const b = req.body || {};
       const p = cleanProduct(b);
-      if (!p.name || !p.price) return res.status(400).json({ error: 'اسم القطعة والسعر مطلوبين' });
-      if (!p.imageInPlace || !p.imagePrinted) return res.status(400).json({ error: 'لازم صورتين: القطعة الأصلية في مكانها + القطعة المطبوعة (رابط https أو مسار جوه الموقع)' });
+      if (!p.name) return res.status(400).json({ error: 'اسم القطعة مطلوب' });
+      if (!p.imageInPlace && !p.imagePrinted) return res.status(400).json({ error: 'لازم صورة واحدة على الأقل — القطعة أو مكانها في العربية' });
+      if (!p.carModel) return res.status(400).json({ error: 'اكتب موديل العربية (مثال: 3 Series)' });
+      if (!p.chassis.length) return res.status(400).json({ error: 'اكتب كود الشاسيه على الأقل (مثال: F30)' });
       const products = await loadProducts();
       products.push(p);
       await setKV(KEY_PRODUCTS, products);
@@ -182,7 +168,8 @@ export default async function handler(req, res) {
       const i = products.findIndex((p) => p.id === b.id);
       if (i === -1) return res.status(404).json({ error: 'المنتج غير موجود' });
       products[i] = cleanProduct({ ...products[i], ...b }, products[i]);
-      if (!products[i].imageInPlace || !products[i].imagePrinted) return res.status(400).json({ error: 'لازم صورتين: القطعة الأصلية في مكانها + القطعة المطبوعة' });
+      if (!products[i].imageInPlace && !products[i].imagePrinted) return res.status(400).json({ error: 'لازم صورة واحدة على الأقل' });
+      if (!products[i].carModel || !products[i].chassis.length) return res.status(400).json({ error: 'موديل العربية وكود الشاسيه مطلوبين' });
       await setKV(KEY_PRODUCTS, products);
       await logActivity('product', `🖨️ تعديل قطعة مطبوعة: ${products[i].name} — ${products[i].price} ج.م`, (req.adminWho && req.adminWho.name) || 'المالك');
       return res.status(200).json(products[i]);
@@ -237,6 +224,7 @@ export default async function handler(req, res) {
       for (const raw of (Array.isArray(b.items) ? b.items : []).slice(0, 20)) {
         const p = products.find((x) => x.id === raw.id);
         if (!p || p.active === false) return res.status(400).json({ error: 'قطعة من اللي في الطلب مش متاحة دلوقتي — حدّث الصفحة وجرّب تاني' });
+        if (!(Number(p.price) > 0)) return res.status(400).json({ error: 'سعر «' + p.name + '» لسه ما اتحددش — كلّمنا على واتساب ونحدده ونكمّل الطلب' });
         const qty = Math.min(20, Math.max(1, Math.floor(num(raw.qty) || 1)));
         items.push({ id: p.id, name: p.name, price: Math.max(0, Math.round(num(p.price))), qty, madeToOrder: p.madeToOrder !== false });
       }

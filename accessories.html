@@ -37,11 +37,11 @@
         </div>
         <div class="acc-hero-art">
           <figure>
-            <img src="/assets/acc/acc1-place.svg" alt="القطعة الأصلية في مكانها" loading="lazy">
+            <img src="/assets/acc/right-headlight-support-bracket/01-location.jpg" alt="القطعة الأصلية في مكانها" loading="lazy">
             <figcaption id="art-1">القطعة الأصلية في مكانها</figcaption>
           </figure>
           <figure>
-            <img src="/assets/acc/acc1-printed.svg" alt="القطعة المطبوعة" loading="lazy">
+            <img src="/assets/acc/right-headlight-support-bracket/02-part-bench.jpg" alt="القطعة المطبوعة" loading="lazy">
             <figcaption id="art-2">القطعة اللي بنطبعها</figcaption>
           </figure>
         </div>
@@ -120,20 +120,39 @@
     const cards = $('cards');
     const money2 = (n) => (LANG === 'en' ? `${Number(n).toLocaleString('en-EG')} EGP` : `${Number(n).toLocaleString('ar-EG')} ج.م`);
 
+    // 📅 نطاق السنوات كنطاق واحد (مش رقم واحد)
+    function yearsTxt(p) {
+      const a = Number(p.yearFrom) || 0, b = Number(p.yearTo) || 0;
+      if (a && b && a !== b) return `\u200e${a} – ${b}\u200e`;
+      if (a && b) return String(a);
+      if (a) return L(`من ${a}`, `from ${a}`);
+      if (b) return L(`حتى ${b}`, `up to ${b}`);
+      return '';
+    }
+    const chassisChips = (p) => (p.chassis || []).map((c) => `<span>${esc(c)}</span>`).join('');
+
     function cardHtml(p) {
-      const models = (p.models || []).map((m) => `<span>${esc(m)}</span>`).join('');
+      const yrs = yearsTxt(p);
+      const car = [p.carMake, p.carModel].filter(Boolean).join(' · ');
+      // الصورة الرئيسية = صورة القطعة، والتانية = مكانها · ولو فيه صورة واحدة بنعرضها هي
+      const mainImg = p.imagePrinted || p.imageInPlace || '';
+      const secondImg = p.imagePrinted && p.imageInPlace ? p.imageInPlace : '';
       return `<a class="acc-card" href="/accessory.html?id=${encodeURIComponent(p.id)}">
         <span class="acc-card-media">
-          <img class="main" src="${esc(p.imagePrinted || '/assets/acc/acc1-printed.svg')}" alt="${esc(p.name)}" loading="lazy">
-          ${p.imageInPlace ? `<img class="inset" src="${esc(p.imageInPlace)}" alt="${esc(p.name)} — في مكانها" loading="lazy"><span class="inset-lbl">${L('في مكانها', 'in place')}</span>` : ''}
+          ${mainImg ? `<img class="main" src="${esc(mainImg)}" alt="${esc(p.name)}" loading="lazy">` : `<span class="acc-noimg">🖨️</span>`}
+          ${secondImg ? `<img class="inset" src="${esc(secondImg)}" alt="${esc(p.name)} — في مكانها" loading="lazy"><span class="inset-lbl">${L('في مكانها', 'in place')}</span>` : ''}
           <span class="acc-flag ${p.demo ? 'demo' : ''}">${p.demo ? L('عيّنة', 'sample') : L('بالطلب', 'to order')}</span>
         </span>
         <span class="acc-card-body">
+          <span class="acc-carline">${esc(car || p.carMake || '')}</span>
           <h3>${esc(p.name)}</h3>
-          <span class="acc-models">${models || `<span>${esc(p.carMake)}</span>`}</span>
-          <span class="acc-mini-note">🖨️ ${L('بتتطبع بعد الطلب', 'Printed after ordering')}</span>
+          <span class="acc-models">${chassisChips(p)}</span>
+          ${yrs ? `<span class="acc-years">📅 ${L('سنة الصنع', 'Years')}: <b>${esc(yrs)}</b></span>` : ''}
+          ${p.fitLocation ? `<span class="acc-fit">📍 ${L('مكان التركيب', 'Fits at')}: <b>${esc(p.fitLocation)}</b></span>` : ''}
+          ${p.description ? `<span class="acc-desc">${esc(p.description)}</span>` : ''}
+          <span class="acc-oem-line">${p.oem ? `OEM: <b dir="ltr">${esc(p.oem)}</b>` : L('OEM: غير مذكور', 'OEM: not stated')}${p.material ? ` · ${esc(p.material)}` : ''}</span>
           <span class="acc-card-foot">
-            <span class="acc-price">${money2(p.price)}</span>
+            <span class="acc-price">${Number(p.price) > 0 ? money2(p.price) : `<small>${L('السعر عند الطلب', 'price on request')}</small>`}</span>
             <span class="btn btn-sm">${L('شوف التفاصيل', 'Details')}</span>
           </span>
         </span>
