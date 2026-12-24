@@ -134,7 +134,7 @@ async function btCase(el, body) {
   waBtn(q('[data-ok]'), async () => { const p = document.getElementById('p-' + c.id).value; await waPost({ action: 'approve', id: c.id, price: p }); done('✓ السعر اتبعت للعميل'); });
   waBtn(q('[data-order]'), async () => { const r = await waPost({ action: 'caseOrder', id: c.id, ...Object.fromEntries([...box.querySelectorAll('[data-o]')].map((i) => [i.dataset.o, i.value])) }); done('✓ اتعمل طلب ' + r.number); });
   waBtn(q('[data-next]'), async () => { await waPost({ action: 'nextStep', id: c.id }); done('✓ تمام'); });
-  waBtn(q('[data-close]'), async () => { if (!confirm('تقفل الطلب ده؟ البوتات هتبطّل تدوّر عليه.')) return; await waPost({ action: 'closeCase', id: c.id }); done('✓ اتقفل'); });
+  waBtn(q('[data-close]'), async () => { if (!(await uiAsk('تقفل الطلب ده؟ البوتات هتبطّل تدوّر عليه.'))) return; await waPost({ action: 'closeCase', id: c.id }); done('✓ اتقفل'); });
 }
 
 /* ---------- 📒 التجار والموظفين ---------- */
@@ -151,7 +151,7 @@ async function btPeople(body) {
   });
   body.querySelectorAll('[data-act]').forEach((x) => { x.onchange = async () => { const c = d.contacts.find((y) => y.phone === x.dataset.act); try { await waPost({ action: 'saveContacts', ...c, active: x.checked }); } catch (e) { x.checked = !x.checked; toast('⚠️ ' + e.message); } }; });
   body.querySelectorAll('[data-can]').forEach((x) => { x.onchange = async () => { const c = d.contacts.find((y) => y.phone === x.dataset.can), can = [...body.querySelectorAll(`[data-can="${c.phone}"]:checked`)].map((y) => y.value); try { await waPost({ action: 'saveContacts', ...c, can }); c.can = can; toast('✓ اتحفظ'); } catch (e) { x.checked = !x.checked; toast('⚠️ ' + e.message); } }; });
-  body.querySelectorAll('[data-del]').forEach((b) => waBtn(b, async () => { if (!confirm('تمسح الرقم ده من الدفتر؟')) return; await waPost({ action: 'deleteContact', phone: b.dataset.del }); btPeople(body); }));
+  body.querySelectorAll('[data-del]').forEach((b) => waBtn(b, async () => { if (!(await uiAsk('تمسح الرقم ده من الدفتر؟'))) return; await waPost({ action: 'deleteContact', phone: b.dataset.del }); btPeople(body); }));
 }
 
 /* ---------- 💰 المحاسب ---------- */
@@ -175,7 +175,7 @@ async function btMoney(body) {
   g('name').onchange = () => { const i = SUG.findIndex(([n]) => n === g('name').value); if (i >= 0 && !edit) { const x = sug(i); g('cat').value = x.cat; g('currency').value = x.currency; g('cycle').value = x.cycle; } };
   body.querySelectorAll('[data-sug]').forEach((b) => { b.onclick = () => open(sug(b.dataset.sug)); });
   body.querySelectorAll('[data-ed]').forEach((b) => { b.onclick = () => open(d.all.find((e) => e.id === b.dataset.ed)); });
-  body.querySelectorAll('[data-rm]').forEach((b) => waBtn(b, async () => { if (!confirm('تمسح المصروف ده؟')) return; await waPost({ action: 'deleteExpense', id: b.dataset.rm }); btMoney(body); }));
+  body.querySelectorAll('[data-rm]').forEach((b) => waBtn(b, async () => { if (!(await uiAsk('تمسح المصروف ده؟'))) return; await waPost({ action: 'deleteExpense', id: b.dataset.rm }); btMoney(body); }));
   waBtn(g('save'), async () => { await waPost({ action: 'saveExpense', id: edit || undefined, ...Object.fromEntries(['name', 'amount', 'currency', 'cycle', 'cat', 'dueDay', 'dueMonth', 'date'].map((k) => [k, g(k).value])) }); toast('✓ اتسجّل'); btMoney(body); });
 }
 
@@ -202,9 +202,9 @@ async function btTeach(body) {
   body.querySelectorAll('.bt-q').forEach((x) => { const u = d.unknown.find((y) => y.id === x.dataset.u); waBtn(x.querySelector('[data-learn]'), async () => { await waPost({ action: 'teach', q: [u.text], a: x.querySelector('textarea').value }); toast('✓ اتعلّمه'); btTeach(body); }); waBtn(x.querySelector('[data-skip]'), async () => { await waPost({ action: 'forget', unknown: true, id: u.id }); x.remove(); }); });
   waBtn($('#l-add'), async () => { await waPost({ action: 'teach', id: edit || undefined, q: $('#l-q').value.split('\n'), a: $('#l-a').value }); toast('✓ اتحفظ'); btTeach(body); });
   body.querySelectorAll('[data-le]').forEach((b) => { b.onclick = () => { const l = d.lessons.find((y) => y.id === b.dataset.le); edit = l.id; $('#l-q').value = l.q.join('\n'); $('#l-a').value = l.a; $('#l-add').textContent = '💾 حفظ التعديل'; $('#l-q').focus(); }; });
-  body.querySelectorAll('[data-ld]').forEach((b) => waBtn(b, async () => { if (!confirm('تمسح الدرس ده؟')) return; await waPost({ action: 'forget', id: b.dataset.ld }); btTeach(body); }));
+  body.querySelectorAll('[data-ld]').forEach((b) => waBtn(b, async () => { if (!(await uiAsk('تمسح الدرس ده؟'))) return; await waPost({ action: 'forget', id: b.dataset.ld }); btTeach(body); }));
   body.querySelectorAll('[data-gy],[data-gn]').forEach((b) => waBtn(b, async () => { await waPost({ action: 'learned', id: b.dataset.gy || b.dataset.gn, ok: Boolean(b.dataset.gy) }); toast('✓'); btTeach(body); }));
-  body.querySelectorAll('[data-wd]').forEach((b) => waBtn(b, async () => { if (!confirm('تمسح الكلمة دي؟')) return; await waPost({ action: 'forget', word: true, id: b.dataset.wd }); btTeach(body); }));
+  body.querySelectorAll('[data-wd]').forEach((b) => waBtn(b, async () => { if (!(await uiAsk('تمسح الكلمة دي؟'))) return; await waPost({ action: 'forget', word: true, id: b.dataset.wd }); btTeach(body); }));
   waBtn($('#i-save'), async () => { await waPost({ action: 'settings', info: Object.fromEntries([...body.querySelectorAll('[data-i]')].map((i) => [i.dataset.i, i.value])) }); toast('✓ اتحفظ'); });
 }
 

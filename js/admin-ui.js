@@ -135,7 +135,7 @@ function uiShell(navList, badges, me) {
           <a class="sh-icbtn" href="/" target="_blank" rel="noopener" aria-label="افتح الموقع" title="افتح الموقع">${uic('store')}</a>
         </div>
       </header>
-      <main class="sh-content"><div id="tab-content"></div></main>
+      <main class="sh-content"><div class="pg-head" id="pg-head" hidden></div><div id="tab-content"></div></main>
     </div>
     <nav class="sh-dock" aria-label="تنقّل سريع">${mob.map(([t, l]) => `<button type="button" data-dock="${t}">${uic(t === '__search' ? 'search' : t === '__menu' ? 'menu' : t)}<span>${l}</span></button>`).join('')}</nav>
   </div>`;
@@ -180,6 +180,7 @@ function uiBellCount() {
   el.hidden = !n; el.textContent = n > 99 ? '99+' : n;
 }
 function uiTabChanged(tab) {
+  pgTab = tab; pageHead(tab); setDirty = false; window.scrollTo(0, 0);
   document.querySelectorAll('[data-dock]').forEach((b) => b.classList.toggle('on', b.dataset.dock === tab));
   const it = container.querySelector('.sh-nav-item.active');
   if (it) { const g = it.closest('.sh-group'); if (g) g.classList.remove('shut'); it.scrollIntoView({ block: 'nearest' }); }

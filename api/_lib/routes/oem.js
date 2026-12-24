@@ -1,11 +1,11 @@
 // 🔢 صفحة لكل رقم قطعة (SEO): /oem/11518635089 — الناس بتدوّر برقم القطعة بالظبط
 import { getProducts } from '../db.js';
-import { carCodes, productBrand } from '../util.js';
+import { carCodes, productBrand, isInternalCode } from '../util.js';
 import { inEgypt } from './feed.js';
 import { esc, img, hostOf, page, sendHtml, cardsHtml, itemListLd, priceTxt } from '../page.js';
 
 export const normOem = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-export const oemsOf = (p) => [...new Set([p.oem, ...(p.partNumbers || [])].map(normOem).filter((x) => x.length >= 5))];
+export const oemsOf = (p) => [...new Set([p.oem, ...(p.partNumbers || [])].map(normOem).filter((x) => x.length >= 5 && !isInternalCode(x)))];
 export const oemPretty = (n) => (/^\d{11}$/.test(n) ? `${n.slice(0, 2)} ${n.slice(2, 4)} ${n.slice(4, 5)} ${n.slice(5, 8)} ${n.slice(8)}` : n);
 
 export function oemIndex(products) {

@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#0a0c10">
-  <link rel="stylesheet" href="/css/style.css?v=202612242004">
-  <link rel="stylesheet" href="/css/admin.css?v=202612242004">
+  <link rel="stylesheet" href="/css/style.css?v=202612242251">
+  <link rel="stylesheet" href="/css/admin.css?v=202612242251">
 <style>
   #report-view{display:none}
   body.report-open > *:not(#report-view){display:none !important}
@@ -114,12 +114,13 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=202612242004"></script>
-  <script src="/js/i18n.js?v=202612242004"></script>
-  <script src="/js/app.js?v=202612242004"></script>
-  <script src="/js/admin-ui.js?v=202612242004"></script>
-  <script src="/js/admin-wa.js?v=202612242004"></script>
-  <script src="/js/admin-team.js?v=202612242004"></script>
+  <script src="/js/config.js?v=202612242251"></script>
+  <script src="/js/i18n.js?v=202612242251"></script>
+  <script src="/js/app.js?v=202612242251"></script>
+  <script src="/js/admin-ui.js?v=202612242251"></script>
+  <script src="/js/admin-pages.js?v=202612242251"></script>
+  <script src="/js/admin-wa.js?v=202612242251"></script>
+  <script src="/js/admin-team.js?v=202612242251"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -262,7 +263,7 @@
       } else if (b) b.remove();
     }
     async function delWithConfirm(msg, url, reload) {
-      if (msg && !confirm(msg)) return;
+      if (msg && !(await uiAsk(msg))) return;
       try { await api(url, { method: 'DELETE', headers: authHeaders() }); toast('تم ✓'); reload(); }
       catch (e) { toast('⚠️ ' + e.message); }
     }
@@ -315,7 +316,7 @@
         showTab(tab);
       }
       container.querySelectorAll('.sh-nav-item').forEach((b) => {
-        b.addEventListener('click', () => selectTab(b.dataset.tab));
+        b.addEventListener('click', async () => { if (await leaveOk()) selectTab(b.dataset.tab); });
       });
       // فتح قسم معين من الرابط: /admin.html#orders أو #settings ...
       // #products:edit=ID → يفتح القسم ويفتح فورم تعديل المنتج ده (للفتح في تاب جديد)
@@ -340,7 +341,7 @@
       e.preventDefault(); e.stopPropagation();
       const o = (ordersCache || []).find((x) => x.id === b.dataset.markpaid); if (!o) return;
       const amt = o.payment === 'deposit' ? Number(o.deposit) || 0 : Number(o.total) || 0;
-      if (!confirm(`اتأكدت من تطبيق البنك/انستاباي إن ${money(amt)} وصلوا من ${o.customer.name}؟\n\nالطلب ${o.number} هيتعلّم مدفوع ويبقى مؤكد.`)) return;
+      if (!(await uiAsk(`اتأكدت من تطبيق البنك/انستاباي إن ${money(amt)} وصلوا من ${o.customer.name}؟\n\nالطلب ${o.number} هيتعلّم مدفوع ويبقى مؤكد.`))) return;
       b.disabled = true;
       try {
         const r0 = await api('/orders', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, markPaid: true }) });
@@ -476,8 +477,6 @@
         const live = T.active && Date.now() >= (Date.parse(T.startsAt || 0) || 0) && (!T.endsAt || Date.now() <= Date.parse(T.endsAt));
         const list = matches();
         box.innerHTML = `
-          <h2>🎯 اختار عرضك — خصم فوري أو كاش باك أكبر</h2>
-          <div class="note" style="margin-bottom:14px;">العميل بيشوف على القطعة الاختيارين («ادفع أقل دلوقتي» أو «خد رصيد أكبر») ويختار في السلة. الخصم بيكسب العميل المستعجل، والكاش باك بيرجّعلك العميل ${T.cashSplit} مرات كمان. 🛡️ أي قطعة ليها تكلفة متسجلة مش هتنزل تحت التكلفة + ${T.minMargin}%.</div>
           <div class="tr-status ${live ? 'on' : T.active ? 'soon' : ''}">${live ? `🟢 العرض شغّال${T.endsAt ? ' لحد ' + new Date(T.endsAt).toLocaleString('ar-EG-u-nu-latn', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''} — على ${inDeal()} قطعة` : T.active ? '⏳ متجهّز وهيبدأ في المعاد' : '⚪ العرض مقفول'}
             <button class="btn btn-sm ${T.active ? 'btn-outline' : 'btn-primary'}" id="tr-toggle">${T.active ? '⏹ وقّف العرض' : '▶️ شغّل العرض'}</button></div>
 
@@ -569,7 +568,7 @@
           discCond: readCond('disc'), cashCond: readCond('cash'),
           cashSplit: num('tr-split') || 3, cashMult: num('tr-mult') || 2, cashDays: num('tr-days') || 90, maxCash: num('tr-max'), useOn: document.getElementById('tr-use').value, minMargin: num('tr-margin'), payOnly: document.getElementById('tr-pay').value === '1', payMins: num('tr-paymins') || 10, autoLevel: document.getElementById('tr-auto').value, autoCond: document.getElementById('tr-autocond').value, hold: document.getElementById('tr-hold').value === '1', refundHours: num('tr-refund') || 24, fitDays: num('tr-fit') });
         box.querySelectorAll('[data-lv]').forEach((el) => el.addEventListener('change', () => { const l = T.levels[el.dataset.lv]; l[el.dataset.k] = el.dataset.k === 'name' ? el.value : Number(el.value) || 0; Object.assign(T, readRules()); draw(); }));
-        box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { const l = T.levels[b.dataset.del]; if (cnt(l.id) && !confirm(`فيه ${cnt(l.id)} قطعة في المستوى ده — هيتشالوا من العرض. متأكد؟`)) return; T.levels.splice(b.dataset.del, 1); for (const k of Object.keys(T.map)) if (T.map[k] === l.id) delete T.map[k]; draw(); }));
+        box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => { const l = T.levels[b.dataset.del]; if (cnt(l.id) && !(await uiAsk(`فيه ${cnt(l.id)} قطعة في المستوى ده — هيتشالوا من العرض. متأكد؟`))) return; T.levels.splice(b.dataset.del, 1); for (const k of Object.keys(T.map)) if (T.map[k] === l.id) delete T.map[k]; draw(); }));
         document.getElementById('tr-add')?.addEventListener('click', () => { const id = ['A', 'B', 'C', 'D', 'E', 'F'].find((x) => !T.levels.some((l) => l.id === x)); T.levels.push({ id, name: '', disc: 15, cash: 40 }); draw(); });
         box.querySelectorAll('[data-pre]').forEach((b) => b.addEventListener('click', () => { const [d, c] = b.dataset.pre.split(',').map(Number); const id = ['A', 'B', 'C', 'D', 'E', 'F'].find((x) => !T.levels.some((l) => l.id === x)); if (!id) return toast('أقصى 6 مستويات'); T.levels.push({ id, name: '', disc: d, cash: c }); draw(); }));
         box.querySelectorAll('[data-showlv]').forEach((b) => b.addEventListener('click', () => { flt.lv = b.dataset.showlv; draw(); }));
@@ -581,12 +580,12 @@
         }));
         box.querySelectorAll('[data-c],[data-cp]').forEach((el) => el.addEventListener('change', () => { Object.assign(T, readRules()); }));
         document.getElementById('tr-save').addEventListener('click', () => save('✅ اتحفظ', readRules()));
-        document.getElementById('tr-toggle').addEventListener('click', () => {
+        document.getElementById('tr-toggle').addEventListener('click', async () => {
           const r = readRules();
           if (!T.active) {
             if (!inDeal()) return toast('⚠️ حط قطع في المستويات الأول');
             if (!r.startsAt) r.startsAt = new Date().toISOString();
-            if (!confirm(`تشغيل «اختار عرضك» على ${inDeal()} قطعة؟`)) return;
+            if (!(await uiAsk(`تشغيل «اختار عرضك» على ${inDeal()} قطعة؟`))) return;
           }
           save(T.active ? '⏹ العرض وقف' : '🎯 العرض اشتغل!', { ...r, active: !T.active });
         });
@@ -595,10 +594,10 @@
         document.getElementById('tf-cat').addEventListener('change', (e) => { flt.cat = e.target.value; draw(); });
         document.getElementById('tf-min').addEventListener('change', (e) => { flt.min = e.target.value; draw(); });
         document.getElementById('tf-stock').addEventListener('change', (e) => { flt.stock = e.target.checked ? '1' : ''; draw(); });
-        box.querySelectorAll('[data-put]').forEach((b) => b.addEventListener('click', () => {
+        box.querySelectorAll('[data-put]').forEach((b) => b.addEventListener('click', async () => {
           const lv = b.dataset.put, ids = matches().map((p) => p.id);
           if (!ids.length) return;
-          if (ids.length > 20 && !confirm(lv ? `تحط ${ids.length} قطعة في مستوى ${lv}؟` : `تشيل ${ids.length} قطعة من العرض؟`)) return;
+          if (ids.length > 20 && !(await uiAsk(lv ? `تحط ${ids.length} قطعة في مستوى ${lv}؟` : `تشيل ${ids.length} قطعة من العرض؟`))) return;
           ids.forEach((id) => { if (lv) T.map[id] = lv; else if (T.autoLevel) T.map[id] = 'X'; else delete T.map[id]; });
           save(lv ? `✅ ${ids.length} قطعة في مستوى ${lv}` : `🚫 اتشالت ${ids.length} قطعة`, readRules());
         }));
@@ -764,14 +763,14 @@
         preview();
         if (!document.getElementById('fl-hist')) box.insertAdjacentHTML('beforeend', '<div id="fl-hist" class="order-card" style="margin-top:14px;"><div class="spinner">📚 جاري تحميل سجل العروض...</div></div>');
         loadFlashHistory(f);
-        box.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
+        box.querySelectorAll('[data-go]').forEach((b) => b.onclick = async () => {
           const cfg = read(); if (!cfg.pct) return toast('اكتب نسبة الخصم');
           const n = now();
           const after = Number(document.getElementById('fl-after').value) || 0;
           const hold = document.getElementById('fl-hold').checked;
           const start = after ? n + after * 6e4 : n - 5000;
           const when = after ? `يبدأ بعد ${document.getElementById('fl-after').selectedOptions[0].text.replace('بعد ', '')}${hold ? ' (والبيع على قطع العرض واقف لحد ما يبدأ)' : ''}` : 'يبدأ دلوقتي';
-          if (!confirm(`${cfg.mode === 'cashback' ? 'كاش باك' : 'خصم'} ${cfg.pct}% على ${eligible(cfg).length} قطعة لمدة ${b.dataset.lbl} — ${when}. تمام؟`)) return;
+          if (!(await uiAsk(`${cfg.mode === 'cashback' ? 'كاش باك' : 'خصم'} ${cfg.pct}% على ${eligible(cfg).length} قطعة لمدة ${b.dataset.lbl} — ${when}. تمام؟`))) return;
           save({ ...cfg, holdBefore: hold, active: true, startsAt: new Date(start).toISOString(), endsAt: new Date(start + Number(b.dataset.go) * 6e4).toISOString() }, after ? '⏳ العداد اشتغل — المهرجان جاي!' : '⚡ المهرجان اشتغل!');
         });
         document.getElementById('fl-sched').onclick = () => {
@@ -784,7 +783,7 @@
         const nowBtn = document.getElementById('fl-now');
         if (nowBtn) nowBtn.onclick = () => { const dur = Date.parse(f.endsAt) - Date.parse(f.startsAt); const n = now(); save({ ...f, startsAt: new Date(n - 5000).toISOString(), endsAt: new Date(n + dur).toISOString() }, '⚡ المهرجان اشتغل!'); };
         const stop = document.getElementById('fl-stop');
-        if (stop) stop.onclick = () => { if (confirm('توقف العرض؟ الأسعار هترجع عادي في ثواني')) save({ ...f, active: false }, '⏹ اتوقف'); };
+        if (stop) stop.onclick = async () => { if ((await uiAsk('توقف العرض؟ الأسعار هترجع عادي في ثواني'))) save({ ...f, active: false }, '⏹ اتوقف'); };
         box.querySelectorAll('[data-ext]').forEach((b) => b.onclick = () => save({ ...f, endsAt: new Date(Math.max(Date.parse(f.endsAt) || now(), now()) + Number(b.dataset.ext) * 6e4).toISOString() }, '✓ اتمدّ'));
         if (isLive || isSoon) flashTick = setInterval(() => {
           const el = document.getElementById('fl-cd'); if (!el) { clearInterval(flashTick); return; }
@@ -814,20 +813,16 @@
       let d;
       try { d = await api('/staff', { headers: authHeaders() }); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
       const fd = (x) => x ? new Date(x).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }) : 'لسه ما دخلش';
-      const form = (st = {}) => `<div class="order-card st-form">
-        <h3 style="margin-bottom:10px;">${st.id ? '✏️ تعديل ' + esc(st.name) : '➕ موظف جديد'}</h3>
-        <div class="form-grid">
+      const form = (st = {}) => foldForm('st-form', st.id ? 'تعديل ' + esc(st.name) : 'موظف جديد', `<div class="form-grid">
           <div><label>الاسم</label><input id="st-name" value="${esc(st.name || '')}"></div>
           <div><label>اسم المستخدم (إنجليزي)</label><input id="st-user" dir="ltr" value="${esc(st.username || '')}"></div>
           <div><label>${st.id ? 'كلمة سر جديدة (سيبها فاضية لو مش هتغيّرها)' : 'كلمة السر (8 حروف على الأقل)'}</label><input id="st-pass" type="password" autocomplete="new-password"></div>
-          <div><label>&nbsp;</label><label style="margin:0;"><input type="checkbox" id="st-active" ${st.active === false ? '' : 'checked'}> الحساب شغّال</label></div>
+          <div class="chk-cell"><label><input type="checkbox" id="st-active" ${st.active === false ? '' : 'checked'}> الحساب شغّال</label></div>
           <div class="full"><label>الصلاحيات — يشوف ويعدّل إيه</label><div class="st-perms">${Object.entries(d.perms).map(([k, l]) => `<label><input type="checkbox" value="${k}" ${(st.perms || []).includes(k) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div></div>
         </div>
-        <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-sm" id="st-save" data-id="${esc(st.id || '')}">💾 حفظ</button>${st.id ? '<button class="btn btn-sm btn-outline" id="st-cancel">إلغاء</button>' : ''}</div>
-      </div>`;
+        <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-sm" id="st-save" data-id="${esc(st.id || '')}">💾 حفظ</button>${st.id ? '<button class="btn btn-sm btn-outline" id="st-cancel">إلغاء</button>' : ''}</div>`, Boolean(st.id) || !d.staff.length);
       const draw = (editing) => {
         box.innerHTML = `
-          <p class="muted" style="font-size:14px;margin-bottom:12px;">كل موظف بيدخل باسم مستخدم وكلمة سر، ويشوف الأقسام اللي ليه صلاحية عليها بس. أي حاجة بيعملها بتتسجّل في سجل العمليات، والدخول بيقفل لوحده بعد 12 ساعة.</p>
           ${form(editing)}
           ${d.staff.length ? `<div class="table-wrap" style="margin-top:16px;"><table class="table"><tr><th>الموظف</th><th>الصلاحيات</th><th>آخر دخول</th><th></th></tr>
             ${d.staff.map((st) => `<tr><td><b>${esc(st.name)}</b> ${st.active ? '' : '<span class="status-pill st-cancelled">موقوف</span>'}<br><small dir="ltr" class="muted">${esc(st.username)}</small></td>
@@ -841,7 +836,7 @@
         };
         if ($('#st-cancel')) $('#st-cancel').onclick = () => draw();
         box.querySelectorAll('[data-st-edit]').forEach((b) => b.onclick = () => draw(d.staff.find((x) => x.id === b.dataset.stEdit)));
-        box.querySelectorAll('[data-st-del]').forEach((b) => b.onclick = async () => { if (!confirm('تمسح الموظف ده؟ مش هيقدر يدخل تاني')) return; try { d = { ...d, ...(await api('/staff', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ action: 'delete', id: b.dataset.stDel }) })) }; draw(); } catch (e) { toast('⚠️ ' + e.message); } });
+        box.querySelectorAll('[data-st-del]').forEach((b) => b.onclick = async () => { if (!(await uiAsk('تمسح الموظف ده؟ مش هيقدر يدخل تاني'))) return; try { d = { ...d, ...(await api('/staff', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ action: 'delete', id: b.dataset.stDel }) })) }; draw(); } catch (e) { toast('⚠️ ' + e.message); } });
       };
       draw();
     }
@@ -991,7 +986,7 @@
           catch (e) { toast('⚠️ ' + e.message); }
         };
         $('ds-apply').onclick = async (e) => {
-          if (!confirm(`هيتكتب وصف لـ ${noDesc.length} قطعة وصفها فاضي أو قصير. القطع اللي ليها وصف مش هتتغير. تكمل؟`)) return;
+          if (!(await uiAsk(`هيتكتب وصف لـ ${noDesc.length} قطعة وصفها فاضي أو قصير. القطع اللي ليها وصف مش هتتغير. تكمل؟`))) return;
           e.target.disabled = true;
           try { const r = await api('/products', { method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ action: 'autoDesc', ids: noDesc.map((p) => p.id) }) }); toast(`✍️ اتكتب وصف لـ ${r.updated} قطعة`); loadPhotos(); }
           catch (ex) { toast('⚠️ ' + ex.message); e.target.disabled = false; }
@@ -999,7 +994,7 @@
         $('cs-apply').onclick = async (e) => {
           const pct = Number($('cs-pct').value), scope = $('cs-scope').value;
           if (!(pct > 0 && pct <= 100)) return toast('اكتب نسبة من 1 لـ 100');
-          if (!confirm(`التكلفة هتبقى ${pct}% من سعر البيع (${$('cs-scope').selectedOptions[0].textContent}). تكمل؟`)) return;
+          if (!(await uiAsk(`التكلفة هتبقى ${pct}% من سعر البيع (${$('cs-scope').selectedOptions[0].textContent}). تكمل؟`))) return;
           e.target.disabled = true;
           try { const r = await api('/products', { method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ action: 'costPct', pct, scope, ids: base.map((p) => p.id) }) }); toast(`💰 اتسجّلت تكلفة ${r.updated} قطعة`); loadPhotos(); }
           catch (ex) { toast('⚠️ ' + ex.message); e.target.disabled = false; }
@@ -1028,18 +1023,20 @@
         }
         const rowHtml = (o) => `<tr class="order-row" data-open-order="${esc(o.id)}" style="cursor: pointer;">
             <td><input type="checkbox" class="ord-pick" data-pick="${esc(o.id)}" ${waPicked.has(o.id) ? 'checked' : ''} style="width:20px;height:20px;margin-inline-end:6px;vertical-align:middle;"><b>${esc(o.number)}</b>${o.coupon ? `<br><small style="color: var(--green);">🎟️ ${esc(o.coupon)}</small>` : ''}</td>
-            <td>${new Date(o.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}</td>
+            <td title="${new Date(o.createdAt).toLocaleString('ar-EG-u-nu-latn')}">${o.status === 'new' && Date.now() - Date.parse(o.createdAt) > 2 * 36e5 ? `<span class="late">${ago(o.createdAt)}</span>` : ago(o.createdAt)}</td>
             <td>${esc(o.customer.name)}<br><small style="color: var(--muted);" dir="ltr">${esc(o.customer.phone)}</small></td>
-            <td>${o.items.length} قطعة</td>
+            <td class="o-it">${esc((o.items[0] || {}).name || '')}${o.items.length > 1 ? `<br><small class="muted">و${cntAr(o.items.length - 1, 'قطعة كمان', 'قطعتين كمان', 'قطع كمان', 'قطعة كمان')}</small>` : ''}</td>
             <td>${PAY_AR[o.payment] || '💵'}${o.payment === 'deposit' ? `<br><small>عربون ${Number(o.deposit) || 0} · الباقي ${Number(o.balanceDue) || 0}</small>` : ''}${o.paid ? '<br><span class="status-pill st-confirmed">✓ مدفوع</span>' : ''}${o.preorderEta ? `<br><span class="status-pill st-processing">🚚 حجز · بيوصل ${new Date(o.preorderEta).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' })}</span>` : ''}${['instapay', 'wallet', 'deposit'].includes(o.payment) && !o.paid && !(o.payment === 'deposit' && o.depositPaidAt) && o.status !== 'cancelled' ? `<br><button class="btn btn-sm btn-green" data-markpaid="${esc(o.id)}" style="margin-top:4px;padding:3px 10px;">✅ ${o.payment === 'deposit' ? 'العربون وصل' : 'الفلوس وصلت'}</button>` : ''}${o.payment === 'deposit' && o.depositPaidAt && !o.paid ? '<br><span class="status-pill st-processing">💵 العربون وصل</span>' : ''}${o.paid && o.paidBy ? `<br><small class="muted">اتأكد بواسطة ${esc(o.paidBy)}</small>` : ''}${o.proofAt ? `<br><button class="status-pill st-confirmed" data-proof="${esc(o.number)}" style="border:0;cursor:pointer;">📸 السكرين وصل — شوفه</button>` : o.payBy && !o.paid && o.status === 'new' ? `<br><span class="status-pill ${Date.now() > Date.parse(o.payBy) ? 'st-cancelled' : 'st-processing'}">🎯 ${Date.now() > Date.parse(o.payBy) ? 'مهلة الدفع خلصت' : 'مستني السكرين'}</span>` : ''}</td>
             <td><b>${money(o.total)}</b></td>
             <td><span class="status-pill st-${esc(o.status)}">${STATUS_AR[o.status]}</span>
               ${o.returnRequest && o.returnRequest.status === 'pending' ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ إرجاع مطلوب</span>' : o.fullyReturned ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ مرتجع كامل</span>' : Number(o.returnedAmount) > 0 || (o.returns || []).some((r) => r.status === 'approved') ? '<br><span class="status-pill" style="margin-top: 4px; display: inline-block;">↩️ مرتجع جزئي</span>' : ''}</td>
           </tr>`;
         box.innerHTML = `
+        ${orderKpis(ordersCache)}
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <input id="orders-search" placeholder="🔍 ابحث برقم الطلب أو اسم العميل أو الموبايل..." style="max-width: 340px;">
+          <div class="bar-f">
+            <input id="orders-search" type="search" placeholder="🔍 رقم الطلب أو اسم العميل أو الموبايل" aria-label="بحث في الطلبات">
+            <select id="orders-when" aria-label="الفترة"><option value="">كل التواريخ</option><option value="1">النهارده</option><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يوم</option><option value="90">آخر 90 يوم</option></select>
             <select id="orders-status" style="width:auto;">
               <option value="">كل الحالات (${ordersCache.length})</option>
               ${Object.entries(STATUS_AR).map(([k, v]) => { const n = ordersCache.filter((o) => o.status === k).length; return n ? `<option value="${k}">${v} (${n})</option>` : ''; }).join('')}
@@ -1055,18 +1052,23 @@
         </div>
         <div class="table-wrap"><table class="table ord-table">
           <thead><tr><th>رقم الطلب</th><th>التاريخ</th><th>العميل</th><th>القطع</th><th>الدفع</th><th>الإجمالي</th><th>الحالة</th></tr></thead>
-          <tbody id="orders-tbody">${ordersCache.map(rowHtml).join('')}</tbody>
-        </table></div>`;
-        bindOrderRows(box);
+          <tbody id="orders-tbody"></tbody>
+        </table></div><button type="button" class="btn btn-outline more" id="orders-more" hidden></button>`;
         mountOrderChips();
 
-        const applyOrderFilter = () => {
+        let ordShown = 50, ordFiltered = ordersCache;
+        const applyOrderFilter = (e) => {
+          if (e) ordShown = 50;
           const term = document.getElementById('orders-search').value.trim().toLowerCase();
+          const when = Number(document.getElementById('orders-when').value), from = new Date(); from.setHours(0, 0, 0, 0); if (when) from.setDate(from.getDate() - when + 1);
           const st = document.getElementById('orders-status').value;
           const filtered = ordersCache.filter((o) =>
-            [o.number, o.customer.name, o.customer.phone].join(' ').toLowerCase().includes(term)
+            [o.number, o.customer.name, o.customer.phone, ...o.items.map((i) => i.name)].join(' ').toLowerCase().includes(term)
+            && (!when || Date.parse(o.createdAt) >= +from)
             && (!st || (st === '__return' ? !!o.returnRequest : st === '__unpaid' ? ['instapay', 'wallet', 'deposit'].includes(o.payment) && !o.paid && !(o.payment === 'deposit' && o.depositPaidAt) && o.status !== 'cancelled' : st === '__proof' ? o.proofAt && !o.paid && o.status !== 'cancelled' : o.status === st)));
-          document.getElementById('orders-tbody').innerHTML = filtered.map(rowHtml).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">مفيش نتائج</td></tr>';
+          ordFiltered = filtered;
+          document.getElementById('orders-tbody').innerHTML = filtered.slice(0, ordShown).map(rowHtml).join('') || '<tr><td colspan="7" class="none">مفيش طلبات بالفلتر ده</td></tr>';
+          const more = document.getElementById('orders-more'); more.hidden = filtered.length <= ordShown; more.textContent = `اعرض كمان (باقي ${filtered.length - ordShown})`;
           bindOrderRows(box);
         };
         document.getElementById('wa-staff-btn').addEventListener('click', () => {
@@ -1074,13 +1076,17 @@
           openWaStaff(picked.length ? picked : null);
         });
         document.getElementById('orders-search').addEventListener('input', applyOrderFilter);
+        document.getElementById('orders-when').addEventListener('change', applyOrderFilter);
+        document.getElementById('orders-more').addEventListener('click', () => { ordShown += 100; applyOrderFilter(); });
+        box.querySelectorAll('[data-ok]').forEach((b) => b.addEventListener('click', () => { const x = document.getElementById('orders-status'); if ([...x.options].some((y) => y.value === b.dataset.ok)) { x.value = b.dataset.ok; x.dispatchEvent(new Event('change')); } }));
+        applyOrderFilter();
         document.getElementById('orders-status').addEventListener('change', applyOrderFilter);
         setNavBadge('orders', ordersCache.filter((o) => o.status === 'new').length);
 
         // تصدير الطلبات لملف Excel (CSV)
         document.getElementById('export-csv').addEventListener('click', () => {
           const rows = [['رقم الطلب', 'التاريخ', 'الحالة', 'العميل', 'الموبايل', 'المحافظة', 'العنوان', 'القطع', 'الدفع', 'الخصم', 'الإجمالي', 'العربون', 'الباقي عند الاستلام']];
-          ordersCache.forEach((o) => rows.push([
+          ordFiltered.forEach((o) => rows.push([
             o.number, new Date(o.createdAt).toLocaleDateString('ar-EG-u-nu-latn'), STATUS_AR[o.status] || o.status,
             o.customer.name, o.customer.phone, o.customer.city, o.customer.address,
             o.items.map((i) => `${i.name}${i.positions ? ' [' + posMapText(i.positions) + ']' : ''}${i.partNumber ? ' (' + i.partNumber + ')' : ''} x${i.qty}`).join(' | '),
@@ -1190,7 +1196,7 @@
                 </div>
                 <div style="display:flex;gap:6px;align-items:center;">
                   ${l.status === 'new' ? '<span class="badge" style="background:#fef3c7;color:#92400e;">🆕 جديد</span>' : '<span style="color:#067647;font-size:12px;">✅ تمّت المتابعة</span>'}
-                  <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/2${esc(l.phone)}?text=${encodeURIComponent('أهلاً ' + l.name + ' 👋 ' + (l.partial ? 'شفنا إنك كنت بتدوّر على قطع لعربيتك ' + (l.car || '') + ' على موقع ' + SITE.name + ' — تحب نساعدك نلاقيها؟' : 'بخصوص القطع اللي رفعتها على موقع ' + SITE.name))}">💬 كلّمه</a>
+                  <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/${waTel(l.phone)}?text=${encodeURIComponent('أهلاً ' + l.name + ' 👋 ' + (l.partial ? 'شفنا إنك كنت بتدوّر على قطع لعربيتك ' + (l.car || '') + ' على موقع ' + SITE.name + ' — تحب نساعدك نلاقيها؟' : 'بخصوص القطع اللي رفعتها على موقع ' + SITE.name))}">💬 كلّمه</a>
                   ${l.status === 'new' ? `<button class="btn btn-sm btn-outline" data-done="${esc(l.id)}">تمّت المتابعة ✓</button>` : ''}
                   <button class="btn btn-sm btn-danger" data-ldel="${esc(l.id)}">حذف</button>
                 </div>
@@ -1228,7 +1234,7 @@
           } catch (e) { alert(e.message); b.disabled = false; }
         }));
         box.querySelectorAll('[data-ldel]').forEach((b) => b.addEventListener('click', async () => {
-          if (!confirm('حذف الطلب نهائياً؟')) return;
+          if (!(await uiAsk('حذف الطلب نهائياً؟'))) return;
           try {
             await api('/savings?id=' + encodeURIComponent(b.dataset.ldel), { method: 'DELETE', headers: authHeaders() });
             leadsCache = leadsCache.filter((x) => x.id !== b.dataset.ldel);
@@ -1261,8 +1267,8 @@
             <td>${esc(n.name) || '—'}<br><small dir="ltr" style="color: var(--muted);">${esc(n.phone)}</small></td>
             <td>${new Date(n.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}</td>
             <td style="white-space: nowrap;">
-              <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/2${esc(n.phone)}?text=${encodeURIComponent('أهلاً 👋 القطعة اللي كنت مستنيها "' + n.productName + '" توفرت في ' + SITE.name + '! اطلبها قبل ما تخلص')}">💬 بلّغه</a>
-              <button class="btn btn-sm btn-danger" data-ndel="${esc(n.id)}">تم ✓</button>
+              <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/${waTel(n.phone)}?text=${encodeURIComponent('أهلاً 👋 القطعة اللي كنت مستنيها "' + n.productName + '" توفرت في ' + SITE.name + '! اطلبها قبل ما تخلص')}">💬 بلّغه</a>
+              <button class="btn btn-sm btn-outline" data-ndel="${esc(n.id)}">تم</button>
             </td>
           </tr>`).join('')}
         </table></div>` : '';
@@ -1278,7 +1284,7 @@
         }
         box.innerHTML = notifyHtml + `
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-          <p style="color: var(--muted); font-size: 14px; margin:0;">طلبات العملاء لقطع مش موجودة في المتجر — وفّرها وكسبت عميل 💪</p>
+          <span></span>
           <select id="rq-filter" style="width:auto;">
             <option value="">الكل (${requests.length})</option>
             ${Object.entries(REQ_STATUS).map(([k, v]) => `<option value="${k}" ${k === 'open' ? '' : ''}>${v} (${requests.filter((r) => (r.status || 'open') === k).length})</option>`).join('')}
@@ -1298,7 +1304,7 @@
               ${Object.entries(REQ_STATUS).map(([k, v]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${v}</option>`).join('')}
             </select></td>
             <td><a class="btn btn-sm btn-green" target="_blank" rel="noopener"
-              href="https://wa.me/${r.type === 'rfq' ? esc(String(r.phone).replace(/[^\d]/g, '')) : '2' + esc(r.phone)}?text=${encodeURIComponent('أهلاً ' + r.name + '، بخصوص طلبك ' + r.number + ' لـ "' + r.partName + '" من ' + SITE.name)}">💬 رد</a>
+              href="https://wa.me/${waTel(r.phone)}?text=${encodeURIComponent('أهلاً ' + r.name + '، بخصوص طلبك ' + r.number + ' لـ "' + r.partName + '" من ' + SITE.name)}">💬 رد</a>
               <button class="btn btn-sm btn-danger" data-rq-del="${esc(r.id)}" title="حذف">🗑️</button></td>
           </tr>`).join('')}
         </table></div>`;
@@ -1343,7 +1349,7 @@
       const condAr = { new: 'جديد', used: 'مستعمل', any: 'أي حالة' };
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-          <p class="muted" style="margin:0;font-size:14px;">تجار عايزين نجمّعلهم بضاعة في حاوية — راجع الأصناف وابعتلهم عرض على الواتساب</p>
+          <span></span>
           <select id="ct-filter" style="width:auto;" autocomplete="off">
             <option value="">الكل (${list.length})</option>
             ${Object.entries(CT_STATUS).map(([k, v]) => `<option value="${k}">${v} (${list.filter((r) => (r.status || 'open') === k).length})</option>`).join('')}
@@ -1415,7 +1421,6 @@
       const waNum = (c) => c.br === 'ae' ? String(c.phone).replace(/[^\d]/g, '') : '2' + c.phone;
       const ST = { new: '🆕 جديدة', contacted: '📞 اتكلمت معاه', ordered: '✅ اشترى' };
       box.innerHTML = `
-        <p style="color: var(--muted); font-size: 14px; margin-bottom: 12px;">عملاء كتبوا رقمهم في السلة ومكمّلوش الطلب. لو اشتروا بعد كده بتتعلّم «اشترى» لوحدها. بتتمسح بعد ٤٥ يوم.</p>
         <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
           ${[['open', `مفتوحة (${open.length})`], ['ordered', `اشتروا (${list.length - open.length})`], ['all', 'الكل']].map(([k, l]) => `<button class="btn btn-sm ${k === filter ? '' : 'btn-outline'}" data-acf="${k}">${l}</button>`).join('')}
         </div>
@@ -1428,7 +1433,7 @@
               <div><b>${esc(c.name || 'بدون اسم')}</b> — <a href="tel:${esc(c.phone)}" dir="ltr">${esc(c.phone)}</a> ${c.br === 'ae' ? '🌐 جملة' : '🇪🇬 قطاعي'}${c.city ? ' · ' + esc(c.city) : ''}</div>
               <small class="muted">${ST[c.status] || ''} · ${ago(c.updatedAt)}${c.order ? ' · ' + esc(c.order) : ''}</small>
             </div>
-            <div style="margin:6px 0;font-size:14px;">🛒 ${esc(items)}${c.total ? ` — <b>${nf(c.total)} ج.م</b>` : ''}</div>
+            <div style="margin:6px 0;font-size:14px;">🛒 <bdi>${esc(items)}</bdi>${c.total ? ` — <b>${nf(c.total)} ج.م</b>` : ''}</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <a class="btn btn-sm btn-green" target="_blank" rel="noopener" data-acwa="${c.status === 'new' ? esc(c.id) : ''}" href="https://wa.me/${esc(waNum(c))}?text=${encodeURIComponent(msg)}">💬 واتساب + رابط السلة</a>
               <a class="btn btn-sm btn-outline" href="tel:${esc(c.phone)}">📞 اتصال</a>
@@ -1461,7 +1466,7 @@
       }));
       box.querySelectorAll('[data-acn]').forEach((i) => i.addEventListener('change', async () => { try { await put({ id: i.dataset.acn, note: i.value }); toast('✓ اتحفظت'); } catch (e) { toast(e.message); } }));
       box.querySelectorAll('[data-acd]').forEach((b) => b.addEventListener('click', async () => {
-        if (!confirm('تمسح السلة دي؟')) return;
+        if (!(await uiAsk('تمسح السلة دي؟'))) return;
         try { await api('/carts?id=' + encodeURIComponent(b.dataset.acd), { method: 'DELETE', headers: authHeaders() }); loadCarts(filter); } catch (e) { toast(e.message); }
       }));
     }
@@ -1478,11 +1483,10 @@
         questions.sort((a, b) => (!!a.answer - !!b.answer) || String(b.createdAt).localeCompare(String(a.createdAt)));
         setNavBadge('questions', badgeCounts.questions = questions.filter((q) => !q.answer).length);
         box.innerHTML = questions.length ? `
-        <p style="color: var(--muted); font-size: 14px; margin-bottom: 12px;">أسئلة العملاء على المنتجات — ردك بيظهر لكل الزوار على صفحة المنتج</p>
         ${questions.map((q) => `
           <div class="qa-item">
             <div class="q">❓ ${esc(q.question)}
-              <small style="color: var(--muted); font-weight: 400;">— ${esc(q.name)} • على "${esc(pname2(q.productId))}" • ${new Date(q.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}</small></div>
+              <small style="color: var(--muted); font-weight: 400;">— ${esc(q.name)} • على <bdi>${esc(pname2(q.productId))}</bdi> • ${new Date(q.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}</small></div>
             <div style="display: flex; gap: 8px; margin-top: 8px;">
               <input data-answer="${esc(q.id)}" value="${esc(q.answer)}" placeholder="اكتب ردك هنا...">
               <button class="btn btn-sm" data-reply="${esc(q.id)}">${q.answer ? 'تعديل' : 'رد'}</button>
@@ -1532,7 +1536,7 @@
             ${r.byAdmin ? '<span class="badge" style="background:#eef;color:#336;">✍️ اتضاف من الإدارة</span>' : ''}
             ${r.verified ? '<span class="badge" style="background:#e7f8ee;color:#16794b;">✓ عميل مسجّل</span>' : ''}
             ${r.buyer ? '<span class="badge" style="background:#e7f8ee;color:#16794b;">✓ اشترى</span>' : ''}
-            <small style="color: var(--muted); font-weight: 400;">— على <a href="/p/${encodeURIComponent(r.productId)}" target="_blank">${esc(r.productName || r.productId)}</a> • ${new Date(r.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}${r.orderNumber ? ' • ' + esc(r.orderNumber) : ''}</small></div>
+            <small style="color: var(--muted); font-weight: 400;">— على <a href="/p/${encodeURIComponent(r.productId)}" target="_blank"><bdi>${esc(r.productName || r.productId)}</bdi></a> • ${new Date(r.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}${r.orderNumber ? ' • ' + esc(r.orderNumber) : ''}</small></div>
           ${r.comment ? `<p style="margin:6px 0;">${esc(r.comment)}</p>` : ''}
           ${(r.photos || []).length ? `<div style="display:flex;gap:6px;">${r.photos.map((u) => `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" style="width:56px;height:56px;object-fit:cover;border-radius:8px;"></a>`).join('')}</div>` : ''}
           <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
@@ -1550,7 +1554,6 @@
         const vis = data.reviews.filter((r) => !r.hidden);
         const avg = vis.length ? (vis.reduce((s, r) => s + r.rating, 0) / vis.length).toFixed(1) : '—';
         box.innerHTML = `
-          <p style="color: var(--muted); font-size: 14px; margin-bottom: 12px;">كل تقييمات المنتجات. <b>المخفي</b> مابيظهرش للزوار ومابيدخلش في متوسط التقييم. <b>المحذوف</b> بيروح «المحذوفات» تحت وتقدر ترجّعه. تقييم كتبه عميل تقدر تخفيه أو تحذفه أو ترد عليه، لكن نجومه وكلامه مابيتعدّلوش.</p>
           <div class="kpi-row" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
             <div class="order-card" style="padding:10px 14px;">⭐ <b>${data.reviews.length}</b> تقييم</div>
             <div class="order-card" style="padding:10px 14px;">متوسط الظاهر: <b>${avg}</b></div>
@@ -1593,10 +1596,10 @@
         box.querySelectorAll('[data-rv-hide]').forEach((b) => b.onclick = () => call('PUT', { id: b.dataset.rvHide, hidden: b.dataset.h === '1' }));
         box.querySelectorAll('[data-rv-del]').forEach((b) => b.onclick = () => delWithConfirm('حذف التقييم؟ (هيروح المحذوفات وتقدر ترجّعه)', '/reviews?id=' + encodeURIComponent(b.dataset.rvDel), reload));
         box.querySelectorAll('[data-rv-restore]').forEach((b) => b.onclick = () => call('PUT', { id: b.dataset.rvRestore, restore: true }));
-        box.querySelectorAll('[data-rv-edit]').forEach((b) => b.onclick = () => {
+        box.querySelectorAll('[data-rv-edit]').forEach((b) => b.onclick = async () => {
           const r = data.reviews.find((x) => x.id === b.dataset.rvEdit);
-          const comment = prompt('كلام التقييم', r.comment || ''); if (comment === null) return;
-          const rating = Number(prompt('عدد النجوم (1-5)', r.rating)); if (!(rating >= 1 && rating <= 5)) return toast('⚠️ النجوم من 1 لـ 5');
+          const v = await uiAsk('تعديل التقييم', { fields: [{ label: 'كلام التقييم', value: r.comment || '', type: 'area' }, { label: 'عدد النجوم (من 1 لـ 5)', value: r.rating, type: 'number', attrs: 'min="1" max="5" required' }] });
+          if (!v) return; const comment = v[0], rating = Number(v[1]); if (!(rating >= 1 && rating <= 5)) return toast('⚠️ النجوم من 1 لـ 5');
           call('PUT', { id: r.id, comment, rating });
         });
       };
@@ -1865,7 +1868,7 @@ ${items}
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button class="btn btn-sm" id="om-save">💾 حفظ التغييرات</button>
         <a class="btn btn-green btn-sm" target="_blank" rel="noopener"
-           href="https://wa.me/2${esc(o.customer.phone)}?text=${encodeURIComponent('أهلاً ' + o.customer.name + '، بخصوص طلبك رقم ' + o.number + ' من ' + SITE.name)}">
+           href="https://wa.me/${waTel(o.customer.phone)}?text=${encodeURIComponent('أهلاً ' + o.customer.name + '، بخصوص طلبك رقم ' + o.number + ' من ' + SITE.name)}">
            💬 كلم العميل</a>
         <button class="btn btn-green btn-sm" id="om-notify">📣 إبلاغه بالحالة</button>
         <button class="btn btn-outline btn-sm" onclick='openWaStaff([ordersCache.find((x) => x.id === ${JSON.stringify(o.id)})])'>📤 ابعته للموظف</button>
@@ -1896,7 +1899,7 @@ ${items}
       body.querySelectorAll('[data-om-pay]').forEach((b) => b.addEventListener('click', async () => {
         const k = b.dataset.omPay;
         const amt = k === 'deposit' ? Number(o.deposit) || 0 : k === 'full' && o.payment === 'deposit' ? Number(o.balanceDue) || 0 : Number(o.total) || 0;
-        if (k === 'undo' ? !confirm('تلغي تأكيد الدفع للطلب ده؟') : !confirm(`اتأكدت إن ${money(amt)} وصلوا فعلاً${o.payment === 'cod' || b.dataset.via === 'courier' ? ' (المندوب سلّمهم)' : ' (من تطبيق البنك)'}؟`)) return;
+        if (k === 'undo' ? !(await uiAsk('تلغي تأكيد الدفع للطلب ده؟')) : !(await uiAsk(`اتأكدت إن ${money(amt)} وصلوا فعلاً${o.payment === 'cod' || b.dataset.via === 'courier' ? ' (المندوب سلّمهم)' : ' (من تطبيق البنك)'}؟`))) return;
         b.disabled = true;
         try {
           const payload = k === 'undo' ? { id: o.id, unmarkPaid: true } : { id: o.id, markPaid: true, stage: k === 'deposit' ? 'deposit' : 'full', via: b.dataset.via || document.getElementById('om-via')?.value };
@@ -1948,7 +1951,7 @@ ${items}
           el.innerHTML = `<div class="om-prof"><span>صافي اللي دخل</span><b>${money(net)}</b><span>تكلفة القطع</span><b>−${money(cost)}</b>${cb ? `<span>كاش باك اتوعد بيه</span><b>−${money(cb)}</b>` : ''}<span class="tot">المكسب</span><b class="tot" style="color:${prof >= 0 ? '#067647' : '#b42318'}">${money(prof)} <small>(${net ? Math.round(prof / net * 100) : 0}%)</small></b></div>${miss.length ? `<small class="muted">⚠️ ${miss.length} قطعة مالهاش تكلفة — الرقم ده ناقص</small>` : ''}`;
         }
         el.querySelectorAll('[data-om-cost]').forEach((b) => b.addEventListener('click', async () => {
-          const v = Number(prompt('تكلفة القطعة دي عليك (ج.م)؟')); if (!(v > 0)) return;
+          const v = Number((await uiAsk('تكلفة القطعة دي عليك', { fields: [{ label: 'التكلفة (ج.م)', type: 'number', attrs: 'min="1" step="any" inputmode="decimal" required' }] }) || [])[0]); if (!(v > 0)) return;
           try { await api('/products', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: b.dataset.omCost, cost: v }) }); const p = (window._admProds || []).find((x) => x.id === b.dataset.omCost); if (p) p.cost = v; toast('✅ اتسجّلت التكلفة'); openOrder(o.id); }
           catch (e) { toast('⚠️ ' + e.message); }
         }));
@@ -2004,7 +2007,7 @@ ${items}
             if (!items.length) return toast('اختار بند واحد على الأقل');
             const method = document.getElementById('ar-method').value, a2 = Number(amt.value) || 0;
             const ML = { cash: `هترجّع للعميل ${money(a2)} فلوس`, credit: `هيتضاف للعميل رصيد ${money(a2)}`, none: 'من غير فلوس (استبدال)' };
-            if (!confirm(`تسجّل مرتجع ${items.length} بند على ${o.number}؟\n${ML[method]}${document.getElementById('ar-restock').checked ? '\nوالقطع هترجع للمخزون' : ''}`)) return;
+            if (!(await uiAsk(`تسجّل مرتجع ${items.length} بند على ${o.number}؟\n${ML[method]}${document.getElementById('ar-restock').checked ? '\nوالقطع هترجع للمخزون' : ''}`))) return;
             ev.target.disabled = true;
             try {
               const r = await api('/orders', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, adminReturn: { items, kind: document.getElementById('ar-kind').value, method, amount: method === 'none' ? 0 : a2, restock: document.getElementById('ar-restock').checked, note: document.getElementById('ar-note').value } }) });
@@ -2027,7 +2030,7 @@ ${items}
       document.getElementById('om-notify').addEventListener('click', () => {
         const st = document.getElementById('om-status').value;
         const msg = `أهلاً ${o.customer.name} 👋\nتحديث لطلبك ${o.number} من ${SITE.name}:\n${NOTIFY_MSG[st]}\nالإجمالي: ${o.total} ج.م`;
-        window.open(`https://wa.me/2${o.customer.phone}?text=${encodeURIComponent(msg)}`, '_blank');
+        window.open(`https://wa.me/${waTel(o.customer.phone)}?text=${encodeURIComponent(msg)}`, '_blank');
       });
       // ⭐ طلب تقييم بعد التسليم — رابط مباشر لخانة التقييم في صفحة كل قطعة
       document.getElementById('om-review')?.addEventListener('click', async () => {
@@ -2036,7 +2039,7 @@ ${items}
         try { link = (await api('/reviews?reviewLink=' + encodeURIComponent(o.number), { headers: authHeaders() })).url; } catch {}
         if (!link) link = (o.items || []).filter((i) => i.id).map((i) => `${location.origin}/p/${encodeURIComponent(i.id)}#reviews-section`).join('\n');
         const msg = `أهلاً ${o.customer.name} 👋 نتمنى القطعة تكون ركبت تمام وعربيتك مبسوطة 🚗\nلو عندك دقيقة، قيّم اللي اشتريته من ${SITE.name} — رأيك بيفرق معانا وبيساعد غيرك يختار صح ⭐\n${link}`;
-        const url = `https://wa.me/2${o.customer.phone}?text=${encodeURIComponent(msg)}`;
+        const url = `https://wa.me/${waTel(o.customer.phone)}?text=${encodeURIComponent(msg)}`;
         if (win) win.location = url; else window.open(url, '_blank');
         api('/orders', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, followup: 'review' }) }).then(() => { o.reviewAskedAt = new Date().toISOString(); }).catch(() => {});
       });
@@ -2140,7 +2143,7 @@ ${items}
       box.querySelectorAll('[data-arrived]').forEach((b) => b.addEventListener('click', async () => {
         const p = products[b.dataset.arrived], inc = p.incoming;
         const free = Math.max(0, inc.qty - (inc.reserved || 0));
-        if (!confirm(`وصلت شحنة «${p.name}»؟\n\n• ${inc.reserved || 0} قطعة محجوزة لعملاء (جهّز طلباتهم)\n• ${free} قطعة هتنزل في المخزون للبيع`)) return;
+        if (!(await uiAsk(`وصلت شحنة «${p.name}»؟\n\n• ${inc.reserved || 0} قطعة محجوزة لعملاء (جهّز طلباتهم)\n• ${free} قطعة هتنزل في المخزون للبيع`))) return;
         try { await api('/products', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: p.id, arrived: true }) }); toast('✅ اتسجّلت الشحنة'); loadProducts(); }
         catch (e) { toast('❌ ' + e.message); }
       }));
@@ -2227,7 +2230,7 @@ ${items}
       }
       box.querySelectorAll('[data-del]').forEach((b) =>
         b.addEventListener('click', async () => {
-          if (!confirm('متأكد من حذف المنتج؟')) return;
+          if (!(await uiAsk('متأكد من حذف المنتج؟'))) return;
           try {
             await api('/products?id=' + encodeURIComponent(b.dataset.del), { method: 'DELETE', headers: authHeaders() });
             toast('تم الحذف');
@@ -2241,7 +2244,7 @@ ${items}
           const v = Math.round(Number(inp.value));
           if (!(v > 0)) { inp.value = p.price; return toast('⚠️ السعر لازم يكون أكبر من صفر'); }
           if (v === Number(p.price)) return;
-          if (Math.abs(v - p.price) / p.price >= 0.5 && !confirm(`السعر هيتغيّر من ${money(p.price)} لـ ${money(v)} — متأكد؟`)) { inp.value = p.price; return; }
+          if (Math.abs(v - p.price) / p.price >= 0.5 && !(await uiAsk(`السعر هيتغيّر من ${money(p.price)} لـ ${money(v)} — متأكد؟`))) { inp.value = p.price; return; }
           inp.disabled = true;
           try {
             await api('/products', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: p.id, price: v }) });
@@ -2409,7 +2412,7 @@ ${items}
             <td>${esc(j.car || '—')}<br><small class="muted">📍 ${esc(j.center)}</small></td>
             <td><span class="status-pill ${j.stage === 'done' ? 'st-delivered' : j.stage === 'cancelled' ? 'st-cancelled' : j.stage === 'new' ? 'st-new' : 'st-processing'}">${esc(stages[j.stage])}</span>${(j.parts || []).some((p) => p.status === 'pending') ? '<br><small style="color:var(--amber);">⚠️ مستني موافقة</small>' : ''}${j.rep ? `<br><small>🧑‍🔧 ${esc(j.rep)}</small>` : ''}</td>
             <td>${money0(j.totals.total)}<br><small class="muted">باقي ${money0(j.totals.due)}</small></td></tr>`).join('')}
-        </table></div>` : '<div class="note">مفيش طلبات هنا.</div>'}`;
+        </table></div>` : '<div class="empty-state">مفيش طلبات في القايمة دي</div>'}`;
       box.querySelectorAll('[data-cf]').forEach((b) => b.onclick = () => { careFilter = b.dataset.cf; renderCare(); });
       box.querySelectorAll('[data-care]').forEach((r) => r.onclick = () => openCare(r.dataset.care));
       document.getElementById('care-cfg').onclick = openCareCfg;
@@ -2771,7 +2774,6 @@ ${items}
       box.innerHTML = `
         <div class="summary">
           <h3>💰 عروض الكاش باك</h3>
-          <p style="color:var(--muted);font-size:13px;">العميل بيكسب رصيد لما يشتري (بيتفعّل بعد ما الطلب يتسلّم)، ويستخدمه في طلب جاي بشرط إن الفاتورة تكون أضعاف الكاش باك اللي هيستخدمه.</p>
           <div id="cb-list" style="display:grid;gap:10px;margin:12px 0;">
             ${data.campaigns.length ? data.campaigns.map((c) => `
               <div style="border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;">
@@ -2783,11 +2785,10 @@ ${items}
                   <button class="btn btn-sm btn-outline" data-cbtoggle="${esc(c.id)}">${c.active ? '⏸ إيقاف' : '▶ تشغيل'}</button>
                   <button class="btn btn-sm btn-danger" data-cbdel="${esc(c.id)}">حذف</button>
                 </div>
-              </div>`).join('') : '<div class="note">مفيش عروض لسه — اعمل أول عرض من تحت 👇</div>'}
+              </div>`).join('') : '<p class="muted">مفيش عروض شغّالة. اعمل أول عرض من تحت.</p>'}
           </div>
-
-          <h4 id="cb-form-title" style="margin-top:18px;">➕ عرض جديد</h4>
-          <div class="form-grid">
+        </div>
+        ${foldForm('cb-form', '<span id="cb-form-title">عرض جديد</span>', `<div class="form-grid">
             <div class="full"><label>اسم العرض</label><input id="cb-name" placeholder="مثال: اشتري بـ ٦٠٠٠ وخد ١٠٠٠ كاش باك"></div>
             <div><label>📅 من تاريخ</label><input id="cb-start" type="date" value="${today}"></div>
             <div><label>📅 إلى تاريخ (فاضي = مفتوح)</label><input id="cb-end" type="date"></div>
@@ -2811,8 +2812,7 @@ ${items}
           <div style="display:flex;gap:8px;margin-top:10px;">
             <button class="btn" id="cb-save">💾 حفظ العرض</button>
             <button class="btn btn-outline" id="cb-reset" style="display:none;">إلغاء التعديل</button>
-          </div>
-        </div>
+          </div>`, !data.campaigns.length)}
 
         <div class="summary" style="margin-top:18px;">
           <h3>📒 حسابات العملاء</h3>
@@ -2869,13 +2869,13 @@ ${items}
         $('cb-min').value = c ? c.minPrice || '' : ''; $('cb-max').value = c ? c.maxPerOrder || 0 : 0;
         $('cb-mult').value = c ? c.multiplier : 2; $('cb-days').value = c ? c.validDays : 60;
         $('cb-cond').value = c ? c.condition || '' : ''; $('cb-market').value = c ? c.market || '' : '';
-        $('cb-form-title').textContent = c ? '✏️ تعديل: ' + c.name : '➕ عرض جديد';
+        $('cb-form-title').textContent = c ? 'تعديل: ' + c.name : 'عرض جديد'; if (c) $('cb-form').open = true;
         $('cb-reset').style.display = c ? '' : 'none'; drawProds();
       };
       drawProds();
       $('cb-reset').addEventListener('click', () => fill(null));
       box.querySelectorAll('[data-cbedit]').forEach((b) => b.addEventListener('click', () => {
-        fill(data.campaigns.find((c) => c.id === b.dataset.cbedit)); $('cb-form-title').scrollIntoView({ behavior: 'smooth' });
+        fill(data.campaigns.find((c) => c.id === b.dataset.cbedit)); $('cb-form').scrollIntoView({ behavior: 'smooth' });
       }));
       const saveCampaign = async (campaign) => api('/cashback', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ action: 'campaign', campaign }) });
       box.querySelectorAll('[data-cbtoggle]').forEach((b) => b.addEventListener('click', async () => {
@@ -2883,7 +2883,7 @@ ${items}
         try { await saveCampaign({ ...c, active: !c.active }); loadCashback(); } catch (e) { toast('⚠️ ' + e.message); }
       }));
       box.querySelectorAll('[data-cbdel]').forEach((b) => b.addEventListener('click', async () => {
-        if (!confirm('تحذف العرض ده؟ (الرصيد اللي العملاء كسبوه منه هيفضل)')) return;
+        if (!(await uiAsk('تحذف العرض ده؟ (الرصيد اللي العملاء كسبوه منه هيفضل)'))) return;
         try { await api('/cashback?id=' + encodeURIComponent(b.dataset.cbdel), { method: 'DELETE', headers: authHeaders() }); loadCashback(); } catch (e) { toast('⚠️ ' + e.message); }
       }));
       $('cb-save').addEventListener('click', async () => {
@@ -2913,7 +2913,7 @@ ${items}
             <div style="border:1px solid var(--line);border-radius:14px;padding:14px;">
               <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
                 <div><b style="font-size:16px;">${esc(s.name || 'عميل')}</b> · <span dir="ltr">${esc(s.phone)}</span> ${s.hasAccount ? '<span class="badge" style="background:#eef4ff;color:#3538cd;">👤 ليه حساب</span>' : '<span class="badge" style="background:#fffaeb;color:#b54708;">من غير حساب — لازم يسجّل بنفس الرقم عشان يستخدم الرصيد</span>'}</div>
-                <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/2${esc(s.phone)}">💬 واتساب</a>
+                <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/${waTel(s.phone)}">💬 واتساب</a>
               </div>
               <div class="totals-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0;">
                 ${[['💰 رصيد متاح', s.balance, '#067647'], ['⏳ معلّق', s.pending], ['🎁 إجمالي اللي كسبه', s.earned], ['🛒 استخدم', s.used], ['🧾 إجمالي مشترياته', s.totalSpent], ['📦 عدد الطلبات', null]]
@@ -2962,17 +2962,15 @@ ${items}
         ]);
         customersCache = customers;
         box.innerHTML = `
-        <div class="cart-layout" style="margin-bottom: 20px;">
-          <div class="summary">
-            <h3>🎟️ كوبون خصم عام</h3>
-            <p style="color: var(--muted); font-size: 13px;">كود ينفع لأي عميل — انشره على صفحاتك</p>
-            <div class="form-grid">
+        <div class="folds">
+          ${foldForm('cp-form', 'كوبون عام', `<div class="form-grid">
               <div><label>الكود (مثال: SALE20)</label><input id="cp-code" dir="ltr"></div>
               <div><label>نوع الخصم</label>
                 <select id="cp-type"><option value="percent">نسبة %</option><option value="fixed">مبلغ ثابت</option></select></div>
               <div><label>قيمة الخصم</label><input id="cp-value" type="number" min="1"></div>
               <div><label>حد أدنى للطلب (اختياري)</label><input id="cp-min" type="number" min="0"></div>
               <div><label>عدد مرات الاستخدام (0 = مفتوح)</label><input id="cp-uses" type="number" min="0" value="0"></div>
+              <div><label>بينتهي يوم (فاضي = مفتوح)</label><input id="cp-until" type="date" min="${localDay(new Date())}"></div>
               <div><label>ينطبق على</label>
                 <select id="cp-scope"><option value="all">كل المنتجات</option><option value="used">📦 الاستيراد (المستعمل الوارد) بس</option><option value="new">✨ الجديد بس</option><option value="some">منتجات معينة بس</option></select></div>
             </div>
@@ -2981,13 +2979,8 @@ ${items}
               <div id="cp-presults" style="max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:4px;display:none;"></div>
               <div id="cp-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
             </div>
-            <button class="btn btn-sm" id="cp-add">إنشاء الكوبون</button>
-          </div>
-
-          <div class="summary">
-            <h3>🎁 هدية لعميل معيّن</h3>
-            <p style="color: var(--muted); font-size: 13px;">كود خصم شخصي بيتبعت للعميل على واتساب</p>
-            <div><label>العميل</label>
+            <button class="btn" id="cp-add">إنشاء الكوبون</button>`, !coupons.length)}
+          ${foldForm('g-form', 'هدية لعميل معيّن', `<div><label>العميل</label>
               <select id="g-customer">
                 <option value="">— اكتب يدوي —</option>
                 ${customers.map((c) => `<option value="${esc(c.phone)}" data-name="${esc(c.name)}">${esc(c.name)} (${esc(c.phone)})</option>`).join('')}
@@ -3001,21 +2994,22 @@ ${items}
             </div>
             <div><label>ينطبق على</label>
               <select id="g-scope"><option value="all">كل المنتجات</option><option value="used">📦 الاستيراد (المستعمل الوارد) بس</option><option value="new">✨ الجديد بس</option></select></div>
-            <button class="btn btn-green btn-sm" id="g-send">🎁 إنشاء وإرسال واتساب</button>
-          </div>
+            <button class="btn btn-green" id="g-send">إنشاء وإرسال واتساب</button>`, !coupons.length)}
         </div>
 
         ${coupons.length ? `<div class="table-wrap"><table class="table" style="min-width: auto;">
-          <tr><th>الكود</th><th>النوع</th><th>الخصم</th><th>حد أدنى</th><th>الاستخدام</th><th></th></tr>
+          <tr><th>الكود</th><th>النوع</th><th>الخصم</th><th>حد أدنى</th><th>الاستخدام</th><th>الحالة</th><th></th></tr>
           ${coupons.map((c) => `<tr>
             <td dir="ltr"><b>${esc(c.code)}</b></td>
             <td>${c.gift ? '🎁 هدية لـ ' + esc(c.giftFor) : '🎟️ عام'}</td>
             <td>${c.type === 'percent' ? c.value + '%' : money(c.value)}</td>
             <td>${c.minTotal ? money(c.minTotal) : '—'}${c.condition ? `<br><small style="color:var(--accent);">${c.condition === 'used' ? '📦 الاستيراد بس' : '✨ الجديد بس'}</small>` : ''}${(c.productIds || []).length ? `<br><small title="${esc((c.productNames || []).join('، '))}" style="color:var(--accent);">🎯 على ${c.productIds.length} منتج</small>` : ''}</td>
-            <td>${c.usedCount || 0}${c.maxUses ? ' / ' + c.maxUses : ''}</td>
-            <td><button class="btn btn-sm btn-danger" data-cp-del="${esc(c.code)}">حذف</button></td>
+            <td>${c.usedCount || 0}${c.maxUses ? ' من ' + c.maxUses : ''}</td>
+            <td>${c.expiresAt && Date.parse(c.expiresAt) < Date.now() ? '<span class="status-pill st-delivered">انتهى</span>' : c.maxUses && (c.usedCount || 0) >= c.maxUses ? '<span class="status-pill st-delivered">خلص</span>' : `<span class="status-pill st-confirmed">شغّال</span>${c.expiresAt ? `<br><small class="muted">لحد ${new Date(c.expiresAt).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' })}</small>` : ''}`}</td>
+            <td><button class="btn btn-sm btn-outline" data-cp-copy="${esc(c.code)}">نسخ</button> <button class="btn btn-sm btn-danger" data-cp-del="${esc(c.code)}">حذف</button></td>
           </tr>`).join('')}
-        </table></div>` : '<p style="color: var(--muted);">مفيش كوبونات لسه</p>'}`;
+        </table></div>` : ''}`;
+        box.querySelectorAll('[data-cp-copy]').forEach((b) => b.addEventListener('click', () => navigator.clipboard.writeText(b.dataset.cpCopy).then(() => toast('اتنسخ ' + b.dataset.cpCopy))));
 
         document.getElementById('g-customer').addEventListener('change', (e) => {
           const opt = e.target.selectedOptions[0];
@@ -3057,6 +3051,7 @@ ${items}
                 value: Number(document.getElementById('cp-value').value),
                 minTotal: Number(document.getElementById('cp-min').value) || 0,
                 maxUses: Number(document.getElementById('cp-uses').value) || 0,
+                expiresAt: document.getElementById('cp-until').value ? document.getElementById('cp-until').value + 'T23:59:59+02:00' : undefined,
                 condition: ['used', 'new'].includes(document.getElementById('cp-scope').value) ? document.getElementById('cp-scope').value : '',
                 productIds: document.getElementById('cp-scope').value === 'some' ? [...picked.keys()] : [],
                 productNames: document.getElementById('cp-scope').value === 'some' ? [...picked.values()] : [],
@@ -3082,7 +3077,7 @@ ${items}
             const gs = document.getElementById('g-scope').value;
             const valueLabel = (type === 'percent' ? value + '%' : value + ' جنيه') + (gs === 'used' ? ' على قطع الاستيراد (المستعمل الوارد)' : gs === 'new' ? ' على القطع الجديدة' : '');
             const msg = `أهلاً ${name} 🧡\nعندك هدية من ${SITE.name}! 🎁\nكود خصم ${valueLabel} خاص بيك: ${code}\nاستخدمه في طلبك الجاي من الموقع 🚗`;
-            window.open(`https://wa.me/2${phone.replace(/^0/, '0')}?text=${encodeURIComponent(msg)}`, '_blank');
+            window.open(`https://wa.me/${waTel(phone)}?text=${encodeURIComponent(msg)}`, '_blank');
             toast('🎁 الهدية اتعملت — كمل الإرسال في واتساب');
             loadCoupons();
           } catch (e) { toast('⚠️ ' + e.message); }
@@ -3245,7 +3240,7 @@ ${items}
             </div>
             ${insightsHtml()}
             ${openIss.length ? `<div class="cd-issues"><b>⚠️ مشاكل عربيته دلوقتي:</b> ${openIss.map((e) => `<span>${esc(e.title)}</span>`).join('')}
-              <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/2${esc(u.phone)}?text=${encodeURIComponent(`أهلاً ${u.name} 👋 شفنا إن عربيتك ${car.model || ''} فيها: ${openIss.map((e) => e.title).join('، ')} — نجهّزلك القطع؟`)}">💬 اعرض عليه القطع</a></div>` : ''}
+              <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/${waTel(u.phone)}?text=${encodeURIComponent(`أهلاً ${u.name} 👋 شفنا إن عربيتك ${car.model || ''} فيها: ${openIss.map((e) => e.title).join('، ')} — نجهّزلك القطع؟`)}">💬 اعرض عليه القطع</a></div>` : ''}
             <label>📝 ملاحظة داخلية عن العميل</label><textarea id="cu-note" rows="2">${esc(u.adminNote || '')}</textarea>
             <button class="btn btn-sm" id="cu-note-save" style="margin-top:6px;">حفظ الملاحظة</button>
             ${d.maintenance.length ? `<h4 style="margin:14px 0 6px;">🛠️ مواعيد صيانته</h4>${d.maintenance.map((m) => `<div style="font-size:13px;">${m.done ? '✅' : '⏰'} ${esc(m.title)} — ${fd(m.dueDate)}</div>`).join('')}` : ''}
@@ -3307,12 +3302,12 @@ ${items}
         if ($('#cu-unshare')) $('#cu-unshare').onclick = () => act({ action: 'unshare' });
         if ($('#cue-add')) $('#cue-add').onclick = () => act({ action: 'entry', entry: { type: $('#cue-type').value, title: $('#cue-title').value, date: $('#cue-date').value, cost: $('#cue-cost').value, status: 'open' } });
         body.querySelectorAll('[data-cue-fix]').forEach((b) => b.onclick = () => { const e = (d.user.carLog || []).find((x) => x.id === b.dataset.cueFix); act({ action: 'entry', entry: { ...e, status: e.status === 'fixed' ? 'open' : 'fixed' } }); });
-        body.querySelectorAll('[data-cue-del]').forEach((b) => b.onclick = () => { if (confirm('تمسح السطر ده من سجل العميل؟')) act({ action: 'delEntry', entryId: b.dataset.cueDel }); });
+        body.querySelectorAll('[data-cue-del]').forEach((b) => b.onclick = async () => { if ((await uiAsk('تمسح السطر ده من سجل العميل؟'))) act({ action: 'delEntry', entryId: b.dataset.cueDel }); });
         body.querySelectorAll('[data-cu-order]').forEach((b) => b.onclick = () => { const o = d.orders.find((x) => x.id === b.dataset.cuOrder); if (o && !ordersCache.some((x) => x.id === o.id)) ordersCache.push(o); ov.classList.remove('open'); openOrder(b.dataset.cuOrder); });
         if ($('#cup-go')) $('#cup-go').onclick = () => act({ action: 'points', amount: $('#cup-n').value, reason: $('#cup-r').value });
         if ($('#cuk-go')) $('#cuk-go').onclick = () => act({ action: 'credit', amount: $('#cuk-n').value });
-        if ($('#cu-acc')) $('#cu-acc').onclick = () => { if (confirm('متأكد تغيّر نوع الحساب؟')) act({ action: 'account', account: d.user.account === 'wholesale' ? 'retail' : 'wholesale' }); };
-        if ($('#cu-block')) $('#cu-block').onclick = () => { if (confirm(d.user.blocked ? 'تفعّل الحساب؟' : 'توقف الحساب؟ مش هيقدر يدخل ولا يطلب')) act({ action: 'blocked', blocked: !d.user.blocked }); };
+        if ($('#cu-acc')) $('#cu-acc').onclick = async () => { if ((await uiAsk('متأكد تغيّر نوع الحساب؟'))) act({ action: 'account', account: d.user.account === 'wholesale' ? 'retail' : 'wholesale' }); };
+        if ($('#cu-block')) $('#cu-block').onclick = async () => { if ((await uiAsk(d.user.blocked ? 'تفعّل الحساب؟' : 'توقف الحساب؟ مش هيقدر يدخل ولا يطلب'))) act({ action: 'blocked', blocked: !d.user.blocked }); };
       }
       draw();
     }
@@ -3327,7 +3322,8 @@ ${items}
         ]);
         const statsFor = (u) => {
           const theirs = orders.filter((o) => o.userId === u.id || o.customer.phone === u.phone);
-          return { count: theirs.length, total: theirs.reduce((s, o) => s + (o.status !== 'cancelled' ? o.total : 0), 0) };
+          const ok = theirs.filter((o) => o.status !== 'cancelled'), last = ok.reduce((m, o) => (o.createdAt > m ? o.createdAt : m), '');
+          const s = { count: ok.length, total: ok.reduce((x, o) => x + (Number(o.total) || 0), 0), last }; s.seg = custSeg(s); return s;
         };
         // 🔥 تقييم تجار الجملة حسب تصرفاتهم في الموقع
         const traders = customers.filter((u) => u.account === 'wholesale');
@@ -3339,7 +3335,7 @@ ${items}
           return { a, pts, lvl };
         };
         const kindLbl = { trader: 'تاجر', workshop: 'ورشة', personal: 'شخصي' };
-        const ago = (ts) => { if (!ts) return '—'; const h = Math.round((Date.now() - Number(ts)) / 36e5); return h < 1 ? 'دلوقتي' : h < 24 ? `من ${h} ساعة` : `من ${Math.round(h / 24)} يوم`; };
+        const seen = (ts) => { if (!ts) return '—'; const h = Math.round((Date.now() - Number(ts)) / 36e5); return h < 1 ? 'دلوقتي' : h < 24 ? `من ${h} ساعة` : `من ${Math.round(h / 24)} يوم`; };
         const traderRows = traders.map((u) => ({ u, s: statsFor(u) })).map((x) => ({ ...x, sc: scoreOf(x.u, x.s) }))
           .sort((a, b) => b.sc.pts - a.sc.pts);
         const tradersHtml = traders.length ? `
@@ -3355,36 +3351,40 @@ ${items}
               <br><small class="muted">${esc(u.country || '')}${u.kind ? ' • ' + (kindLbl[u.kind] || '') : ''}</small></td>
             <td style="font-size:13px;white-space:nowrap;">👀 ${a.prods || 0} قطعة<br>🛒 ${a.cart || 0} • 📝 ${a.rfq || 0} • 💬 ${a.wa || 0}<br>📅 ${a.days || 0} يوم • ⏱️ ${Math.round((a.dur || 0) / 60)} د</td>
             <td style="font-size:12px;max-width:220px;">${(a.parts || []).map(esc).join('<br>') || '—'}</td>
-            <td style="font-size:13px;">${ago(a.last)}</td>
+            <td style="font-size:13px;">${seen(a.last)}</td>
             <td style="white-space:nowrap;"><button class="btn btn-sm" data-cu-open="${esc(u.id)}">👁</button> <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('أهلاً ' + u.name + ' 👋 معاك FixIt Trade — شفتك مهتم ببعض القطع، تحب أبعتلك عرض سعر بالكمية؟')}">💬</a></td>
           </tr>`; }).join('')}
           </table></div>` : '';
-        box.innerHTML = customers.length ? `<input id="cu-search" placeholder="🔍 ابحث بالاسم أو الموبايل أو الإيميل..." style="max-width:340px;margin-bottom:12px;">
+        const rows = customers.map((u) => ({ u, s: statsFor(u) })).sort((a, b) => b.s.total - a.s.total);
+        box.innerHTML = customers.length ? `${custSegHtml(rows)}
+          <div class="bar"><input id="cu-search" type="search" placeholder="🔍 الاسم أو الموبايل أو الإيميل" aria-label="بحث في العملاء"><span class="muted" id="cu-n">${customers.length} عميل</span></div>
           ${tradersHtml}
-          <p class="muted" style="font-size:13px;margin-bottom:8px;">${customers.length} عميل مسجّل • مرتّبين حسب إجمالي المشتريات</p>
           <div class="table-wrap"><table class="table">
-          <tr><th>الاسم</th><th>الموبايل</th><th>طلبات</th><th>إجمالي مشترياته</th><th>⭐ نقاط</th><th>💳 رصيد</th><th></th></tr>
-          ${customers.map((u) => ({ u, s: statsFor(u) })).sort((a, b) => b.s.total - a.s.total).map(({ u, s }) => {
-            return `<tr data-cu="${esc([u.name, u.phone, u.email].join(' ').toLowerCase())}">
+          <tr><th>الاسم</th><th>الموبايل</th><th>طلبات</th><th>إجمالي مشترياته</th><th>آخر طلب</th><th>نقاط</th><th>رصيد</th><th></th></tr>
+          ${rows.map(({ u, s }) => {
+            return `<tr data-sg="${s.seg}" data-cu="${esc([u.name, u.phone, u.email].join(' ').toLowerCase())}">
             <td>${esc(u.name)}<br><small dir="ltr" style="color: var(--muted);">${esc(u.email) || ''}</small></td>
             <td dir="ltr">${esc(u.phone)}</td>
             <td>${s.count}</td>
             <td><b>${money(s.total)}</b></td>
+            <td>${s.last ? ago(s.last) : '—'}</td>
             <td>${u.points || 0}</td>
             <td>${u.credit ? money(u.credit) : '—'}</td>
             <td style="white-space: nowrap;">
               <button class="btn btn-sm" data-cu-open="${esc(u.id)}">👁 ملفه</button>
-              <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/2${esc(u.phone)}?text=${encodeURIComponent('أهلاً ' + u.name + ' من ' + SITE.name + ' 🧡')}">💬</a>
+              <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/${waTel(u.phone)}?text=${encodeURIComponent('أهلاً ' + u.name + ' من ' + SITE.name + ' 🧡')}">💬</a>
             </td>
           </tr>`; }).join('')}
         </table></div>
-        <p style="color: var(--muted); font-size: 13px; margin-top: 10px;">🎁 عشان تبعت هدية لعميل: روح لتاب "خصومات وهدايا"</p>`
+`
         : '<div class="empty-state"><span class="icon">👥</span>مفيش عملاء مسجّلين لسه</div>';
         box.querySelectorAll('[data-cu-open]').forEach((b) => b.addEventListener('click', () => openCustomer(b.dataset.cuOpen)));
+        let cuSeg = '';
+        const applyCu = (t) => { let n = 0; box.querySelectorAll('[data-cu]').forEach((r) => { const ok = r.dataset.cu.includes(t) && (!cuSeg || !r.dataset.sg || r.dataset.sg === cuSeg); r.hidden = !ok; if (ok && r.dataset.sg) n++; }); document.getElementById('cu-n').textContent = n + ' عميل'; };
         document.getElementById('cu-search')?.addEventListener('input', (e) => {
-          const t = e.target.value.trim().toLowerCase();
-          box.querySelectorAll('[data-cu]').forEach((r) => { r.style.display = r.dataset.cu.includes(t) ? '' : 'none'; });
+          applyCu(e.target.value.trim().toLowerCase());
         });
+        box.querySelectorAll('[data-seg]').forEach((b) => b.addEventListener('click', () => { cuSeg = cuSeg === b.dataset.seg ? '' : b.dataset.seg; box.querySelectorAll('[data-seg]').forEach((x) => { x.classList.toggle('on', x.dataset.seg === cuSeg); x.setAttribute('aria-pressed', String(x.dataset.seg === cuSeg)); }); applyCu(document.getElementById('cu-search').value.trim().toLowerCase()); }));
       } catch (e) {
         box.innerHTML = `<div class="note">${esc(e.message)}</div>`;
       }
@@ -3410,7 +3410,6 @@ ${items}
       ].filter(Boolean).join('\n');
       list.sort((a, b) => (b.points + b.openIssues.length * 100) - (a.points + a.openIssues.length * 100));
       box.innerHTML = `
-        <p style="color: var(--muted); font-size: 14px; margin-bottom: 12px;">رسالة شهرية جاهزة لكل عميل قطاعي: عربيته، صرف كام، نقاطه وإمتى بتنتهي، ومشاكله المفتوحة. دوس «ابعت» وهيتعلّم إنه اتبعت الشهر ده.</p>
         ${list.length ? `<div class="table-wrap"><table class="table"><tr><th>العميل</th><th>العربية</th><th>الشهر ده</th><th>النقاط</th><th>مشاكل</th><th></th></tr>
           ${list.map((u) => `<tr>
             <td>${esc(u.name)}<br><small dir="ltr" class="muted">${esc(u.phone)}</small></td>
@@ -3418,7 +3417,7 @@ ${items}
             <td>${nf(u.monthFixit + u.monthOutside)} ج.م</td>
             <td>${u.points}${u.expiry ? `<br><small class="muted">تنتهي ${fd(u.expiry.date)}</small>` : ''}</td>
             <td>${u.openIssues.length ? `<b style="color:var(--red)">${u.openIssues.length}</b>` : '—'}</td>
-            <td><a class="btn btn-sm ${sent[u.id] === month ? 'btn-outline' : 'btn-green'}" target="_blank" rel="noopener" data-rep="${esc(u.id)}" href="https://wa.me/2${esc(u.phone)}?text=${encodeURIComponent(msgFor(u))}">${sent[u.id] === month ? '✓ اتبعت' : '💬 ابعت'}</a></td>
+            <td><a class="btn btn-sm ${sent[u.id] === month ? 'btn-outline' : 'btn-green'}" target="_blank" rel="noopener" data-rep="${esc(u.id)}" href="https://wa.me/${waTel(u.phone)}?text=${encodeURIComponent(msgFor(u))}">${sent[u.id] === month ? '✓ اتبعت' : '💬 ابعت'}</a></td>
           </tr>`).join('')}</table></div>` : '<div class="empty-state">مفيش عملاء قطاعي لسه</div>'}`;
       box.querySelectorAll('[data-rep]').forEach((a) => a.addEventListener('click', () => {
         sent[a.dataset.rep] = month; try { localStorage.setItem('rep_sent', JSON.stringify(sent)); } catch {}
@@ -3433,18 +3432,14 @@ ${items}
         const list = await api('/maintenance', { headers: authHeaders() });
         const today = new Date().toISOString().slice(0, 10);
         box.innerHTML = `
-        <div class="summary" style="max-width: 640px; margin-bottom: 20px;">
-          <h3>➕ إضافة موعد صيانة يدوي</h3>
-          <div class="form-grid">
+        ${foldForm('mt-form', 'موعد صيانة جديد', `<div class="form-grid">
             <div><label>اسم العميل</label><input id="mt-name"></div>
             <div><label>رقم الموبايل *</label><input id="mt-phone" dir="ltr"></div>
             <div class="full"><label>الصيانة المطلوبة *</label><input id="mt-title" placeholder="مثال: تغيير زيت وفلتر"></div>
             <div><label>تاريخ الموعد *</label><input id="mt-date" type="date"></div>
             <div><label>ملاحظة</label><input id="mt-note"></div>
           </div>
-          <button class="btn btn-sm" id="mt-add">إضافة الموعد</button>
-        </div>
-        <p style="color: var(--muted); font-size: 13px; margin-bottom: 10px;">💡 المواعيد التلقائية بتتولّد لوحدها لما العميل يشتري قطع ليها عمر افتراضي (فلاتر، فرامل...)</p>
+          <button class="btn" id="mt-add">إضافة الموعد</button>`, !list.length)}
         ${list.length ? `<div class="table-wrap"><table class="table">
           <tr><th>العميل</th><th>الصيانة</th><th>الموعد</th><th>النوع</th><th></th></tr>
           ${list.map((m) => `<tr style="${!m.done && m.dueDate < today ? 'background:#fef3f2;' : ''}">
@@ -3453,7 +3448,7 @@ ${items}
             <td>${new Date(m.dueDate).toLocaleDateString('ar-EG-u-nu-latn')}</td>
             <td>${m.source === 'auto' ? '🔄 تلقائي' : '✍️ يدوي'}</td>
             <td style="white-space: nowrap;">
-              <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/2${esc(m.phone)}?text=${encodeURIComponent(`أهلاً ${m.customerName || ''} 👋 تذكير صيانة من ${SITE.name}: ${m.title} — الموعد ${m.dueDate}` + (m.productId ? `\nتقدر تطلب نفس القطعة تاني بضغطة: ${location.origin}/cart.html?r=${m.productId}:1` : `\nابعتلنا موديل عربيتك ونجهّزلك القطع.`))}">💬 ذكّره</a>
+              <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/${waTel(m.phone)}?text=${encodeURIComponent(`أهلاً ${m.customerName || ''} 👋 تذكير صيانة من ${SITE.name}: ${m.title} — الموعد ${m.dueDate}` + (m.productId ? `\nتقدر تطلب نفس القطعة تاني بضغطة: ${location.origin}/cart.html?r=${m.productId}:1` : `\nابعتلنا موديل عربيتك ونجهّزلك القطع.`))}">💬 ذكّره</a>
               ${m.done ? '' : `<button class="btn btn-sm btn-outline" data-mt-done="${esc(m.id)}">تم</button>`}
               <button class="btn btn-sm btn-danger" data-mt-del="${esc(m.id)}">✕</button>
             </td>
@@ -3718,7 +3713,7 @@ ${items}
         <h3 style="margin-bottom:10px;">🔔 إشعارات العملاء</h3>
         <div class="stats-grid" style="margin-bottom:14px;">
           <div class="stat-card"><div class="label">🔔 مشتركين في الإشعارات</div><div class="value">${nf(S.total)}</div><div class="an-sub">+${nf(S.new7)} آخر 7 أيام</div></div>
-          <div class="stat-card"><div class="label">📱 من التطبيق</div><div class="value">${nf(S.app)}</div><div class="an-sub">🍎 ${S.ios} · 🤖 ${S.android}</div></div>
+          <div class="stat-card"><div class="label">📱 من التطبيق</div><div class="value">${nf(S.app)}</div><div class="an-sub">آيفون ${S.ios}، أندرويد ${S.android}</div></div>
           <div class="stat-card"><div class="label">👤 عملاء بحساب</div><div class="value">${nf(S.customers)}</div></div>
           <div class="stat-card"><div class="label">🚫 قفلوا الإشعارات</div><div class="value" style="color:var(--red);">${nf(S.gone)}</div></div>
         </div>
@@ -3740,7 +3735,7 @@ ${items}
           <label>صورة (اختياري — لينك صورة، بتظهر في أندرويد)</label><input id="pu-img" dir="ltr" placeholder="https://...">
           <label>ابعت لمين؟</label>
           <select id="pu-aud">${AUD.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
-          <select id="pu-user" style="display:none;margin-top:6px;">${d.people.map((p) => `<option value="${esc(p.uid)}">${esc(p.name || p.uid)} ${p.os === 'ios' ? '🍎' : p.os === 'android' ? '🤖' : ''}</option>`).join('') || '<option value="">مفيش عملاء بحساب مشتركين لسه</option>'}</select>
+          <select id="pu-user" style="display:none;margin-top:6px;">${d.people.map((p) => `<option value="${esc(p.uid)}">${esc(p.name || p.uid)} ${p.os === 'ios' ? '(آيفون)' : p.os === 'android' ? '(أندرويد)' : ''}</option>`).join('') || '<option value="">مفيش عملاء بحساب مشتركين لسه</option>'}</select>
           <div class="pu-prev"><img src="/assets/app-icon-192.png" width="38" height="38" alt=""><div><b id="pv-t">العنوان</b><small id="pv-b">الرسالة</small></div><span>الآن</span></div>
           <button class="btn" id="pu-send" style="width:100%;margin-top:10px;">🚀 ابعت الإشعار</button>
         </div>
@@ -3770,7 +3765,7 @@ ${items}
         const audience = { type: aud, uid: aud === 'user' ? $('pu-user').value : '' };
         const label = $('pu-aud').selectedOptions[0].textContent;
         if (!$('pu-title').value.trim()) return toast('اكتب عنوان الإشعار');
-        if (!confirm(`هتبعت الإشعار ده لـ: ${label}\n\n${$('pu-title').value}\n${$('pu-body').value}\n\nمتأكد؟`)) return;
+        if (!(await uiAsk(`هتبعت الإشعار ده لـ: ${label}\n\n${$('pu-title').value}\n${$('pu-body').value}\n\nمتأكد؟`))) return;
         $('pu-send').disabled = true; $('pu-send').textContent = 'جاري الإرسال...';
         try {
           const r = await api('/push', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ action: 'send', title: $('pu-title').value, body: $('pu-body').value, url: $('pu-url').value, image: $('pu-img').value, audience }) });
@@ -3884,7 +3879,7 @@ ${items}
       const tbl = (rows, cols) => rows.length ? `<div class="table-wrap"><table class="table cc-t"><tr>${cols.map((c) => `<th>${c[0]}</th>`).join('')}</tr>${rows.map((r) => `<tr>${cols.map((c) => `<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</table></div>` : '<div class="muted cc-empty">مفيش حاجة هنا ✅</div>';
       const goalBar = G.target ? Math.min(100, G.pct) : 0;
       box.innerHTML = `
-        <div class="cc-head"><h2>🧠 مركز القيادة</h2>
+        <div class="cc-head">
           <div class="cc-ranges">${quick.map(([l, f, t]) => `<button class="btn btn-sm ${(cmdRange ? cmdRange.from === f && cmdRange.to === t : l === '30 يوم') ? 'btn-primary' : 'btn-outline'}" data-cc="${f}|${t}">${l}</button>`).join('')}
             <span class="an-custom">📅 <input type="date" id="cc-from" value="${d.range.from}" max="${cDay(0)}"> ← <input type="date" id="cc-to" value="${d.range.to}" max="${cDay(0)}"> <button class="btn btn-sm btn-primary" id="cc-go">اعرض</button></span></div>
           <p class="muted" style="margin:4px 0 0;">الفترة: <b>${fd(d.range.from)} ← ${fd(d.range.to)}</b> · طلبات التجزئة بس (من غير الملغية)</p></div>
@@ -4074,7 +4069,7 @@ ${items}
       document.getElementById('an-csv').addEventListener('click', () => anCSV(a));
       box.querySelector('[data-goto-req]')?.addEventListener('click', (e) => { e.preventDefault(); container.querySelector('.sh-nav-item[data-tab="requests"]')?.click(); });
       document.getElementById('an-reset').addEventListener('click', async () => {
-        if (!confirm('متأكد تصفّر كل بيانات الزيارات؟ مش هترجع.')) return;
+        if (!(await uiAsk('متأكد تصفّر كل بيانات الزيارات؟ مش هترجع.'))) return;
         try { await api('/track', { method: 'DELETE', headers: authHeaders() }); toast('تم التصفير ✓'); loadAnalytics(); }
         catch (e) { toast('⚠️ ' + e.message); }
       });
@@ -4097,9 +4092,7 @@ ${items}
       try { list = await api('/containers', { headers: authHeaders() }); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
 
       box.innerHTML = `
-      <div class="card" style="margin-bottom:18px;">
-        <h3 style="margin-bottom:10px;">🚢 حاوية جديدة للمشاركة</h3>
-        <div class="form-grid">
+      ${foldForm('c-form', 'حاوية جديدة للمشاركة', `<div class="form-grid">
           <div><label>المرجع</label><input id="c-ref" placeholder="تلقائي لو فاضي"></div>
           <div><label>الوجهة (كود)</label><select id="c-lane">${Object.keys(lanes).map((k) => `<option value="${k}">${k}</option>`).join('') || '<option value="DEFAULT">DEFAULT</option>'}</select></div>
           <div><label>الميناء</label><input id="c-port" placeholder="الإسكندرية..."></div>
@@ -4109,9 +4102,8 @@ ${items}
           <div><label>تاريخ الإقفال</label><input id="c-cutoff" type="date"></div>
           <div><label>تاريخ الإقلاع (ETD)</label><input id="c-etd" type="date"></div>
         </div>
-        <button class="btn btn-sm" id="c-create" style="margin-top:12px;">➕ إنشاء حاوية</button>
-      </div>
-      ${list.length ? list.map(cntCard).join('') : '<div class="empty-state"><span class="icon">🧩</span>مفيش حاويات لسه — أنشئ واحدة فوق عشان التجار يشاركوا فيها</div>'}`;
+        <button class="btn" id="c-create">إنشاء الحاوية</button>`, !list.length)}
+      ${list.length ? list.map(cntCard).join('') : '<div class="empty-state"><span class="icon">🧩</span>مفيش حاويات لسه</div>'}`;
 
       // نوع الحاوية يملأ السعة تلقائياً
       const typeSel = document.getElementById('c-type');
@@ -4148,7 +4140,7 @@ ${items}
         }));
       box.querySelectorAll('[data-cnt-del]').forEach((b) =>
         b.addEventListener('click', async () => {
-          if (!confirm('حذف الحاوية وكل حجوزاتها؟')) return;
+          if (!(await uiAsk('حذف الحاوية وكل حجوزاتها؟'))) return;
           try { await api('/containers?id=' + encodeURIComponent(b.dataset.cntDel), { method: 'DELETE', headers: authHeaders() }); loadContainers(); }
           catch (e) { toast('⚠️ ' + e.message); }
         }));
@@ -4202,13 +4194,12 @@ ${items}
         box.innerHTML = `
         <div class="summary">
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
-            <h3 style="margin:0;">🛒 قائمة الشراء — قطع الناس دورت عليها ومالقيتهاش</h3>
-            <div style="display:flex;gap:6px;">
+            <h3 style="margin:0;">بحث من غير نتيجة</h3>
+            <div class="bar-f">
               <select id="miss-days">${[7, 30, 90].map((d) => `<option value="${d}" ${d === days ? 'selected' : ''}>آخر ${d} يوم</option>`).join('')}</select>
               <button class="btn btn-sm" id="miss-copy">📋 انسخ القائمة للمورّد</button>
             </div>
           </div>
-          <p class="muted" style="font-size:13px;margin:8px 0 14px;">كل سطر هنا = عميل كان عايز يشتري ومشي. الأكتر طلباً فوق — هاتهم الأول. لما القطعة تتضاف للمخزون بتتنقل لوحدها لـ "اتوفّر".</p>
           <div class="stats-grid" style="margin-bottom:14px;">
             <div class="stat-card"><div class="label">قطعة مطلوبة ومش موجودة</div><div class="value">${todo.length}</div></div>
             <div class="stat-card"><div class="label">مرة بحث ضاعت</div><div class="value">${todo.reduce((s, e) => s + e.count, 0)}</div></div>
@@ -4234,7 +4225,7 @@ ${items}
       try { list = await api('/alerts', { headers: authHeaders() }); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
       if (!list.length) { box.innerHTML = '<div class="empty-state"><span class="icon">🔔</span>مفيش مشتركين في التنبيهات لسه — التجار بيشتركوا من مكتب التجارة عشان توصلهم الوصولات الجديدة</div>'; return; }
       box.innerHTML = `
-        <p style="color:var(--muted);font-size:14px;margin-bottom:12px;">${list.length} تاجر مشترك — ابعتلهم على واتساب أول ما يوصل اللي بيدوّروا عليه 💪</p>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:12px;">${list.length} تاجر مشترك</p>
         <div class="table-wrap"><table class="table">
           <tr><th>التاجر</th><th>بيدوّر على</th><th>التاريخ</th><th></th><th></th></tr>
           ${list.map((a) => `<tr>
@@ -4247,7 +4238,7 @@ ${items}
         </table></div>`;
       box.querySelectorAll('[data-al-del]').forEach((b) =>
         b.addEventListener('click', async () => {
-          if (!confirm('حذف المشترك؟')) return;
+          if (!(await uiAsk('حذف المشترك؟'))) return;
           try { await api('/alerts?id=' + encodeURIComponent(b.dataset.alDel), { method: 'DELETE', headers: authHeaders() }); loadAlerts(); }
           catch (e) { toast('⚠️ ' + e.message); }
         }));
@@ -4259,17 +4250,8 @@ ${items}
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
       try {
         const activity = await api('/activity', { headers: authHeaders() });
-        box.innerHTML = activity.length ? `
-        <p style="color: var(--muted); font-size: 14px; margin-bottom: 14px;">كل حاجة بتحصل في المتجر بتتسجل هنا تلقائياً — آخر ٣٠٠ عملية</p>
-        ${activity.map((a) => `
-          <div class="activity-item">
-            <span class="act-icon">${ACT_ICONS[a.type] || '📌'}</span>
-            <div style="flex: 1;">
-              <div>${esc(a.message)}</div>
-              <small style="color: var(--muted);">${new Date(a.at).toLocaleString('ar-EG-u-nu-latn')}</small>
-            </div>
-          </div>`).join('')}`
-        : '<div class="empty-state"><span class="icon">📝</span>السجل فاضي لسه — أول ما يحصل أي عملية هتتسجل هنا</div>';
+        if (activity.length) drawActivity(box, activity);
+        else box.innerHTML = '<div class="empty-state">السجل فاضي لسه — أول ما يحصل أي عملية هتتسجل هنا</div>';
       } catch (e) {
         box.innerHTML = `<div class="note">${esc(e.message)}</div>`;
       }
@@ -4283,11 +4265,11 @@ ${items}
       try {
         const s = await api('/settings');
         box.innerHTML = `
-        <div class="summary" style="max-width: 720px;">
-          <h3>⚙️ إعدادات المتجر</h3>
-          <p style="color: var(--muted); font-size: 13px;">التغييرات هنا بتنطبق على الموقع كله فوراً — من غير ما تلمس أي كود</p>
-
-          <div class="form-grid">
+        <div class="set">
+          <nav class="set-nav" aria-label="أقسام الإعدادات"></nav>
+          <div class="set-body">
+          <section class="set-sec panel" id="set-id" data-ic="store" data-k="هوية لوجو شكل"><h3>هوية المتجر</h3><p class="set-d">الاسم واللون والشريط اللي فوق الموقع.</p>
+            <div class="form-grid">
             <div><label>اسم المتجر</label><input id="s-storeName" value="${esc(s.storeName || 'FixIt')}"></div>
             <div>
               <label>اللون الأساسي للموقع</label>
@@ -4298,41 +4280,36 @@ ${items}
                 </div>
               </div>
             </div>
+            <div class="full"><label>رسالة الشريط العلوي (عربي) — سيبها فاضية للافتراضي</label><input id="s-topbarAr" value="${esc(s.topbarAr || '')}" placeholder="🚚 شحن لجميع المحافظات — مجاني فوق ٥٬٠٠٠ ج.م"></div>
+            <div class="full"><label>رسالة الشريط العلوي (إنجليزي)</label><input id="s-topbarEn" dir="ltr" value="${esc(s.topbarEn || '')}" placeholder="🚚 Delivery all over Egypt"></div>
+            </div></section>
+          <section class="set-sec panel" id="set-tel" data-ic="phone" data-k="رقم موبايل"><h3>التواصل</h3>
+            <div class="form-grid">
             <div><label>رقم الواتساب (بكود الدولة: 2010...)</label><input id="s-whatsapp" dir="ltr" value="${esc(s.whatsapp || SITE.whatsapp)}"></div>
             <div><label>الرقم المعروض في الموقع</label><input id="s-phoneDisplay" dir="ltr" value="${esc(s.phoneDisplay || SITE.phoneDisplay)}"></div>
+            </div></section>
+          <section class="set-sec panel" id="set-pay" data-ic="cashback" data-k="فلوس تحويل فيزا"><h3>الدفع</h3><p class="set-d">الأرقام اللي العميل بيحوّل عليها، والرسوم والخصومات.</p>
+            <div class="form-grid">
             <div><label>رقم انستاباي (العميل بيحوّل عليه)</label><input id="s-instapay" dir="ltr" value="${esc(s.instapay || SITE.instapay)}"></div>
             <div><label>⚡ لينك انستاباي (IPN) — العميل يدفع بضغطة + QR</label><input id="s-instapayLink" dir="ltr" placeholder="https://ipn.eg/S/..." value="${esc(s.instapayLink || '')}"></div>
+            <div><label>رقم المحفظة / فودافون كاش (العميل بيحوّل عليه)</label><input id="s-wallet" dir="ltr" value="${esc(s.wallet || SITE.wallet)}"></div>
             <div><label>⚡ خصم الدفع كامل بانستاباي % (0 = مقفول)</label><input id="s-instapayPct" type="number" min="0" max="10" step="0.5" value="${s.instapayPct ?? 1}"></div>
             <div><label>💳 رسوم الدفع بالفيزا % — بتتضاف أوتوماتيك (0 = مقفول)</label><input id="s-cardFeePct" type="number" min="0" max="10" step="0.5" value="${s.cardFeePct ?? 2.5}"></div>
-            <div><label>↩️ مدة الإرجاع/الاستبدال (يوم من الاستلام)</label><input id="s-returnDays" type="number" min="1" max="90" value="${s.returnDays ?? 14}"></div>
-            <div style="grid-column: 1 / -1;"><button type="button" class="btn btn-sm btn-outline" id="card-diag">🩺 فحص الفيزا (Paymob)</button><div id="card-diag-out" style="margin-top:8px;"></div></div>
-            <div><label>رقم المحفظة / فودافون كاش (العميل بيحوّل عليه)</label><input id="s-wallet" dir="ltr" value="${esc(s.wallet || SITE.wallet)}"></div>
             <div><label>💵 نسبة العربون % (عربون والباقي عند الاستلام)</label><input id="s-depositPct" type="number" min="5" max="90" value="${s.depositPct ?? (SITE.deposit || {}).pct ?? 20}"></div>
             <div><label>💵 أقل عربون (ج.م)</label><input id="s-depositMin" type="number" min="0" value="${s.depositMin ?? (SITE.deposit || {}).min ?? 300}"></div>
-            <div><label>شحن مجاني فوق (ج.م) — اكتب 0 للإلغاء</label><input id="s-freeShippingOver" type="number" min="0" value="${s.freeShippingOver ?? SITE.freeShippingOver}"></div>
-            <div class="full" style="border:1px solid #fedf89;border-radius:12px;padding:12px;background:#fffbf2;">
-              <b>⭐ برنامج النقاط</b>
-              <div class="form-grid" style="margin-top:8px;">
-                <div><label>نسبة الكسب العادية %</label><input id="ly-earnPct" type="number" min="0" max="20" step="0.5" value="${s.loyalty?.earnPct ?? 2}"></div>
-                <div><label>🥇 نسبة العميل الذهبي %</label><input id="ly-goldPct" type="number" min="0" max="30" step="0.5" value="${s.loyalty?.goldPct ?? 3}"></div>
-                <div><label>🥇 يبقى ذهبي لو اشترى في آخر 12 شهر بـ (ج.م)</label><input id="ly-goldSpend" type="number" min="0" value="${s.loyalty?.goldSpend ?? 20000}"></div>
-                <div><label>صلاحية النقاط (يوم)</label><input id="ly-days" type="number" min="7" max="730" value="${s.loyalty?.days ?? 60}"></div>
-                <div><label>أقل رصيد يقدر يستخدمه (نقطة)</label><input id="ly-minRedeem" type="number" min="0" value="${s.loyalty?.minRedeem ?? 50}"></div>
-                <div><label>النقاط تغطي لحد % من الطلب</label><input id="ly-maxPct" type="number" min="1" max="100" value="${s.loyalty?.maxPct ?? 20}"></div>
-                <div><label>🔥 نقاط مضاعفة × (1 = مفيش عرض)</label><input id="ly-promoMult" type="number" min="1" max="10" step="0.5" value="${s.loyalty?.promoMult ?? 1}"></div>
-                <div><label>🔥 العرض لحد يوم</label><input id="ly-promoUntil" type="date" value="${s.loyalty?.promoUntil || ''}"></div>
-                <div><label>📸 نقاط على تقييم بصورة (لعميل اشترى القطعة)</label><input id="ly-reviewPoints" type="number" min="0" value="${s.loyalty?.reviewPoints ?? 20}"></div>
-                <div><label>🎁 خصم الترحيب لأول طلب % (للمسجّل بإيميل — 0 = إيقاف)</label><input id="ly-welcomePct" type="number" min="0" max="50" value="${s.loyalty?.welcomePct ?? 10}"></div>
-                <div><label>🎁 أقصى خصم ترحيب (ج.م)</label><input id="ly-welcomeMax" type="number" min="0" value="${s.loyalty?.welcomeMax ?? 50}"></div>
-                <div><label>🤝 خصم الدعوة لأول طلب (ج.م)</label><input id="ly-refDiscount" type="number" min="0" value="${s.loyalty?.refDiscount ?? 100}"></div>
-                <div><label>🤝 أقل طلب لخصم الدعوة (ج.م)</label><input id="ly-refMin" type="number" min="0" value="${s.loyalty?.refMin ?? 1000}"></div>
-                <div><label>🤝 نقاط لصاحب الدعوة (لما الطلب يتسلّم)</label><input id="ly-refBonus" type="number" min="0" value="${s.loyalty?.refBonus ?? 100}"></div>
-                <div><label>🧾 نقاط لكل فاتورة بيرفعها العميل</label><input id="ly-receiptPoints" type="number" min="0" value="${s.loyalty?.receiptPoints ?? 10}"></div>
-                <div><label>🧾 أقصى عدد فواتير بنقاط في الشهر</label><input id="ly-receiptMax" type="number" min="0" value="${s.loyalty?.receiptMax ?? 5}"></div>
-                <div class="full"><label>🔥 العرض على فئات معيّنة (مفصولة بفاصلة — فاضي = كل القطع)</label><input id="ly-promoCats" placeholder="مثال: فلاتر وصيانة, فرامل" value="${esc((s.loyalty?.promoCats || []).join(', '))}"></div>
-              </div>
             </div>
-            <div></div>
+            <h4>الحالة دلوقتي</h4><div class="pay-rows" style="display: grid; gap: 8px; font-size: 14px;">
+              <div class="pay-row">🚫 <b>الدفع عند الاستلام (من الفرع)</b> — متوقف</div>
+              <div class="pay-row">🏦 <b>انستاباي</b> — العميل بيحوّل على <b dir="ltr" id="pm-instapay">${esc(s.instapay || SITE.instapay)}</b></div>
+              <div class="pay-row">📱 <b>فودافون كاش / محفظة</b> — العميل بيحوّل على <b dir="ltr" id="pm-wallet">${esc(s.wallet || SITE.wallet)}</b></div>
+              <div class="pay-row" id="pm-card">💳 <b>بطاقة بنكية (Paymob)</b> — <span style="color: var(--muted);">بنراجع الحالة...</span></div>
+            </div>
+            <p id="pm-card-hint" style="color: var(--muted); font-size: 12.5px; margin-top: 10px; display: none;"></p>
+            <div style="grid-column: 1 / -1;"><button type="button" class="btn btn-sm btn-outline" id="card-diag">🩺 فحص الفيزا (Paymob)</button><div id="card-diag-out" style="margin-top:8px;"></div></div></section>
+          <section class="set-sec panel" id="set-ship" data-ic="truck" data-k="توصيل استبدال مجاني"><h3>الشحن والإرجاع</h3>
+            <div class="form-grid">
+            <div><label>شحن مجاني فوق (ج.م) — اكتب 0 للإلغاء</label><input id="s-freeShippingOver" type="number" min="0" value="${s.freeShippingOver ?? SITE.freeShippingOver}"></div>
+            <div><label>↩️ مدة الإرجاع/الاستبدال (يوم من الاستلام)</label><input id="s-returnDays" type="number" min="1" max="90" value="${s.returnDays ?? 14}"></div>
             <div class="full" style="border:1px solid var(--line);border-radius:12px;padding:12px;background:#fafbff;">
               <b>🔀 إيقاف مؤقت</b> <small style="color:var(--muted);">— لو حطيت تاريخ رجوع، بيرجع يشتغل تلقائي بعده. سيبه فاضي = متوقف لحد ما ترجّعه بإيدك.</small>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
@@ -4343,36 +4320,35 @@ ${items}
               </div>
               <small style="color:var(--muted);display:block;margin-top:8px;">لما الشحن المجاني يقف: كلمة «مجاني» بتختفي من الشريط العلوي والسلة. لما العربون يقف: اختيار العربون بيختفي من الدفع ومن مميزات الصفحة الرئيسية، والعميل بيدفع بالتحويل أو البطاقة. (لو كاتب رسالة شريط علوي بنفسك فيها «مجاني» عدّلها برضه.)</small>
             </div>
-            <div class="full"><label>رسالة الشريط العلوي (عربي) — سيبها فاضية للافتراضي</label><input id="s-topbarAr" value="${esc(s.topbarAr || '')}" placeholder="🚚 شحن لجميع المحافظات — مجاني فوق ٥٬٠٠٠ ج.م"></div>
-            <div class="full"><label>رسالة الشريط العلوي (إنجليزي)</label><input id="s-topbarEn" dir="ltr" value="${esc(s.topbarEn || '')}" placeholder="🚚 Delivery all over Egypt"></div>
-          </div>
-
-          <div style="margin-top: 22px; border-top: 1px solid var(--line); padding-top: 18px;">
-            <h4 style="margin-bottom: 6px;">🤖 تطبيق أندرويد على Google Play (بدل الـ PWA)</h4>
-            <p style="color: var(--muted); font-size: 13px; margin-bottom: 10px;">لما تفعّله: عملاء أندرويد بيشوفوا «حمّل التطبيق» يوديهم على صفحة <a href="/app.html" target="_blank">/app.html</a>، واللي منزّلين الـ PWA على أندرويد بتظهرلهم رسالة إن التطبيق بقى على Google Play. الآيفون بيفضل على الـ PWA. في مرحلة <b>الاختبار المغلق</b> لازم لينك مجموعة جوجل اللي متضافة للاختبار في Play Console.</p>
+            </div></section>
+          <section class="set-sec panel" id="set-pts" data-ic="reviews" data-k="ولاء نقط"><h3>النقاط والولاء</h3><p class="set-d">العميل بياخد نقاط على كل طلب، وكل نقطة بجنيه خصم.</p>
             <div class="form-grid">
-              <div><label>الحالة</label><select id="aa-on"><option value="0" ${(s.androidApp || {}).on ? '' : 'selected'}>⏸ مقفول (الـ PWA زي ما هو)</option><option value="1" ${(s.androidApp || {}).on ? 'selected' : ''}>✅ مفعّل</option></select></div>
-              <div><label>المرحلة</label><select id="aa-stage"><option value="test" ${(s.androidApp || {}).stage === 'public' ? '' : 'selected'}>🧪 اختبار مغلق (٣ خطوات)</option><option value="public" ${(s.androidApp || {}).stage === 'public' ? 'selected' : ''}>🚀 منشور للكل (زرار واحد)</option></select></div>
-              <div class="full"><label>لينك مجموعة جوجل (Google Group)</label><input id="aa-group" dir="ltr" placeholder="https://groups.google.com/g/..." value="${esc((s.androidApp || {}).groupUrl || '')}"></div>
+            <div><label>نسبة الكسب العادية %</label><input id="ly-earnPct" type="number" min="0" max="20" step="0.5" value="${s.loyalty?.earnPct ?? 2}"></div>
+            <div><label>صلاحية النقاط (يوم)</label><input id="ly-days" type="number" min="7" max="730" value="${s.loyalty?.days ?? 60}"></div>
+            <div><label>🥇 نسبة العميل الذهبي %</label><input id="ly-goldPct" type="number" min="0" max="30" step="0.5" value="${s.loyalty?.goldPct ?? 3}"></div>
+            <div><label>🥇 يبقى ذهبي لو اشترى في آخر 12 شهر بـ (ج.م)</label><input id="ly-goldSpend" type="number" min="0" value="${s.loyalty?.goldSpend ?? 20000}"></div>
+            <div><label>أقل رصيد يقدر يستخدمه (نقطة)</label><input id="ly-minRedeem" type="number" min="0" value="${s.loyalty?.minRedeem ?? 50}"></div>
+            <div><label>النقاط تغطي لحد % من الطلب</label><input id="ly-maxPct" type="number" min="1" max="100" value="${s.loyalty?.maxPct ?? 20}"></div>
+            <div><label>📸 نقاط على تقييم بصورة (لعميل اشترى القطعة)</label><input id="ly-reviewPoints" type="number" min="0" value="${s.loyalty?.reviewPoints ?? 20}"></div>
             </div>
-          </div>
-
-          <div style="margin-top: 22px; border-top: 1px solid var(--line); padding-top: 18px;">
-            <h4 style="margin-bottom: 6px;">📣 فيسبوك وانستجرام (Meta)</h4>
-            <p style="color: var(--muted); font-size: 13px; margin-bottom: 10px;">حط رقم الـ Pixel عشان فيسبوك يعرف مين زار ومين ضاف للسلة ومين اشترى — الإعلانات تبقى أذكى وتقدر تعمل Retargeting. (من Events Manager ← Data sources ← Pixel ID)</p>
+            <h4>عرض نقاط مضاعفة</h4><div class="form-grid">
+            <div><label>🔥 نقاط مضاعفة × (1 = مفيش عرض)</label><input id="ly-promoMult" type="number" min="1" max="10" step="0.5" value="${s.loyalty?.promoMult ?? 1}"></div>
+            <div><label>🔥 العرض لحد يوم</label><input id="ly-promoUntil" type="date" value="${s.loyalty?.promoUntil || ''}"></div>
+            <div class="full"><label>🔥 العرض على فئات معيّنة (مفصولة بفاصلة — فاضي = كل القطع)</label><input id="ly-promoCats" placeholder="مثال: فلاتر وصيانة, فرامل" value="${esc((s.loyalty?.promoCats || []).join(', '))}"></div>
+            </div>
+            <h4>نقاط الفواتير</h4><div class="form-grid">
+            <div><label>🧾 نقاط لكل فاتورة بيرفعها العميل</label><input id="ly-receiptPoints" type="number" min="0" value="${s.loyalty?.receiptPoints ?? 10}"></div>
+            <div><label>🧾 أقصى عدد فواتير بنقاط في الشهر</label><input id="ly-receiptMax" type="number" min="0" value="${s.loyalty?.receiptMax ?? 5}"></div>
+            </div></section>
+          <section class="set-sec panel" id="set-ref" data-ic="customers" data-k="ريفيرال صاحبك اول طلب"><h3>الترحيب والدعوات</h3><p class="set-d">خصم أول طلب، ومكافأة اللي يدعي صاحبه.</p>
             <div class="form-grid">
-              <div><label>Meta Pixel ID</label><input id="s-metaPixel" dir="ltr" inputmode="numeric" placeholder="مثلاً 1234567890123456" value="${esc(s.metaPixel || '')}">
-                <small style="display:block;margin-top:4px;">${s.capi ? '✅ Conversions API شغّال — المشتريات بتتبعت لفيسبوك من السيرفر كمان' : '⚪ Conversions API مش متفعّل — ضيف <code>META_CAPI_TOKEN</code> في Vercel علشان المشتريات تتسجّل حتى من الآيفون'}</small></div>
-              <div class="full"><label>🛍️ روابط كتالوج المنتجات (Google Merchant Center / Meta Commerce)</label><input readonly dir="ltr" value="${location.origin}/api/feed" onclick="this.select()"><small style="display:block;margin-top:4px;">حط الرابط ده في Google Merchant Center ← Products ← Add products ← Scheduled fetch (كل يوم)، وفي Meta Commerce Manager ← Data sources ← Data feed</small></div>
-              <div><label>Google Analytics 4 (Measurement ID)</label><input id="s-gaId" dir="ltr" placeholder="مثلاً G-XXXXXXXXXX" value="${esc(s.gaId || '')}"></div>
-              <div><label>رابط كتالوج المنتجات (Data feed)</label>
-                <div style="display:flex;gap:6px;"><input readonly dir="ltr" id="feed-url" value="${location.origin}/api/feed"><button type="button" class="btn btn-outline btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('feed-url').value);toast('✅ اتنسخ')">نسخ</button></div>
-                <small style="color: var(--muted);">في Commerce Manager ← Catalog ← Data sources ← Data feed ← حط الرابط ده (تحديث يومي) — قطع مصر المتاحة اللي ليها صور</small></div>
-            </div>
-          </div>
-
-          <div style="margin-top: 22px; border-top: 1px solid var(--line); padding-top: 18px;">
-            <h4 style="margin-bottom: 6px;">🏪 قطع واجهة الصفحة الرئيسية</h4>
+            <div><label>🎁 خصم الترحيب لأول طلب % (للمسجّل بإيميل — 0 = إيقاف)</label><input id="ly-welcomePct" type="number" min="0" max="50" value="${s.loyalty?.welcomePct ?? 10}"></div>
+            <div><label>🎁 أقصى خصم ترحيب (ج.م)</label><input id="ly-welcomeMax" type="number" min="0" value="${s.loyalty?.welcomeMax ?? 50}"></div>
+            <div><label>🤝 خصم الدعوة لأول طلب (ج.م)</label><input id="ly-refDiscount" type="number" min="0" value="${s.loyalty?.refDiscount ?? 100}"></div>
+            <div><label>🤝 أقل طلب لخصم الدعوة (ج.م)</label><input id="ly-refMin" type="number" min="0" value="${s.loyalty?.refMin ?? 1000}"></div>
+            <div><label>🤝 نقاط لصاحب الدعوة (لما الطلب يتسلّم)</label><input id="ly-refBonus" type="number" min="0" value="${s.loyalty?.refBonus ?? 100}"></div>
+            </div></section>
+          <section class="set-sec panel" id="set-hero" data-ic="image" data-k="سلايدر صور"><h3>واجهة الصفحة الرئيسية</h3>
             <p style="color: var(--muted); font-size: 13px; margin-bottom: 10px;">المربعات الأربعة اللي جنب «قطع غيار BMW و MINI» في أول الصفحة الرئيسية. بتظهر قطع ليها صور ومتوفرة بس.</p>
             <div class="form-grid" style="margin-bottom:8px;">
               <div><label>🔄 تغيير القطع لوحدها</label><select id="hr-on"><option value="1" ${s.heroRotate?.on === false ? '' : 'selected'}>شغّال — بتتغير كل شوية</option><option value="0" ${s.heroRotate?.on === false ? 'selected' : ''}>واقف — نفس القطع ثابتة</option></select></div>
@@ -4382,23 +4358,29 @@ ${items}
             <select id="hr-mode" style="margin-bottom:8px;"><option value="all" ${s.heroRotate?.mode === 'picked' ? '' : 'selected'}>كل القطع اللي ليها صور ومتوفرة (الأكثر مبيعاً في الأول)</option><option value="picked" ${s.heroRotate?.mode === 'picked' ? 'selected' : ''}>اللي أنا اخترتها تحت بس</option></select>
             <input id="hp-q" placeholder="🔍 دوّر باسم القطعة أو OEM..." style="margin-bottom: 8px;">
             <div id="hp-sel" style="font-size: 13px; font-weight: 700; margin-bottom: 8px;"></div>
-            <div id="hp-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; max-height: 360px; overflow: auto;"></div>
+            <div id="hp-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; max-height: 360px; overflow: auto;"></div></section>
+          <section class="set-sec panel" id="set-app" data-ic="pwa" data-k="بلاي ابلكيشن"><h3>تطبيق أندرويد</h3>
+            <p style="color: var(--muted); font-size: 13px; margin-bottom: 10px;">لما تفعّله: عملاء أندرويد بيشوفوا «حمّل التطبيق» يوديهم على صفحة <a href="/app.html" target="_blank">/app.html</a>، واللي منزّلين الـ PWA على أندرويد بتظهرلهم رسالة إن التطبيق بقى على Google Play. الآيفون بيفضل على الـ PWA. في مرحلة <b>الاختبار المغلق</b> لازم لينك مجموعة جوجل اللي متضافة للاختبار في Play Console.</p>
+            <div class="form-grid">
+              <div><label>الحالة</label><select id="aa-on"><option value="0" ${(s.androidApp || {}).on ? '' : 'selected'}>⏸ مقفول (الـ PWA زي ما هو)</option><option value="1" ${(s.androidApp || {}).on ? 'selected' : ''}>✅ مفعّل</option></select></div>
+              <div><label>المرحلة</label><select id="aa-stage"><option value="test" ${(s.androidApp || {}).stage === 'public' ? '' : 'selected'}>🧪 اختبار مغلق (٣ خطوات)</option><option value="public" ${(s.androidApp || {}).stage === 'public' ? 'selected' : ''}>🚀 منشور للكل (زرار واحد)</option></select></div>
+              <div class="full"><label>لينك مجموعة جوجل (Google Group)</label><input id="aa-group" dir="ltr" placeholder="https://groups.google.com/g/..." value="${esc((s.androidApp || {}).groupUrl || '')}"></div>
+            </div></section>
+          <section class="set-sec panel" id="set-ads" data-ic="sound" data-k="بيكسل تحليلات كتالوج"><h3>الإعلانات والتتبّع</h3>
+            <p style="color: var(--muted); font-size: 13px; margin-bottom: 10px;">حط رقم الـ Pixel عشان فيسبوك يعرف مين زار ومين ضاف للسلة ومين اشترى — الإعلانات تبقى أذكى وتقدر تعمل Retargeting. (من Events Manager ← Data sources ← Pixel ID)</p>
+            <div class="form-grid">
+              <div><label>Meta Pixel ID</label><input id="s-metaPixel" dir="ltr" inputmode="numeric" placeholder="مثلاً 1234567890123456" value="${esc(s.metaPixel || '')}">
+                <small style="display:block;margin-top:4px;">${s.capi ? '✅ Conversions API شغّال — المشتريات بتتبعت لفيسبوك من السيرفر كمان' : '⚪ Conversions API مش متفعّل — ضيف <code>META_CAPI_TOKEN</code> في Vercel علشان المشتريات تتسجّل حتى من الآيفون'}</small></div>
+              <div class="full"><label>🛍️ روابط كتالوج المنتجات (Google Merchant Center / Meta Commerce)</label><input readonly dir="ltr" value="${location.origin}/api/feed" onclick="this.select()"><small style="display:block;margin-top:4px;">حط الرابط ده في Google Merchant Center ← Products ← Add products ← Scheduled fetch (كل يوم)، وفي Meta Commerce Manager ← Data sources ← Data feed</small></div>
+              <div><label>Google Analytics 4 (Measurement ID)</label><input id="s-gaId" dir="ltr" placeholder="مثلاً G-XXXXXXXXXX" value="${esc(s.gaId || '')}"></div>
+              <div><label>رابط كتالوج المنتجات (Data feed)</label>
+                <div style="display:flex;gap:6px;"><input readonly dir="ltr" id="feed-url" value="${location.origin}/api/feed"><button type="button" class="btn btn-outline btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('feed-url').value);toast('✅ اتنسخ')">نسخ</button></div>
+                <small style="color: var(--muted);">في Commerce Manager ← Catalog ← Data sources ← Data feed ← حط الرابط ده (تحديث يومي) — قطع مصر المتاحة اللي ليها صور</small></div>
+            </div></section>
+            <div class="set-save"><span></span><button type="button" class="btn btn-outline" id="s-undo" hidden>تراجع</button><button class="btn" id="s-save">حفظ وتطبيق على الموقع</button></div>
           </div>
-
-          <div class="pay-status" style="margin-top: 22px; border-top: 1px solid var(--line); padding-top: 18px;">
-            <h4 style="margin-bottom: 6px;">💳 طرق الدفع</h4>
-            <p style="color: var(--muted); font-size: 13px; margin-bottom: 12px;">دي الطرق اللي العميل بيدفع بيها من صفحة السلة</p>
-            <div class="pay-rows" style="display: grid; gap: 8px; font-size: 14px;">
-              <div class="pay-row">🚫 <b>الدفع عند الاستلام (من الفرع)</b> — متوقف</div>
-              <div class="pay-row">🏦 <b>انستاباي</b> — العميل بيحوّل على <b dir="ltr" id="pm-instapay">${esc(s.instapay || SITE.instapay)}</b></div>
-              <div class="pay-row">📱 <b>فودافون كاش / محفظة</b> — العميل بيحوّل على <b dir="ltr" id="pm-wallet">${esc(s.wallet || SITE.wallet)}</b></div>
-              <div class="pay-row" id="pm-card">💳 <b>بطاقة بنكية (Paymob)</b> — <span style="color: var(--muted);">بنراجع الحالة...</span></div>
-            </div>
-            <p id="pm-card-hint" style="color: var(--muted); font-size: 12.5px; margin-top: 10px; display: none;"></p>
-          </div>
-
-          <button class="btn" id="s-save" style="margin-top: 18px;">💾 حفظ وتطبيق على الموقع</button>
         </div>`;
+        const setSaved = mountSettings(box);
 
         // 💳 حالة الدفع بالبطاقة (Paymob) — للعرض فقط (المفاتيح سرّية وبتتحط في إعدادات الاستضافة)
         (async () => {
@@ -4473,7 +4455,7 @@ ${items}
             body.depositOffUntil = document.getElementById('s-depositOffUntil').value;
             const saved = await api('/settings', { method: 'PUT', headers: authHeaders(), body: JSON.stringify(body) });
             localStorage.setItem('site_settings', JSON.stringify(saved));
-            applySettings(saved);
+            applySettings(saved); setSaved(false);
             toast('✅ الإعدادات اتحفظت واتطبقت على الموقع');
           } catch (e) { toast('⚠️ ' + e.message); }
         });
@@ -4551,7 +4533,7 @@ ${items}
       // حفظ / حذف / تعديل القطعة
       document.getElementById('acc-save')?.addEventListener('click', accSaveProduct);
       box.querySelectorAll('[data-acc-del]').forEach((b) => b.addEventListener('click', async () => {
-        if (!confirm('تحذف القطعة دي نهائياً؟')) return;
+        if (!(await uiAsk('تحذف القطعة دي نهائياً؟'))) return;
         try { await api('/accessories?id=' + encodeURIComponent(b.dataset.accDel), { method: 'DELETE', headers: authHeaders() }); toast('اتحذفت ✓'); loadAcc(); }
         catch (e) { toast('⚠️ ' + e.message); }
       }));
@@ -4581,7 +4563,7 @@ ${items}
       // تأكيد استلام الفلوس
       box.querySelectorAll('[data-acc-markpaid]').forEach((b) => b.addEventListener('click', async () => {
         const o = accState.orders.find((x) => x.id === b.dataset.accMarkpaid); if (!o) return;
-        if (!confirm(`اتأكدت من تطبيق انستاباي إن ${accMoney(o.total)} وصلوا من ${o.customer.name}؟\n\nالطلب ${o.number} هيتعلّم مدفوع ويبدأ تنفيذه.`)) return;
+        if (!(await uiAsk(`اتأكدت من تطبيق انستاباي إن ${accMoney(o.total)} وصلوا من ${o.customer.name}؟\n\nالطلب ${o.number} هيتعلّم مدفوع ويبدأ تنفيذه.`))) return;
         b.disabled = true;
         try {
           await api('/accessories?action=order', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, markPaid: true }) });
@@ -4595,7 +4577,7 @@ ${items}
 
       // تراجع عن تأكيد الدفع
       box.querySelectorAll('[data-acc-unpay]').forEach((b) => b.addEventListener('click', async () => {
-        if (!confirm('ترجع تأكيد الدفع؟ الطلب هيرجع «بانتظار الدفع».')) return;
+        if (!(await uiAsk('ترجع تأكيد الدفع؟ الطلب هيرجع «بانتظار الدفع».'))) return;
         try { await api('/accessories?action=order', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: b.dataset.accUnpay, unmarkPaid: true }) }); toast('رجعت ✓'); loadAcc(); }
         catch (e) { toast('⚠️ ' + e.message); }
       }));

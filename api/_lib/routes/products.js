@@ -9,7 +9,7 @@ import { flashConfig, withFlash } from '../flash.js';
 import { tierConfig, withTier } from '../tiers.js';
 import { getSettings, getProducts, saveProducts, logActivity, getNotify, getUsers, getOrders } from '../db.js';
 import { autoPush } from '../autopush.js';
-import { adminIdentity, cors, requireAdmin, productCategory, productBrand, productSupplier, searchScore, carCodes, PRIORITY_MAKES } from '../util.js';
+import { adminIdentity, cors, requireAdmin, productCategory, productBrand, productSupplier, searchScore, carCodes, PRIORITY_MAKES, isInternalCode } from '../util.js';
 import { nameEnOf } from '../name-en.js';
 import { stripPlaceholderLines, cleanModels } from '../clean-copy.js';
 import { applyPartsPhotos } from '../parts-photos.js';
@@ -332,8 +332,8 @@ function cleanPosStock(m, positions) {
 
 // ✍️ وصف أوتوماتيك من بيانات القطعة (اسم، موديلات، OEM، الحالة، الضمان)
 export function autoDescription(p) {
-  const models = cleanModels([...new Set([...(Array.isArray(p.models) ? p.models : []), ...(Array.isArray(p.fits) ? p.fits : [])].map(String).filter(Boolean))]).slice(0, 8);
-  const oems = [...new Set([p.oem, ...(Array.isArray(p.partNumbers) ? p.partNumbers.map((x) => (typeof x === 'string' ? x : x && x.number)) : [])].filter(Boolean))].slice(0, 4);
+  const models = cleanModels([...new Set([...(Array.isArray(p.models) ? p.models : []), ...(Array.isArray(p.fits) ? p.fits : [])].map(String).filter((x) => /[A-Za-z0-9\u0621-\u064A]/.test(x)))]).slice(0, 8);
+  const oems = [...new Set([p.oem, ...(Array.isArray(p.partNumbers) ? p.partNumbers.map((x) => (typeof x === 'string' ? x : x && x.number)) : [])].filter((x) => x && !isInternalCode(x)))].slice(0, 4);
   const brand = /mini/i.test(String(p.brand || p.name)) ? 'MINI' : 'BMW';
   const used = p.condition === 'used';
   const lines = [
