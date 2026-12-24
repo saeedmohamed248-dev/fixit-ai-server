@@ -153,7 +153,7 @@ export const ACC_OFFLINE = {
     'touring-trunk-caddy-bracket': { carImage: '/assets/acc/touring-trunk-caddy-bracket/car-01-location.jpg', solo: true },
     'transfer-case-actuator-block-off-plate': { image: '/assets/acc/transfer-case-actuator-block-off-plate/part-01.jpg' },
     'trunk-cargo-hook': { carImage: '/assets/acc/trunk-cargo-hook/car-01-location.jpg' },
-    'u-bracket-frame-bmwmini-pl975692': { reason: 'bad-image' },
+    'u-bracket-frame-bmwmini-pl975692': { solo: true, image: '/assets/acc/u-bracket-frame-bmwmini-pl975692/u-bracket-frame-bmw-mini.jpg', carImage: '/assets/acc/u-bracket-frame-bmwmini-pl975692/u-bracket-frame-bmw-mini-2.jpg' },
     'under-seat-vent-cover': { carImage: '/assets/acc/under-seat-vent-cover/car-01-location.jpg', solo: true },
     'usb-holder-for-bmw-e46': { carImage: '/assets/acc/usb-holder-for-bmw-e46/car-01-location.jpg', solo: true },
     'washer-fluid-funnel': { carImage: '/assets/acc/washer-fluid-funnel/car-01-location.jpg' },
@@ -197,5 +197,10 @@ export const ACC_OFFLINE = {
     'parking-brake-nook-storage-insert': { solo: true, image: '/assets/acc/parking-brake-nook-storage-insert/car-01-location.jpg', carImage: '/assets/acc/parking-brake-nook-storage-insert/car-01-location.jpg' },
     'compact-rear-shelf-retaining-clip-for-bmw-e46': { solo: true, image: '/assets/acc/compact-rear-shelf-retaining-clip-for-bmw-e46/01.jpg' },
     'bmw-hood-release-handle-e46': { solo: true, image: '/assets/acc/bmw-hood-release-handle-e46/bmw-hood-release-handle-e46.jpg' },
+    'bmw-radio-side-covers-e30-e32-e34-e36-pl508305': { solo: true, carImage: '/assets/acc/bmw-radio-side-covers-e30-e32-e34-e36-pl508305/reverse-audio-device-side-covers.jpg' },
+    'bmw-e30-wheel-wrench-holder-clip-pl508310': { solo: true, carImage: '/assets/acc/bmw-e30-wheel-wrench-holder-clip-pl508310/e30-wheel-wrench-holder-clip.jpg' },
+    'bmw-e30-centre-side-bar-cover-fastening-pl508317': { solo: true, image: '/assets/acc/bmw-e30-centre-side-bar-cover-fastening-pl508317/e30-centre-side-bar-cover-fastening.jpg' },
+    'bmw-e46-sun-visor-clip-pl558285': { solo: true, carImage: '/assets/acc/bmw-e46-sun-visor-clip-pl558285/e46-sun-visor-clip.jpg' },
+    'bmw-x3-e83-headlight-dust-cover-latch-pl83480': { solo: true, image: '/assets/acc/bmw-x3-e83-headlight-dust-cover-latch-pl83480/x3-e83-headlight-dust-cover-latch.jpg' },
   }
 };

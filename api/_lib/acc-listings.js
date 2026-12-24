@@ -196,7 +196,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "The fastening for the centre side bar cover on a BMW E30, made to the original part's dimensions.",
     fitAr: "التابلوه - الشريط الجانبي الوسطاني",
     fitEn: "The dash: the centre side bar cover",
-    gallery: ["/assets/acc/bmw-e30-centre-side-bar-cover-fastening-pl508317/part-01.jpg", "/assets/acc/bmw-e30-centre-side-bar-cover-fastening-pl508317/car-01.jpg"],
+    gallery: [],
   },
   'bmw-e30-e28-e24-grommet-accelerator-cable-to-throt-pl1873829': {
     descriptionAr: "كاوتشة بتركب مكان رقم BMW 35411152744، بتركب في بيت الخانق وطرف كابل الأكسراتير بيدخل فيها. الكاوتشة الأصلية بتنشف وتتكسر والكابل يبقى سايب؛ المصمم عملها لعربية E28 535i بموتور M30B34 والخامة ASA.",
@@ -581,7 +581,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "Side covers for the radio unit on BMW E30, E32, E34 and E36; they fit either side of the radio and hold it in place.",
     fitAr: "التابلوه - جنب الكاسيت",
     fitEn: "The dash: either side of the radio",
-    gallery: ["/assets/acc/bmw-radio-side-covers-e30-e32-e34-e36-pl508305/part-01.jpg", "/assets/acc/bmw-radio-side-covers-e30-e32-e34-e36-pl508305/car-01.jpg"],
+    gallery: [],
   },
   'bmw-reverse-radio-side-cover-pair': {
     descriptionAr: "غطا جانبي لكاسيت BMW الأصلي (Reverse / Bavaria / Business) في E30 وE36 وE34 وE32، بيركب مكان القطعة رقم ٦٥١٢٦٩٠٧٨٢٣. الغطا الأصلي بيتكسر أو يضيع، والقطعة دي بتركب على جنب الكاسيت وتقفله. محتاجة صنفرة خفيفة قبل الدهان.",
@@ -618,6 +618,13 @@ export const ACC_LISTINGS = {
     fitEn: "The boot/trunk: the parcel net anchor slots",
     gallery: [],
   },
+  'bmw-twist-protection-hood-loop-cover': {
+    descriptionAr: "غطا بيركب على حلقة قفل الكبوت ويحميها من التراب والخبط، بيركب بالضغط في مكانه.",
+    descriptionEn: "A cover that fits over the bonnet locking loop, keeping dirt and knocks off it; it presses into place.",
+    fitAr: "الكبوت - حلقة القفل",
+    fitEn: "The bonnet: the locking loop",
+    gallery: ["/assets/acc/bmw-twist-protection-hood-loop-cover/02.jpg", "/assets/acc/bmw-twist-protection-hood-loop-cover/car-01.jpg"],
+  },
   'bmw-valve-cover-cap-11121726089': {
     descriptionAr: "غطا فتحة الزيت في غطا الموتور، بتركب مكان الغطا الأصلي وبتقفل الفتحة.",
     descriptionEn: "The oil filler cap on the valve cover, fitting the original cap position and sealing the opening.",
@@ -637,7 +644,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "The latch for the rear dust cover of the headlight on a BMW X3 E83, replacing the original latch when it breaks.",
     fitAr: "الفانوس - غطا التراب الخلفي",
     fitEn: "The headlight: the rear dust cover",
-    gallery: ["/assets/acc/bmw-x3-e83-headlight-dust-cover-latch-pl83480/part-01.jpg", "/assets/acc/bmw-x3-e83-headlight-dust-cover-latch-pl83480/02.jpg"],
+    gallery: ["/assets/acc/bmw-x3-e83-headlight-dust-cover-latch-pl83480/x3-e83-headlight-dust-cover-latch.jpg", "/assets/acc/bmw-x3-e83-headlight-dust-cover-latch-pl83480/x3-e83-headlight-dust-cover-latch-2.jpg"],
   },
   'bmw-x3-front-seat-rail-end-cover-pl369245': {
     descriptionAr: "غطا بيركب على طرف سكة الكرسي الأمامي في BMW X3 ويغطي الحد الحديد الحاد. بيمسك بالاحتكاك من غير مسامير؛ الموديل للجهة الشمال وتعكسه في السلايسر لليمين. الخامة PETG أسود.",
@@ -680,6 +687,13 @@ export const ACC_LISTINGS = {
     fitAr: "",
     fitEn: "",
     gallery: ["/assets/acc/bwm-e46-windshield-washer-filter-strainer-holder/bwm-e46-windshield-washer-filter-strainer-holder.jpg", "/assets/acc/bwm-e46-windshield-washer-filter-strainer-holder/bwm-e46-windshield-washer-filter-strainer-holder-2.jpg"],
+  },
+  'cabin-filter-cover-clip': {
+    descriptionAr: "كلبس بيمسك غطا فلتر التكييف في مكانه، بيركب في الخرم الأصلي.",
+    descriptionEn: "A clip that holds the cabin filter cover in place, fitting the original hole.",
+    fitAr: "الكبوت - غطا فلتر التكييف",
+    fitEn: "The engine bay: the cabin filter cover",
+    gallery: [],
   },
   'cabin-filter-housing-front-mount': {
     descriptionAr: "قاعدة بيت فلتر التكييف في BMW E90. قاعدة البيت الأمامية بتتكسر أو تضيع وبيت الفلتر يبقى مرتخي، ودي بتركب مكانها وتمسك البيت في وضعه.",
@@ -821,6 +835,13 @@ export const ACC_LISTINGS = {
     fitEn: "The door: the top edge of the door card where it breaks and pulls away",
     gallery: ["/assets/acc/door-panel-repair-kit/03.jpg", "/assets/acc/door-panel-repair-kit/door-panel-repair-kit-2.jpg", "/assets/acc/door-panel-repair-kit/car-01-location.jpg", "/assets/acc/door-panel-repair-kit/door-panel-repair-kit.jpg"],
   },
+  'door-sill-trim-clip': {
+    descriptionAr: "كلبس بيمسك تريم عتب الباب في مكانه، بيركب في الخرم الأصلي.",
+    descriptionEn: "A clip that holds the door sill trim in place, fitting the original hole.",
+    fitAr: "عتب الباب - التريم",
+    fitEn: "The door sill: the trim",
+    gallery: ["/assets/acc/door-sill-trim-clip/part-01.jpg", "/assets/acc/door-sill-trim-clip/car-01.jpg"],
+  },
   'door-trim-clip': {
     descriptionAr: "كلبس فبرة باب BMW E46، اللي بيمسك الشرايط اللي على حرف الباب من جوه. الكليبسات دي بتتكسر لما الفبرة تتفك، ودي بنفس المقاس، بيركب بالضغط ويمسك الشريط تاني.",
     descriptionEn: "The trim clip for the top edge of a BMW E46 door card. These break whenever the panel comes off, and this replacement is the same size, presses in and holds the trim strip again.",
@@ -919,6 +940,13 @@ export const ACC_LISTINGS = {
     fitEn: "The glovebox: the mount it hangs on, in place of the flat nut",
     gallery: ["/assets/acc/e28-glovebox-mount-reinforcement-bracket/e28-glovebox-mount-reinforcement-bracket.jpg", "/assets/acc/e28-glovebox-mount-reinforcement-bracket/part-02-part-white.jpg", "/assets/acc/e28-glovebox-mount-reinforcement-bracket/02.jpg"],
   },
+  'e30-front-seat-sled-nut-cap': {
+    descriptionAr: "طبة بتغطي صامولة سكة الكرسي الأمامي في BMW E30، للموديلات من ٩/١٩٨٥ وطالع.",
+    descriptionEn: "The cap that covers the front seat sled nut on a BMW E30, for cars from September 1985 on.",
+    fitAr: "الكرسي الأمامي - سكة الكرسي",
+    fitEn: "The front seat: the sled nut",
+    gallery: [],
+  },
   'e30-front-strut-wiring-holder': {
     descriptionAr: "حامل بيمسك ضفيرة الكهرباء عند المساعد الأمامي في BMW E30، بيركب في مكانه الأصلي.",
     descriptionEn: "The holder that keeps the wiring loom at the front strut on a BMW E30, fitting the original place.",
@@ -996,6 +1024,13 @@ export const ACC_LISTINGS = {
     fitEn: "The rear bumper: the clip that holds the reflector",
     gallery: ["/assets/acc/e34-rear-reflector-retaining-clip/e34-rear-reflector-retaining-clip-3.jpg", "/assets/acc/e34-rear-reflector-retaining-clip/e34-rear-reflector-retaining-clip.jpg", "/assets/acc/e34-rear-reflector-retaining-clip/02.jpg", "/assets/acc/e34-rear-reflector-retaining-clip/e34-rear-reflector-retaining-clip-2.jpg"],
   },
+  'e36-door-panel-clamp': {
+    descriptionAr: "كليبس بيمسك تنجيد الباب في مكانه في BMW E36، بيركب مكان الكليبس الأصلي اللي بيتكسر.",
+    descriptionEn: "A clamp that holds the door panel on a BMW E36, replacing the original clip when it breaks.",
+    fitAr: "الباب - تنجيد الباب",
+    fitEn: "The door: the door panel",
+    gallery: [],
+  },
   'e36-e39-trunk-floor-twist-lock': {
     descriptionAr: "كلبس أرضية الشنطة في BMW E36 وE39. بيلف ويتقفل فيخلي لوح أرضية الشنطة ثابت في مكانه ومش بيتحرك ولا بيزنّ وانت ماشي. الأصل منه بيتكسر أو يتكسر سنّه، والأرضية تترخى وتقلب. بيركب في نفس الخرم في أرضية الشنطة على الشريط المعدن، وبيتقفل بنفس اللفة.",
     descriptionEn: "The twist lock that holds the trunk floor panel down on the BMW 3 Series E36 and 5 Series E39. It turns and locks so the carpeted floor board stays put instead of lifting and rattling while you drive. The original snaps or loses its tab and the floor goes loose; this one goes into the same hole in the floor over the metal strap and locks the same way.",
@@ -1030,6 +1065,13 @@ export const ACC_LISTINGS = {
     fitAr: "الكونسول الوسطاني - الغطا اللي بيتزحلق على فتحة التخزين",
     fitEn: "The centre console: the sliding cover over the storage compartment",
     gallery: ["/assets/acc/e39-center-console-sliding-cover/02.jpg", "/assets/acc/e39-center-console-sliding-cover/03.jpg"],
+  },
+  'e39-central-box-cover': {
+    descriptionAr: "غطا العلبة الوسطانية في التابلوه لـ BMW E39، بيركب مكان الغطا الأصلي.",
+    descriptionEn: "The cover for the central box in the dash of a BMW E39, fitting in place of the original cover.",
+    fitAr: "التابلوه - العلبة الوسطانية",
+    fitEn: "The dash: the central box",
+    gallery: [],
   },
   'e39-dashboard-switch-hole-cover': {
     descriptionAr: "غطا خرم فاضي في تابلوه BMW E39. لو شلت زرار أو عندك فتحة مش مستخدمة، القطعة دي بتقفلها بالضغط من غير أي لزق، وبتقعد محكمة في مكانها.",
@@ -2032,6 +2074,13 @@ export const ACC_LISTINGS = {
     fitEn: "The front bumper: the overlay that sits over the front indicator",
     gallery: [],
   },
+  'u-bracket-frame-bmwmini-pl975692': {
+    descriptionAr: "",
+    descriptionEn: "",
+    fitAr: "",
+    fitEn: "",
+    gallery: ["/assets/acc/u-bracket-frame-bmwmini-pl975692/u-bracket-frame-bmw-mini.jpg", "/assets/acc/u-bracket-frame-bmwmini-pl975692/u-bracket-frame-bmw-mini-2.jpg"],
+  },
   'under-seat-vent-cover': {
     descriptionAr: "غطا فتحة التكييف اللي تحت الكرسي الأمامي في BMW X3 G01 وX3 M F97. الفتحة سايبة مفتوحة، وأي حاجة صغيرة تقع تحت الكرسي بتدخل جوه المجرى. الغطا ده بيركب على الفتحة ويمنعها، والهوا لسه بيوصل.",
     descriptionEn: "A cover for the ventilation duct opening under the front seat of a BMW X3 G01 and X3 M F97. The duct is open, so anything small that falls under the seat can drop into it. This fits over the opening and closes it while the air still comes through.",
@@ -2115,6 +2164,13 @@ export const ACC_LISTINGS = {
     fitAr: "دراع المساحة - الكليبس اللي بيمسك ريشة المساحة",
     fitEn: "The wiper arm: the clip that holds the blade",
     gallery: ["/assets/acc/wiper-clip/02.jpg", "/assets/acc/wiper-clip/wiper-clip.jpg"],
+  },
+  'wiring-clip-63121364431': {
+    descriptionAr: "كلبس بيمسك ضفيرة الكهرباء في مكانها، بمقاسات الكلبس الأصلي ويركب في مكانه.",
+    descriptionEn: "A clip that holds the wiring loom in place, made to the original clip size and fitting the original spot.",
+    fitAr: "ضفيرة الكهرباء - الكلبس",
+    fitEn: "The wiring loom: the clip",
+    gallery: [],
   },
   'x5-e53-rear-bumper-guide': {
     descriptionAr: "دليل بيمسك الأكصدام الخلفي في مكانه في BMW X5 E53، بيركب على جسم العربية تحت الأكصدام.",
