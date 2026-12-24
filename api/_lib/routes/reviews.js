@@ -77,7 +77,8 @@ export default async function handler(req, res) {
       const reviews = await getReviews();
       const { productId } = req.query;
       const list = (productId ? reviews.filter((r) => r.productId === productId) : reviews).filter((r) => !r.hidden);
-      return res.status(200).json([...list].reverse());
+      // 🔒 رقم الطلب ورقم حساب العميل مابيطلعوش للعامة
+      return res.status(200).json([...list].reverse().map(({ userId, orderNumber, byAdmin, bonus, ...r }) => r));
     }
 
     // ⭐ إضافة تقييم من الإدارة: من غير علامة «عميل مسجّل»، و«اشترى من FixIt» بس لو رقم طلب حقيقي فيه القطعة

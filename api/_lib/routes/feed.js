@@ -4,6 +4,7 @@ import { getProducts, getSettings } from '../db.js';
 import { flashConfig, flashLive, flashEligible, withFlash } from '../flash.js';
 import { productBrand, carCodes } from '../util.js';
 import { fixMediaUrl } from './sync.js';
+import { SITE_ORIGIN } from '../page.js';
 
 const UAE = /إمارات|امارات|uae|dubai|دبي|الشارقة|sharjah/i;
 const isUae = (b) => UAE.test([b && b.name, b && b.location].filter(Boolean).join(' | '));
@@ -17,7 +18,7 @@ const cell = (v) => '"' + String(v ?? '').replace(/"/g, '""').replace(/\s+/g, ' 
 
 export default async function handler(req, res) {
   try {
-    const host = 'https://' + (req.headers.host || 'fixitauto.parts');
+    const host = SITE_ORIGIN;
     const list = (await getProducts()).filter((p) =>
       Number(p.stock) > 0 && Number(p.price) > 0 && inEgypt(p) && (p.image || (p.images && p.images[0])));
     // ⚡ لو فيه مهرجان شغّال، سعره بيروح في sale_price بمواعيده (جوجل وفيسبوك بيعرضوه مشطوب)

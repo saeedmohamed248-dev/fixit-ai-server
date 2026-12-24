@@ -235,12 +235,19 @@ function plainCopy(str) {
   t = t.replace(/\s{2,}/g, ' ').replace(/\s+([،,.!؟:])/g, '$1').replace(/^[\s،,.!؟:-]+/, '').replace(/[،,؛]\s*$/, '').trim();
   return t;
 }
+// 🤫 ملاحظات شغل داخلية ("المصدر مش محدد المكان"، "نتأكد قبل ما نكتبه للعميل") — العميل ميشوفهاش
+const INTERNAL = /المصدر|نكتبه للعميل|محتاجين نتأكد|\bthe source\b|\bsource (?:page|does)\b|needs? confirming|goes live/i;
+function noInternal(str) {
+  const t = String(str == null ? '' : str);
+  if (!INTERNAL.test(t)) return t;
+  return t.split(/(?<=[.!؟\n;])\s+|\s+[-–—]\s+/).filter((x) => !INTERNAL.test(x)).join(' ').replace(/[;؛\s]+$/, '').trim();
+}
 // نسخة العميل من المنتج: نفس البيانات بالظبط، بس من غير نص بيقارن بالأصلي
-function publicProduct(p) {
+export function publicProduct(p) {
   const out = { ...p };
   out.name = plainCopy(p.name) || p.name;
-  out.description = plainCopy(p.description);
-  out.fitLocation = plainCopy(p.fitLocation);
+  out.description = noInternal(plainCopy(p.description));
+  out.fitLocation = noInternal(plainCopy(p.fitLocation));
   // ❓ أي قيمة مجهولة مبتظهرش خالص: مفيش «غير مذكور» ولا شرطة ولا صف فاضي
   const unknown = (v) => {
     const t = String(v == null ? '' : v).trim();
@@ -268,7 +275,7 @@ function publicProduct(p) {
   // 📝 الوصف الطويل + مكان التركيب بالتفصيل + الجاليري (لو موجودين للقطعة)
   const lst = LISTINGS[out.id];
   if (lst && typeof lst === 'object') {
-    const put = (key, val) => { const v = String(val == null ? '' : val).trim(); if (v) out[key] = v; };
+    const put = (key, val) => { const v = noInternal(val).trim(); if (v) out[key] = v; };
     put('descriptionAr', lst.descriptionAr);
     put('descriptionEn', lst.descriptionEn);
     put('fitAr', lst.fitAr);
@@ -357,6 +364,12 @@ const STATUS_AR = {
   shipped: 'في الشحن', delivered: 'تم التسليم', cancelled: 'ملغي'
 };
 
+// 📤 نفس القايمة اللي العميل بيشوفها — لصفحات الـ SEO والسايت ماب (المخفي مابيطلعش)
+export async function publicAccessories() {
+  return (await loadProducts()).filter((p) => p && p.active !== false && !(offlineInfo(p) || {}).hidden).map((p) => publicProduct(withPhoto(p)));
+}
+export const publicAccSettings = async () => publicSettings(await loadSettings());
+
 export default async function handler(req, res) {
   if (cors(req, res)) return;
   const action = String((req.query && req.query.action) || (req.body && req.body.action) || '');
@@ -378,7 +391,8 @@ export default async function handler(req, res) {
       const list = (req.query.all ? products : products.filter((p) => p.active !== false && !(offlineInfo(p) || {}).hidden))
         .slice().sort((a, b) => (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name)));
       const s = await loadSettings();
-      const pub = isAdmin ? list : list.map((p) => publicProduct(withPhoto(p)));
+      // hiddenNow = مخفية عن العميل دلوقتي (من غير صورة) — للعرض في اللوحة بس
+      const pub = isAdmin ? list.map((p) => ((offlineInfo(p) || {}).hidden ? { ...p, hiddenNow: true } : p)) : list.map((p) => publicProduct(withPhoto(p)));
       return res.status(200).json({ products: pub, settings: publicSettings(s), count: pub.length });
     }
 
@@ -403,9 +417,10 @@ export default async function handler(req, res) {
       const products = await loadProducts();
       const i = products.findIndex((p) => p.id === b.id);
       if (i === -1) return res.status(404).json({ error: 'المنتج غير موجود' });
+      delete b.hiddenNow;
       products[i] = cleanProduct({ ...products[i], ...b }, products[i]);
       if (!products[i].imageInPlace && !products[i].imagePrinted) return res.status(400).json({ error: 'لازم صورة واحدة على الأقل' });
-      if (!products[i].carModel || !products[i].chassis.length) return res.status(400).json({ error: 'موديل العربية وكود الشاسيه مطلوبين' });
+      if (('carModel' in b || 'chassis' in b || 'models' in b) && (!products[i].carModel || !products[i].chassis.length)) return res.status(400).json({ error: 'موديل العربية وكود الشاسيه مطلوبين' });
       await setKV(KEY_PRODUCTS, products);
       await logActivity('product', `🧩 تعديل قطعة: ${products[i].name} — ${products[i].price} ج.م`, (req.adminWho && req.adminWho.name) || 'المالك');
       return res.status(200).json(products[i]);

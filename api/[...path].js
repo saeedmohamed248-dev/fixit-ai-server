@@ -40,12 +40,13 @@ import staff from './_lib/routes/staff.js';
 import flash from './_lib/routes/flash.js';
 import whatsapp from './_lib/routes/whatsapp.js';
 import accessories from './_lib/routes/accessories.js';
+import accpage from './_lib/routes/accpage.js';
 
 const ROUTES = {
   whatsapp,
   products, orders, sync, diagnose, auth, reviews, coupons,
-  settings, activity, insights, requests, sitemap, questions, notify, pay, maintenance, containers, estimate, leadtime, track, describe, alerts, savings, feed, car, bmw: car, mini: car, item, p: item, category, parts: category, oem, guide, cashback, carts, mycar, staff, flash, push: pushRoute, care,
-  accessories, acc: accessories,
+  settings, activity, insights, requests, sitemap, questions, notify, pay, maintenance, containers, estimate, leadtime, track, describe, alerts, savings, feed, car, bmw: car, mini: car, item, p: item, en: item, category, parts: category, oem, guide, cashback, carts, mycar, staff, flash, push: pushRoute, care,
+  accessories, acc: accessories, accpage,
 };
 
 export default async function handler(req, res) {
@@ -63,6 +64,8 @@ export default async function handler(req, res) {
       .split('/')[0]             // أول مقطع
       .replace(/\.xml$/, '');    // sitemap.xml → sitemap
   }
+  // 🧩 /accessories/... صفحات للعميل (مش نفس مسار الـ API /api/accessories)
+  if (/^\/accessories(\/|\?|$)/.test(req.url || '')) name = 'accpage';
   const route = ROUTES[name];
   if (!route) {
     res.status(404).json({ error: 'المسار غير موجود: ' + name });

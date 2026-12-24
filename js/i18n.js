@@ -382,7 +382,7 @@ const I18N = {
   wish_removed: { ar: 'اتشالت من المفضلة', en: 'Removed from wishlist' },
 
   /* ---------- الرئيسية ---------- */
-  title_home: { ar: 'FixIt | قطع غيار BMW & MINI استيراد جديد ومستعمل', en: 'FixIt | BMW & MINI Parts — New & Used Import' },
+  title_home: { ar: 'قطع غيار BMW و MINI أصلية — جديد ومستعمل بضمان | FixIt', en: 'BMW & MINI Parts in Egypt — New & Used Import | FixIt' },
   hero_title: { ar: 'قطع غيار <span>BMW</span> و <span>MINI</span> بضمان', en: 'Genuine <span>BMW</span> & <span>MINI</span> Parts, Guaranteed' },
   hero_sub: { ar: 'استيراد مباشر — قطع جديدة أصلية ومستعمل وارد أوروبا وأمريكا، كله مفحوص وبضمان. اكتب اسم القطعة أو رقم الشاسيه/OEM وهنلاقيهالك.', en: 'Direct import — genuine new parts and inspected used parts from Europe and the USA, all guaranteed. Search by part name, chassis or OEM number.' },
   hero_search_ph: { ar: '🔍 ابحث باسم القطعة أو رقم OEM أو الموديل (مثال: F30)...', en: '🔍 Search by part name, OEM number or model (e.g. F30)...' },
@@ -409,7 +409,7 @@ const I18N = {
   loading: { ar: 'جاري التحميل...', en: 'Loading...' },
 
   /* ---------- المتجر ---------- */
-  title_shop: { ar: 'المتجر | FixIt', en: 'Shop | FixIt' },
+  title_shop: { ar: 'كل قطع غيار BMW و MINI — جديد ومستعمل وارد | FixIt', en: 'All BMW & MINI Parts — New & Used Import | FixIt' },
   filters: { ar: 'تصفية النتائج', en: 'Filters' },
   f_search: { ar: 'بحث', en: 'Search' },
   f_search_ph: { ar: 'اسم القطعة أو OEM...', en: 'Part name or OEM...' },
@@ -544,7 +544,7 @@ const I18N = {
   st_cancelled: { ar: 'ملغي', en: 'Cancelled' },
 
   /* ---------- التتبع ---------- */
-  title_track: { ar: 'تتبع طلبك | FixIt', en: 'Track Your Order | FixIt' },
+  title_track: { ar: 'تتبع طلبك برقم الطلب | FixIt', en: 'Track Your Order | FixIt' },
   track_title: { ar: 'تتبع طلبك 🚚', en: 'Track Your Order 🚚' },
   track_sub: { ar: 'اكتب رقم الطلب ورقم الموبايل اللي طلبت بيه', en: 'Enter your order number and the mobile number you ordered with' },
   order_number: { ar: 'رقم الطلب', en: 'Order number' },
@@ -563,7 +563,7 @@ const I18N = {
   wish_empty: { ar: 'مفيش قطع في المفضلة — دوس على ❤️ في صفحة أي منتج', en: 'Your wishlist is empty — tap ❤️ on any product page' },
 
   /* ---------- السياسات ---------- */
-  title_policies: { ar: 'الشحن والاسترجاع والضمان | FixIt', en: 'Shipping, Returns & Warranty | FixIt' },
+  title_policies: { ar: 'الشحن والاسترجاع والضمان على قطع غيار BMW | FixIt', en: 'Shipping, Returns & Warranty | FixIt' },
   pol_title: { ar: 'سياسات المتجر', en: 'Store Policies' },
   pol1_t: { ar: 'الشحن والتسليم', en: 'Shipping & Delivery' },
   pol1_d: { ar: 'القاهرة والجيزة: توصيل في نفس اليوم للطلب اللي بيتأكد قبل ٦ مساءً، وبعد ٦ بيوصلك تاني يوم. باقي المحافظات: في نفس اليوم أو تاني يوم. مفيش توصيل يوم الأحد. تكلفة الشحن بنبلغك بيها عند تأكيد الطلب، والقطع الكبيرة بتتشحن بتغليف خاص لحمايتها.', en: 'Cairo & Giza: same-day delivery for orders confirmed before 6 PM; later orders arrive the next day. Other governorates: same day or next day. No deliveries on Sunday. We confirm the shipping cost when we confirm your order. Large parts are shipped with special protective packaging.' },
@@ -578,7 +578,7 @@ const I18N = {
   pol_wa: { ar: 'عندك سؤال؟ كلمنا واتساب 💬', en: 'Have a question? Chat on WhatsApp 💬' },
 
   /* ---------- المساعد ---------- */
-  title_assistant: { ar: 'اسأل الخبير | FixIt', en: 'Ask the Expert | FixIt' },
+  title_assistant: { ar: 'اعرف عطل عربيتك BMW أو MINI — مساعد FixIt الذكي', en: 'Diagnose Your BMW or MINI — FixIt Assistant' },
   as_title: { ar: 'اسأل خبير قطع الغيار 🤖', en: 'Ask the Parts Expert 🤖' },
   as_sub: { ar: 'مش عارف اسم القطعة؟ عندك صوت غريب في العربية؟ اوصف المشكلة وهنساعدك تعرف القطعة المطلوبة.', en: "Not sure which part you need? Hearing a strange noise? Describe the problem and we'll identify the part." },
   as_greeting: { ar: 'أهلاً بيك 👋 أنا خبير قطع غيار BMW و MINI. قولي نوع عربيتك وسنة الموديل والمشكلة اللي عندك، وهساعدك تحدد القطعة اللي محتاجها.', en: "Welcome 👋 I'm the BMW & MINI parts expert. Tell me your car model, year and the problem you're having, and I'll help you identify the part you need." },
@@ -589,7 +589,7 @@ const I18N = {
   as_fallback: { ar: 'تقدر تتواصل معانا واتساب مباشرة.', en: 'You can reach us directly on WhatsApp.' },
 
   /* ---------- اطلب قطعتك ---------- */
-  title_request: { ar: 'اطلب قطعتك | FixIt', en: 'Request a Part | FixIt' },
+  title_request: { ar: 'مش لاقي قطعة غيار BMW أو MINI؟ اطلبها | FixIt', en: 'Request a BMW or MINI Part | FixIt' },
   req_title: { ar: 'مش لاقي قطعتك؟ اطلبها 🔎', en: "Can't find your part? Request it 🔎" },
   req_sub: { ar: 'سيب بياناتك واسم القطعة (ورقم الشاسيه لو متاح) وهنكلمك خلال ٥ دقايق في مواعيد العمل (١٢ الظهر – ١١ بالليل) ونبعتلك السعر والمدة.', en: 'Leave your details and the part name (plus your VIN if available) — we will call you back within 5 minutes during working hours (12 PM – 11 PM) with the price and lead time.' },
   req_part: { ar: 'القطعة المطلوبة *', en: 'Part needed *' },

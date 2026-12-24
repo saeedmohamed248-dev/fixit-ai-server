@@ -3002,3 +3002,7 @@ body.fest-tier .nav-sale{color:#ea580c!important;font-weight:800}
 .ar-item{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;margin:0;cursor:pointer}
 .ar-item>span{flex:1}.ar-item small{color:var(--muted)}.ar-item.off{opacity:.5}
 .ar-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+
+/* 🔗 صف الموديلات في الفوتر */
+.ft-models{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.1);font-size:13px}
+.ft-models b{color:#fff;font-weight:700}.ft-models a{color:#98a2b3;text-decoration:none;padding:4px 0}.ft-models a:hover{color:#fff}

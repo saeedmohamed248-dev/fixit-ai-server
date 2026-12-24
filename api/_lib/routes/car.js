@@ -1,8 +1,10 @@
-// 🚗 صفحة لكل موديل (SEO): /bmw/f30 ، /mini/r56 → صفحة HTML كاملة من السيرفر
+// 🚗 صفحة لكل ماركة وموديل (SEO): /bmw ، /bmw/f30 ، /mini/r56 → صفحة HTML كاملة من السيرفر
 // عشان جوجل يلاقي "قطع غيار BMW F30" ويجيب زيارات مجانية.
 import { getProducts } from '../db.js';
 import { carCodes, productBrand, productCategory } from '../util.js';
 import { inEgypt } from './feed.js';
+import { SITE_ORIGIN, esc, img, page, sendHtml, notFound, cardsHtml, itemListLd } from '../page.js';
+import { publicAccessories } from './accessories.js';
 
 export const CARS = {
   BMW: {
@@ -19,66 +21,58 @@ export const CARS = {
   },
 };
 const CAT_SLUG = { 'فرامل': 'brakes', 'فلاتر وصيانة': 'filters', 'عفشة وتعليق': 'suspension', 'كهرباء وإشعال': 'electrical', 'تبريد': 'cooling', 'وقود': 'fuel', 'محرك': 'engine', 'هيكل وإكسسوارات': 'body' };
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const MEDIA = 'https://fixit-02e0.mousstec.com';
-const img = (p) => { const u = String(p.image || (p.images && p.images[0]) || ''); return u.startsWith('/media/') ? MEDIA + u : u; };
-
 export function carPartsCount(products, code) {
   return products.filter((p) => Number(p.stock) > 0 && inEgypt(p) && carCodes(p).includes(code)).length;
 }
 
+const sellable = (p) => Number(p.stock) > 0 && inEgypt(p);
+const imgFirst = (a, b) => (img(b) ? 1 : 0) - (img(a) ? 1 : 0);
+// عدد إكسسوارات الموديل (لو القسم وقع لأي سبب الصفحة تكمّل عادي)
+const accCodes = async () => { try { const o = {}; (await publicAccessories()).forEach((a) => (a.chassis || []).forEach((c) => { const k = `${a.carMake}|${String(c).toUpperCase()}`; o[k] = (o[k] || 0) + 1; })); return o; } catch { return {}; } };
+
+// 🏁 صفحة الماركة: /bmw و /mini → "قطع غيار BMW" (أهم كلمة بحث) + كل الموديلات والأقسام
+async function hub(res, brand) {
+  const b = brand.toLowerCase();
+  const all = (await getProducts()).filter((p) => sellable(p) && (productBrand(p) || 'BMW') === brand).sort((x, y) => imgFirst(x, y) || (y.sold || 0) - (x.sold || 0));
+  const ar = brand === 'MINI' ? 'ميني كوبر' : 'بي إم دبليو';
+  const cats = {};
+  all.forEach((p) => { const c = productCategory(p); if (CAT_SLUG[c]) cats[c] = (cats[c] || 0) + 1; });
+  const title = `قطع غيار ${brand} (${ar}) في مصر — جديد ومستعمل وارد بضمان | FixIt`;
+  const desc = `${all.length} قطعة غيار ${ar} متاحة دلوقتي لكل موديلات ${brand}: ${Object.keys(CARS[brand]).slice(0, 8).join(' و')} وغيرها. جديد ومستعمل وارد بضمان، وتوصيل لكل المحافظات أو استلام من مدينة نصر.`;
+  const bySeries = {};
+  Object.entries(CARS[brand]).forEach(([c, [series, years]]) => { (bySeries[series.replace(/ (كوبيه|L)$/, '')] ||= []).push([c, years, carPartsCount(all, c)]); });
+  const acc = await accCodes();
+  const accLinks = Object.entries(acc).filter(([k]) => k.startsWith(brand + '|') && /^[A-Z]\d{2}$/.test(k.split('|')[1])).sort((x, y) => y[1] - x[1]).slice(0, 16)
+    .map(([k, n]) => { const c = k.split('|')[1]; return `<a href="/accessories/${b}/${c.toLowerCase()}">${c} <b>${n}</b></a>`; }).join('');
+  const body = `
+    <div class="car-hero"><h1>قطع غيار ${brand} <small>${ar}</small></h1><p>${esc(desc)}</p>
+      <div class="car-hero-btns"><a class="btn" href="/shop.html?brand=${brand}">تصفّح كل قطع ${brand}</a> <a class="btn btn-outline" href="/request.html?q=${brand}">🔎 مش لاقي قطعتك؟ اطلبها</a></div>
+      <div class="car-cats">${Object.entries(cats).sort((x, y) => y[1] - x[1]).map(([c, n]) => `<a href="/parts/${CAT_SLUG[c]}">${esc(c)} <b>${n}</b></a>`).join('')}</div></div>
+    <section class="car-others"><h2>اختار موديل عربيتك</h2>${Object.entries(bySeries).map(([series, list]) => `<h3 style="font-size:14px;margin:12px 0 6px;color:var(--muted)">${esc(series)}</h3><div>${list.map(([c, y, n]) => `<a href="/${b}/${c.toLowerCase()}">${brand} ${c} <small><bdi dir="ltr">(${y})</bdi></small>${n ? ` <b>${n}</b>` : ''}</a>`).join(' ')}</div>`).join('')}</section>
+    ${all.length ? `<section class="section" style="padding-bottom:0"><div class="section-head"><h2>قطع ${brand} متاحة دلوقتي</h2><a href="/shop.html?brand=${brand}">عرض الكل ←</a></div><div class="products-grid">${cardsHtml(all.slice(0, 24))}</div></section>` : ''}
+    ${accLinks ? `<section class="car-others"><h2>اكسسوارات وكلبس ${brand}</h2><div>${accLinks}</div></section>` : ''}`;
+  return sendHtml(res, page({ path: '/' + b, title, desc, crumbs: [[`قطع غيار ${brand}`, null]], body, ogImage: all[0] && img(all[0]),
+    ld: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, url: `${SITE_ORIGIN}/${b}`, mainEntity: itemListLd(SITE_ORIGIN, all) }] }));
+}
+
 export default async function handler(req, res) {
   try {
-    const fromPath = String(req.url || '').split('?')[0].split('/').filter(Boolean).pop();
-    const code = String((req.query && req.query.m) || fromPath || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const last = String(req.url || '').split('?')[0].split('/').filter(Boolean).pop() || '';
+    const hubOf = String((req.query && req.query.b) || (/^(bmw|mini)$/i.test(last) ? last : '')).toUpperCase();
+    if (CARS[hubOf] && !(req.query && req.query.m)) return await hub(res, hubOf);
+    const code = String((req.query && req.query.m) || last || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     const brand = Object.keys(CARS).find((b) => CARS[b][code]);
-    if (!brand) { res.statusCode = 302; res.setHeader('Location', '/shop.html'); return res.end(); }
+    if (!brand) return notFound(res, { title: 'الموديل ده لسه مش عندنا في القايمة', text: 'اختار موديلك من القايمة، أو ابعتلنا اللي محتاجه وهنوفّرهولك.', path: '/bmw', q: code });
     const [series, years] = CARS[brand][code];
-    const host = 'https://' + (req.headers.host || 'fixitauto.parts');
-    const url = `${host}/${brand.toLowerCase()}/${code.toLowerCase()}`;
-    const all = await getProducts();
-    const list = all.filter((p) => Number(p.stock) > 0 && inEgypt(p) && carCodes(p).includes(code))
-      .sort((a, b) => (img(b) ? 1 : 0) - (img(a) ? 1 : 0));
+    const path = `/${brand.toLowerCase()}/${code.toLowerCase()}`;
+    const list = (await getProducts()).filter((p) => sellable(p) && carCodes(p).includes(code)).sort(imgFirst);
     const cats = {};
     list.forEach((p) => { const c = productCategory(p); if (c) cats[c] = (cats[c] || 0) + 1; });
     const title = `قطع غيار ${brand} ${code} (${series} ${years}) في مصر | FixIt`;
-    const desc = `${list.length} قطعة غيار متاحة لعربية ${brand} ${code} ${series} موديلات ${years} — جديد ومستعمل وارد بضمان، شحن لكل المحافظات أو استلام من المحل في الحي العاشر بمدينة نصر.`;
+    const desc = `${list.length ? list.length + ' قطعة غيار متاحة' : 'قطع غيار'} لعربية ${brand} ${code} ${series} موديلات ${years} — جديد ومستعمل وارد بضمان، شحن لكل المحافظات أو استلام من المحل في الحي العاشر بمدينة نصر.`;
     const others = Object.entries(CARS).flatMap(([b, m]) => Object.keys(m).filter((c) => c !== code).map((c) => `<a href="/${b.toLowerCase()}/${c.toLowerCase()}">${b} ${c}</a>`)).join(' ');
-    const ld = {
-      '@context': 'https://schema.org', '@type': 'ItemList', name: title,
-      itemListElement: list.slice(0, 30).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${host}/p/${encodeURIComponent(p.id)}`, name: p.name })),
-    };
-    const cards = list.slice(0, 48).map((p) => `
-      <a class="card" href="/p/${encodeURIComponent(p.id)}">
-        <div class="card-img-wrap">${img(p) ? `<img class="card-img" src="${esc(img(p))}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : '<div class="card-img img-placeholder"><span>🔧</span></div>'}</div>
-        <div class="card-body"><h3 class="card-title">${esc(p.name)}</h3>
-        <div class="card-footer"><div class="card-price"><span class="price">${Number(p.price) ? Number(p.price).toLocaleString('en') + ' ج.م' : ''}</span></div></div></div>
-      </a>`).join('');
-    const html = `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${esc(title)}</title>
-  <meta name="description" content="${esc(desc)}">
-  <link rel="canonical" href="${url}">
-  <meta property="og:title" content="${esc(title)}">
-  <meta property="og:description" content="${esc(desc)}">
-  <meta property="og:url" content="${url}">
-  ${list[0] && img(list[0]) ? `<meta property="og:image" content="${esc(img(list[0]))}">` : ''}
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261205e">
-  <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
-<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FixIt">
-</head>
-<body>
-  <div id="site-header"></div>
-  <main class="section"><div class="container">
-    <nav class="crumbs" style="font-size:13px;color:var(--muted);margin-bottom:10px;"><a href="/">الرئيسية</a> › <a href="/shop.html?brand=${brand}">${brand}</a> › ${code}</nav>
+    const accN = (await accCodes())[`${brand}|${code}`] || 0;
+    const body = `
     <div class="car-hero">
       <h1>قطع غيار ${brand} ${code} <small>${esc(series)} · ${years}</small></h1>
       <p>${esc(desc)}</p>
@@ -86,18 +80,12 @@ export default async function handler(req, res) {
         <button class="btn" type="button" id="save-car">🚗 دي عربيتي — احفظها</button>
         <a class="btn btn-outline" href="/request.html?q=${encodeURIComponent(brand + ' ' + code)}">🔎 مش لاقي قطعتك؟ اطلبها</a>
       </div>
-      ${Object.keys(cats).length ? `<div class="car-cats">${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<a href="${CAT_SLUG[c] ? `/parts/${CAT_SLUG[c]}/${code.toLowerCase()}` : `/shop.html?model=${code}&category=${encodeURIComponent(c)}`}">${esc(c)} <b>${n}</b></a>`).join('')}</div>` : ''}
+      <div class="car-cats">${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<a href="${CAT_SLUG[c] ? `/parts/${CAT_SLUG[c]}/${code.toLowerCase()}` : `/shop.html?model=${code}&category=${encodeURIComponent(c)}`}">${esc(c)} <b>${n}</b></a>`).join('')}${accN ? `<a href="/accessories/${brand.toLowerCase()}/${code.toLowerCase()}">🧩 اكسسوارات وكلبس <b>${accN}</b></a>` : ''}</div>
     </div>
-    <div class="products-grid" id="products-grid">${cards || '<div class="empty-state" style="grid-column:1/-1;">لسه مفيش قطع متاحة للموديل ده — اطلب قطعتك وهنوفّرها 🔎</div>'}</div>
+    <div class="products-grid" id="products-grid">${cardsHtml(list.slice(0, 48)) || '<div class="empty-state" style="grid-column:1/-1;">لسه مفيش قطع متاحة للموديل ده — اطلب قطعتك وهنوفّرها 🔎</div>'}</div>
     ${list.length > 48 ? `<p style="text-align:center;margin:18px 0;"><a class="btn" href="/shop.html?model=${code}">شوف كل الـ ${list.length} قطعة ←</a></p>` : ''}
-    <section class="car-others"><h2>موديلات تانية</h2><div>${others}</div></section>
-  </div></main>
-  <div id="site-footer"></div>
-  <script src="/js/config.js?v=20261205e"></script>
-  <script src="/js/i18n.js?v=20261205e"></script>
-  <script src="/js/app.js?v=20261205e"></script>
-  <script>
-    renderLayout('shop');
+    <section class="car-others"><h2>موديلات تانية</h2><div>${others}</div></section>`;
+    const script = `
     document.getElementById('save-car').addEventListener('click', () => {
       localStorage.setItem('garage', JSON.stringify({ model: '${code}', year: '' }));
       toast(t('garage_saved'));
@@ -107,13 +95,10 @@ export default async function handler(req, res) {
     api('/products?model=${code}').then((l) => {
       l = wsCatalogFilter(l);
       if (l.length) document.getElementById('products-grid').innerHTML = l.slice(0, 48).map(productCard).join('');
-    }).catch(() => {});
-  </script>
-</body>
-</html>`;
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
-    return res.status(200).send(html);
+    }).catch(() => {});`;
+    return sendHtml(res, page({ path, title, desc, body, script, ogImage: list[0] && img(list[0]),
+      crumbs: [[`قطع غيار ${brand}`, '/' + brand.toLowerCase()], [`${brand} ${code}`, null]], noindex: !list.length && !accN,
+      ld: list.length ? [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, url: SITE_ORIGIN + path, mainEntity: itemListLd(SITE_ORIGIN, list) }] : [] }));
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }

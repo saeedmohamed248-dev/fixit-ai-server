@@ -79,7 +79,7 @@ function setMode(m) {
     if (!confirm(msg)) return;
   }
   localStorage.setItem('mode', ws ? 'wholesale' : 'retail');
-  location.href = ws ? '/trade.html' : '/index.html';
+  location.href = ws ? '/trade.html' : '/';
 }
 function setWCur(c) {
   localStorage.setItem('wcur', c === 'usd' ? 'usd' : 'aed');
@@ -1794,7 +1794,7 @@ function renderLayout(active = '') {
   const otherLang = LANG === 'ar' ? 'en' : 'ar';
   // صفحات الاكسسوارات ليها مواعيدها (٤٨ ساعة استلام / ٣ أيام شحن)، فبنستبدل بانر «نفس اليوم»
   // اللي خاص بالمتجر العادي عشان العميل ما يشوفش وعدين مختلفين على نفس الشاشة.
-  const accPage = /^\/(accessories|accessory|acc-order)(\.html)?$/.test(location.pathname);
+  const accPage = /^\/(accessories(\/.*)?|accessory|acc-order)(\.html)?$/.test(location.pathname);
   const accTopbar = LANG === 'en'
     ? 'Accessories: pickup from our Nasr City branch within 48 hours, or delivery anywhere in Egypt in 3 days'
     : 'اكسسوارات: استلام من فرع مدينة نصر خلال ٤٨ ساعة أو شحن لكل المحافظات في ٣ أيام';
@@ -1828,7 +1828,7 @@ function renderLayout(active = '') {
     </div></div>
     <header class="header">
       <div class="container header-inner">
-        <a class="logo ${isWholesale() ? '' : 'logo-brand'}" href="${isWholesale() ? '/trade.html' : '/index.html'}">
+        <a class="logo ${isWholesale() ? '' : 'logo-brand'}" href="${isWholesale() ? '/trade.html' : '/'}">
           ${isWholesale()
             ? `<span class="logo-mark">🌐</span><span class="logo-text">Fix<em>It</em> <span class="trade-tag">TRADE</span><small>${LANG === 'en' ? esc(wsConf().taglineEn || '') : esc(wsConf().taglineAr || '')}</small></span>`
             : (SITE.name && SITE.name !== 'FixIt'
@@ -1869,11 +1869,11 @@ function renderLayout(active = '') {
           <a href="/trade-terms.html" class="${active === 'terms' ? 'active' : ''}">${t('nav_terms')}</a>
           <a href="/track.html" class="${active === 'track' ? 'active' : ''}">${t('nav_track')}</a>
           ` : `
-          <a href="/index.html" class="${active === 'home' ? 'active' : ''}">${t('nav_home')}</a>
+          <a href="/" class="${active === 'home' ? 'active' : ''}">${t('nav_home')}</a>
           <a href="/sale.html" class="nav-sale ${active === 'sale' ? 'active' : ''}">${!flashLiveNow() && tierState() !== 'off' ? '🎯 ' + esc((window.TIERS && TIERS.title) || (LANG === 'en' ? 'Pick your deal' : 'اختار عرضك')) : flashLiveNow() ? (isCashFest() ? '💰 ' + (LANG === 'en' ? `${FLASH.pct}% cashback` : `كاش باك ${FLASH.pct}%`) : '⚡ ' + (LANG === 'en' ? `Flash sale ${FLASH.pct}%` : `خصم ${FLASH.pct}%`)) : '🏷️ ' + (LANG === 'en' ? 'Deals' : 'العروض')}</a>
           ${isWholesale() ? '' : `<a href="/care.html" class="${active === 'care' ? 'active' : ''}">🧑‍🔧 ${LANG === 'en' ? 'Workshop rep' : 'مندوبك في الورشة'}</a>`}
           <a href="/shop.html" class="${active === 'shop' ? 'active' : ''}">${t('nav_shop')}</a>
-          <a href="/accessories.html" class="nav-acc ${active === 'acc' ? 'active' : ''}">${LANG === 'en' ? 'Accessories & clips' : 'اكسسوارات وكلبس'}</a>
+          <a href="${window.Capacitor ? '/accessories.html' : '/accessories'}" class="nav-acc ${active === 'acc' ? 'active' : ''}">${LANG === 'en' ? 'Accessories & clips' : 'اكسسوارات وكلبس'}</a>
           <a href="/shop.html?brand=BMW" class="nav-prio">BMW</a>
           <a href="/shop.html?brand=MINI" class="nav-prio">MINI</a>
           <a href="/shop.html?brand=OTHER">${t('nav_all_makes')}</a>
@@ -1955,6 +1955,8 @@ function renderLayout(active = '') {
           <span>${LANG === 'en' ? 'Daily 12 PM – 11 PM · Closed Sunday' : 'يوميًا من 12 الظهر لـ 11 بالليل · الأحد إجازة'}</span>
         </div>
       </div>`}
+      ${isWholesale() || window.Capacitor ? '' : `<nav class="container ft-models" aria-label="${LANG === 'en' ? 'Parts by model' : 'قطع غيار حسب الموديل'}"><b>${LANG === 'en' ? 'Parts by model' : 'قطع غيار حسب الموديل'}</b>${[['bmw', ''], ['bmw', 'f30'], ['bmw', 'e90'], ['bmw', 'g20'], ['bmw', 'f10'], ['bmw', 'e60'], ['bmw', 'e46'], ['bmw', 'f15'], ['bmw', 'e70'], ['mini', ''], ['mini', 'r56'], ['mini', 'f56'], ['mini', 'r60']]
+        .map(([b, m]) => `<a href="/${b}${m ? '/' + m : ''}">${b.toUpperCase()} ${m.toUpperCase()}</a>`).join('')}</nav>`}
       ${appBtn('promo') ? `<div class="container" style="margin-top:18px;">${appBtn('promo')}</div>` : ''}
       <div class="footer-bottom">© ${new Date().getFullYear()} ${isWholesale() ? (LANG === 'en' ? esc(wsConf().brandEn || 'FixIt Trade') : esc(wsConf().brandAr || 'فيكس إت تريد')) : esc(SITE.name)} — ${t('footer_rights')} · <a href="/privacy.html" style="color:inherit;text-decoration:underline;">${LANG === 'en' ? 'Privacy Policy' : 'سياسة الخصوصية'}</a></div>
     </footer>
@@ -1981,7 +1983,7 @@ function renderLayout(active = '') {
 function markActiveNav() {
   const nav = document.getElementById('main-nav');
   if (!nav) return;
-  const here = location.pathname.replace(/\/$/, '/index.html') + location.search + location.hash;
+  const here = (location.pathname === '/index.html' ? '/' : location.pathname) + location.search + location.hash;
   const links = [...nav.querySelectorAll('a')];
   const exact = links.find((a) => a.getAttribute('href') === here)
     || links.find((a) => location.hash && a.getAttribute('href') === location.pathname + location.hash);
