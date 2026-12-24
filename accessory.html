@@ -81,13 +81,16 @@
       })();
       const carLine = [P.carMake, P.carModel].filter(Boolean).join(' · ');
       // 📋 جدول المواصفات — كل حاجة في سطر لوحدها وواضحة
+      // المقاس بيظهر بس لو فيه قياس حقيقي (٣ أرقام × بعض) — أي حاجة تانية السطر بيتشال
+      const sizeTxt = /^\d+(?:\.\d+)?\s*[×xX]\s*\d+(?:\.\d+)?\s*[×xX]\s*\d+(?:\.\d+)?$/.test(String(P.sizeMm || '').trim())
+        ? `\u200e${P.sizeMm}\u200e` : '';
       const specRows = [
         [L('الماركة', 'Make'), P.carMake || ''],
         [L('الموديل', 'Model'), P.carModel || ''],
         [L('كود الشاسيه', 'Chassis'), `\u200e${(P.chassis || []).join(' · ')}\u200e`],
         [L('سنوات الصنع', 'Years'), yrs],
         [L('مكان التركيب', 'Fits at'), P.fitLocation || ''],
-        [L('المقاس (مم)', 'Size (mm)'), P.sizeMm ? `\u200e${P.sizeMm}\u200e` : ''],
+        [L('المقاس (مم)', 'Size (mm)'), sizeTxt],
         [L('الخامة', 'Material'), P.material || ''],
       ].filter(([, v]) => v);
       const specHtml = `<dl class="acc-spec">
