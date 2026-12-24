@@ -821,6 +821,20 @@ export const ACC_LISTINGS = {
     fitEn: "The centre console: inside the ashtray",
     gallery: ["/assets/acc/bmw-f10-dragy-mount-pl798592/02.jpg", "/assets/acc/bmw-f10-dragy-mount-pl798592/part-01.jpg"],
   },
+  'bmw-f10-f11-door-handle-cover': {
+    descriptionAr: "غطا بيركب في فتحة إيد فتح الباب من جوه في BMW الفئة الخامسة F10 وF11.",
+    descriptionEn: "A cover that fits the interior door pull recess on a BMW 5 Series F10 and F11.",
+    fitAr: "الباب - إيد الفتح من جوه",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-f10-f11-door-handle-cover/part-01.jpg", "/assets/acc/bmw-f10-f11-door-handle-cover/car-02.jpg"],
+  },
+  'bmw-f10-f11-headlight-vent-cap': {
+    descriptionAr: "غطا بيركب على ضهر الفانوس الزينون في BMW F10 وF11 ويقفل فتحة التهوية.",
+    descriptionEn: "A cap that fits the back of the xenon headlight on a BMW F10 and F11 and closes the vent opening.",
+    fitAr: "الفانوس - فتحة التهوية",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-f10-f11-headlight-vent-cap/part-01.jpg", "/assets/acc/bmw-f10-f11-headlight-vent-cap/car-02.jpg"],
+  },
   'bmw-f11-speaker-door-cover': {
     descriptionAr: "غطا بيركب مكان سماعة الباب في BMW F11 ويغطي السماعة.",
     descriptionEn: "A cover that fits the door speaker position on a BMW F11 and covers the speaker.",
@@ -918,6 +932,13 @@ export const ACC_LISTINGS = {
     fitAr: "الكنسول الوسطاني - حامل الكوباية",
     fitEn: "The centre console: the cupholders",
     gallery: ["/assets/acc/bmw-g20-cupholder-cover/car-01.jpg", "/assets/acc/bmw-g20-cupholder-cover/car-02.jpg"],
+  },
+  'bmw-g22-armrest-hook': {
+    descriptionAr: "خطاف بيركب بالكبس على مسند اليد في الباب في BMW الفئة الرابعة G22 وG23، بيشيل شنطة صغيرة.",
+    descriptionEn: "A hook that clips onto the door armrest of a BMW 4 Series G22 and G23 and holds a small bag.",
+    fitAr: "الباب - مسند اليد",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-g22-armrest-hook/car-01.jpg", "/assets/acc/bmw-g22-armrest-hook/car-02.jpg"],
   },
   'bmw-gas-cap-tether-pl454289': {
     descriptionAr: "شريطة لطبة البنزين في BMW E46، المصمم عملها لعربية 330 كابريوليه موديل 2004. الشريطة الأصلية بتتكسر والطبة تبقى لوحدها؛ دي بتدخل في ضهر الطبة وبتتعلق في الباب. الخامة TPU.",
@@ -2241,6 +2262,13 @@ export const ACC_LISTINGS = {
     fitAr: "الفتيس - تريم كيس الفتيس (بيمسك الكيس في الكونسول)",
     fitEn: "The gear lever: the trim that holds the shift boot in the console",
     gallery: ["/assets/acc/mini-r56-shift-boot-trim-pl1508968/02.jpg", "/assets/acc/mini-r56-shift-boot-trim-pl1508968/part-01.jpg"],
+  },
+  'mini-r56-warning-triangle-holder': {
+    descriptionAr: "حامل بيركب بين الكراسي الخلفية في MINI R56 ويمسك مثلث التحذير.",
+    descriptionEn: "A holder that fits between the rear seats of a MINI R56 and holds the warning triangle.",
+    fitAr: "جوه العربية - بين الكراسي الخلفية",
+    fitEn: "",
+    gallery: ["/assets/acc/mini-r56-warning-triangle-holder/part-01.jpg", "/assets/acc/mini-r56-warning-triangle-holder/car-02.jpg"],
   },
   'mirror-glass-carrier-plate': {
     descriptionAr: "بلاك حمل زجاج المراية الجانبية في BMW Z4. البلاك الأصلي بيتكسر أو الزجاج بيفك منه، والبلاك ده بتركب مكانه وبيشتغل مع القاعدة اللي بتتلزق ومع اللي بتتكبس، فتقدر تلزق زجاج جديد.",
