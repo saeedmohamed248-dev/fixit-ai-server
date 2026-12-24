@@ -4,8 +4,10 @@
 // لو الـ SKU مش موجود، أو موجود أكتر من مرة، القطعة بتتخطى وبتتسجل في اللوج — مفيش تخمين.
 // الملف parts-photos-data.js هو اللي بيتولّد من دفعات المصادر (scripts/build-parts-photos.mjs).
 // مفيش رقم نسخة ثابت: أي مفتاح جديد في الملف بيتطبق تلقائيًا أول مرة، والقديم مش بيتكرر.
+// 🧹 parts-photos-removals.js فيه الصور اللي اتطبقت واترفضت بعد الفحص — بتمسح الصورة بس لو هي نفسها المسجلة.
 import { getProducts, saveProducts, logActivity } from './db.js';
 import { PARTS_PHOTOS as PHOTOS } from './parts-photos-data.js';
+import { PARTS_PHOTO_REMOVALS as REMOVALS } from './parts-photos-removals.js';
 
 const norm = (v) => String(v == null ? '' : v).trim().toLowerCase();
 // 🏷️ قاعدة البراند: الصورة لازم تكون نفس براند القطعة.
@@ -44,10 +46,24 @@ export async function applyPartsPhotos() {
     if (rec.typeKey) p.photoTypeKey = String(rec.typeKey);
     applied.push(sku);
   }
-  if (applied.length) {
+  // 🧹 مسح الصور المرفوضة: بس لو الصورة اللي على الصف هي نفسها اللي في السجل
+  const removed = [];
+  for (const r of (REMOVALS || [])) {
+    const k = norm(r && r.sku);
+    if (!k || (counts.get(k) || 0) !== 1) { skipped.push([(r && r.sku) || '(no sku)', 'remove:no-sku']); continue; }
+    const p = products.find((x) => norm(x && x.sku) === k);
+    if (!p) { skipped.push([r.sku, 'remove:no-record']); continue; }
+    if (String(p.image || '').trim() !== String(r.image || '').trim()) { skipped.push([r.sku, 'remove:image-changed']); continue; }
+    p.image = '';
+    p.imageSource = '';
+    delete p.photoTypeKey;
+    removed.push(r.sku);
+  }
+  if (applied.length || removed.length) {
     await saveProducts(products);
-    try { await logActivity('products', `🖼️ صور لـ ${applied.length} قطعة: ${applied.slice(0, 10).join(' · ')}${applied.length > 10 ? ' …' : ''}`); } catch {}
+    if (applied.length) { try { await logActivity('products', `🖼️ صور لـ ${applied.length} قطعة: ${applied.slice(0, 10).join(' · ')}${applied.length > 10 ? ' …' : ''}`); } catch {} }
+    if (removed.length) { try { await logActivity('products', `🧹 مسح صورة ${removed.length} قطعة (صورة مرفوضة): ${removed.slice(0, 10).join(' · ')}${removed.length > 10 ? ' …' : ''}`); } catch {} }
   }
   if (skipped.length) console.log('[parts-photos] skipped', JSON.stringify(skipped));
-  return { applied: applied.length, skipped: skipped.length };
+  return { applied: applied.length, removed: removed.length, skipped: skipped.length };
 }
