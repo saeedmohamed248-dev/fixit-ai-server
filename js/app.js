@@ -1866,6 +1866,7 @@ function renderLayout(active = '') {
           <a href="/sale.html" class="nav-sale ${active === 'sale' ? 'active' : ''}">${!flashLiveNow() && tierState() !== 'off' ? '🎯 ' + esc((window.TIERS && TIERS.title) || (LANG === 'en' ? 'Pick your deal' : 'اختار عرضك')) : flashLiveNow() ? (isCashFest() ? '💰 ' + (LANG === 'en' ? `${FLASH.pct}% cashback` : `كاش باك ${FLASH.pct}%`) : '⚡ ' + (LANG === 'en' ? `Flash sale ${FLASH.pct}%` : `خصم ${FLASH.pct}%`)) : '🏷️ ' + (LANG === 'en' ? 'Deals' : 'العروض')}</a>
           ${isWholesale() ? '' : `<a href="/care.html" class="${active === 'care' ? 'active' : ''}">🧑‍🔧 ${LANG === 'en' ? 'Workshop rep' : 'مندوبك في الورشة'}</a>`}
           <a href="/shop.html" class="${active === 'shop' ? 'active' : ''}">${t('nav_shop')}</a>
+          <a href="/accessories.html" class="nav-acc ${active === 'acc' ? 'active' : ''}">${LANG === 'en' ? 'Accessories & clips' : 'اكسسوارات وكلبس'}</a>
           <a href="/shop.html?brand=BMW" class="nav-prio">BMW</a>
           <a href="/shop.html?brand=MINI" class="nav-prio">MINI</a>
           <a href="/shop.html?brand=OTHER">${t('nav_all_makes')}</a>

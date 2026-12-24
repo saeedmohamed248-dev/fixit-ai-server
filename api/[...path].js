@@ -39,11 +39,13 @@ import mycar from './_lib/routes/mycar.js';
 import staff from './_lib/routes/staff.js';
 import flash from './_lib/routes/flash.js';
 import whatsapp from './_lib/routes/whatsapp.js';
+import accessories from './_lib/routes/accessories.js';
 
 const ROUTES = {
   whatsapp,
   products, orders, sync, diagnose, auth, reviews, coupons,
   settings, activity, insights, requests, sitemap, questions, notify, pay, maintenance, containers, estimate, leadtime, track, describe, alerts, savings, feed, car, bmw: car, mini: car, item, p: item, category, parts: category, oem, guide, cashback, carts, mycar, staff, flash, push: pushRoute, care,
+  accessories, acc: accessories,
 };
 
 export default async function handler(req, res) {

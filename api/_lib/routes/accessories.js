@@ -1,0 +1,392 @@
+// 🧩 قسم «اكسسوارات وكلبس» — قطع بديلة بتتعمل بالطلب (Made to order)
+// قسم منفصل تماماً عن كتالوج قطع الغيار ومزامنة موس تك: ليه مخزنه وحاجته لوحده،
+// فمفيش خطر إن المزامنة تمسحه أو إنه يتبعت لموس تك كفاتورة شراء.
+//
+// GET    /api/accessories                      → المنتجات المتاحة (عام)
+// GET    /api/accessories?id=acc1              → منتج واحد (عام)
+// GET    /api/accessories?all=1                → كل المنتجات (إدارة)
+// GET    /api/accessories?action=settings      → إعدادات القسم (إدارة)
+// POST   /api/accessories                      → إضافة منتج (إدارة)
+// PUT    /api/accessories                      → تعديل منتج (إدارة)
+// DELETE /api/accessories?id=acc1              → حذف منتج (إدارة)
+// PUT    /api/accessories?action=settings      → حفظ الإعدادات (إدارة)
+// POST   /api/accessories?action=order         → إنشاء طلب (عام) — بيتسجل «مستني الدفع»
+// POST   /api/accessories?action=proof         → رقم عملية انستاباي + سكرين التحويل (عام)
+// GET    /api/accessories?action=track         → حالة طلب برقم الطلب + الموبايل (عام)
+// GET    /api/accessories?action=orders        → كل الطلبات (إدارة)
+// GET    /api/accessories?action=orders&proof=ACC-123456 → سكرين التحويل (إدارة)
+// PUT    /api/accessories?action=order         → تأكيد الدفع / تغيير الحالة (إدارة)
+import { getKV, setKV, logActivity } from '../db.js';
+import { pushAdmins } from '../push.js';
+import { cors, requireAdmin, rateLimit, validPhone, adminIdentity } from '../util.js';
+import { ACC_SEED } from '../acc-seed.js';
+
+const KEY_PRODUCTS = 'acc_products';
+const KEY_ORDERS = 'acc_orders';
+const KEY_SETTINGS = 'acc_settings';
+const PROOF_PREFIX = 'accproof:';
+
+// 🏦 الدفع انستاباي بس — بيانات الحساب بتتغيّر من اللوحة (بتتجيب أول مرة من js/config.js)
+export const ACC_SETTINGS_DEFAULTS = {
+  instapayHandle: 'sa3edmohamed@instapay', // العنوان اللي العميل بيحوّل عليه
+  instapayName: '',                        // الاسم المسجّل على الحساب (بيظهر للعميل يتأكد منه)
+  instapayPhone: '01125157767',            // الرقم المرتبط بالحساب (بديل للعنوان)
+  instapayLink: 'https://ipn.eg/S/sa3edmohamed/instapay/6XpRDG', // لينك الدفع بضغطة
+  pickupBranch: 'فرع مدينة نصر (الحي العاشر)',
+  pickupHours: 48,   // جاهز للاستلام خلال ٤٨ ساعة من فرع مدينة نصر
+  shipDays: 3,       // أو شحن لأي محافظة خلال ٣ أيام
+  shippingFee: 0,    // سعر الشحن (0 = مجاني)
+  payWindowHours: 24 // بعد كده الطلب اللي مادفعش بيتلغي
+};
+
+const STATUSES = ['awaiting_payment', 'confirmed', 'in_production', 'shipped', 'delivered', 'cancelled'];
+const GOVERNORATES = ['القاهرة', 'الجيزة', 'القليوبية', 'الإسكندرية', 'البحيرة', 'الدقهلية', 'الغربية', 'المنوفية', 'الشرقية',
+  'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس', 'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا',
+  'الأقصر', 'أسوان', 'البحر الأحمر', 'مطروح', 'الوادي الجديد', 'شمال سيناء', 'جنوب سيناء'];
+
+// 🗂️ القطع الحقيقية: بتتولّد من shop_products.csv بـ scripts/import-shop-csv.py
+//    وبتتزرع أول مرة بس (بعد كده تعديلات لوحة التحكم هي المصدر).
+const SEED_PRODUCTS = ACC_SEED;
+
+/* ---------------- أدوات ---------------- */
+const toLatin = (x) => String(x || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const normPhone = (x) => { let d = toLatin(x).replace(/\D/g, ''); if (/^20(1\d{9})$/.test(d)) d = '0' + d.slice(2); if (/^1\d{9}$/.test(d)) d = '0' + d; return d; };
+const normNo = (x) => { const d = toLatin(x).toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/^ACC/, ''); return d ? 'ACC-' + d : ''; };
+const txt = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+// روابط الصور: https أو مسار جوه الموقع (زي /assets/...)
+const urlOk = (v) => { const t = String(v || '').trim(); return /^https?:\/\//i.test(t) || /^\/[\w\-./]*\.(svg|png|jpe?g|webp|avif)$/i.test(t) ? t.slice(0, 600) : ''; };
+
+async function loadProducts() {
+  const stored = await getKV(KEY_PRODUCTS, null);
+  if (Array.isArray(stored)) return stored;
+  const seed = SEED_PRODUCTS.map((p) => ({ ...p }));
+  await setKV(KEY_PRODUCTS, seed);
+  return seed;
+}
+const loadOrders = async () => (await getKV(KEY_ORDERS, null)) || [];
+const saveOrders = (list) => setKV(KEY_ORDERS, list);
+
+async function loadSettings() {
+  const s = await getKV(KEY_SETTINGS, null);
+  return { ...ACC_SETTINGS_DEFAULTS, ...(s && typeof s === 'object' ? s : {}) };
+}
+
+// الحقول اللي العميل بيشوفها من الإعدادات (مفيش حاجة داخلية)
+const publicSettings = (s) => ({
+  instapayHandle: s.instapayHandle, instapayName: s.instapayName, instapayPhone: s.instapayPhone,
+  instapayLink: s.instapayLink, pickupBranch: s.pickupBranch, pickupHours: s.pickupHours,
+  shipDays: s.shipDays, shippingFee: s.shippingFee, payWindowHours: s.payWindowHours
+});
+
+function cleanProduct(b, before = {}) {
+  // 🔢 أكواد الشاسيه: مصفوفة أو نص مفصول بفاصلة (بندعم models القديم كمان)
+  const rawChassis = Array.isArray(b.chassis) ? b.chassis : String(b.chassis != null ? b.chassis : (b.models != null ? b.models : '')).split(/[,،]/);
+  const chassis = [...new Set(rawChassis.map((m) => txt(m, 20).toUpperCase()).filter(Boolean))].slice(0, 12);
+  const year = (v) => { const n = Math.round(num(v)); return n >= 1950 && n <= 2100 ? n : 0; };
+  let yearFrom = year(b.yearFrom), yearTo = year(b.yearTo);
+  if (yearFrom && yearTo && yearTo < yearFrom) { const t = yearFrom; yearFrom = yearTo; yearTo = t; }
+  const out = {
+    ...before,
+    id: before.id || 'acc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4),
+    name: txt(b.name, 120) || before.name || '',
+    nameEn: txt(b.nameEn, 120),
+    carMake: b.carMake === 'MINI' ? 'MINI' : 'BMW',
+    carModel: txt(b.carModel, 60),
+    chassis,
+    yearFrom,
+    yearTo,
+    oem: txt(b.oem, 40),
+    fitLocation: txt(b.fitLocation, 180),
+    material: txt(b.material, 60),
+    sourceUrl: urlOk(b.sourceUrl),
+    price: Math.max(0, Math.round(num(b.price))),
+    description: txt(b.description, 1200),
+    imageInPlace: urlOk(b.imageInPlace),
+    imagePrinted: urlOk(b.imagePrinted),
+    madeToOrder: b.madeToOrder !== false,
+    active: b.active !== false,
+    demo: before.demo === true ? b.demo === true : b.demo === true,
+    sort: Math.round(num(b.sort)),
+    createdAt: before.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  delete out.models;
+  return out;
+}
+
+// فحص سريع: هل الطلب جاي من لوحة التحكم؟ (عشان ?all=1 والمنتجات المخفية)
+const admin = (req) => { try { return Boolean(adminIdentity(req)); } catch { return false; } };
+
+// 🧾 حالة الطلب بالعربي — بتظهر للعميل وللإدارة
+const STATUS_AR = {
+  awaiting_payment: 'بانتظار الدفع', confirmed: 'اتأكد الدفع — جاري التنفيذ', in_production: 'جاري التجهيز',
+  shipped: 'في الشحن', delivered: 'تم التسليم', cancelled: 'ملغي'
+};
+
+export default async function handler(req, res) {
+  if (cors(req, res)) return;
+  const action = String((req.query && req.query.action) || (req.body && req.body.action) || '');
+
+  try {
+    /* ================= المنتجات ================= */
+    if (!action && req.method === 'GET') {
+      const products = await loadProducts();
+      if (req.query.id) {
+        const p = products.find((x) => x.id === req.query.id);
+        if (!p || (!p.active && !admin(req))) return res.status(404).json({ error: 'المنتج غير موجود' });
+        const s = await loadSettings();
+        return res.status(200).json({ product: p, settings: publicSettings(s) });
+      }
+      const isAdmin = admin(req);
+      if (req.query.all && !isAdmin) return res.status(401).json({ error: 'للمالك بس' });
+      const list = (req.query.all ? products : products.filter((p) => p.active !== false))
+        .slice().sort((a, b) => (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name)));
+      const s = await loadSettings();
+      return res.status(200).json({ products: list, settings: publicSettings(s), count: list.length });
+    }
+
+    if (!action && req.method === 'POST') {
+      if (!requireAdmin(req, res, 'products')) return;
+      const b = req.body || {};
+      const p = cleanProduct(b);
+      if (!p.name) return res.status(400).json({ error: 'اسم القطعة مطلوب' });
+      if (!p.imageInPlace && !p.imagePrinted) return res.status(400).json({ error: 'لازم صورة واحدة على الأقل — القطعة أو مكانها في العربية' });
+      if (!p.carModel) return res.status(400).json({ error: 'اكتب موديل العربية (مثال: 3 Series)' });
+      if (!p.chassis.length) return res.status(400).json({ error: 'اكتب كود الشاسيه على الأقل (مثال: F30)' });
+      const products = await loadProducts();
+      products.push(p);
+      await setKV(KEY_PRODUCTS, products);
+      await logActivity('product', `🧩 إضافة قطعة: ${p.name} (${p.price} ج.م)`, (req.adminWho && req.adminWho.name) || 'المالك');
+      return res.status(201).json(p);
+    }
+
+    if (!action && req.method === 'PUT') {
+      if (!requireAdmin(req, res, 'products')) return;
+      const b = req.body || {};
+      const products = await loadProducts();
+      const i = products.findIndex((p) => p.id === b.id);
+      if (i === -1) return res.status(404).json({ error: 'المنتج غير موجود' });
+      products[i] = cleanProduct({ ...products[i], ...b }, products[i]);
+      if (!products[i].imageInPlace && !products[i].imagePrinted) return res.status(400).json({ error: 'لازم صورة واحدة على الأقل' });
+      if (!products[i].carModel || !products[i].chassis.length) return res.status(400).json({ error: 'موديل العربية وكود الشاسيه مطلوبين' });
+      await setKV(KEY_PRODUCTS, products);
+      await logActivity('product', `🧩 تعديل قطعة: ${products[i].name} — ${products[i].price} ج.م`, (req.adminWho && req.adminWho.name) || 'المالك');
+      return res.status(200).json(products[i]);
+    }
+
+    if (!action && req.method === 'DELETE') {
+      if (!requireAdmin(req, res, 'products')) return;
+      const products = await loadProducts();
+      const i = products.findIndex((p) => p.id === req.query.id);
+      if (i === -1) return res.status(404).json({ error: 'المنتج غير موجود' });
+      const [gone] = products.splice(i, 1);
+      await setKV(KEY_PRODUCTS, products);
+      await logActivity('product', `🧩 حذف قطعة: ${gone.name}`, (req.adminWho && req.adminWho.name) || 'المالك');
+      return res.status(200).json({ ok: true });
+    }
+
+    /* ================= الإعدادات ================= */
+    if (action === 'settings') {
+      if (!requireAdmin(req, res, 'settings')) return;
+      if (req.method === 'GET') return res.status(200).json(await loadSettings());
+      if (req.method === 'PUT') {
+        const b = req.body || {};
+        const s = await loadSettings();
+        const next = {
+          ...s,
+          instapayHandle: txt(b.instapayHandle, 120),
+          instapayName: txt(b.instapayName, 120),
+          instapayPhone: txt(b.instapayPhone, 30),
+          instapayLink: urlOk(b.instapayLink),
+          pickupBranch: txt(b.pickupBranch, 120) || ACC_SETTINGS_DEFAULTS.pickupBranch,
+          pickupHours: Math.min(240, Math.max(1, Math.round(num(b.pickupHours)) || 48)),
+          shipDays: Math.min(30, Math.max(1, Math.round(num(b.shipDays)) || 3)),
+          shippingFee: Math.max(0, Math.round(num(b.shippingFee))),
+          payWindowHours: Math.min(168, Math.max(1, Math.round(num(b.payWindowHours)) || 24))
+        };
+        if (!next.instapayHandle && !next.instapayPhone) return res.status(400).json({ error: 'لازم عنوان أو رقم انستاباي واحد على الأقل' });
+        await setKV(KEY_SETTINGS, next);
+        await logActivity('settings', `🧩 تعديل إعدادات اكسسوارات وكلبس — الحساب: ${next.instapayHandle || next.instapayPhone}`, (req.adminWho && req.adminWho.name) || 'المالك');
+        return res.status(200).json(next);
+      }
+      return res.status(405).json({ error: 'Method not allowed' });
+    }
+
+    /* ================= إنشاء طلب ================= */
+    if (action === 'order' && req.method === 'POST') {
+      if (!rateLimit(req, res, 'acc_order', 12)) return;
+      const b = req.body || {};
+      const products = await loadProducts();
+      const settings = await loadSettings();
+
+      const items = [];
+      for (const raw of (Array.isArray(b.items) ? b.items : []).slice(0, 20)) {
+        const p = products.find((x) => x.id === raw.id);
+        if (!p || p.active === false) return res.status(400).json({ error: 'قطعة من اللي في الطلب مش متاحة دلوقتي — حدّث الصفحة وجرّب تاني' });
+        if (!(Number(p.price) > 0)) return res.status(400).json({ error: 'سعر «' + p.name + '» لسه ما اتحددش — كلّمنا على واتساب ونحدده ونكمّل الطلب' });
+        const qty = Math.min(20, Math.max(1, Math.floor(num(raw.qty) || 1)));
+        items.push({ id: p.id, name: p.name, price: Math.max(0, Math.round(num(p.price))), qty, madeToOrder: p.madeToOrder !== false });
+      }
+      if (!items.length) return res.status(400).json({ error: 'الطلب فاضي — اختار قطعة الأول' });
+
+      const name = txt(b.name, 60);
+      const phone = normPhone(b.phone);
+      if (name.length < 3) return res.status(400).json({ error: 'اكتب اسمك بالكامل' });
+      if (!validPhone(phone)) return res.status(400).json({ error: 'رقم الموبايل مش مظبوط — ١١ رقم يبدأ بـ ٠١' });
+      const fulfillment = b.fulfillment === 'shipping' ? 'shipping' : 'pickup';
+      const governorate = fulfillment === 'shipping' ? txt(b.governorate, 40) : '';
+      const address = fulfillment === 'shipping' ? txt(b.address, 300) : '';
+      if (fulfillment === 'shipping') {
+        if (!GOVERNORATES.includes(governorate)) return res.status(400).json({ error: 'اختار المحافظة من القائمة' });
+        if (address.length < 10) return res.status(400).json({ error: 'اكتب العنوان بالتفصيل (شارع، رقم عمارة، علامة مميزة)' });
+      }
+      const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+      const shipping = fulfillment === 'shipping' ? Math.max(0, Math.round(num(settings.shippingFee))) : 0;
+      const total = subtotal + shipping;
+
+      const orders = await loadOrders();
+      let number = 'ACC-' + String(Date.now()).slice(-6);
+      while (orders.some((o) => o.number === number)) number = 'ACC-' + String(Date.now() + Math.floor(Math.random() * 900)).slice(-6);
+
+      const now = Date.now();
+      const order = {
+        id: 'aco' + now,
+        number,
+        createdAt: new Date(now).toISOString(),
+        // 🔒 الطلب بيتسجل «بانتظار الدفع» — مش بيتأكد ومش بيدخل التنفيذ غير لما الفلوس تتأكد
+        status: 'awaiting_payment',
+        payment: 'instapay',
+        paid: false,
+        customer: { name, phone, governorate, address },
+        fulfillment,
+        items,
+        subtotal,
+        shipping,
+        total,
+        notes: txt(b.notes, 400),
+        payBy: new Date(now + Math.max(1, num(settings.payWindowHours) || 24) * 36e5).toISOString(),
+        payTo: { handle: settings.instapayHandle, phone: settings.instapayPhone },
+        source: 'website',
+        timeline: [{ s: 'created', at: new Date(now).toISOString(), by: name }]
+      };
+      orders.unshift(order);
+      await saveOrders(orders);
+      await logActivity('order', `🧩 طلب اكسسوار ${number} من ${name} — ${total} ج.م (بانتظار الدفع بانستاباي)`);
+      return res.status(201).json(order);
+    }
+
+    /* ================= سكرين التحويل + رقم العملية ================= */
+    if (action === 'proof' && req.method === 'POST') {
+      if (!rateLimit(req, res, 'acc_proof', 8)) return;
+      const b = req.body || {};
+      const img = String(b.image || '');
+      if (!/^data:image\/(jpeg|png|webp);base64,/.test(img) || img.length > 900000) {
+        return res.status(400).json({ error: 'السكرين مش مظبوط أو أكبر من اللازم — صوّر الشاشة تاني' });
+      }
+      const ref = txt(b.ref, 40);
+      if (ref.length < 4) return res.status(400).json({ error: 'اكتب رقم عملية التحويل من تطبيق انستاباي (٤ حروف/أرقام على الأقل)' });
+      const orders = await loadOrders();
+      const order = orders.find((o) => o.number === normNo(b.number) && normPhone(o.customer.phone) === normPhone(b.phone));
+      if (!order) return res.status(404).json({ error: 'مفيش طلب بالرقم والموبايل دول — اتأكد منهم' });
+      if (order.status === 'cancelled') return res.status(400).json({ error: 'الطلب ده ملغي' });
+      await setKV(PROOF_PREFIX + order.number, { image: img, at: new Date().toISOString(), ref });
+      order.paymentRef = ref;
+      order.proofAt = new Date().toISOString();
+      order.proofSubmitted = true;
+      order.timeline = (order.timeline || []).concat({ s: 'proof', at: order.proofAt, by: order.customer.name, amt: order.total }).slice(-30);
+      await saveOrders(orders);
+      await logActivity('order', `📸 سكرين تحويل اكسسوار ${order.number} — رقم العملية ${ref} — ${order.total} ج.م`);
+      try {
+        await pushAdmins({
+          kind: 'order', perm: 'orders',
+          title: `📸 تحويل اكسسوار — ${order.number}`,
+          body: `${order.customer.name} حوّل ${order.total} ج.م · رقم العملية ${ref} — راجع انستاباي وأكّد`,
+          url: '/admin.html#acc'
+        });
+      } catch { /* الإشعار مش شرط */ }
+      return res.status(200).json({ ok: true, number: order.number, status: order.status, statusAr: STATUS_AR[order.status] });
+    }
+
+    /* ================= حالة طلب (للعميل) ================= */
+    if (action === 'track' && req.method === 'GET') {
+      if (!rateLimit(req, res, 'acc_track', 20)) return;
+      const orders = await loadOrders();
+      const order = orders.find((o) => o.number === normNo(req.query.number) && normPhone(o.customer.phone) === normPhone(req.query.phone));
+      if (!order) return res.status(404).json({ error: 'مفيش طلب بالرقم والموبايل دول' });
+      const s = await loadSettings();
+      return res.status(200).json({
+        number: order.number, status: order.status, statusAr: STATUS_AR[order.status],
+        createdAt: order.createdAt, items: order.items, subtotal: order.subtotal, shipping: order.shipping, total: order.total,
+        fulfillment: order.fulfillment, customer: { name: order.customer.name, governorate: order.customer.governorate },
+        paid: Boolean(order.paid), paidAt: order.paidAt, proofAt: order.proofAt, payBy: order.payBy,
+        paymentRef: order.paymentRef || '', notes: order.notes,
+        settings: publicSettings(s), timeline: order.timeline || []
+      });
+    }
+
+    /* ================= الطلبات (إدارة) ================= */
+    // GET بتيجي ?action=orders، والتعديل بييجي ?action=order (نفس الاسم اللي اللوحة بتستخدمه)
+    if (action === 'orders' || action === 'order') {
+      if (!requireAdmin(req, res, 'orders')) return;
+      if (req.method === 'GET') {
+        if (req.query.proof) {
+          const r = await getKV(PROOF_PREFIX + normNo(req.query.proof), null);
+          return res.status(r ? 200 : 404).json(r || { error: 'مفيش سكرين للطلب ده' });
+        }
+        return res.status(200).json(await loadOrders());
+      }
+      if (req.method === 'PUT') {
+        const b = req.body || {};
+        const orders = await loadOrders();
+        const order = orders.find((o) => o.id === b.id);
+        if (!order) return res.status(404).json({ error: 'الطلب غير موجود' });
+        const who = (req.adminWho && req.adminWho.name) || 'المالك';
+        const at = new Date().toISOString();
+
+        // ✅ «الفلوس وصلت» — بيقفل الدفع وبيبدأ التنفيذ
+        if (b.markPaid) {
+          if (order.paid) return res.status(200).json(order);
+          order.paid = true; order.paidAt = at; order.paidBy = who; order.paidVia = 'instapay';
+          order.paidAmount = num(order.total);
+          if (order.status === 'awaiting_payment') order.status = 'confirmed';
+          order.timeline = (order.timeline || []).concat({ s: 'paid', at, by: who, amt: order.paidAmount }).slice(-30);
+          await saveOrders(orders);
+          await logActivity('order', `✅ تأكيد دفع اكسسوار ${order.number} — ${order.paidAmount} ج.م بواسطة ${who}`, who);
+          return res.status(200).json(order);
+        }
+        if (b.unmarkPaid) {
+          ['paid', 'paidAt', 'paidBy', 'paidVia', 'paidAmount'].forEach((k) => delete order[k]);
+          if (order.status === 'confirmed') order.status = 'awaiting_payment';
+          order.timeline = (order.timeline || []).concat({ s: 'unpaid', at, by: who }).slice(-30);
+          await saveOrders(orders);
+          await logActivity('order', `↩️ إلغاء تأكيد دفع اكسسوار ${order.number}`, who);
+          return res.status(200).json(order);
+        }
+        if (b.status) {
+          if (!STATUSES.includes(b.status)) return res.status(400).json({ error: 'حالة غير صحيحة' });
+          // ممنوع نبدأ التنفيذ قبل تأكيد الفلوس
+          if (['confirmed', 'in_production', 'shipped', 'delivered'].includes(b.status) && !order.paid) {
+            return res.status(400).json({ error: 'الطلب ده لسه مادفعش — أكّد استلام الفلوس الأول' });
+          }
+          order.status = b.status;
+          order.timeline = (order.timeline || []).concat({ s: b.status, at, by: who }).slice(-30);
+          await saveOrders(orders);
+          await logActivity('order', `🧩 اكسسوار ${order.number}: ${STATUS_AR[b.status]} — ${who}`, who);
+          return res.status(200).json(order);
+        }
+        if (b.notes !== undefined) {
+          order.adminNotes = txt(b.notes, 600);
+          await saveOrders(orders);
+          return res.status(200).json(order);
+        }
+        return res.status(400).json({ error: 'مفيش عملية محددة' });
+      }
+      return res.status(405).json({ error: 'Method not allowed' });
+    }
+
+    return res.status(404).json({ error: 'المسار غير موجود' });
+  } catch (e) {
+    return res.status(500).json({ error: e.message });
+  }
+}
