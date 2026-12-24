@@ -854,7 +854,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "",
     fitAr: "الأكصدام الأمامي - تثبيت الكشاف",
     fitEn: "",
-    gallery: ["/assets/acc/bmw-e39-fog-light-mounting-repair-bracket/part-01.jpg", "/assets/acc/bmw-e39-fog-light-mounting-repair-bracket/part-02.jpg"],
+    gallery: ["/assets/acc/bmw-e39-fog-light-mounting-repair-bracket/part-02.jpg", "/assets/acc/bmw-e39-fog-light-mounting-repair-bracket/car-01-location.jpg", "/assets/acc/bmw-e39-fog-light-mounting-repair-bracket/part-01.jpg"],
   },
   'bmw-e39-hitch-of-the-pneumatic-hose-pl1050609': {
     descriptionAr: "كليبس/وصلة لتثبيت الخرطوم الهوائي في BMW E39، بيركب مكان القطعة الأصلية. المصدر مش محدد المكان بالظبط.",
@@ -1232,7 +1232,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "",
     fitAr: "فتحة التهوية في التابلوه",
     fitEn: "",
-    gallery: [],
+    gallery: ["/assets/acc/bmw-e83-vent-clip/part-01.jpg", "/assets/acc/bmw-e83-vent-clip/car-01-location.jpg"],
   },
   'bmw-e87-air-vent-louver': {
     descriptionAr: "شبكة فتحة التهوية للسواق في BMW 1 Series E87، بتركب مكان الشبكة الأصلية.",
