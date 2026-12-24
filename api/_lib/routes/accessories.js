@@ -26,7 +26,7 @@ const KEY_PRODUCTS = 'acc_products';
 const KEY_ORDERS = 'acc_orders';
 const KEY_SETTINGS = 'acc_settings';
 const KEY_SEED_VERSION = 'acc_seed_version';
-const SEED_VERSION = 2; // ١ = أول ١٨٢ قطعة، ٢ = +١١٢ قطعة جديدة بصور حقيقية
+const SEED_VERSION = 3; // ١ = أول ١٨٢ قطعة، ٢ = +١١٢ قطعة جديدة بصور حقيقية، ٣ = تصحيح الأسماء المكررة
 const PROOF_PREFIX = 'accproof:';
 
 // 🏦 الدفع انستاباي بس — بيانات الحساب بتتغيّر من اللوحة (بتتجيب أول مرة من js/config.js)
@@ -53,10 +53,14 @@ const SEED_PRODUCTS = ACC_SEED;
 
 // ✏️ الأسماء المصححة بتتطبق على الصفوف المخزنة كمان (البذرة بتضيف بس)
 const NAME_FIX = (ACC_NAME_FIX && typeof ACC_NAME_FIX === 'object') ? ACC_NAME_FIX : {};
-const fixNames = (list) => {
+// بيصلّح الاسم مرة واحدة بس، ولو الاسم لسه زي القديم بالظبط (تعديل لوحة التحكم بيفضل زي ما هو)
+const applyNameFix = (list) => {
   const keys = Object.keys(NAME_FIX);
   if (!keys.length) return list;
-  return list.map((p) => (p && NAME_FIX[p.id] ? { ...p, name: NAME_FIX[p.id] } : p));
+  return list.map((p) => {
+    const f = p && NAME_FIX[p.id];
+    return (f && p.name === f.from) ? { ...p, name: f.to } : p;
+  });
 };
 
 /* ---------------- أدوات ---------------- */
@@ -74,17 +78,19 @@ async function loadProducts() {
     const seed = SEED_PRODUCTS.map((p) => ({ ...p }));
     await setKV(KEY_PRODUCTS, seed);
     await setKV(KEY_SEED_VERSION, SEED_VERSION);
-    return fixNames(seed);
+    return seed;
   }
   // ➕ ترقية البذرة: بتضيف بس القطع الجديدة اللي لسه مش موجودة، ومبتلمسش أي صف موجود
   const version = Number(await getKV(KEY_SEED_VERSION, 0)) || 0;
   if (version >= SEED_VERSION) return stored;
   const have = new Set(stored.map((p) => p && p.id));
   const added = SEED_PRODUCTS.filter((p) => p && !have.has(p.id)).map((p) => ({ ...p }));
-  const next = added.length ? stored.concat(added) : stored;
-  if (added.length) await setKV(KEY_PRODUCTS, next);
+  const merged = added.length ? stored.concat(added) : stored;
+  // v3: تصحيح الأسماء المكررة — بيتكتب مرة واحدة في قاعدة البيانات
+  const next = applyNameFix(merged);
+  await setKV(KEY_PRODUCTS, next);
   await setKV(KEY_SEED_VERSION, SEED_VERSION);
-  return fixNames(next);
+  return next;
 }
 const loadOrders = async () => (await getKV(KEY_ORDERS, null)) || [];
 const saveOrders = (list) => setKV(KEY_ORDERS, list);

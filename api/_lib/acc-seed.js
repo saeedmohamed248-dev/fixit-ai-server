@@ -8107,10 +8107,10 @@ export const ACC_SEED = [
 // ✏️ تصحيح أسماء اتكرر فيها كلمة مرتين — للصفوف الموجودة في قاعدة البيانات كمان
 // (البذرة بتضيف بس ومبتلمسش صف موجود، فالخريطة دي بتتطبق وقت القراءة)
 export const ACC_NAME_FIX = {
-  'positive-battery-terminal-cap': 'طبة طرف البطارية',
-  'windscreen-cowl-mount-repair-set': 'قاعدة أسفل الزجاج الأمامي',
-  'windshield-cowl-access-plug': 'طبة أسفل الزجاج الأمامي',
-  'windshield-cowl-seal-repair': 'سيل أسفل الزجاج الأمامي',
-  'bmw-e36-z3-remote-battery-terminal-cover-pl679615': 'غطا طرف البطارية',
-  'r53-mini-cooper-blue-clip-dash-panel-clip-pl1878560': 'كلبس البلاك التابلوه',
+  'positive-battery-terminal-cap': { from: 'طبة طرف البطارية البطارية', to: 'طبة طرف البطارية' },
+  'windscreen-cowl-mount-repair-set': { from: 'قاعدة أسفل الزجاج الزجاج الأمامي', to: 'قاعدة أسفل الزجاج الأمامي' },
+  'windshield-cowl-access-plug': { from: 'طبة أسفل الزجاج الزجاج الأمامي', to: 'طبة أسفل الزجاج الأمامي' },
+  'windshield-cowl-seal-repair': { from: 'سيل أسفل الزجاج الزجاج الأمامي', to: 'سيل أسفل الزجاج الأمامي' },
+  'bmw-e36-z3-remote-battery-terminal-cover-pl679615': { from: 'غطا طرف البطارية البطارية', to: 'غطا طرف البطارية' },
+  'r53-mini-cooper-blue-clip-dash-panel-clip-pl1878560': { from: 'كلبس كلبس البلاك التابلوه', to: 'كلبس البلاك التابلوه' },
 };
