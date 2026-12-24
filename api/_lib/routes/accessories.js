@@ -25,6 +25,8 @@ import { ACC_SEED } from '../acc-seed.js';
 const KEY_PRODUCTS = 'acc_products';
 const KEY_ORDERS = 'acc_orders';
 const KEY_SETTINGS = 'acc_settings';
+const KEY_SEED_VERSION = 'acc_seed_version';
+const SEED_VERSION = 2; // ١ = أول ١٨٢ قطعة، ٢ = +١١٢ قطعة جديدة بصور حقيقية
 const PROOF_PREFIX = 'accproof:';
 
 // 🏦 الدفع انستاباي بس — بيانات الحساب بتتغيّر من اللوحة (بتتجيب أول مرة من js/config.js)
@@ -60,10 +62,21 @@ const urlOk = (v) => { const t = String(v || '').trim(); return /^https?:\/\//i.
 
 async function loadProducts() {
   const stored = await getKV(KEY_PRODUCTS, null);
-  if (Array.isArray(stored)) return stored;
-  const seed = SEED_PRODUCTS.map((p) => ({ ...p }));
-  await setKV(KEY_PRODUCTS, seed);
-  return seed;
+  if (!Array.isArray(stored)) {
+    const seed = SEED_PRODUCTS.map((p) => ({ ...p }));
+    await setKV(KEY_PRODUCTS, seed);
+    await setKV(KEY_SEED_VERSION, SEED_VERSION);
+    return seed;
+  }
+  // ➕ ترقية البذرة: بتضيف بس القطع الجديدة اللي لسه مش موجودة، ومبتلمسش أي صف موجود
+  const version = Number(await getKV(KEY_SEED_VERSION, 0)) || 0;
+  if (version >= SEED_VERSION) return stored;
+  const have = new Set(stored.map((p) => p && p.id));
+  const added = SEED_PRODUCTS.filter((p) => p && !have.has(p.id)).map((p) => ({ ...p }));
+  const next = added.length ? stored.concat(added) : stored;
+  if (added.length) await setKV(KEY_PRODUCTS, next);
+  await setKV(KEY_SEED_VERSION, SEED_VERSION);
+  return next;
 }
 const loadOrders = async () => (await getKV(KEY_ORDERS, null)) || [];
 const saveOrders = (list) => setKV(KEY_ORDERS, list);
