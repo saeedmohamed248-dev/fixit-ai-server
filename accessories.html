@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>اكسسوارات وكلبس — قطع بديلة لـ BMW و MINI | FixIt</title>
-  <meta name="description" content="اكسسوارات وكلبس BMW و MINI — قطع بديلة لـ BMW و MINI. استلام من فرع مدينة نصر خلال ٤٨ ساعة أو شحن لأي محافظة في ٣ أيام. الدفع انستاباي.">
+  <title>اكسسوارات وكلبس BMW و MINI | FixIt</title>
+  <meta name="description" content="اكسسوارات وكلبس BMW و MINI — استلام من فرع مدينة نصر خلال ٤٨ ساعة أو شحن لأي محافظة في ٣ أيام. الدفع انستاباي.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,12 +35,12 @@
         </div>
         <div class="acc-hero-art">
           <figure>
-            <img src="/assets/acc/steering-gear-input-dust-cover/car-01-location.jpg" alt="القطعة في مكانها على العربية" loading="lazy">
-            <figcaption id="art-1">القطعة في مكانها على العربية</figcaption>
+            <img src="/assets/acc/steering-gear-input-dust-cover/car-01-location.jpg" alt="مكانها على العربية" loading="lazy">
+            <figcaption id="art-1">مكانها على العربية</figcaption>
           </figure>
           <figure>
-            <img src="/assets/acc/steering-gear-input-dust-cover/part-02-part-black.jpg" alt="القطعة البديلة" loading="lazy">
-            <figcaption id="art-2">القطعة البديلة</figcaption>
+            <img src="/assets/acc/steering-gear-input-dust-cover/part-02-part-black.jpg" alt="القطعة" loading="lazy">
+            <figcaption id="art-2">القطعة</figcaption>
           </figure>
         </div>
       </div>
@@ -88,15 +88,15 @@
     renderLayout('acc');
     const L = (ar, en) => (LANG === 'en' ? en : ar);
     const $ = (id) => document.getElementById(id);
-    document.title = L('اكسسوارات وكلبس — قطع بديلة لـ BMW و MINI | FixIt', 'Accessories & clips for BMW and MINI | FixIt');
+    document.title = L('اكسسوارات وكلبس BMW و MINI | FixIt', 'Accessories & clips for BMW and MINI | FixIt');
 
     // نصوص الصفحة (عربي/إنجليزي)
     const T = {
       'hero-title': L('اكسسوارات وكلبس<br><em>BMW و MINI</em> — بالطلب', 'Accessories & clips<br><em>for BMW and MINI</em> — made to order'),
       'hero-cta': L('شوف القطع المتاحة', 'See the parts'),
       'hero-wa': L('مش لاقي قطعتك؟ كلّمنا', 'Cannot find yours? Message us'),
-      'art-1': L('القطعة الأصلية في مكانها', 'The original part, in place'),
-      'art-2': L('القطعة البديلة', 'The replacement part'),
+      'art-1': L('مكانها على العربية', 'In place on the car'),
+      'art-2': L('القطعة', 'The part'),
       's2-t': L('استلام خلال ٤٨ ساعة', 'Ready in 48 hours'),
       's2-d': L('من فرع مدينة نصر (الحي العاشر)', 'Pickup from our Nasr City branch'),
       's3-t': L('أو شحن لكل مصر في ٣ أيام', 'Or delivered anywhere in Egypt in 3 days'),
@@ -108,7 +108,7 @@
       'how-t': L('إزاي بتشتغل؟', 'How it works'),
     };
     Object.entries(T).forEach(([id, v]) => { const el = $(id); if (el) el.innerHTML = v; });
-    $('hero-wa').href = waLink(L('أهلاً، عندي قطعة محتاج بديلها — ممكن أسأل؟', 'Hi, I need a replacement part — can I ask?'));
+    $('hero-wa').href = waLink(L('أهلاً، عندي قطعة محتاجها — ممكن أسأل؟', 'Hi, I need a part — can I ask?'));
 
     const cards = $('cards');
     const money2 = (n) => (LANG === 'en' ? `${Number(n).toLocaleString('en-EG')} EGP` : `${Number(n).toLocaleString('ar-EG')} ج.م`);

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>قطعة بديلة لـ BMW و MINI | FixIt</title>
-  <meta name="description" content="قطعة بديلة لـ BMW و MINI — استلام خلال ٤٨ ساعة من فرع مدينة نصر أو شحن في ٣ أيام. الدفع انستاباي.">
+  <title>قطعة BMW و MINI — اكسسوارات وكلبس | FixIt</title>
+  <meta name="description" content="قطع BMW و MINI — استلام خلال ٤٨ ساعة من فرع مدينة نصر أو شحن في ٣ أيام. الدفع انستاباي.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -67,7 +67,7 @@
 
     function render() {
       if (!P) return;
-      document.title = `${P.name} — قطعة بديلة | FixIt`;
+      document.title = `${P.name} | FixIt`;
       $('bc-name').textContent = P.name;
       const models = (P.chassis || []).map((m) => `<span>${esc(m)}</span>`).join('');
       const yrs = (() => {
@@ -102,19 +102,12 @@
       <div class="acc-layout">
         <div>
           <div class="acc-pair ${(P.imagePrinted && P.imageInPlace) ? '' : 'single'}">
-            ${P.imagePrinted ? shotHtml(P.imagePrinted, L('القطعة البديلة', 'The replacement part'), L('صورة القطعة', 'the part')) : ''}
-            ${P.imageInPlace ? shotHtml(P.imageInPlace, L('القطعة في مكانها على العربية', 'The part fitted on the car'), L('مكان التركيب', 'where it fits')) : ''}
+            ${P.imagePrinted ? shotHtml(P.imagePrinted, L('القطعة', 'The part'), L('صورة القطعة', 'the part')) : ''}
+            ${P.imageInPlace ? shotHtml(P.imageInPlace, L('مكانها على العربية', 'In place on the car'), L('مكان التركيب', 'where it fits')) : ''}
             ${(!P.imagePrinted && !P.imageInPlace) ? `<div class="acc-noimg-box">📦 ${L('مفيش صور للقطعة دي لسه', 'No photos for this part yet')}</div>` : ''}
           </div>
           ${P.fitLocation ? `<div class="acc-fitbar">📍 <b>${L('مكان التركيب', 'Fits at')}:</b> ${esc(P.fitLocation)}</div>` : ''}
           ${P.description ? `<div class="acc-box" style="margin-top:14px;"><h4>📝 ${L('عن القطعة', 'About this part')}</h4><p style="font-size:14.5px;line-height:1.8;">${esc(P.description)}</p></div>` : ''}
-          <div class="acc-box" style="margin-top:12px;">
-            <h4>🔧 ${L('قطعة بديلة — مش أصلية', 'Aftermarket part — not original')}</h4>
-            <ul>
-              <li>• ${L('دي قطعة بديلة، مش قطعة أصلية — بتقوم بنفس الوظيفة وبتركّب في نفس المكان.', 'This is an aftermarket part, not an original one — same job, same fit.')}</li>
-              <li>• ${L('القطعة الأصلية غالباً مش بتتباع لوحدها أو بتستنى شهر من بره — البديل بيوصلك أسرع وبسعر أقل.', 'The original is often sold only with a bigger assembly or takes a month to import — the replacement reaches you faster and costs less.')}</li>
-            </ul>
-          </div>
         </div>
 
         <aside class="acc-buy">

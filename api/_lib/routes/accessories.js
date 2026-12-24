@@ -79,6 +79,27 @@ const publicSettings = (s) => ({
   shipDays: s.shipDays, shippingFee: s.shippingFee, payWindowHours: s.payWindowHours
 });
 
+// ✂️ نصوص العميل: مفيش كلام عن «بديل» ولا مقارنة بالأصلي — القطعة بتتكلم عن نفسها
+function plainCopy(str) {
+  let t = String(str == null ? '' : str);
+  if (!t) return '';
+  const alt = /بديل|بدائل/;
+  const orig = /أصلي|أصلية|للأصلي|للأصلية/;
+  t = t.split(/(?<=[،,؛;.!؟\n])\s*/).filter((part) => !orig.test(part) && !(alt.test(part) && orig.test(part))).join(' ');
+  t = t.replace(/(^|\s)(بديلة|بديل|بدائل)(?=[\s،,.;!؟:]|$)/g, ' ');
+  t = t.replace(/\s{2,}/g, ' ').replace(/\s+([،,.!؟:])/g, '$1').replace(/^[\s،,.!؟:-]+/, '').replace(/[،,؛]\s*$/, '').trim();
+  return t;
+}
+// نسخة العميل من المنتج: نفس البيانات بالظبط، بس من غير نص بيقارن بالأصلي
+function publicProduct(p) {
+  const out = { ...p };
+  out.name = plainCopy(p.name) || p.name;
+  out.description = plainCopy(p.description);
+  out.fitLocation = plainCopy(p.fitLocation);
+  delete out.condition;
+  return out;
+}
+
 function cleanProduct(b, before = {}) {
   // 🔢 أكواد الشاسيه: مصفوفة أو نص مفصول بفاصلة (بندعم models القديم كمان)
   const rawChassis = Array.isArray(b.chassis) ? b.chassis : String(b.chassis != null ? b.chassis : (b.models != null ? b.models : '')).split(/[,،]/);
@@ -136,14 +157,15 @@ export default async function handler(req, res) {
         const p = products.find((x) => x.id === req.query.id);
         if (!p || (!p.active && !admin(req))) return res.status(404).json({ error: 'المنتج غير موجود' });
         const s = await loadSettings();
-        return res.status(200).json({ product: p, settings: publicSettings(s) });
+        return res.status(200).json({ product: admin(req) ? p : publicProduct(p), settings: publicSettings(s) });
       }
       const isAdmin = admin(req);
       if (req.query.all && !isAdmin) return res.status(401).json({ error: 'للمالك بس' });
       const list = (req.query.all ? products : products.filter((p) => p.active !== false))
         .slice().sort((a, b) => (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name)));
       const s = await loadSettings();
-      return res.status(200).json({ products: list, settings: publicSettings(s), count: list.length });
+      const pub = isAdmin ? list : list.map(publicProduct);
+      return res.status(200).json({ products: pub, settings: publicSettings(s), count: pub.length });
     }
 
     if (!action && req.method === 'POST') {
