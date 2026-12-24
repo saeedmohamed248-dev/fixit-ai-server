@@ -116,7 +116,8 @@
       const specRows = [
         [L('الماركة', 'Make'), P.carMake || ''],
         [L('الموديل', 'Model'), modelTxt, 'bdi'],
-        [L('كود الشاسيه', 'Chassis'), `\u200e${(P.chassis || []).join(' · ')}\u200e`],
+        // أكواد الشاسيه بتظهر بس لو موجودة فعلاً — مفيش صف فاضي ولا شرطة
+        ...((P.chassis || []).length ? [[L('كود الشاسيه', 'Chassis'), `\u200e${P.chassis.join(' · ')}\u200e`]] : []),
         [L('سنوات الصنع', 'Years'), yrs],
         [L('مكان التركيب', 'Fits at'), fitLong ? '' : (P.fitLocation || '')],
         [L('المقاس (مم)', 'Size (mm)'), sizeTxt],
