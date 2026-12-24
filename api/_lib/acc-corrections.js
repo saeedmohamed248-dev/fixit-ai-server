@@ -136,7 +136,7 @@ export const ACC_CORRECTIONS = {
   'hifi-amplifier-mount': {"name": "قاعدة تثبيت أمبليفاير HiFi", "fitLocation": "الشنطة - قاعدة تثبيت الأمبليفاير على جنب الشنطة"},
   'hinged-hazard-triangle-bracket': {"name": "كتيفة حاملة مثلث الخطر", "fitLocation": "باب الشنطة - حاملة مثلث الخطر"},
   'hormann-garage-remote-cup-insert': {"name": "حشوة ريموت الجراج في الكوبايات"},
-  'ignition-lock-trim-ring': {"name": "حلقة الكونتاكت", "fitLocation": "عمود الدريكسيون - الحلقة اللي حوالين فتحة الكونتاكت"},
+  'ignition-lock-trim-ring': {"name": "حلقة الكونتاكت", "fitLocation": "عمود الدريكسيون - الحلقة اللي حوالين فتحة الكونتاكت", "sourceUrl": "https://www.printables.com/model/508316", "imagePrinted": "/assets/acc/ignition-lock-trim-ring/ignition-lock-trim-ring.jpg", "imageInPlace": "/assets/acc/ignition-lock-trim-ring/ignition-lock-trim-ring-2.jpg"},
   'interior-door-handle-trim-bezel': {"fitLocation": "الباب - الإطار اللي حوالين إيد فتح الباب من جوه"},
   'interior-door-trim-attachment-clip': {"fitLocation": "الباب - كلبس تثبيت فرش الباب من جوه"},
   'jump-start-terminal-cover-for-mini-cooper-s-r53-pl484477': {"name": "غطا طرف البطارية (نقطة الكوبل)", "fitLocation": "حوض الموتور - غطا طرف البطارية (نقطة الكوبل)", "yearFrom": 2001, "yearTo": 2006},

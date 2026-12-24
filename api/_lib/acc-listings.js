@@ -3122,7 +3122,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "The ignition lock trim ring for a BMW E30, for part number 32311162057. The plastic ring around the ignition switch cracks or falls off, and this fits in its place and closes the gap around the key.",
     fitAr: "عمود الدريكسيون - الحلقة اللي حوالين فتحة الكونتاكت (OEM 32 31 1 162 057)",
     fitEn: "The steering column: the ring around the ignition lock (OEM 32 31 1 162 057)",
-    gallery: ["/assets/acc/ignition-lock-trim-ring/ignition-lock-trim-ring.jpg", "/assets/acc/ignition-lock-trim-ring/01.jpg"],
+    gallery: ["/assets/acc/ignition-lock-trim-ring/ignition-lock-trim-ring.jpg", "/assets/acc/ignition-lock-trim-ring/ignition-lock-trim-ring-2.jpg"],
   },
   'instrument-cluster-voltmeter-housing-and-bezel': {
     descriptionAr: "بيت وإطار عدّاد فولت صغير لتابلوه BMW E30. بيركب في المكان الفاضي اللي كانت فيه لمبة الـCHECK في تابلوه العدادات، وبيشيل شاشة فولت ٠.٥ بوصة، فتشوف فولت البطارية قدامك بدل ما المكان يفضل فاضي. الإطار بيغطي حواف الشاشة ويخلي شكل التابلوه نضيف.",
