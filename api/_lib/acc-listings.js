@@ -184,11 +184,25 @@ export const ACC_LISTINGS = {
     fitEn: "The engine bay: the grommet where the accelerator cable's barbed end enters the throttle housing",
     gallery: ["/assets/acc/bmw-e30-e28-e24-grommet-accelerator-cable-to-throt-pl1873829/part-01.jpg", "/assets/acc/bmw-e30-e28-e24-grommet-accelerator-cable-to-throt-pl1873829/02.jpg"],
   },
+  'bmw-e30-e28-wiper-arm-bushing-pl508324': {
+    descriptionAr: "جلبة قاعدة ذراع المساحة في BMW E30 وE28، بتركب مكان الأصلية بنفس المقاسات.",
+    descriptionEn: "The wiper arm bushing for a BMW E30 and E28, fitting the original place at the original size.",
+    fitAr: "الكبوت - قاعدة ذراع المساحة",
+    fitEn: "The scuttle: the wiper arm base",
+    gallery: [],
+  },
   'bmw-e30-front-bumper-plate-hole-cover-pl1744894': {
     descriptionAr: "غطا بيقفل خروم لوحة النمر في الإكصدام الأمامي لـ BMW E30 الموديلات الأخيرة. الخروم بتفضل مكشوفة لما تشيل اللوحة أو تغير الإكصدام، والغطا ده بيركب مكانها.",
     descriptionEn: "A plug that closes the number plate holes in the front bumper of a late model BMW E30. The holes are left open when the plate comes off or the bumper is changed; this fills them.",
     fitAr: "الإكصدام الأمامي - الغطا اللي بيقفل خروم لوحة النمر (E30 الموديلات الأخيرة)",
     fitEn: "The front bumper: the plugs that close the number plate holes on a late E30",
+    gallery: [],
+  },
+  'bmw-e30-rear-sun-shade-hook-pl556021': {
+    descriptionAr: "كلابة ستارة الشمس الخلفية (الناحية الشمال) في BMW E30، بتركب في مكان الكلابة الأصلية.",
+    descriptionEn: "The rear sun shade hook (left side) for a BMW E30, fitting the original hook position.",
+    fitAr: "الشباك الخلفي - ستارة الشمس",
+    fitEn: "The rear window: the sun shade",
     gallery: [],
   },
   'bmw-e30-seitenspiegel-abdeckung-innen-cover-side-m-pl1673292': {
@@ -197,6 +211,13 @@ export const ACC_LISTINGS = {
     fitAr: "الباب - الغطا الداخلي عند قاعدة المراية الجانبية",
     fitEn: "The door: the inner cover at the base of the side mirror",
     gallery: ["/assets/acc/bmw-e30-seitenspiegel-abdeckung-innen-cover-side-m-pl1673292/part-01.jpg", "/assets/acc/bmw-e30-seitenspiegel-abdeckung-innen-cover-side-m-pl1673292/02.jpg"],
+  },
+  'bmw-e30-wheel-wrench-holder-clip-pl508310': {
+    descriptionAr: "كلبس بيمسك مفتاح العجل في الشنطة في BMW E30، بيركب في الخرم الأصلي وبيمسك المفتاح الأصلي كمان.",
+    descriptionEn: "The clip that holds the wheel wrench in the boot of a BMW E30, fitting the original hole and holding the original wrench.",
+    fitAr: "الشنطة - حامل مفتاح العجل",
+    fitEn: "The boot: the wheel wrench holder",
+    gallery: [],
   },
   'bmw-e34-breadbox-handle-pl1834573': {
     descriptionAr: "إيد فتح الدرج (breadbox) في BMW E34، الدرج اللي بياخد مكان الكرسي الأوسط ويحوّل العربية لـ4 كراسي. الإيد الأصلية بتتكسر؛ دي معمولة على شكلها، وخروم المسامير أصغر شوية عشان تصنفرها على مقاسك.",
@@ -211,6 +232,20 @@ export const ACC_LISTINGS = {
     fitAr: "فرش الباب - مكان الكليبس اللي بيمسك فرش الباب في الباب",
     fitEn: "The door: the clip point that holds the door card to the door",
     gallery: ["/assets/acc/bmw-e36-door-panel-clip-holder-pl686860/part-01.jpg", "/assets/acc/bmw-e36-door-panel-clip-holder-pl686860/03.jpg", "/assets/acc/bmw-e36-door-panel-clip-holder-pl686860/02.jpg"],
+  },
+  'bmw-e36-engine-cover-bolt-caps-pl112759': {
+    descriptionAr: "أربع طبات بتركب على صواميل ومسامير غطا الموتور في BMW E36 بعد ما الغطا اللي على قطعتين يتركب، وبتقفل الفتحات زي الأصلية.",
+    descriptionEn: "Four caps for the nuts and bolts of the two-piece engine cover on a BMW E36, closing the openings the way the originals do.",
+    fitAr: "الموتور - غطا الموتور",
+    fitEn: "The engine: the engine cover",
+    gallery: [],
+  },
+  'bmw-e36-window-motor-brush-clip-holder-pl1220522': {
+    descriptionAr: "حامل بيمسك فرش موتور الزجاج في BMW E36. لو الموتور بقى بيقطع أو الزجاج واقف، الحامل ده بيرجّع الفرش مكانه.",
+    descriptionEn: "The holder that keeps the brushes in the window motor of a BMW E36; when the motor starts cutting out or the glass stops, this puts the brushes back.",
+    fitAr: "الباب - موتور الزجاج",
+    fitEn: "The door: the window motor",
+    gallery: ["/assets/acc/bmw-e36-window-motor-brush-clip-holder-pl1220522/part-01.jpg", "/assets/acc/bmw-e36-window-motor-brush-clip-holder-pl1220522/car-01.jpg"],
   },
   'bmw-e36-z3-remote-battery-terminal-cover-pl679615': {
     descriptionAr: "غطا طرف البطارية البعيد في BMW E36 وZ3، اللي في الحوض. الغطا الأصلي بيتكسر أو يضيع والطرف يبقى مكشوف، والغطا ده بتركب عليه ويغطيه.",
@@ -233,6 +268,13 @@ export const ACC_LISTINGS = {
     fitEn: "A clip for the pneumatic hose on an E39; the source does not name the exact position",
     gallery: [],
   },
+  'bmw-e46-compact-speaker-cover-pl948930': {
+    descriptionAr: "غطا سماعة الباب لـ BMW E46 كومباكت، بيركب مكان الغطا الأصلي بنفس المقاسات.",
+    descriptionEn: "The door speaker cover for a BMW E46 Compact, fitting the original cover position at the original size.",
+    fitAr: "الباب - غطا السماعة",
+    fitEn: "The door: the speaker cover",
+    gallery: ["/assets/acc/bmw-e46-compact-speaker-cover-pl948930/part-01.jpg", "/assets/acc/bmw-e46-compact-speaker-cover-pl948930/car-01.jpg"],
+  },
   'bmw-e46-compact-trunk-floor-cover-7008562-pl873816': {
     descriptionAr: "غطا أرضية شنطة BMW E46 كومباكت، متوفر نسختين: سادة أو بشعار M. الغطا الأصلي بيتكسر أو يضيع وفتحة الأرضية تبقى مكشوفة، والغطا ده بيركب مكانه.",
     descriptionEn: "A boot floor cover for the BMW E46 Compact, in a plain version or one with the M logo. The original cover breaks or goes missing and leaves the floor opening exposed; this drops in its place.",
@@ -247,11 +289,25 @@ export const ACC_LISTINGS = {
     fitEn: "Under the dash: the footwell light bracket above the driver's and passenger's feet",
     gallery: [],
   },
+  'bmw-e46-front-bumper-tow-hook-cover-pl837548': {
+    descriptionAr: "غطا فتحة القطر في الأكصدام الأمامي لـ BMW E46 الفيس ليفت، بيركب في مكانه بنفس المقاسات.",
+    descriptionEn: "The tow hook cover for the front bumper of a facelift BMW E46, fitting the original opening at the original size.",
+    fitAr: "الأكصدام الأمامي - غطا فتحة القطر (فيس ليفت)",
+    fitEn: "The front bumper: the tow hook cover (facelift)",
+    gallery: ["/assets/acc/bmw-e46-front-bumper-tow-hook-cover-pl837548/part-01.jpg", "/assets/acc/bmw-e46-front-bumper-tow-hook-cover-pl837548/car-01.jpg"],
+  },
   'bmw-e46-interior-trim-clip-pl1933520': {
     descriptionAr: "كليبس لكليبسات التريم الداخلي في BMW E46 اللي دايمًا بتتكسر. المصدر مش محدد أنهي تريم بالظبط.",
     descriptionEn: "A replacement for the E46 interior trim clips that always break. The source does not say which panel it belongs to.",
     fitAr: "تريم الكابينة الداخلي - كليبس للكليبسات اللي بتتكسر",
     fitEn: "The interior trim: a clip to replace the ones that always break",
+    gallery: [],
+  },
+  'bmw-e46-isofix-cover-back-seat-pl458851': {
+    descriptionAr: "غطا فتحة الإيزوفيكس في الكنبة الخلفية لـ BMW E46، بمغناطيس بيمسك الغطا في مكانه ويفتح بسهولة.",
+    descriptionEn: "The isofix opening cover for the back seat of a BMW E46, held in place by a magnet and easy to lift out.",
+    fitAr: "الكنبة الخلفية - فتحة الإيزوفيكس",
+    fitEn: "The back seat: the isofix opening",
     gallery: [],
   },
   'bmw-e46-park-distance-sensor-pdc-cover-for-trailer-pl546505': {
@@ -267,6 +323,20 @@ export const ACC_LISTINGS = {
     fitAr: "القايم الخلفي (C-pillar) - كليبسات شريط تصريف المية",
     fitEn: "The C-pillar: the clips for the exterior rain drip molding",
     gallery: [],
+  },
+  'bmw-e46-sun-visor-clip-pl558285': {
+    descriptionAr: "كلبس شمسية السقف في BMW E46، بيمسك ذراع الشمسية في مكانه. الكلبس الأصلي بيتكسر مع الوقت، والقطعة دي بتمسك الذراع تاني.",
+    descriptionEn: "Roof sun visor clip for a BMW E46; it holds the visor arm in place once the original clip has broken.",
+    fitAr: "السقف - كلبس ذراع الشمسية",
+    fitEn: "The roof: the sun visor arm clip",
+    gallery: [],
+  },
+  'bmw-e46-sunroof-rail-clip-pl934698': {
+    descriptionAr: "كلبس بيمسك سكة فتحة السقف في BMW E46. لو السكة بقت سايبة والفتحة مش بتقفل صح، الكلبس ده بيرجّعها تمسك.",
+    descriptionEn: "The clip that holds the sunroof rail in a BMW E46; when the rail comes loose and the roof stops closing properly, this puts it back.",
+    fitAr: "السقف - سكة فتحة السقف",
+    fitEn: "The roof: the sunroof rail",
+    gallery: ["/assets/acc/bmw-e46-sunroof-rail-clip-pl934698/part-01.jpg", "/assets/acc/bmw-e46-sunroof-rail-clip-pl934698/car-01.jpg"],
   },
   'bmw-e46-tailgate-handle-reinforcement-pieces-pl1746468': {
     descriptionAr: "إنسيرتات بتتركب جوه إيد فتح باب الشنطة في BMW E46 لتقويتها وإصلاحها. المصمم جرّبها على سيدان بإيد جديدة برضه اتكسرت بعد سنين؛ الإنسيرتات بتمنع التكرار.",
@@ -345,6 +415,13 @@ export const ACC_LISTINGS = {
     fitEn: "The gearbox: the bushings in the shift lever carrier",
     gallery: [],
   },
+  'bmw-glove-box-damper-pin-pl908880': {
+    descriptionAr: "بنسة مخمد درج التابلوه، بتركب في مكانها الأصلي وبتناسب موديلات BMW كتير من E21 لحد E60.",
+    descriptionEn: "The glove box damper pin, fitting the original place and shared across many BMW models from E21 to E60.",
+    fitAr: "التابلوه - درج التابلوه",
+    fitEn: "The dash: the glove box",
+    gallery: [],
+  },
   'bmw-hood-release-handle-e46': {
     descriptionAr: "إيد فتح الكابوت في BMW E46. الإيد الأصلية بتتكسر بسرعة، والإيد دي أتخن وأقوى من الأصلية وبتركب في نفس المكان في الفبرة تحت التابلوه.",
     descriptionEn: "The hood release handle for a BMW E46. The original snaps easily; this one is thicker and stronger and fits the same spot in the trim under the dash.",
@@ -414,6 +491,13 @@ export const ACC_LISTINGS = {
     fitAr: "حوض الموتور - كليبس تثبيت الخراطيم والمواسير",
     fitEn: "The engine bay: the clip that holds a hose or pipe",
     gallery: ["/assets/acc/bmw-pipe-hose-holder-bracket-clip-pl1208703/03.jpg", "/assets/acc/bmw-pipe-hose-holder-bracket-clip-pl1208703/part-01.jpg"],
+  },
+  'bmw-positive-terminal-base-cover-e46-e83-pl193796': {
+    descriptionAr: "غطا قاعدة الطرف الموجب للبطارية في BMW E46 (مش M3) وX3 E83، بيركب في مكانه فوق الطرف.",
+    descriptionEn: "The cover for the battery positive terminal base on a BMW E46 (not M3) and X3 E83, fitting over the terminal in the original place.",
+    fitAr: "الكبوت - قاعدة الطرف الموجب للبطارية",
+    fitEn: "The engine bay: the battery positive terminal base",
+    gallery: [],
   },
   'bmw-reverse-radio-side-cover-pair': {
     descriptionAr: "غطا جانبي لكاسيت BMW الأصلي (Reverse / Bavaria / Business) في E30 وE36 وE34 وE32، بيركب مكان القطعة رقم ٦٥١٢٦٩٠٧٨٢٣. الغطا الأصلي بيتكسر أو يضيع، والقطعة دي بتركب على جنب الكاسيت وتقفله. محتاجة صنفرة خفيفة قبل الدهان.",
