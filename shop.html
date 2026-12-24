@@ -254,12 +254,27 @@
         if (accs.length) {
           // لقينا اكسسوار بيطابق البحث بالظبط → مفيش داعي نقول «أقرب نتايج»
           lastResults = lastResults.map((x) => (x._near ? { ...x, _near: false } : x)).concat(accs);
-          // 🆕 الأحدث (الافتراضي وكمان اختيار «الأحدث»): ترتيب حقيقي بالتاريخ على الكتالوجين.
-          //    القطع اللي معندهاش تاريخ خالص بتفضل بعد اللي ليها تاريخ، وبترتيبها الأصلي.
+          // 🧩 الترتيب:
+          //    • الافتراضي: القطع بترتيبها الحالي والاكسسوارات بتتوزّع بينها بتواريخها الحقيقية —
+          //      مفيش تواريخ مزيفة للقطع اللي معندهاش تاريخ.
+          //    • «الأحدث» (اختيار العميل): ترتيب تاريخ صريح على الكتالوجين.
           const sv0 = document.getElementById('f-sort').value;
-          if (sv0 === '' || sv0 === 'newest') {
-            const key = (x) => { const t = Date.parse(x.createdAt || ''); return Number.isFinite(t) ? t : -1; };
-            lastResults = [...lastResults].sort((a, b) => key(b) - key(a));
+          const tsKey = (x) => { const t = Date.parse(x.createdAt || ''); return Number.isFinite(t) ? t : -1; };
+          if (sv0 === 'newest') {
+            lastResults = [...lastResults].sort((a, b) => tsKey(b) - tsKey(a));
+          } else if (sv0 === '') {
+            const partsOnly = lastResults.filter((x) => !(x && x.kind === 'accessory'));
+            const accsOnly = lastResults.filter((x) => x && x.kind === 'accessory').sort((a, b) => tsKey(b) - tsKey(a));
+            if (accsOnly.length && partsOnly.length) {
+              const step = Math.max(1, Math.floor(partsOnly.length / accsOnly.length));
+              const mixed = []; let ai = 0;
+              partsOnly.forEach((x, i) => {
+                mixed.push(x);
+                if ((i + 1) % step === 0 && ai < accsOnly.length) mixed.push(accsOnly[ai++]);
+              });
+              while (ai < accsOnly.length) mixed.push(accsOnly[ai++]);
+              lastResults = mixed;
+            }
           }
         }
         if (document.getElementById('f-sort').value === 'newest') lastResults = [...lastResults].sort(byNewest);
