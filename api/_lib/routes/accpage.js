@@ -5,15 +5,7 @@
 // بتحقن البيانات في نفس accessory.html / accessories.html فالتصميم والطلب زي ما هم.
 import { publicAccessories, publicAccSettings } from './accessories.js';
 import { CARS } from './car.js';
-import { SITE_ORIGIN, selfOrigin, esc, abs, page, sendHtml, notFound, ASSET_V } from '../page.js';
-
-const tpl = {};
-async function template(req, file) {
-  if (tpl[file]) return tpl[file];
-  const r = await fetch(`${selfOrigin(req)}/${file}`);
-  if (!r.ok) throw new Error('template ' + r.status);
-  return (tpl[file] = await r.text());
-}
+import { SITE_ORIGIN, htmlTemplate, esc, abs, page, sendHtml, notFound, ASSET_V } from '../page.js';
 
 export const accGallery = (p) => [...new Set([...(p.gallery || []), p.imagePrinted, p.imageInPlace].filter(Boolean))];
 const isCode = (c) => /^[A-Z]\d{1,2}$/.test(String(c).toUpperCase());
@@ -83,7 +75,7 @@ async function onePage(req, res, id) {
         <aside class="acc-buy"><h1>${esc(p.name)}</h1><div class="acc-carline"><bdi>${esc([make, p.modelAr || p.carModel].filter(Boolean).join(' · '))}</bdi></div>
         ${fit ? `<p>${esc(fit)}</p>` : ''}${p.oem ? `<p>OEM: <b dir="ltr">${esc(p.oem)}</b></p>` : ''}<p class="acc-longdesc">${esc(shortDesc(p))}</p><div class="price-row"><b>${priceOf(p)}</b></div></aside></div>`;
   const rel = related.length ? `<section class="section" style="padding-bottom:0"><div class="section-head"><h2>${first ? `اكسسوارات تانية لـ ${make} ${first}` : 'قطع تانية ممكن تعجبك'}</h2><a href="${modelPath || '/accessories'}">عرض الكل ←</a></div><div class="acc-grid">${related.map(card).join('')}</div></section>` : '';
-  let html = inject(await template(req, 'accessory.html'), head({ title, desc, path, image: gal[0], ld, type: Number(p.price) > 0 ? 'product' : 'website' }));
+  let html = inject(await htmlTemplate(req, 'accessory.html', 'id="acc-view"'), head({ title, desc, path, image: gal[0], ld, type: Number(p.price) > 0 ? 'product' : 'website' }));
   html = html.replace(/<div id="acc-view">[\s\S]*?<\/div><\/div>/, () => `<div id="acc-view">${body}</div>\n      ${rel}`)
     .replace(/ ← <span id="bc-name">[^<]*<\/span>/, () => `${first ? ` ← <a href="${modelPath}">${make} ${esc(first)}</a>` : ''} ← <span id="bc-name">${esc(p.name)}</span>`);
   return sendHtml(res, html);
@@ -115,7 +107,7 @@ async function indexPage(req, res) {
   const title = 'اكسسوارات وكلبس BMW و MINI في مصر | FixIt';
   const desc = `${all.length} قطعة اكسسوارات وكلبس لعربيات BMW وميني كوبر: ${models.slice(0, 6).map((m) => m[1]).join(' و')} وغيرهم — استلام من فرع مدينة نصر خلال ٤٨ ساعة أو شحن لأي محافظة في ٣ أيام.`;
   const links = `<section class="section car-others" style="padding-top:0"><div class="container"><h2>اكسسوارات حسب موديل عربيتك</h2><div>${models.map(([b, c, n]) => `<a href="/accessories/${b.toLowerCase()}/${c.toLowerCase()}">${b} ${c} <b>${n}</b></a>`).join(' ')}</div></div></section>`;
-  let html = inject(await template(req, 'accessories.html'), head({ title, desc, path: '/accessories', image: all[0] && accGallery(all[0])[0], ld: [crumbLd([['الرئيسية', '/'], ['اكسسوارات وكلبس', '/accessories']]), listLd(title, '/accessories', all)] }));
+  let html = inject(await htmlTemplate(req, 'accessories.html', 'id="cards"'), head({ title, desc, path: '/accessories', image: all[0] && accGallery(all[0])[0], ld: [crumbLd([['الرئيسية', '/'], ['اكسسوارات وكلبس', '/accessories']]), listLd(title, '/accessories', all)] }));
   html = html.replace(/(<div class="acc-grid" id="cards">)[\s\S]*?<\/div><\/div>/, (_, open) => `${open}${all.slice(0, 24).map(card).join('')}</div>`)
     .replace('</main>', () => links + '\n  </main>');
   return sendHtml(res, html);

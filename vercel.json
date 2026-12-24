@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/*.js": {
+      "includeFiles": "{product,accessory,accessories}.html"
+    }
+  },
   "redirects": [
     {
       "source": "/product/:id",

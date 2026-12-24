@@ -1,4 +1,6 @@
 // 🧱 قالب مشترك لصفحات الـ SEO المولّدة من السيرفر (رقم قطعة، موديل+قسم، مقالات)
+import { readFile } from 'fs/promises';
+import { join } from 'path';
 import { fixMediaUrl } from './routes/sync.js';
 
 // 🌐 العنوان الرسمي الوحيد للموقع. الدومين من غير www بيحوّل 308 لـ www، فأي canonical أو سايت ماب
@@ -6,6 +8,17 @@ import { fixMediaUrl } from './routes/sync.js';
 export const SITE_ORIGIN = 'https://www.fixitauto.parts';
 // عنوان السيرفر نفسه (لقراءة قوالب الـ HTML) — مختلف في الـ preview والتشغيل المحلي
 export const selfOrigin = (req) => process.env.SELF_ORIGIN || 'https://' + ((req.headers && req.headers.host) || 'www.fixitauto.parts');
+// 📄 قالب HTML من ملفات السيرفر نفسها (متضافة في vercel.json ← includeFiles).
+// قبل كده كان بيتجاب بـ fetch من الموقع — ولو الطلب جه على رابط Vercel محمي كان بيخزّن صفحة تسجيل الدخول بدل القالب!
+const tplCache = {};
+export async function htmlTemplate(req, file, marker) {
+  if (tplCache[file]) return tplCache[file];
+  let html = '';
+  try { html = await readFile(join(process.cwd(), file), 'utf8'); } catch {}
+  if (!html.includes(marker)) { const r = await fetch(`${selfOrigin(req)}/${file}`, { redirect: 'manual' }); html = r.ok ? await r.text() : ''; }
+  if (!html.includes(marker)) throw new Error('template ' + file);
+  return (tplCache[file] = html);
+}
 export const ASSET_V = 'v=202612241902';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

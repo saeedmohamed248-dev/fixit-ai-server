@@ -5,17 +5,7 @@ import { getProducts, getSettings } from '../db.js';
 import { productBrand, carCodes, productCategory } from '../util.js';
 import { flashConfig, flashLive, withFlash } from '../flash.js';
 import { fixMediaUrl } from './sync.js';
-import { SITE_ORIGIN, selfOrigin, esc, sized, notFound } from '../page.js';
-
-let tplCache = null;
-
-async function template(req) {
-  if (tplCache) return tplCache;
-  const r = await fetch(selfOrigin(req) + '/product.html');
-  if (!r.ok) throw new Error('template ' + r.status);
-  tplCache = await r.text();
-  return tplCache;
-}
+import { SITE_ORIGIN, htmlTemplate, esc, sized, notFound } from '../page.js';
 
 export default async function handler(req, res) {
   try {
@@ -102,7 +92,7 @@ export default async function handler(req, res) {
             ${fits.length ? `<tr><td>${L.fits}</td><td>${fits.map((c) => `<a class="model-chip" href="/${brand.toLowerCase()}/${c.toLowerCase()}">${brand} ${c}</a>`).join(' ')}</td></tr>` : ''}
           </table></div></div>`;
 
-    let html = await template(req);
+    let html = await htmlTemplate(req, 'product.html', 'id="product-container"');
     html = html.replace(/<meta name="description"[^>]*>\s*/, "").replace(/<title>[\s\S]*?<\/title>/, head)
       .replace('<html lang="ar" dir="rtl">', en ? '<html lang="en" dir="ltr">' : '<html lang="ar" dir="rtl">')
       .replace(/(<div class="container" id="product-container">)[\s\S]*?(<\/div>)/, `$1${body}$2`);
