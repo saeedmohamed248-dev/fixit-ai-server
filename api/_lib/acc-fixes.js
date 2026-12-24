@@ -845,4 +845,10 @@ export const ACC_FIXES = {
   'mini-r57-bezel-clip': {"carMake": "MINI", "chassis": ["R57"], "fitLocation": "إطار العداد"},
   'mini-r57-headliner-hook': {"carMake": "MINI", "chassis": ["R57"], "fitLocation": "فرش السقف"},
   'mini-headlight-attachment-mount': {"carMake": "MINI", "fitLocation": "الفانوس"},
+  'bmw-samsung-qi-phone-holder': {"carMake": "BMW", "fitLocation": "الكنسول الوسطاني"},
+  'bmw-tablet-gps-dock': {"carMake": "BMW", "fitLocation": "التابلوه"},
+  'bmw-vent-phone-mount': {"carMake": "BMW", "fitLocation": "فتحة التكييف"},
+  'bmw-display-key-stand': {"carMake": "BMW", "fitLocation": "الصالون"},
+  'bmw-phone-car-mount': {"carMake": "BMW", "fitLocation": "التابلوه"},
+  'bmw-i3-magsafe-mount': {"carMake": "BMW", "carModel": "i3", "chassis": ["I01"], "fitLocation": "الكسوة الداخلية"},
 };
