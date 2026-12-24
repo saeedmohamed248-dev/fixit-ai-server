@@ -61,7 +61,7 @@
     function shotHtml(src, title, sub) {
       return `<figure class="acc-shot">
         <img src="${esc(src)}" alt="${esc(title)}" loading="lazy">
-        <figcaption>${title} <small>${sub}</small></figcaption>
+        <figcaption>${title}${sub ? ` <small>${sub}</small>` : ''}</figcaption>
       </figure>`;
     }
 
@@ -121,8 +121,8 @@
       <div class="acc-layout">
         <div>
           ${G.length > 1 ? galleryHtml : `<div class="acc-pair ${(P.imagePrinted && P.imageInPlace && P.imagePrinted !== P.imageInPlace) ? '' : 'single'}">
-            ${P.imagePrinted && P.imagePrinted !== P.imageInPlace ? shotHtml(P.imagePrinted, L('القطعة', 'The part'), L('صورة القطعة', 'the part')) : ''}
-            ${P.imageInPlace ? shotHtml(P.imageInPlace, L('مكانها على العربية', 'In place on the car'), L('مكان التركيب', 'where it fits')) : ''}
+            ${P.imagePrinted && P.imagePrinted !== P.imageInPlace ? shotHtml(P.imagePrinted, L('القطعة', 'The part'), '') : ''}
+            ${P.imageInPlace ? shotHtml(P.imageInPlace, L('مكانها على العربية', 'In place on the car'), '') : ''}
             ${(!P.imagePrinted && !P.imageInPlace) ? `<div class="acc-noimg-box">📦 ${L('مفيش صور للقطعة دي لسه', 'No photos for this part yet')}</div>` : ''}
           </div>`}
           ${(fitLong || P.fitLocation) ? `<div class="acc-fitbar">📍 <b>${L('مكان التركيب', 'Fits at')}:</b> ${esc(fitLong || P.fitLocation)}</div>` : ''}
