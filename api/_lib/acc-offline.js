@@ -57,7 +57,7 @@ export const ACC_OFFLINE = {
     'e12-e21-e30-dome-light-switch-knob': { image: '/assets/acc/e12-e21-e30-dome-light-switch-knob/part-01.jpg', solo: true },
     'e21-320i-window-crank-retaining-clip': { reason: 'bad-image' },
     'e21-e28-e30-door-lock-knob': { image: '/assets/acc/e21-e28-e30-door-lock-knob/part-01.jpg' },
-    'e21-e28-e30-door-lock-knob-sleeve': { reason: 'bad-image' },
+    'e21-e28-e30-door-lock-knob-sleeve': { solo: true, image: '/assets/acc/e21-e28-e30-door-lock-knob-sleeve/part-01.jpg' },
     'e24-headlamp-cleaning-system-clamp': { image: '/assets/acc/e24-headlamp-cleaning-system-clamp/part-01.jpg' },
     'e28-518i-m10-throttle-linkage-nipple': { image: '/assets/acc/e28-518i-m10-throttle-linkage-nipple/part-01.jpg' },
     'e28-e30-e34-rear-sunshade-roof-hook': { carImage: '/assets/acc/e28-e30-e34-rear-sunshade-roof-hook/car-01-location.jpg' },

@@ -644,14 +644,14 @@ export const ACC_LISTINGS = {
     descriptionEn: "The door lock knob on a BMW E21, E28 and E30, for part numbers 51411911964 and 51211852140. The original cracks or wears smooth; this fits over the lock rod and sits like the factory part.",
     fitAr: "الباب - بنسة كالون الباب (OEM 51 41 1 911 964 / 51 21 1 852 140)",
     fitEn: "The door: the lock knob (OEM 51 41 1 911 964 / 51 21 1 852 140)",
-    gallery: [],
+    gallery: ["/assets/acc/e21-e28-e30-door-lock-knob-sleeve/part-01.jpg", "/assets/acc/e21-e28-e30-door-lock-knob-sleeve/e21-e28-e30-door-lock-knob-sleeve.jpg"],
   },
   'e21-recaro-seat-upper-outer-cover': {
     descriptionAr: "غطا كرسي Recaro في BMW E21، القطعة البلاستيك اللي على جنب الكرسي من فوق. الأصلية بتتكسر مع الوقت، ودي بتركب مكانها، وبتبقى راكب ومظبوط على الجنبين لأنك بتعكس الملف للكرسي التاني.",
     descriptionEn: "The plastic cover on the upper outer side of a Recaro seat in a BMW E21. The original cracks with age; this replaces it in the same place, and mirroring the model gives the other side of the car.",
     fitAr: "الكرسي - الغطا البلاستيك العلوي الخارجي على جنب كرسي Recaro",
     fitEn: "The seat: the upper outer plastic cover on the side of a Recaro seat",
-    gallery: ["/assets/acc/e21-recaro-seat-upper-outer-cover/03.jpg", "/assets/acc/e21-recaro-seat-upper-outer-cover/02.jpg"],
+    gallery: ["/assets/acc/e21-recaro-seat-upper-outer-cover/03.jpg", "/assets/acc/e21-recaro-seat-upper-outer-cover/e21-recaro-seat-upper-outer-cover.jpg"],
   },
   'e24-headlamp-cleaning-system-clamp': {
     descriptionAr: "قفيز نظام غسيل الفوانيس في BMW E24. القفيز الأصلي مش موجود تاني، وده بيمسك خرطوم الغسيل في مكانه على الإكصدام.",

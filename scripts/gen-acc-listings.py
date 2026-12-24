@@ -73,6 +73,11 @@ def dhash(path):
     return bits
 
 
+# ✋ قطع مستثناة من فلتر «نفس الصورة»: صورها زوايا قريبة من بعض بس كلها صور حقيقية،
+#    وصاحب الموقع طلب يعرضهم مع بعض.
+VISUAL_DUP_OK = {'e21-e28-e30-door-lock-knob-sleeve'}
+
+
 def same_picture(a, b, tol=6):
     if a is None or b is None:
         return False
@@ -152,10 +157,10 @@ def build(texts, photos):
             h = md5(path)
             if h in seen_hash:
                 continue                      # نفس الصورة مرتين ممنوعة
-            if is_pack and owner.get(h) != slug:
+            if is_pack and owner.get(h) != slug and slug not in VISUAL_DUP_OK:
                 continue                      # الصورة دي لمتجر تاني
             vh = dhash(path)
-            if any(same_picture(vh, prev) for prev in seen_visual):
+            if slug not in VISUAL_DUP_OK and any(same_picture(vh, prev) for prev in seen_visual):
                 continue                      # نفس الصورة بإعادة ترميز/قص بسيط
             seen_hash.add(h)
             seen_visual.append(vh)
