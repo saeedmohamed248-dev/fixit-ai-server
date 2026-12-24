@@ -109,9 +109,24 @@
       const fitLong = String((LANG === 'en' ? (P.fitEn || P.fitAr) : P.fitAr) || '').trim();
       const descLong = String((LANG === 'en' ? (P.descriptionEn || P.descriptionAr) : P.descriptionAr) || '').trim();
       const galleryHtml = `<div class="acc-gallery">
-        <figure class="acc-gmain"><img id="acc-gmain-img" src="${esc(G[0])}" alt="${esc(pname)}"></figure>
+        <figure class="acc-gmain"><img id="acc-gmain-img" src="${esc(G[0])}" alt="${esc(pname)}"><figcaption id="acc-gnote" style="display:none;padding:8px 10px 0;font-size:12.5px;color:#667085;text-align:center;"></figcaption></figure>
         ${G.length > 1 ? `<div class="acc-gthumbs">${G.map((src, i) => `<button type="button" class="acc-gthumb${i === 0 ? ' on' : ''}" data-src="${esc(src)}"><img src="${esc(src)}" alt="${esc(pname)} ${i + 1}" loading="lazy"></button>`).join('')}</div>` : ''}
       </div>`;
+      // 🏷️ ملاحظة تحت الصورة: صورة التركيب مش من البيع
+      const GNOTE = (P.galleryNotes && typeof P.galleryNotes === 'object') ? P.galleryNotes : {};
+      const noteFor = (src) => String(GNOTE[src] || '');
+      // 🎞️ لفة جزئية: صور متسلسلة من فيديو سعيد — بتتحرك بالسحب وبتقف عند الطرفين
+      const SP = (P.spin && Array.isArray(P.spin.frames)) ? P.spin.frames.filter(Boolean) : [];
+      const spinHtml = SP.length > 1 ? `<div class="acc-spin" style="margin-top:12px;border:1px solid #e6e8ec;border-radius:14px;background:#fff;overflow:hidden;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;font-size:13px;">
+          <b style="font-size:13.5px;">${L('لفّة جزئية', 'Partial turn')}</b>
+          <span style="color:#667085;">${L('اسحب لتدوير القطعة', 'Drag to rotate the part')}</span>
+        </div>
+        <div id="acc-spin-stage" tabindex="0" style="position:relative;touch-action:pan-y;cursor:grab;user-select:none;background:#fff;">
+          <img id="acc-spin-img" src="${esc(SP[0])}" alt="${esc(pname)}" draggable="false" style="width:100%;display:block;">
+        </div>
+        <div id="acc-spin-dots" style="display:flex;gap:4px;justify-content:center;padding:8px 0 10px;">${SP.map((s, i) => `<i class="${i === 0 ? 'on' : ''}" style="width:5px;height:5px;border-radius:50%;background:${i === 0 ? '#1d4ed8' : '#d0d5dd'};display:block;"></i>`).join('')}</div>
+      </div>` : '';
       // 📋 جدول المواصفات — كل حاجة في سطر لوحدها وواضحة
       // المقاس بيظهر بس لو فيه قياس حقيقي (٣ أرقام × بعض) — أي حاجة تانية السطر بيتشال
       const sizeTxt = /^\d+(?:\.\d+)?\s*[×xX]\s*\d+(?:\.\d+)?\s*[×xX]\s*\d+(?:\.\d+)?$/.test(String(P.sizeMm || '').trim())
@@ -125,6 +140,7 @@
         [L('سنوات الصنع', 'Years'), yrs],
         [L('مكان التركيب', 'Fits at'), fitLong ? '' : (P.fitLocation || '')],
         [L('المقاس (مم)', 'Size (mm)'), sizeTxt],
+        [L('اللون', 'Colour'), P.colorAr || ''],
         [L('الخامة', 'Material'), P.material || ''],
       ].filter(([, v]) => v);
       const specHtml = `<dl class="acc-spec">
@@ -140,6 +156,7 @@
             ${P.imageInPlace ? shotHtml(P.imageInPlace, L('مكانها على العربية', 'In place on the car'), '') : ''}
             ${(!P.imagePrinted && !P.imageInPlace) ? `<div class="acc-noimg-box">📦 ${L('مفيش صور للقطعة دي لسه', 'No photos for this part yet')}</div>` : ''}
           </div>`}
+          ${spinHtml}
           ${(fitLong || P.fitLocation) ? `<div class="acc-fitbar">📍 <b>${L('مكان التركيب', 'Fits at')}:</b> ${esc(fitLong || P.fitLocation)}</div>` : ''}
           ${(descLong || !P.description) ? '' : `<div class="acc-box" style="margin-top:14px;"><h4>📝 ${L('عن القطعة', 'About this part')}</h4><p style="font-size:14.5px;line-height:1.8;">${esc(P.description)}</p></div>`}
         </div>
@@ -203,11 +220,54 @@
         </aside>
       </div>`;
 
+      // 🎞️ سحب الصورة بيحرّك اللفة الجزئية — بتقف عند أول صورة وآخر صورة
+      (() => {
+        const stage = $('acc-spin-stage');
+        const img = $('acc-spin-img');
+        if (!stage || !img || SP.length < 2) return;
+        const dots = Array.from(document.querySelectorAll('#acc-spin-dots i'));
+        const n = SP.length;
+        let idx = 0; let startX = null; let startIdx = 0;
+        const show = (i) => {
+          const next = Math.max(0, Math.min(n - 1, i));
+          if (next === idx) return;
+          idx = next; img.src = SP[idx];
+          dots.forEach((d, j) => { d.style.background = j === idx ? '#1d4ed8' : '#d0d5dd'; });
+        };
+        SP.forEach((src) => { const pre = new Image(); pre.src = src; });
+        const step = () => Math.max(8, Math.round(stage.clientWidth / Math.max(1, n - 1)));
+        stage.addEventListener('pointerdown', (e) => {
+          startX = e.clientX; startIdx = idx; stage.style.cursor = 'grabbing';
+          try { stage.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+        });
+        stage.addEventListener('pointermove', (e) => {
+          if (startX === null) return;
+          show(startIdx + Math.round((e.clientX - startX) / step()));
+        });
+        const end = () => { startX = null; stage.style.cursor = 'grab'; };
+        stage.addEventListener('pointerup', end);
+        stage.addEventListener('pointercancel', end);
+        stage.addEventListener('pointerleave', end);
+        stage.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight') { show(idx + 1); e.preventDefault(); }
+          if (e.key === 'ArrowLeft') { show(idx - 1); e.preventDefault(); }
+        });
+      })();
       // 🖼️ الضغط على صورة صغيرة بيبدّلها في الصورة الكبيرة
+      (() => {
+        const note = document.getElementById('acc-gnote');
+        const first = G.length ? noteFor(G[0]) : '';
+        if (note && first) { note.textContent = first; note.style.display = 'block'; }
+      })();
       document.querySelectorAll('.acc-gthumb').forEach((b) => b.addEventListener('click', () => {
         const main = $('acc-gmain-img');
         if (main && b.dataset.src) main.src = b.dataset.src;
         document.querySelectorAll('.acc-gthumb').forEach((x) => x.classList.toggle('on', x === b));
+        const note = document.getElementById('acc-gnote');
+        if (note && b.dataset.src) {
+          const txt = noteFor(b.dataset.src);
+          note.textContent = txt; note.style.display = txt ? 'block' : 'none';
+        }
       }));
 
       // الكمية والإجمالي
