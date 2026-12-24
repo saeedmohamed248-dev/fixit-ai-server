@@ -24,6 +24,7 @@ import { ACC_SEED, ACC_NAME_FIX } from '../acc-seed.js';
 import { ACC_LISTINGS } from '../acc-listings.js';
 import { ACC_FIXES } from '../acc-fixes.js';
 import { ACC_CORRECTIONS } from '../acc-corrections.js';
+import { ACC_ADDED } from '../acc-added.js';
 import { ACC_REMOVED } from '../acc-removed.js';
 
 const KEY_PRODUCTS = 'acc_products';
@@ -392,7 +393,7 @@ export default async function handler(req, res) {
         oem: p.oem || '',
         category: 'اكسسوارات وكلبس',
         condition: 'new',
-        createdAt: p.createdAt || '',
+        createdAt: ACC_ADDED[p.id] || p.createdAt || '',
         sort: p.sort || 0,
       })).filter((c) => c.image);
       const hit = q

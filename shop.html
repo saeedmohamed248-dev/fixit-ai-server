@@ -254,8 +254,13 @@
         if (accs.length) {
           // لقينا اكسسوار بيطابق البحث بالظبط → مفيش داعي نقول «أقرب نتايج»
           lastResults = lastResults.map((x) => (x._near ? { ...x, _near: false } : x)).concat(accs);
-          // الأحدث: القطع والاكسسوارات بيتخلطوا بترتيب التاريخ، مش الاكسسوارات كلها في الآخر
-          if (document.getElementById('f-sort').value === 'newest') lastResults = [...lastResults].sort(byNewest);
+          // 🆕 الأحدث (الافتراضي وكمان اختيار «الأحدث»): ترتيب حقيقي بالتاريخ على الكتالوجين.
+          //    القطع اللي معندهاش تاريخ خالص بتفضل بعد اللي ليها تاريخ، وبترتيبها الأصلي.
+          const sv0 = document.getElementById('f-sort').value;
+          if (sv0 === '' || sv0 === 'newest') {
+            const key = (x) => { const t = Date.parse(x.createdAt || ''); return Number.isFinite(t) ? t : -1; };
+            lastResults = [...lastResults].sort((a, b) => key(b) - key(a));
+          }
         }
         if (document.getElementById('f-sort').value === 'newest') lastResults = [...lastResults].sort(byNewest);
         // 🚗 لو العميل مسجّل عربيته: القطع اللي بتركب عليها تطلع الأول
