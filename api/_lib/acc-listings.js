@@ -506,6 +506,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: ["/assets/acc/bmw-e36-compact-z3-magsafe-phone-mount/car-01.jpg", "/assets/acc/bmw-e36-compact-z3-magsafe-phone-mount/car-02.jpg"],
   },
+  'bmw-e36-cupholder': {
+    descriptionAr: "حامل كوباية بيركب في الكنسول الوسطاني في BMW E36.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e36-cupholder/car-01.jpg", "/assets/acc/bmw-e36-cupholder/car-02.jpg"],
+  },
   'bmw-e36-door-panel-clip-holder-pl686860': {
     descriptionAr: "حاملة كليبس بتعوّض الكليبس المكسور اللي بيمسك فرش باب BMW E36. القطعة بتيجي معاها سبيسرات بارتفاعات مختلفة، فبتظبط الارتفاع على قد الكليبس اللي اتكسر عندك، والفرش يرجع يثبت في الباب.",
     descriptionEn: "A clip holder that stands in for the broken clip holding the door card on a BMW E36. The holder comes with spacers in different heights to match whichever clip broke, and the door card stays put.",
@@ -674,6 +681,13 @@ export const ACC_LISTINGS = {
     fitEn: "The fuel filler door: the holder inside it that carries the cap",
     gallery: [],
   },
+  'bmw-e39-cupholder-insert': {
+    descriptionAr: "إنسيرت بيركب في فتحة حامل الكوباية في الكنسول الوسطاني لـ BMW E39.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني - فتحة حامل الكوباية",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e39-cupholder-insert/car-01.jpg", "/assets/acc/bmw-e39-cupholder-insert/part-02.jpg"],
+  },
   'bmw-e39-hitch-of-the-pneumatic-hose-pl1050609': {
     descriptionAr: "كليبس/وصلة لتثبيت الخرطوم الهوائي في BMW E39، بيركب مكان القطعة الأصلية. المصدر مش محدد المكان بالظبط.",
     descriptionEn: "A clip or joint for the pneumatic hose on a BMW E39, standing in for the original part. The source does not say exactly where it goes.",
@@ -786,6 +800,13 @@ export const ACC_LISTINGS = {
     fitEn: "The door: the speaker opening",
     gallery: ["/assets/acc/bmw-e46-door-speaker-adapter-525-pl924211/car-01.jpg", "/assets/acc/bmw-e46-door-speaker-adapter-525-pl924211/car-02.jpg"],
   },
+  'bmw-e46-floor-mat-clip': {
+    descriptionAr: "كلبس بيثبت دواسة الأرضية في مكانها في BMW E46.",
+    descriptionEn: "",
+    fitAr: "الأرضية - نقطة تثبيت الدواسة",
+    fitEn: "",
+    gallery: [],
+  },
   'bmw-e46-footwell-light-bracket-pl1695735': {
     descriptionAr: "كتيفة نور الأرضية تحت تابلوه BMW E46، للنور اللي بيتضاف للعربيات اللي مش full option. بتتلزق فوق رجلين السواق والراكب، والفارشة بتتكبس من غير لزق، والتوصيل بفيش كبس على كابل النور الداخلي. الكتيفة لازم تكون من مادة تستحمل الحرارة، مش PLA.",
     descriptionEn: "A footwell light bracket for a BMW E46, for adding the light a non-full-option car never had. It glues in above the driver's and passenger's feet, the diffuser presses in without glue, and it splices into the interior light wiring with press connectors. The bracket needs a high temperature material, not PLA.",
@@ -876,6 +897,13 @@ export const ACC_LISTINGS = {
     fitAr: "القايم الخلفي (C-pillar) - كليبسات شريط تصريف المية",
     fitEn: "The C-pillar: the clips for the exterior rain drip molding",
     gallery: [],
+  },
+  'bmw-e46-rear-cupholder-usb': {
+    descriptionAr: "حامل كوبايتين بيركب ورا الكنسول الوسطاني في BMW E46، وفيه مكان لفيشة USB.",
+    descriptionEn: "",
+    fitAr: "خلف الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e46-rear-cupholder-usb/car-01.jpg", "/assets/acc/bmw-e46-rear-cupholder-usb/car-02.jpg"],
   },
   'bmw-e46-retracting-cover-actuator-arm': {
     descriptionAr: "دراع بيركب في الشنطة في BMW E46 وبيحرك الغطا اللي بيرجع لوحده.",
@@ -2254,6 +2282,13 @@ export const ACC_LISTINGS = {
     descriptionEn: "A cover for the end of the front seat rail on a BMW X3 that hides the sharp metal edge. It holds by friction alone; the model is for the left rail and you mirror it for the right. It is black PETG.",
     fitAr: "الكرسي الأمامي - غطا طرف سكة الكرسي (بيغطي الحد الحديد)",
     fitEn: "The front seat: the cover on the end of the seat rail",
+    gallery: [],
+  },
+  'bmw-z4-cupholder-adapter': {
+    descriptionAr: "محول بيركب في حامل الكوباية في الكنسول الوسطاني لـ BMW Z4.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
     gallery: [],
   },
   'boot-handle-fix': {
