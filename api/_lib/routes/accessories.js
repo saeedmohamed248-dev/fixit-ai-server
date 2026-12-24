@@ -284,6 +284,15 @@ function publicProduct(p) {
       if (clean.length >= 4) break;    // أقصى ٤ صور
     }
     if (clean.length) out.gallery = clean;
+    // 🏷️ ملاحظات تحت صور الجاليري (صورة توضيحية للتركيب مثلًا)
+    if (lst.galleryNotes && typeof lst.galleryNotes === 'object') {
+      const notes = {};
+      for (const [k, v] of Object.entries(lst.galleryNotes)) {
+        const u = urlOk(k); const t = txt(v, 60);
+        if (u && t) notes[u] = t;
+      }
+      if (Object.keys(notes).length) out.galleryNotes = notes;
+    }
     // 🎞️ اللفة الجزئية بتيجي من ملف الدفعات زي الجاليري
     if (lst.spin && Array.isArray(lst.spin.frames)) {
       const fr = lst.spin.frames.map(urlOk).filter(Boolean).slice(0, 24);

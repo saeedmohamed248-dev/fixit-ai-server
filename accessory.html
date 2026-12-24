@@ -106,9 +106,12 @@
       const fitLong = String((LANG === 'en' ? (P.fitEn || P.fitAr) : P.fitAr) || '').trim();
       const descLong = String((LANG === 'en' ? (P.descriptionEn || P.descriptionAr) : P.descriptionAr) || '').trim();
       const galleryHtml = `<div class="acc-gallery">
-        <figure class="acc-gmain"><img id="acc-gmain-img" src="${esc(G[0])}" alt="${esc(pname)}"></figure>
+        <figure class="acc-gmain"><img id="acc-gmain-img" src="${esc(G[0])}" alt="${esc(pname)}"><figcaption id="acc-gnote" style="display:none;padding:8px 10px 0;font-size:12.5px;color:#667085;text-align:center;"></figcaption></figure>
         ${G.length > 1 ? `<div class="acc-gthumbs">${G.map((src, i) => `<button type="button" class="acc-gthumb${i === 0 ? ' on' : ''}" data-src="${esc(src)}"><img src="${esc(src)}" alt="${esc(pname)} ${i + 1}" loading="lazy"></button>`).join('')}</div>` : ''}
       </div>`;
+      // 🏷️ ملاحظة تحت الصورة: صورة التركيب مش من البيع
+      const GNOTE = (P.galleryNotes && typeof P.galleryNotes === 'object') ? P.galleryNotes : {};
+      const noteFor = (src) => String(GNOTE[src] || '');
       // 🎞️ لفة جزئية: صور متسلسلة من فيديو سعيد — بتتحرك بالسحب وبتقف عند الطرفين
       const SP = (P.spin && Array.isArray(P.spin.frames)) ? P.spin.frames.filter(Boolean) : [];
       const spinHtml = SP.length > 1 ? `<div class="acc-spin" style="margin-top:12px;border:1px solid #e6e8ec;border-radius:14px;background:#fff;overflow:hidden;">
@@ -248,10 +251,20 @@
         });
       })();
       // 🖼️ الضغط على صورة صغيرة بيبدّلها في الصورة الكبيرة
+      (() => {
+        const note = document.getElementById('acc-gnote');
+        const first = G.length ? noteFor(G[0]) : '';
+        if (note && first) { note.textContent = first; note.style.display = 'block'; }
+      })();
       document.querySelectorAll('.acc-gthumb').forEach((b) => b.addEventListener('click', () => {
         const main = $('acc-gmain-img');
         if (main && b.dataset.src) main.src = b.dataset.src;
         document.querySelectorAll('.acc-gthumb').forEach((x) => x.classList.toggle('on', x === b));
+        const note = document.getElementById('acc-gnote');
+        if (note && b.dataset.src) {
+          const txt = noteFor(b.dataset.src);
+          note.textContent = txt; note.style.display = txt ? 'block' : 'none';
+        }
       }));
 
       // الكمية والإجمالي
