@@ -375,6 +375,32 @@ export default async function handler(req, res) {
   const action = String((req.query && req.query.action) || (req.body && req.body.action) || '');
 
   try {
+    /* 🃏 كروت الاكسسوارات لصفحة «كل القطع» والبحث — شكل مختصر للعرض بس */
+    if (action === 'cards' && req.method === 'GET') {
+      const q = String((req.query && req.query.q) || '').trim().toLowerCase();
+      const all = await publicAccessories();
+      const cards = all.map((p) => ({
+        kind: 'accessory',
+        id: p.id,
+        name: p.name || '',
+        nameEn: p.nameEn || '',
+        price: Number(p.price) || 0,
+        image: p.imageInPlace || p.imagePrinted || '',
+        brand: p.carMake || '',
+        models: [p.carModel, ...(p.chassis || [])].filter(Boolean),
+        fits: (p.chassis || []).slice(),
+        oem: p.oem || '',
+        category: 'اكسسوارات وكلبس',
+        condition: 'new',
+        createdAt: p.createdAt || '',
+        sort: p.sort || 0,
+      })).filter((c) => c.image);
+      const hit = q
+        ? cards.filter((c) => [c.name, c.nameEn, c.oem, c.brand, ...(c.models || [])].join(' ').toLowerCase().includes(q))
+        : cards;
+      return res.status(200).json({ cards: hit, count: hit.length });
+    }
+
     /* ================= المنتجات ================= */
     if (!action && req.method === 'GET') {
       const products = await loadProducts();

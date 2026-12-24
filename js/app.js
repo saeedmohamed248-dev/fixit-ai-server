@@ -1628,6 +1628,38 @@ function productCard(p) {
   </a>`;
 }
 
+// 🔧 كارت الاكسسوار في «كل القطع» والبحث — بيفتح صفحة الاكسسوار نفسها
+function accUrl(a) { return '/accessory.html?id=' + encodeURIComponent(a.id); }
+function accPrice(a) { return Number(a.price) > 0 ? money(Number(a.price)) : t('price_request'); }
+function accessoryCard(a) {
+  const en = LANG === 'en';
+  const name = en && a.nameEn ? a.nameEn : a.name;
+  return `
+  <a class="card" href="${accUrl(a)}">
+    <div class="card-img-wrap"><img src="${esc(a.image)}" alt="${esc(name)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;"></div>
+    <div class="card-body">
+      <div class="card-badges"><span class="badge badge-brand">${esc(a.brand || '')}</span><span class="badge badge-new">${en ? 'Accessory' : 'اكسسوار'}</span></div>
+      <h3 class="card-title">${esc(name)}</h3>
+      <div class="card-models">${(a.models || []).slice(0, 6).map((m) => esc(m)).join(' • ')}</div>
+      <div class="card-footer"><div class="card-price"><b>${accPrice(a)}</b></div></div>
+    </div>
+  </a>`;
+}
+let _accCardsPromise = null;
+function accCards() {
+  if (!_accCardsPromise) {
+    _accCardsPromise = api('/accessories?action=cards')
+      .then((r) => (r && Array.isArray(r.cards) ? r.cards : []))
+      .catch(() => []);
+  }
+  return _accCardsPromise;
+}
+function accMatches(a, q) {
+  const t2 = String(q || '').trim().toLowerCase();
+  if (!t2) return true;
+  return [a.name, a.nameEn, a.oem, a.brand, ...(a.models || [])].join(' ').toLowerCase().includes(t2);
+}
+
 // ❤️ زرار المفضلة على كارت القطعة
 document.addEventListener('click', (e) => {
   const w = e.target.closest('.card-wish');
@@ -1712,6 +1744,14 @@ function initHeaderSearch() {
       try {
         const all = await api('/products?q=' + encodeURIComponent(q));
         const results = wsCatalogFilter(all).slice(0, 6);
+        // 🔧 الاكسسوارات بتظهر في البحث برضه
+        const accs = (await accCards()).filter((a) => accMatches(a, q)).slice(0, 4);
+        const accHtml = accs.map((a) => `
+            <a href="${accUrl(a)}" class="suggest-item">
+              <span class="suggest-icon">🔧</span>
+              <span class="suggest-name">${esc(LANG === 'en' && a.nameEn ? a.nameEn : a.name)}<small>${(a.models || []).map((m) => esc(m)).join(' • ')}</small></span>
+              <b>${accPrice(a)}</b>
+            </a>`).join('');
         // 🔁 مش موجودة في الفرع ده بس موجودة في الفرع التاني → نقول ونوديه هناك (بدل «مفيش نتايج»)
         const other = (all || []).filter(isWholesale() ? wsInEgyptBranch : wsInUaeBranch).filter((p) => !p._near);
         input.dataset.other = !results.length && other.length ? (isWholesale() ? 'retail' : 'wholesale') : '';
@@ -1724,13 +1764,13 @@ function initHeaderSearch() {
               <span class="suggest-name">${esc(pname(p))}<small>${(p.models || []).map(esc).join(' • ')}</small></span>
               <b>${isWholesale() ? '🇪🇬' : '🇦🇪'}</b>
             </a>`).join('') : '';
-        box.innerHTML = otherHtml ? otherHtml : results.length
-          ? (results[0]._near ? `<div class="suggest-empty" style="padding:6px 10px;">🔎 ${LANG === 'en' ? 'Closest results' : 'أقرب نتايج'} — <a href="/shop.html?q=${encodeURIComponent(q)}">${LANG === 'en' ? 'not it? request it' : 'مش هي؟ اطلبها'}</a></div>` : '') + results.map((p) => `
+        box.innerHTML = otherHtml ? otherHtml : (results.length || accs.length)
+          ? (results[0] && results[0]._near ? `<div class="suggest-empty" style="padding:6px 10px;">🔎 ${LANG === 'en' ? 'Closest results' : 'أقرب نتايج'} — <a href="/shop.html?q=${encodeURIComponent(q)}">${LANG === 'en' ? 'not it? request it' : 'مش هي؟ اطلبها'}</a></div>` : '') + results.map((p) => `
             <a href="${productUrl(p)}" class="suggest-item">
               <span class="suggest-icon">${categoryIcon(p.category)}</span>
               <span class="suggest-name">${esc(pname(p))}<small>${p.models.map(esc).join(' • ')}</small></span>
               <b>${wsLocked() ? '🔒' : (dispPrice(p) === null ? t('price_request') : money(dispPrice(p)))}</b>
-            </a>`).join('') + `<a class="suggest-all" href="/shop.html?q=${encodeURIComponent(q)}">${t('suggest_all')}</a>`
+            </a>`).join('') + accHtml + `<a class="suggest-all" href="/shop.html?q=${encodeURIComponent(q)}">${t('suggest_all')}</a>`
           : `<div class="suggest-empty">${t('suggest_none')} "${esc(q)}"
               <a class="btn btn-sm" style="display:block;margin-top:8px;text-align:center;" href="/shop.html?q=${encodeURIComponent(q)}">📩 ${LANG === 'en' ? 'Can\'t find it? Request it — we\'ll source it' : 'مش لاقيها؟ اطلبها — هنوفّرهالك'}</a>
               <a class="btn btn-sm btn-green" style="display:block;margin-top:6px;text-align:center;" target="_blank" rel="noopener" href="${waLink(LANG === 'en' ? `Hi FixIt 👋\nI'm looking for: ${q}\nChassis number (VIN): ` : `أهلاً FixIt 👋\nبدوّر على: ${q}\nرقم الشاسيه (VIN): `)}">💬 ${LANG === 'en' ? 'Send part name or VIN on WhatsApp' : 'ابعت اسم القطعة أو رقم الشاسيه على واتساب'}</a></div>`;
