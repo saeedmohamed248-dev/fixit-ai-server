@@ -954,6 +954,13 @@ export const ACC_LISTINGS = {
     fitEn: "The engine: the rubber mounting that holds the idle control valve",
     gallery: [],
   },
+  'bmw-mini-door-panel-clips-51418224768': {
+    descriptionAr: "كلبسات بتمسك فرش الباب في مكانه، بكود BMW 51418224768، لعدة موديلات BMW و MINI.",
+    descriptionEn: "Clips that hold the door panel in place, BMW part number 51418224768, for a number of BMW and MINI models.",
+    fitAr: "الباب - فرش الباب",
+    fitEn: "The door: the door panel",
+    gallery: ["/assets/acc/bmw-mini-door-panel-clips-51418224768/part-01.jpg", "/assets/acc/bmw-mini-door-panel-clips-51418224768/car-01.jpg"],
+  },
   'bmw-mini-push-twist-clip-pl908802': {
     descriptionAr: "كليبس لولبي (تدخلها وتلفها) زي اللي في BMW وMINI، من ضمن استخداماته تثبيت البطارية والتريم. الخامة PETG.",
     descriptionEn: "A push-and-twist clip as used on BMW and MINI, among other things for the battery and trim. It is PETG.",
@@ -2095,6 +2102,13 @@ export const ACC_LISTINGS = {
     fitEn: "The gear lever: the shift boot trim around the gaiter",
     gallery: ["/assets/acc/mini-cooper-r56-shift-boot-trim-modification-pl1744649/02.jpg", "/assets/acc/mini-cooper-r56-shift-boot-trim-modification-pl1744649/part-01.jpg"],
   },
+  'mini-cooper-valve-caps': {
+    descriptionAr: "أغطية بتركب على بلفات الكاوتش في MINI Cooper، بشكل شعار MINI.",
+    descriptionEn: "Caps that fit the tyre valves on a MINI Cooper, shaped as the MINI badge.",
+    fitAr: "الكاوتش - البلف",
+    fitEn: "The wheels: the valve",
+    gallery: [],
+  },
   'mini-countryman-foglight-cover': {
     descriptionAr: "غطا بيركب مكان كشاف الشبورة في الأكصدام الأمامي لـ MINI من R55 لـ R60.",
     descriptionEn: "A cover that fits in the fog light position in the front bumper of a MINI from R55 to R60.",
@@ -2109,6 +2123,13 @@ export const ACC_LISTINGS = {
     fitEn: "The battery tray: the rubber that mounts the airbox on the battery tray holder",
     gallery: [],
   },
+  'mini-r50-cowl-vent-cover': {
+    descriptionAr: "غطا بيركب على فتحة التهوية على الكبوت في MINI من R50 لـ R53.",
+    descriptionEn: "A cover that fits the vent opening on the bonnet of a MINI from R50 to R53.",
+    fitAr: "الكبوت - فتحة التهوية",
+    fitEn: "The bonnet: the vent opening",
+    gallery: ["/assets/acc/mini-r50-cowl-vent-cover/car-01.jpg", "/assets/acc/mini-r50-cowl-vent-cover/03.jpg"],
+  },
   'mini-r50-r52-r53-wheel-hub-cap-pl1032773': {
     descriptionAr: "كاب سنتر للجنط في MINI R50 وR52 وR53، عشان تغيره أو تلونه على مزاجك. المصمم عمله PETG.",
     descriptionEn: "A hub cap that replaces the OEM centre cap on MINI R50, R52 and R53 wheels, so you can swap them or colour match. It is PETG.",
@@ -2116,12 +2137,33 @@ export const ACC_LISTINGS = {
     fitEn: "The wheel: the centre hub cap",
     gallery: ["/assets/acc/mini-r50-r52-r53-wheel-hub-cap-pl1032773/02.jpg", "/assets/acc/mini-r50-r52-r53-wheel-hub-cap-pl1032773/part-01.jpg"],
   },
+  'mini-r53-supercharger-pcv-clip': {
+    descriptionAr: "كلبس بيثبت خرطوم الـ PCV في السوبر تشارجر في MINI Cooper S R53.",
+    descriptionEn: "A clip that holds the PCV hose on the supercharger of a MINI Cooper S R53.",
+    fitAr: "الموتور - السوبر تشارجر",
+    fitEn: "The engine: the supercharger",
+    gallery: ["/assets/acc/mini-r53-supercharger-pcv-clip/part-01.jpg", "/assets/acc/mini-r53-supercharger-pcv-clip/car-01.jpg"],
+  },
+  'mini-r56-gear-knob': {
+    descriptionAr: "مقبض فتيس بيركب مكان المقبض الأصلي في MINI Cooper R56.",
+    descriptionEn: "A gear knob that fits in place of the original on a MINI Cooper R56.",
+    fitAr: "الفتيس - المقبض",
+    fitEn: "The gear lever: the knob",
+    gallery: ["/assets/acc/mini-r56-gear-knob/car-01.jpg", "/assets/acc/mini-r56-gear-knob/03.jpg"],
+  },
   'mini-r56-rally-lamp-cover': {
     descriptionAr: "غطا بيركب على بيت كشاف الرالي في MINI Cooper R56 ويقفله.",
     descriptionEn: "A cover that fits the rally lamp housing on a MINI Cooper R56 and closes it.",
     fitAr: "الأكصدام الأمامي - بيت كشاف الرالي",
     fitEn: "The front bumper: the rally lamp housing",
     gallery: [],
+  },
+  'mini-r56-rear-upper-seat-delete-plug': {
+    descriptionAr: "سدادة بتركب في المكان اللي فاضل بعد ما الكنبة الخلفية تتشال في MINI R56.",
+    descriptionEn: "Plugs that fit the openings left when the rear seat is removed on a MINI R56.",
+    fitAr: "جوه العربية - مكان الكنبة الخلفية",
+    fitEn: "Inside the car: the rear seat area",
+    gallery: ["/assets/acc/mini-r56-rear-upper-seat-delete-plug/part-01.jpg", "/assets/acc/mini-r56-rear-upper-seat-delete-plug/car-01.jpg"],
   },
   'mini-r56-shift-boot-trim-pl1508968': {
     descriptionAr: "تريم لكيس الفتيس في MINI R56، معمول على شكل الأصلي عشان يعوّض الكليبسات المكسورة.",
