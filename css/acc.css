@@ -210,3 +210,14 @@
 .acc-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .acc-chip.on b { opacity: .85; }
 .acc-more-wrap { display: flex; justify-content: center; margin: 26px 0 6px; }
+
+/* 🖼️ جاليري صور القطعة: صورة كبيرة + لحد ٣ مصغرات */
+.acc-gallery { display: grid; gap: 10px; }
+.acc-gmain { margin: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: #f2f4fa; box-shadow: var(--shadow); }
+.acc-gmain img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: contain; background: #f2f4fa; }
+.acc-gthumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.acc-gthumb { padding: 0; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; background: #f2f4fa; cursor: pointer; }
+.acc-gthumb img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+.acc-gthumb.on { border-color: #1e40af; }
+/* 📝 وصف القطعة الطويل: نص عادي تحت جدول المواصفات */
+.acc-longdesc { margin: 12px 0 0; font-size: 14.5px; line-height: 1.9; color: #333; }

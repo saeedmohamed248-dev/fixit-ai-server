@@ -21,6 +21,7 @@ import { ACC_OFFLINE } from '../acc-offline.js';
 import { pushAdmins } from '../push.js';
 import { cors, requireAdmin, rateLimit, validPhone, adminIdentity } from '../util.js';
 import { ACC_SEED, ACC_NAME_FIX } from '../acc-seed.js';
+import { ACC_LISTINGS } from '../acc-listings.js';
 
 const KEY_PRODUCTS = 'acc_products';
 const KEY_ORDERS = 'acc_orders';
@@ -50,6 +51,9 @@ const GOVERNORATES = ['القاهرة', 'الجيزة', 'القليوبية', '�
 // 🗂️ القطع الحقيقية: بتتولّد من shop_products.csv بـ scripts/import-shop-csv.py
 //    وبتتزرع أول مرة بس (بعد كده تعديلات لوحة التحكم هي المصدر).
 const SEED_PRODUCTS = ACC_SEED;
+
+// 📝 الوصف الطويل ومكان التركيب والجاليري — ملف بيانات منفصل، وكل حقل اختياري
+const LISTINGS = (ACC_LISTINGS && typeof ACC_LISTINGS === 'object') ? ACC_LISTINGS : {};
 
 // ✏️ الأسماء المصححة بتتطبق على الصفوف المخزنة كمان (البذرة بتضيف بس)
 const NAME_FIX = (ACC_NAME_FIX && typeof ACC_NAME_FIX === 'object') ? ACC_NAME_FIX : {};
@@ -160,6 +164,26 @@ function publicProduct(p) {
   if (unknown(out.name)) out.name = p.name || '';
   // 🖼️ نفس الصورة متتكررش في مكانين
   if (out.imagePrinted && out.imagePrinted === out.imageInPlace) out.imagePrinted = '';
+  // 📝 الوصف الطويل + مكان التركيب بالتفصيل + الجاليري (لو موجودين للقطعة)
+  const lst = LISTINGS[out.id];
+  if (lst && typeof lst === 'object') {
+    const put = (key, val) => { const v = String(val == null ? '' : val).trim(); if (v) out[key] = v; };
+    put('descriptionAr', lst.descriptionAr);
+    put('descriptionEn', lst.descriptionEn);
+    put('fitAr', lst.fitAr);
+    put('fitEn', lst.fitEn);
+    const gal = Array.isArray(lst.gallery) ? lst.gallery : [];
+    const seen = new Set();
+    const clean = [];
+    for (const src of gal) {
+      const s = urlOk(src);
+      if (!s || seen.has(s)) continue; // نفس الصورة مرتين ممنوعة
+      seen.add(s);
+      clean.push(s);
+      if (clean.length >= 4) break;    // أقصى ٤ صور
+    }
+    if (clean.length) out.gallery = clean;
+  }
   delete out.condition;
   return out;
 }

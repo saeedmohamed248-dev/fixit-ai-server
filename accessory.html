@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
   <link rel="stylesheet" href="/css/style.css?v=20261223a">
-  <link rel="stylesheet" href="/css/acc.css?v=20261224b">
+  <link rel="stylesheet" href="/css/acc.css?v=20261224c">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -80,6 +80,25 @@
         return '';
       })();
       const carLine = [P.carMake, P.carModel].filter(Boolean).join(' · ');
+      // 🖼️ جاليري الصور: لحد ٤ صور، مفيش صورة متكررة ولا مكان فاضي
+      const G = (() => {
+        const arr = Array.isArray(P.gallery) ? P.gallery : [];
+        const seen = new Set(); const list = [];
+        for (const src of arr) {
+          const s = String(src || '').trim();
+          if (!s || seen.has(s)) continue;
+          seen.add(s); list.push(s);
+          if (list.length >= 4) break;
+        }
+        return list;
+      })();
+      // 📝 النص الطويل ومكان التركيب: عربي أو إنجليزي حسب لغة الموقع، ولو مفيش إنجليزي بنعرض العربي
+      const fitLong = String((LANG === 'en' ? (P.fitEn || P.fitAr) : P.fitAr) || '').trim();
+      const descLong = String((LANG === 'en' ? (P.descriptionEn || P.descriptionAr) : P.descriptionAr) || '').trim();
+      const galleryHtml = `<div class="acc-gallery">
+        <figure class="acc-gmain"><img id="acc-gmain-img" src="${esc(G[0])}" alt="${esc(P.name)}"></figure>
+        ${G.length > 1 ? `<div class="acc-gthumbs">${G.map((src, i) => `<button type="button" class="acc-gthumb${i === 0 ? ' on' : ''}" data-src="${esc(src)}"><img src="${esc(src)}" alt="${esc(P.name)} ${i + 1}" loading="lazy"></button>`).join('')}</div>` : ''}
+      </div>`;
       // 📋 جدول المواصفات — كل حاجة في سطر لوحدها وواضحة
       // المقاس بيظهر بس لو فيه قياس حقيقي (٣ أرقام × بعض) — أي حاجة تانية السطر بيتشال
       const sizeTxt = /^\d+(?:\.\d+)?\s*[×xX]\s*\d+(?:\.\d+)?\s*[×xX]\s*\d+(?:\.\d+)?$/.test(String(P.sizeMm || '').trim())
@@ -89,7 +108,7 @@
         [L('الموديل', 'Model'), P.carModel || ''],
         [L('كود الشاسيه', 'Chassis'), `\u200e${(P.chassis || []).join(' · ')}\u200e`],
         [L('سنوات الصنع', 'Years'), yrs],
-        [L('مكان التركيب', 'Fits at'), P.fitLocation || ''],
+        [L('مكان التركيب', 'Fits at'), fitLong ? '' : (P.fitLocation || '')],
         [L('المقاس (مم)', 'Size (mm)'), sizeTxt],
         [L('الخامة', 'Material'), P.material || ''],
       ].filter(([, v]) => v);
@@ -101,13 +120,13 @@
       view.innerHTML = `
       <div class="acc-layout">
         <div>
-          <div class="acc-pair ${(P.imagePrinted && P.imageInPlace && P.imagePrinted !== P.imageInPlace) ? '' : 'single'}">
+          ${G.length > 1 ? galleryHtml : `<div class="acc-pair ${(P.imagePrinted && P.imageInPlace && P.imagePrinted !== P.imageInPlace) ? '' : 'single'}">
             ${P.imagePrinted && P.imagePrinted !== P.imageInPlace ? shotHtml(P.imagePrinted, L('القطعة', 'The part'), L('صورة القطعة', 'the part')) : ''}
             ${P.imageInPlace ? shotHtml(P.imageInPlace, L('مكانها على العربية', 'In place on the car'), L('مكان التركيب', 'where it fits')) : ''}
             ${(!P.imagePrinted && !P.imageInPlace) ? `<div class="acc-noimg-box">📦 ${L('مفيش صور للقطعة دي لسه', 'No photos for this part yet')}</div>` : ''}
-          </div>
-          ${P.fitLocation ? `<div class="acc-fitbar">📍 <b>${L('مكان التركيب', 'Fits at')}:</b> ${esc(P.fitLocation)}</div>` : ''}
-          ${P.description ? `<div class="acc-box" style="margin-top:14px;"><h4>📝 ${L('عن القطعة', 'About this part')}</h4><p style="font-size:14.5px;line-height:1.8;">${esc(P.description)}</p></div>` : ''}
+          </div>`}
+          ${(fitLong || P.fitLocation) ? `<div class="acc-fitbar">📍 <b>${L('مكان التركيب', 'Fits at')}:</b> ${esc(fitLong || P.fitLocation)}</div>` : ''}
+          ${(descLong || !P.description) ? '' : `<div class="acc-box" style="margin-top:14px;"><h4>📝 ${L('عن القطعة', 'About this part')}</h4><p style="font-size:14.5px;line-height:1.8;">${esc(P.description)}</p></div>`}
         </div>
 
         <aside class="acc-buy">
@@ -116,6 +135,7 @@
           <div class="acc-carline" style="margin-top:6px;">${esc(carLine)}</div>
           <div class="acc-models" style="margin-top:8px;">${models}</div>
           ${specHtml}
+          ${descLong ? `<p class="acc-longdesc">${esc(descLong)}</p>` : ''}
           ${Number(P.price) > 0
             ? `<div class="price-row"><b>${money2(P.price)}</b><small>${L('سعر القطعة', 'per part')}</small></div>`
             : `<div class="price-row"><b class="muted" style="font-size:22px;">${L('السعر عند الطلب', 'Price on request')}</b></div>
@@ -167,6 +187,13 @@
           <div id="pay-slot"></div>
         </aside>
       </div>`;
+
+      // 🖼️ الضغط على صورة صغيرة بيبدّلها في الصورة الكبيرة
+      document.querySelectorAll('.acc-gthumb').forEach((b) => b.addEventListener('click', () => {
+        const main = $('acc-gmain-img');
+        if (main && b.dataset.src) main.src = b.dataset.src;
+        document.querySelectorAll('.acc-gthumb').forEach((x) => x.classList.toggle('on', x === b));
+      }));
 
       // الكمية والإجمالي
       const upd = () => {
