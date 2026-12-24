@@ -74,6 +74,20 @@ for (const f of (await readdir(root)).filter((x) => x.endsWith('.html'))) {
 }
 const rb = await readFile(new URL('robots.txt', root), 'utf8');
 check('robots بيسمح بالمنتجات', /Allow: \/api\/products/.test(rb) && rb.includes(W + '/sitemap.xml'));
+// 🔤 الاسم الإنجليزي التلقائي
+const { translateName, nameEnOf } = await import('../api/_lib/name-en.js');
+for (const [ar, en] of [['طقم تيل امامي - E60 4 كلبس - ATE', 'Front Brake Pad Set - E60 4 Clip - ATE'], ['شداد دينامو - B38 - AVROTEX', 'Belt Tensioner - B38 - AVROTEX'], ['شداد امامي - E90 - JP', 'Front Tension Strut - E90 - JP'],
+  ['شداد كتينه الكبير e90 n46', 'Timing Chain Tensioner (Large) - E90 N46'], ['مساعد شنطة - F10 - AVROTEX', 'Trunk Gas Strut - F10 - AVROTEX'], ['جوان وش سلندر - DPH - E90', 'Cylinder Head Gasket - DPH - E90'],
+  ['فانوس خلفي يمين رفرف f30', 'Right Outer (Fender) Tail Light - F30'], ['اسكترا e60', 'Steering Rack - E60'], ['ايرماس e90 320 n46 ٤ بن', 'Mass Air Flow Sensor - E90 320 N46 4-Pin'], ['كنترول باب (السائق)', 'Door Control Module - (Driver Side)'], ['حاجة مش معروفة E90', '']])
+  check('ترجمة: ' + ar, translateName(ar) === en, translateName(ar));
+check('اسمين من غير ربط = فاضي', translateName('حساس باب e90') === '');
+check('الاسم اللي كتبته بإيدك بيفضل', nameEnOf({ name: 'تيل فرامل', nameEn: 'My pads' }) === 'My pads');
+check('/en/p اسم إنجليزي', /<h1>Brake Pads BMW F30|<h1>Brake Pads - BMW F30/.test((await get('/en/p/a2')).body), ((await get('/en/p/a2')).body.match(/<h1>[^<]*/) || [])[0]);
+{ const send = (method, body) => new Promise((done, fail) => { const res = { setHeader() {}, status() { return res; }, json: done, send: done, end: done }; api({ method, url: '/api/products', query: { path: ['products'] }, headers: { host: 'x', authorization: 'Bearer test', 'x-admin-token': 'test' }, body }, res).catch(fail); });
+  const auto = nameEnOf({ name: 'تيل فرامل BMW F30' });
+  await send('PUT', { id: 'a2', nameEn: auto, price: 5 }); const s1 = (await db.getProducts()).find((p) => p.id === 'a2');
+  check('الاسم التلقائي مابيتخزنش', s1.price === 5 && !s1.nameEn && !('nameEnAuto' in s1), JSON.stringify([s1.price, s1.nameEn]));
+  await send('PUT', { id: 'a2', nameEn: 'Brembo pads' }); check('الاسم اليدوي بيتخزن', (await db.getProducts()).find((p) => p.id === 'a2').nameEn === 'Brembo pads'); }
 tpl.close();
 console.log(bad ? `\n${bad} مشكلة · ${ok} تمام` : `✅ كل فحوصات الـ SEO نجحت (${ok})`);
 process.exit(bad ? 1 : 0);

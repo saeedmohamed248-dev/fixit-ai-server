@@ -267,14 +267,16 @@ SYNONYMS.forEach((g) => { const n = g.map(normalizeAr); n.forEach((w) => SYN_IND
 export function searchScore(p, q) {
   const words = normalizeAr(q).split(' ').filter(Boolean);
   if (!words.length) return 1;
-  const name = normalizeAr([p.name, p.nameEn].join(' '));
-  const hay = normalizeAr([p.name, p.nameEn, p.sku, p.oem, p.description, ...(p.models || []), ...(p.partNumbers || []), p.brand, p.category].join(' '));
+  // الاسم الإنجليزي التلقائي بيدخل في البحث الإنجليزي بس — البحث العربي يفضل على اسم القطعة اللي كتبته
+  const en = p.nameEnAuto && !/[a-z]{3,}/i.test(q) ? '' : p.nameEn;
+  const name = normalizeAr([p.name, en].join(' '));
+  const hay = normalizeAr([p.name, en, p.sku, p.oem, p.description, ...(p.models || []), ...(p.partNumbers || []), p.brand, p.category].join(' '));
   const full = normalizeAr(q);
   const variants = (w) => SYN_INDEX.get(w) || [...SYN_INDEX.entries()].filter(([k]) => k.length >= 3 && (k.startsWith(w) && w.length >= 3)).flatMap(([, v]) => v).concat([w]);
   const tokens = hay.split(' '), nameTokens = name.split(' ');
   // ✍️ غلطة حرف واحد (فانوص/خلقي...) في الكلمات الطويلة — نقارن بكلمات القطعة نفسها
   const near = (w) => w.length >= 4 && tokens.some((tk) => tk.length >= 3 && Math.abs(tk.length - w.length) <= 1 && editDist1(tk, w));
-  let hit = 0, nameHit = 0, partHit = false;
+  let hit = 0, nameHit = 0, lit = 0, partHit = false;
   words.forEach((w) => {
     const vs = variants(w);
     // الكلمات القصيرة (مري/ضم) لازم تبقى كلمة كاملة — عشان "مري" ماتجيبش "مريحه"
@@ -282,8 +284,9 @@ export function searchScore(p, q) {
     const ok = vs.some((v) => has(hay, tokens, v)) || near(w);
     if (ok) { hit++; if (SYN_INDEX.has(w) || w.length >= 4) partHit = true; }
     if (vs.some((v) => has(name, nameTokens, v))) nameHit++;
+    if (has(name, nameTokens, w)) lit++; // نفس الكلمة بالظبط قبل المرادف
   });
-  if (hit === words.length) return 100 + nameHit * 10 + (name.includes(full) ? 50 : 0);
+  if (hit === words.length) return 100 + nameHit * 10 + lit * 2 + (en && normalizeAr(en).startsWith(words[0]) ? 6 : 0) + (name.includes(full) ? 50 : 0);
   // تطابق جزئي (مثلاً "مريات ضم" والقطعة "مرايا" بس): درجة أقل من 100 —
   // بتظهر بس لو مفيش ولا نتيجة كاملة، كـ "أقرب نتايج"
   if (hit && partHit && hit >= Math.ceil(words.length / 2)) return 10 + hit * 5 + nameHit;

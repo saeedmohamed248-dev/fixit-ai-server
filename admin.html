@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#0a0c10">
-  <link rel="stylesheet" href="/css/style.css?v=202612241902">
-  <link rel="stylesheet" href="/css/admin.css?v=202612241902">
+  <link rel="stylesheet" href="/css/style.css?v=202612241936">
+  <link rel="stylesheet" href="/css/admin.css?v=202612241936">
 <style>
   #report-view{display:none}
   body.report-open > *:not(#report-view){display:none !important}
@@ -33,7 +33,7 @@
       <h3 id="modal-title">إضافة منتج</h3>
       <div class="form-grid">
         <div><label>اسم المنتج (عربي) *</label><input id="m-name"></div>
-        <div><label>الاسم بالإنجليزي</label><input id="m-nameEn" dir="ltr"></div>
+        <div><label>الاسم بالإنجليزي <small id="m-enAuto" class="muted" hidden>(مترجم تلقائي، وتقدر تغيّره)</small></label><input id="m-nameEn" dir="ltr" placeholder="بيتكتب لوحده من الاسم العربي"></div>
         <div><label>SKU (رقم القطعة عندك)</label><input id="m-sku" dir="ltr"></div>
         <div><label>رقم OEM</label><input id="m-oem" dir="ltr"></div>
         <div><label>الماركة</label>
@@ -114,12 +114,12 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=202612241902"></script>
-  <script src="/js/i18n.js?v=202612241902"></script>
-  <script src="/js/app.js?v=202612241902"></script>
-  <script src="/js/admin-ui.js?v=202612241902"></script>
-  <script src="/js/admin-wa.js?v=202612241902"></script>
-  <script src="/js/admin-team.js?v=202612241902"></script>
+  <script src="/js/config.js?v=202612241936"></script>
+  <script src="/js/i18n.js?v=202612241936"></script>
+  <script src="/js/app.js?v=202612241936"></script>
+  <script src="/js/admin-ui.js?v=202612241936"></script>
+  <script src="/js/admin-wa.js?v=202612241936"></script>
+  <script src="/js/admin-team.js?v=202612241936"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -307,6 +307,10 @@
         document.title = label + ' | FixIt';
         if (location.hash.replace('#', '') !== tab) history.replaceState(null, '', '#' + tab);
         closeNav();
+        // 🧹 كل قسم بياخد صفحة فاضية جديدة: لو قسم قديم لسه بيحمّل، بيكتب في صفحته هو مش فوق القسم المفتوح
+        const old = document.getElementById('tab-content'), fresh = old.cloneNode(false);
+        fresh.innerHTML = '<div class="dash"><div class="sk" style="height:140px"></div></div>';
+        old.replaceWith(fresh);
         uiTabChanged(tab);
         showTab(tab);
       }
@@ -2342,6 +2346,7 @@ ${items}
         else if (f === 'bundle' || f === 'partNumbers') el.value = p ? (p[f] || []).join(', ') : '';
         else el.value = p ? (p[f] ?? '') : (f === 'stock' ? 1 : '');
       });
+      document.getElementById('m-enAuto').hidden = !(p && p.nameEnAuto && p.nameEn);
       if (!p) { document.getElementById('m-brand').value = 'BMW'; document.getElementById('m-condition').value = 'new'; }
       document.getElementById('m-varLabel').value = (p && p.variantLabel) || '';
       drawVariants((p && p.variants) || []);

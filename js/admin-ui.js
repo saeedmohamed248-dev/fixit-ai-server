@@ -327,6 +327,7 @@ async function drawGoal() {
   let G;
   try { G = (await api('/insights', { headers: authHeaders() })).goal; } catch { el.remove(); return; }
   if (!document.body.contains(el)) return;
+  el.onclick = null; el.classList.remove('can-edit');
   const form = (v) => `<form class="gg-form"><label for="gg-t">هدف مبيعات الشهر بالجنيه</label><div><input id="gg-t" type="number" min="0" step="1000" inputmode="numeric" value="${v || ''}" placeholder="300000"><button class="btn btn-sm">احفظ الهدف</button></div></form>`;
   const bind = () => el.querySelector('.gg-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -337,17 +338,19 @@ async function drawGoal() {
     el.innerHTML = `<h2>هدف الشهر</h2>${ME.owner ? `<p>حط رقم للشهر، والعداد هيوريك ماشي بالسرعة الصح ولا لأ.</p>${form()}` : '<p>المالك لسه ماحددش هدف للشهر.</p>'}`;
     return bind();
   }
+  const edit = () => { if (el.querySelector('.gg-form')) return; el.innerHTML = `<h2>هدف الشهر</h2>${form(G.target)}`; bind(); document.getElementById('gg-t').focus(); };
   const on = G.pace >= G.target;
   el.innerHTML = `<h2>هدف الشهر</h2>${goalGauge(G)}
     <p class="gg-s"><b>${money(G.revenue)}</b> من ${money(G.target)}</p>
     <p class="gg-m">${G.pct >= 100 ? 'وصلت للهدف. اللي جاي كله زيادة.' : on ? `ماشي صح. لو كملت كده هتقفل على ${money(G.pace)}.` : `محتاج ${money(G.perDayNeeded)} في اليوم في الـ ${G.daysLeft} يوم اللي فاضلين.`}</p>
     ${ME.owner ? '<button type="button" class="gg-e">غيّر الهدف</button>' : ''}`;
-  el.querySelector('.gg-e')?.addEventListener('click', () => { el.innerHTML = `<h2>هدف الشهر</h2>${form(G.target)}`; bind(); document.getElementById('gg-t').focus(); });
+  // الضغط على أي حتة في كارت الهدف بيفتح تعديله في مكانه
+  if (ME.owner) { el.classList.add('can-edit'); el.onclick = edit; }
 }
 
 async function loadDashboard() {
   const box = document.getElementById('tab-content'), seq = ++dashSeq;
-  if (!box.querySelector('.dash')) box.innerHTML = '<div class="dash"><div class="sk" style="height:330px"></div><div class="sk" style="height:96px"></div><div class="sk" style="height:240px"></div></div>';
+  if (!box.querySelector('.ds-hi')) box.innerHTML = '<div class="dash"><div class="sk" style="height:330px"></div><div class="sk" style="height:96px"></div><div class="sk" style="height:240px"></div></div>';
   let orders, prods, customers;
   try {
     [orders, prods, customers] = await Promise.all([
@@ -356,7 +359,7 @@ async function loadDashboard() {
       can('customers') ? api('/auth?action=customers', { headers: authHeaders() }).catch(() => []) : [],
     ]);
   } catch (e) { box.innerHTML = `<div class="note">مقدرناش نجيب البيانات: ${esc(e.message)}</div>`; return; }
-  if (seq !== dashSeq || !document.getElementById('tab-content')) return;
+  if (seq !== dashSeq || !box.isConnected) return;
   ordersCache = orders; finderData.products = prods; uiBellCount();
   setNavBadge('orders', orders.filter((o) => o.status === 'new').length);
   drawDash(box, orders, prods, customers);

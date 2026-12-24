@@ -5,6 +5,7 @@ import { getProducts, getSettings } from '../db.js';
 import { productBrand, carCodes, productCategory } from '../util.js';
 import { flashConfig, flashLive, withFlash } from '../flash.js';
 import { fixMediaUrl } from './sync.js';
+import { nameEnOf } from '../name-en.js';
 import { SITE_ORIGIN, htmlTemplate, esc, sized, notFound } from '../page.js';
 
 export default async function handler(req, res) {
@@ -26,7 +27,7 @@ export default async function handler(req, res) {
     const fits = carCodes(p);
     const images = [...new Set([p.image, ...(p.images || [])].filter(Boolean).map(fixMediaUrl))].filter((u) => !/\/video\/upload\/|\.(mp4|webm|mov)(\?|$)|youtu/i.test(u));
     const cat = productCategory(p);
-    const name = (en ? p.nameEn || p.name : p.name || p.nameEn) || p.sku || (en ? 'Spare part' : 'قطعة غيار');
+    const name = (en ? nameEnOf(p) || p.name : p.name || p.nameEn) || p.sku || (en ? 'Spare part' : 'قطعة غيار');
     const L = en
       ? { cond: p.condition === 'used' ? 'Used (imported, inspected)' : 'New', fits: 'Fits', pn: 'Part number', price: 'Price', cur: 'EGP', ship: 'Warranty & shipping across Egypt.', parts: 'Parts', home: 'Home', condL: 'Condition' }
       : { cond: p.condition === 'used' ? 'مستعمل وارد' : 'جديد', fits: 'مناسبة لـ', pn: 'رقم القطعة', price: 'السعر', cur: 'ج.م', ship: 'ضمان وشحن لكل المحافظات.', parts: 'قطع غيار', home: 'الرئيسية', condL: 'الحالة' };
@@ -38,7 +39,7 @@ export default async function handler(req, res) {
     const inStock = Number(p.stock) > 0;
     // جوجل بيرفض Product من غير سعر أو تقييم — القطعة اللي سعرها لسه ماتحددش مابننزّلهاش كـ Product
     const ld = [...(Number(p.price) || p.ratingCount ? [{
-      '@context': 'https://schema.org', '@type': 'Product', name, sku: p.sku || String(p.id), mpn: p.oem || undefined,
+      '@context': 'https://schema.org', '@type': 'Product', name, alternateName: (en ? p.name : nameEnOf(p)) || undefined, sku: p.sku || String(p.id), mpn: p.oem || undefined,
       description: pdesc.slice(0, 1000), image: images.length ? images.slice(0, 8) : undefined, url,
       brand: { '@type': 'Brand', name: brand }, category: cat || undefined,
       isAccessoryOrSparePartFor: fits.length ? fits.slice(0, 10).map((c) => ({ '@type': 'Car', name: `${brand} ${c}`, brand: { '@type': 'Brand', name: brand } })) : undefined,
