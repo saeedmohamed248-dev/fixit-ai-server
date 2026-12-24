@@ -836,4 +836,13 @@ export const ACC_FIXES = {
   'mini-52mm-gauge-mount': {"carMake": "MINI", "fitLocation": "التابلوه"},
   'mini-key-fob-trim-ring': {"carMake": "MINI", "fitLocation": "الريموت"},
   'mini-r53-jump-start-cover': {"carMake": "MINI", "carModel": "Cooper S", "chassis": ["R53"], "fitLocation": "حوض الموتور"},
+  'bmw-6-series-iphone-dock': {"carMake": "BMW", "carModel": "6 Series", "fitLocation": "الكنسول الوسطاني"},
+  'mini-countryman-ball-phone-mount': {"carMake": "MINI", "carModel": "Countryman", "fitLocation": "فتحة التكييف"},
+  'mini-countryman-cd-slot-phone-mount': {"carMake": "MINI", "carModel": "Countryman", "fitLocation": "فتحة السيدي"},
+  'mini-countryman-u25-perfume-mount': {"carMake": "MINI", "carModel": "Countryman", "chassis": ["U25"], "fitLocation": "فتحة التكييف في التابلوه"},
+  'mini-r50-downtube-phone-holder': {"carMake": "MINI", "carModel": "Cooper S", "chassis": ["R50", "R52", "R53"], "fitLocation": "عمود الدركسون"},
+  'mini-r56-gauge-mount': {"carMake": "MINI", "chassis": ["R56", "R55", "R57"], "fitLocation": "التابلوه"},
+  'mini-r57-bezel-clip': {"carMake": "MINI", "chassis": ["R57"], "fitLocation": "إطار العداد"},
+  'mini-r57-headliner-hook': {"carMake": "MINI", "chassis": ["R57"], "fitLocation": "فرش السقف"},
+  'mini-headlight-attachment-mount': {"carMake": "MINI", "fitLocation": "الفانوس"},
 };
