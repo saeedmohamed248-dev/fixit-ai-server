@@ -1629,7 +1629,7 @@ function productCard(p) {
 }
 
 // 🔧 كارت الاكسسوار في «كل القطع» والبحث — بيفتح صفحة الاكسسوار نفسها
-function accUrl(a) { return '/accessory.html?id=' + encodeURIComponent(a.id); }
+function accUrl(a) { return '/accessories/' + encodeURIComponent(a.id); }
 function accPrice(a) { return Number(a.price) > 0 ? money(Number(a.price)) : t('price_request'); }
 function accessoryCard(a) {
   const en = LANG === 'en';
