@@ -107,7 +107,7 @@ export const ACC_CORRECTIONS = {
   'e39-trunk-lid-travel-buffer': {"name": "حشوة صدمة باب الشنطة", "yearTo": 2003, "fitLocation": "مفصلة الشنطة ناحية اليمين - القطعة اللي دراع الشنطة بيستند عليها"},
   'e39-trunk-toolbox-retaining-strap': {"name": "شريطة تثبيت صندوق العدة", "yearTo": 2003, "fitLocation": "شنطة العربية - الشريط اللي بيمسك علبة العدة على جنب"},
   'e46-curved-gutter-trim-clip': {"fitLocation": "حرف السقف/الزجاج - كلبس شريط الفبرة المنحني", "yearFrom": 1998},
-  'e60-e61-trailer-socket-mounting-bracket': {"name": "كتيفة تثبيت فيشة الجر", "nameEn": "Trailer Socket Mounting Bracket", "fitLocation": "تحت الإكصدام الخلفي - كتيفة تثبيت فيشة الجر", "imagePrinted": "/assets/acc/e60-e61-trailer-socket-mounting-bracket/01.jpg"},
+  'e60-e61-trailer-socket-mounting-bracket': {"name": "كتيفة تثبيت فيشة الجر", "nameEn": "Trailer Socket Mounting Bracket", "fitLocation": "تحت الإكصدام الخلفي - كتيفة تثبيت فيشة الجر", "imagePrinted": null, "imageInPlace": null},
   'e60-headlamp-upper-mounting-tab-repair': {"fitLocation": "الفانوس الأمامي - اللسان العلوي اللي بيثبت الفانوس"},
   'e84-rear-seat-isofix-opening-cover': {"fitLocation": "الكنبة الخلفية - فتحة ISOFIX"},
   'e91-boot-12-volt-socket-blank': {"name": "غطا فيشة ١٢ فولت في الشنطة", "fitLocation": "الشنطة - الفيشة ١٢ فولت، بغطا يقفلها"},

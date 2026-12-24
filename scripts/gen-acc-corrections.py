@@ -92,6 +92,8 @@ EXTRA_CORRECTIONS = {
     'bmw-i3-warndreieckhalterhazard-triangle-bracket-pl79096': {'chassis': ['I01']},
     'bmw-i3-mini-hazard-triangle-brackets-pl237314': {'chassis': ['I01']},
     'bmw-i3-boot-tether-hook-pl518211': {'chassis': ['I01']},
+    # 🚫 صورة قطعة تانية: صورة كليبس رف الشنطة كانت على كتيفة فيشة الجر E60/E61 — اتشالت، والقطعة تفضل موجودة من غير صورة
+    'e60-e61-trailer-socket-mounting-bracket': {'imagePrinted': None, 'imageInPlace': None},
     'side-repeater-electrical-connector-housing': {
         'imagePrinted': '/assets/acc/side-repeater-electrical-connector-housing/01.jpg',
         'imageInPlace': None,

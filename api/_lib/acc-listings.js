@@ -653,6 +653,13 @@ export const ACC_LISTINGS = {
     fitEn: "The front bumper: the duct that feeds air to the airbox",
     gallery: ["/assets/acc/bumper-inlet-airbox-duct/part-02-part-white.jpg", "/assets/acc/bumper-inlet-airbox-duct/bumper-inlet-airbox-duct.jpg", "/assets/acc/bumper-inlet-airbox-duct/bumper-inlet-airbox-duct-2.jpg", "/assets/acc/bumper-inlet-airbox-duct/02.jpg"],
   },
+  'bwm-e46-windshield-washer-filter-strainer-holder': {
+    descriptionAr: "",
+    descriptionEn: "",
+    fitAr: "",
+    fitEn: "",
+    gallery: ["/assets/acc/bwm-e46-windshield-washer-filter-strainer-holder/bwm-e46-windshield-washer-filter-strainer-holder.jpg", "/assets/acc/bwm-e46-windshield-washer-filter-strainer-holder/bwm-e46-windshield-washer-filter-strainer-holder-2.jpg"],
+  },
   'cabin-filter-housing-front-mount': {
     descriptionAr: "قاعدة بيت فلتر التكييف في BMW E90. قاعدة البيت الأمامية بتتكسر أو تضيع وبيت الفلتر يبقى مرتخي، ودي بتركب مكانها وتمسك البيت في وضعه.",
     descriptionEn: "The front mount for the cabin filter housing on a BMW E90. The mount cracks or goes missing and the housing sits loose; this replaces it and holds the housing where it belongs.",
@@ -714,14 +721,14 @@ export const ACC_LISTINGS = {
     descriptionEn: "The retaining clip for the rear shelf of a BMW E46 Compact. Once it breaks, the shelf hangs in mid air every time the boot opens and jams against the lid. This clips onto the shelf's steel tube and holds it; it may need a little sanding to seat properly.",
     fitAr: "الشنطة - الكلبس اللي بيمسك الرف الخلفي في ماسورة الرف",
     fitEn: "The boot: the clip that holds the rear shelf onto its steel tube",
-    gallery: ["/assets/acc/compact-rear-shelf-retaining-clip-for-bmw-e46/01.jpg", "/assets/acc/compact-rear-shelf-retaining-clip-for-bmw-e46/02.jpg"],
+    gallery: [],
   },
   'convertible-wind-screen-cap-for-bmw-e46': {
     descriptionAr: "طبات بتقفل خروم حاجب الهوا في BMW E46 كابريوليه. قواعد الحاجب بتبقى قديمة وبتتكسر أو الحاجب مش موجود، والخروم تفضل مفتوحة في الفبرة ورا الكراسي. الطبة دي تسد الخرم ومش هتقع لوحدها.",
     descriptionEn: "Caps that close the wind screen mounting holes on a BMW E46 convertible. The mounts go brittle and break off, or the wind screen is gone, and the holes are left open in the trim behind the seats. These close the holes and stay put.",
     fitAr: "الفبرة ورا الكراسي - الخرم اللي كان فيه قاعدة حاجب الهوا (wind screen)",
     fitEn: "The trim behind the front seats: the holes where the wind screen mounts sit",
-    gallery: [],
+    gallery: ["/assets/acc/convertible-wind-screen-cap-for-bmw-e46/convertible-wind-screen-cap-for-bmw-e46.jpg", "/assets/acc/convertible-wind-screen-cap-for-bmw-e46/convertible-wind-screen-cap-for-bmw-e46-2.jpg", "/assets/acc/convertible-wind-screen-cap-for-bmw-e46/convertible-wind-screen-cap-for-bmw-e46-3.jpg", "/assets/acc/convertible-wind-screen-cap-for-bmw-e46/convertible-wind-screen-cap-for-bmw-e46-4.jpg"],
   },
   'coupe-sunroof-motor-cover': {
     descriptionAr: "غطا موتور فتحة السقف في BMW E36 كوبيه. الغطا ده بيقع أو يتكسر، وسعره في السوق بقى غالي، والغطا ده بيركب مكانه في فبرة السقف ويخفي الموتور.",
@@ -800,6 +807,13 @@ export const ACC_LISTINGS = {
     fitEn: "The interior dome light: the small knob on the roof light unit that works the switch",
     gallery: ["/assets/acc/e12-e21-e30-dome-light-switch-knob/e12-e21-e30-dome-light-switch-knob-2.jpg", "/assets/acc/e12-e21-e30-dome-light-switch-knob/e12-e21-e30-dome-light-switch-knob-3.jpg", "/assets/acc/e12-e21-e30-dome-light-switch-knob/e12-e21-e30-dome-light-switch-knob.jpg", "/assets/acc/e12-e21-e30-dome-light-switch-knob/02.jpg"],
   },
+  'e21-320i-window-crank-retaining-clip': {
+    descriptionAr: "",
+    descriptionEn: "",
+    fitAr: "",
+    fitEn: "",
+    gallery: ["/assets/acc/e21-320i-window-crank-retaining-clip/e21-320i-window-crank-retaining-clip-2.jpg", "/assets/acc/e21-320i-window-crank-retaining-clip/e21-320i-window-crank-retaining-clip-3.jpg", "/assets/acc/e21-320i-window-crank-retaining-clip/e21-320i-window-crank-retaining-clip.jpg"],
+  },
   'e21-e28-e30-door-lock-knob': {
     descriptionAr: "بنسة كالون الباب في BMW E21 وE28 وE30، بيركب مكان القطعة رقم ٥١٢١١٨٥٢١٤٠ و٥١٤١١٩١١٩٦٤. البنسة الأصلية بتتكسر أو تتاكل، والقطعة دي بتركب على عمود الكالون وبتقعد زي الأصلية.",
     descriptionEn: "The door lock knob on a BMW E21, E28 and E30, for part numbers 51211852140 and 51411911964. The original cracks or wears smooth, and this fits over the lock rod and sits like the factory part.",
@@ -833,7 +847,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "The lock linkage inside the passenger door of a BMW E24. The plastic piece breaks at its ears and the lock stops locking or unlocking. This restores the function, and it was originally part of a BMW repair kit that is no longer sold.",
     fitAr: "باب الراكب - وصلة كالون الباب جوه الباب",
     fitEn: "The passenger door: the lock linkage inside the door",
-    gallery: ["/assets/acc/e24-passenger-door-lock-cam-linkage/01.jpg", "/assets/acc/e24-passenger-door-lock-cam-linkage/02.jpg", "/assets/acc/e24-passenger-door-lock-cam-linkage/03.jpg"],
+    gallery: ["/assets/acc/e24-passenger-door-lock-cam-linkage/02.jpg", "/assets/acc/e24-passenger-door-lock-cam-linkage/03.jpg"],
   },
   'e28-518i-m10-throttle-linkage-nipple': {
     descriptionAr: "وصلة سلك البنزين على بودي الفراشة في BMW E30 وE28، القطعة البلاستيك اللي الوصلة بتقعد فيها. الأصلية بتتكسر مع السنين والسلك يبقى حر، ودي بتركب مكانها وبتتكبس. محتاج قطعتين عشان التركيب.",
@@ -1029,7 +1043,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "A mounting bracket for the trailer socket on a BMW E60 and E61. The socket works loose under the rear bumper; this holds it in position so the wiring is not pulled or left hanging.",
     fitAr: "تحت الإكصدام الخلفي - كتيفة تثبيت فيشة الجر (trailer socket)",
     fitEn: "Under the rear bumper: the bracket that holds the trailer socket",
-    gallery: ["/assets/acc/e60-e61-trailer-socket-mounting-bracket/01.jpg", "/assets/acc/e60-e61-trailer-socket-mounting-bracket/02.jpg", "/assets/acc/e60-e61-trailer-socket-mounting-bracket/03.jpg"],
+    gallery: [],
   },
   'e60-headlamp-upper-mounting-tab-repair': {
     descriptionAr: "لسان تثبيت الفانوس الأمامي العلوي في BMW E60. اللسان البلاستيك بيتكسر مع السنين والفانوس يبقى مرتخي ويهتز على الطريق، ودي بتركب مكانه وتمسك الفانوس تاني. بتتعكس للجنب التاني.",
@@ -1050,7 +1064,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "A cable holder for the door on a BMW E61. It holds the door wiring loom in the 7 mm hole in the door shell, so the loom stays on its route instead of hanging loose and wearing through as the door opens and closes.",
     fitAr: "جوه الباب - الخرم اللي بيتمسك فيه سلك الكهربا بتاع الباب",
     fitEn: "Inside the door: the 7 mm hole in the door shell where the door wiring is clipped",
-    gallery: ["/assets/acc/e61-door-wiring-cable-holder/part-01-location.jpg", "/assets/acc/e61-door-wiring-cable-holder/01.jpg", "/assets/acc/e61-door-wiring-cable-holder/02.jpg"],
+    gallery: ["/assets/acc/e61-door-wiring-cable-holder/01.jpg", "/assets/acc/e61-door-wiring-cable-holder/02.jpg"],
   },
   'e84-air-filter-housing-retainer-repair-set': {
     descriptionAr: "",
@@ -1071,7 +1085,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "A blank plate that closes the 12 volt socket in the boot of a BMW E91 Touring when you do not need it. It goes in by pressing: the widest tab goes in at the top, support the plastic from behind, then push down until it seats. Check the fit on other models with the same socket.",
     fitAr: "الشنطة - الفيشة ١٢ فولت، بغطا يقفلها",
     fitEn: "The boot: the 12 volt socket, closed with a blank plate",
-    gallery: ["/assets/acc/e91-boot-12-volt-socket-blank/02.jpg", "/assets/acc/e91-boot-12-volt-socket-blank/car-01-location.jpg"],
+    gallery: ["/assets/acc/e91-boot-12-volt-socket-blank/e91-boot-12-volt-socket-blank.jpg", "/assets/acc/e91-boot-12-volt-socket-blank/e91-boot-12-volt-socket-blank-2.jpg"],
   },
   'e92-seat-belt-presenter-extension-hook': {
     descriptionAr: "غطا معدّل لدراع تقديم حزام الأمان في BMW E92 كوبيه. الدراع بيقدم الحزام للسواق، والغطا ده بيخليه يمسك الحزام من غير ما يفوت، فمش هتلاقي نفسك بتلف ورا الحزام كل مرة.",
@@ -1092,7 +1106,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "The retaining clip for the metal wheel covers on a BMW E28. The plastic part of the clip breaks and the cover flies off while driving; this replaces it and holds the cover on the wheel again.",
     fitAr: "الجنط - كلبس تثبيت غطا الجنط المعدن ١٤ بوصة (OEM 36 13 1 257 740)",
     fitEn: "The wheel: the retaining clip for the 14 inch steel wheel cover (OEM 36 13 1 257 740)",
-    gallery: ["/assets/acc/early-e28-steel-wheel-cover-retaining-clip/02.jpg", "/assets/acc/early-e28-steel-wheel-cover-retaining-clip/car-01-location.jpg"],
+    gallery: ["/assets/acc/early-e28-steel-wheel-cover-retaining-clip/early-e28-steel-wheel-cover-retaining-clip.jpg", "/assets/acc/early-e28-steel-wheel-cover-retaining-clip/early-e28-steel-wheel-cover-retaining-clip-2.jpg"],
   },
   'early-electric-window-lifter-spacer': {
     descriptionAr: "سبيسر رافع الزجاج الكهربا في BMW E30 الموديلات القديمة (لحد ٤/١٩٨٨). القطعة دي بتقعد بين الرافع والزجاج، ولو ضاعت الزجاج بيطلع مايل أو مش بيقفل لآخره. بتركب مكان الأصلية بنفس المقاس.",
@@ -1260,14 +1274,14 @@ export const ACC_LISTINGS = {
     descriptionEn: "An amplifier mount for the boot of a BMW X3 G01, made for G01 LCI cars with the HiFi system. It uses the original bolts and the unused posts where the antenna module sits, so the amplifier stays fixed. It does not fit cars with the Harman Kardon system.",
     fitAr: "الشنطة - قاعدة تثبيت أمبليفاير HiFi/DSP على جنب الشنطة",
     fitEn: "The boot: the mount that holds a HiFi/DSP amplifier at the side of the boot",
-    gallery: ["/assets/acc/hifi-amplifier-mount/02.jpg", "/assets/acc/hifi-amplifier-mount/03.jpg"],
+    gallery: ["/assets/acc/hifi-amplifier-mount/01.jpg", "/assets/acc/hifi-amplifier-mount/03.jpg"],
   },
   'hinged-hazard-triangle-bracket': {
     descriptionAr: "كتيفة حاملة مثلث الخطر في باب شنطة BMW i3، بنسخة فيها مفصلة ولسان بيقفل على المثلث. بتركب في نفس مسامير الحاملة الأصلية، والفتحة اتظبطت عشان تستحمل مسمار أطول، فالمثلث يقعد ثابت ومش بيقع كل ما تفتح الشنطة.",
     descriptionEn: "The warning triangle holder in the tailgate of a BMW i3, in a version with a hinge and a flap that closes over the triangle. It bolts into the original screw points, and the holes were adjusted for a longer thread so the triangle stays put instead of dropping every time the boot opens.",
     fitAr: "باب الشنطة - حاملة مثلث الخطر الأصلية",
     fitEn: "The tailgate: the original warning triangle holder",
-    gallery: [],
+    gallery: ["/assets/acc/hinged-hazard-triangle-bracket/hinged-hazard-triangle-bracket.jpg", "/assets/acc/hinged-hazard-triangle-bracket/hinged-hazard-triangle-bracket-2.jpg", "/assets/acc/hinged-hazard-triangle-bracket/hinged-hazard-triangle-bracket-3.jpg"],
   },
   'hood-release-lever': {
     descriptionAr: "دراع فتح الكابوت في BMW E30. الدراع الأصلي بيبقى بقى هش وبيكسر بعد سنين، وده دراع بيمسك في نفس المكان في الفبرة تحت التابلوه. معمول أقصر وأتخن من الأصل عشان يستحمل الشد.",
@@ -1288,7 +1302,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "The ignition lock trim ring for a BMW E30, for part number 32311162057. The plastic ring around the ignition switch cracks or falls off, and this fits in its place and closes the gap around the key.",
     fitAr: "عمود الدريكسيون - الحلقة اللي حوالين فتحة الكونتاكت (OEM 32 31 1 162 057)",
     fitEn: "The steering column: the ring around the ignition lock (OEM 32 31 1 162 057)",
-    gallery: [],
+    gallery: ["/assets/acc/ignition-lock-trim-ring/ignition-lock-trim-ring.jpg", "/assets/acc/ignition-lock-trim-ring/01.jpg"],
   },
   'instrument-cluster-voltmeter-housing-and-bezel': {
     descriptionAr: "بيت وإطار عدّاد فولت صغير لتابلوه BMW E30. بيركب في المكان الفاضي اللي كانت فيه لمبة الـCHECK في تابلوه العدادات، وبيشيل شاشة فولت ٠.٥ بوصة، فتشوف فولت البطارية قدامك بدل ما المكان يفضل فاضي. الإطار بيغطي حواف الشاشة ويخلي شكل التابلوه نضيف.",
@@ -1498,7 +1512,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "The carrier plate for the side mirror glass on a BMW Z4. The original plate cracks or the glass comes away from it; this fits in its place and works with both the twist-on and the clip-on brackets so new glass can be bonded on.",
     fitAr: "المراية الجانبية - البلاك اللي بيتلزق عليه زجاج المراية",
     fitEn: "The side mirror: the plate the mirror glass mounts on",
-    gallery: ["/assets/acc/mirror-glass-carrier-plate/02.jpg", "/assets/acc/mirror-glass-carrier-plate/03.jpg"],
+    gallery: ["/assets/acc/mirror-glass-carrier-plate/02.jpg", "/assets/acc/mirror-glass-carrier-plate/mirror-glass-carrier-plate-2.jpg", "/assets/acc/mirror-glass-carrier-plate/mirror-glass-carrier-plate-3.jpg", "/assets/acc/mirror-glass-carrier-plate/mirror-glass-carrier-plate-4.jpg"],
   },
   'momo-k2006-and-alpina-steering-hub-covers': {
     descriptionAr: "غطا هب الطارة MOMO K2006 في BMW E30، وبيشتغل على هب ألبينا كمان. الغطا الأصلي بيضيع أو شكله بيبوظ، والغطا ده بيدخل مكانه ويقفل الهب ويخفي المسامير.",
@@ -1547,7 +1561,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "A storage insert for the space beside the handbrake on a BMW F30. Keys, coins or a phone go in it while you drive instead of sliding under the seats or into gaps you cannot reach.",
     fitAr: "الكونسول الوسطاني - الفراغ اللي جنب دراع الهاند بريك",
     fitEn: "The centre console: the space beside the handbrake lever",
-    gallery: ["/assets/acc/parking-brake-nook-storage-insert/02.jpg", "/assets/acc/parking-brake-nook-storage-insert/car-01-location.jpg"],
+    gallery: [],
   },
   'parking-sensor-clip': {
     descriptionAr: "كلبس حساس الركن في إكصدام BMW E34. الحساس بيرتخي أو يقع لما الكلبس الأصلي يتكسر، وده بيمسكه في الفتحة تاني.",
@@ -1701,7 +1715,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "The cover cap for the roof rack mounts on a BMW X5 E53 and E70. The original falls off over time and leaves the mounting point open, and this goes back in the same place on the roof.",
     fitAr: "شرايط السقف - الطبة اللي بتغطي مكان تثبيت الشريط في السقف",
     fitEn: "The roof rails: the cap that covers the mounting point in the roof",
-    gallery: ["/assets/acc/roof-rack-cover-cap/part-02-part-white.jpg", "/assets/acc/roof-rack-cover-cap/car-01-location.jpg"],
+    gallery: [],
   },
   'roof-rails-replacement-part': {
     descriptionAr: "غطا مسامير شرايط السقف في BMW E46 تورينج. القطعة دي بتغطي المسمار اللي بيثبت الشريط على السقف، ولما الغطا الأصلي يتكسر أو يقع، المسمار يبان ويخربش البويا. بتركب مكانها على الشريط بنفس التثبيت.",
@@ -1919,6 +1933,13 @@ export const ACC_LISTINGS = {
     fitAr: "التابلوه - الخرم اللي كان فيه قاطع الزجاج",
     fitEn: "The dashboard: the hole where the window breaker is mounted",
     gallery: ["/assets/acc/window-breaker-blanking-plate/part-01.jpg", "/assets/acc/window-breaker-blanking-plate/window-breaker-blanking-plate-2.jpg", "/assets/acc/window-breaker-blanking-plate/car-01-location.jpg"],
+  },
+  'windscreen-cowl-mount-repair-set': {
+    descriptionAr: "",
+    descriptionEn: "",
+    fitAr: "",
+    fitEn: "",
+    gallery: ["/assets/acc/windscreen-cowl-mount-repair-set/windscreen-cowl-mount-repair-set.jpg", "/assets/acc/windscreen-cowl-mount-repair-set/windscreen-cowl-mount-repair-set-2.jpg", "/assets/acc/windscreen-cowl-mount-repair-set/windscreen-cowl-mount-repair-set-3.jpg"],
   },
   'windshield-cowl-access-plug': {
     descriptionAr: "طبة الفبرة اللي تحت الزجاج الأمامي في BMW E90، بين المساحتين، بيركب مكان القطعة رقم ٥١٧١٧١٦٩٤٨١. الطبة الأصلية بتقع أو تتكسر والمية تدخل من الخرم، ودي بتركب مكانها وتقفله.",
