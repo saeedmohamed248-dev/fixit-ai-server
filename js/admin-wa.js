@@ -7,7 +7,7 @@ const waPost = (b) => api('/whatsapp', { method: 'POST', headers: authHeaders(),
 const waFb = (p) => /^fb\d+$/.test(String(p || ''));
 const waLocal = (p) => waFb(p) ? 'ماسنجر' : String(p || '').replace(/^20(1\d{9})$/, '0$1');
 const waPh = (p) => waFb(p) ? '<span class="status-pill st-shipped">ماسنجر</span>' : `<span dir="ltr">${esc(waLocal(p))}</span>`;
-const waTime = (t) => { const d = new Date(t), day = (x) => x.toDateString(); return `<span dir="ltr">${day(d) === day(new Date()) ? d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric' })}</span>`; };
+const waTime = (t) => { const d = new Date(t), day = (x) => x.toDateString(); return `<span dir="ltr">${day(d) === day(new Date()) ? d.toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'numeric' })}</span>`; };
 const WA_ST = { sent: '✓ اتبعتت', delivered: '✓✓ وصلت', read: '👁 اتقرت', failed: '⚠️ ماوصلتش', skipped: '⏭ مااتبعتش' };
 const WA_TPL = { APPROVED: ['✅ متوافق عليها', 'st-confirmed'], PENDING: ['⏳ بتتراجع', 'st-new'], REJECTED: ['❌ مرفوضة', 'st-cancelled'], PAUSED: ['⏸ موقوفة مؤقتاً', 'st-cancelled'], DISABLED: ['⛔ متقفلة', 'st-cancelled'], NONE: ['لسه ماتقدمتش', 'st-delivered'] };
 

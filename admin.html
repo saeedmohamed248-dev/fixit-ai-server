@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
-    <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=20261223a">
-  <link rel="stylesheet" href="/css/admin.css?v=20261223g">
+    <meta name="theme-color" content="#0a0c10">
+  <link rel="stylesheet" href="/css/style.css?v=202612241857">
+  <link rel="stylesheet" href="/css/admin.css?v=202612241857">
 <style>
   #report-view{display:none}
   body.report-open > *:not(#report-view){display:none !important}
@@ -114,58 +114,63 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=20261223a"></script>
-  <script src="/js/i18n.js?v=20261223a"></script>
-  <script src="/js/app.js?v=20261223a"></script>
-  <script src="/js/admin-wa.js?v=20261223h"></script>
-  <script src="/js/admin-team.js?v=20261223h"></script>
+  <script src="/js/config.js?v=202612241857"></script>
+  <script src="/js/i18n.js?v=202612241857"></script>
+  <script src="/js/app.js?v=202612241857"></script>
+  <script src="/js/admin-ui.js?v=202612241857"></script>
+  <script src="/js/admin-wa.js?v=202612241857"></script>
+  <script src="/js/admin-team.js?v=202612241857"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
     const container = document.getElementById('admin-container');
     // 🇪🇬 لوحة التحكم بتعرض الأسعار بالجنيه دايماً — حتى لو المتصفح كان على وضع الجملة (درهم) من زيارة مكتب التجارة
-    money = moneyEGP;
+    // أرقام إنجليزي في كل اللوحة (زي خانات الأسعار وأرقام القطع) بدل خليط ٥ و5
+    money = (n) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(n) || 0) + ' ج.م';
 
-    // 🛍️ خريطة الأقسام: المفتاح ← الأيقونة + الاسم (على طراز Shopify)
+    // 🗂️ خريطة الأقسام: label = الاسم القصير في القائمة، hint = الشرح (بيظهر في البحث)، k = كلمات بحث إضافية
     const NAV = [
-      { tab: 'dashboard', ic: '🏠', label: 'نظرة عامة' },
-      { tab: 'command', ic: '🧠', label: 'مركز القيادة (مكسب · مخزون · فريق)' },
-      { tab: 'analytics', ic: '📈', label: 'التحليلات والزيارات' },
-      { tab: 'pwa', ic: '📱', label: 'التطبيق والإشعارات' },
-      { sep: '🇪🇬 متجر مصر (قطاعي)' },
-      { tab: 'orders', ic: '📦', label: 'الطلبات' },
-      { tab: 'whatsapp', ic: '💬', label: 'واتساب (محادثات وإشعارات)' },
-      { tab: 'bots', ic: '🏢', label: 'شركة البوتات' },
-      { tab: 'care', ic: '🧑‍🔧', label: 'مندوبك في الورشة' },
-      { tab: 'carts', ic: '🛒', label: 'سلات متروكة' },
-      { tab: 'requests', ic: '🔎', label: 'طلبات القطع' },
-      { tab: 'leads', ic: '🧾', label: 'حاسبة التوفير' },
-      { tab: 'questions', ic: '❓', label: 'أسئلة العملاء' },
-      { tab: 'reviews', ic: '⭐', label: 'التقييمات' },
-      { tab: 'maintenance', ic: '🛠️', label: 'مواعيد الصيانة' },
-      { tab: 'reports', ic: '📊', label: 'تقارير العملاء الشهرية' },
-      { sep: '🇦🇪 الإمارات (جملة)' },
-      { tab: 'ctreqs', ic: '🧩', label: 'طلبات الحاويات' },
-      { tab: 'containers', ic: '🚢', label: 'حاويات الشحن' },
-      { tab: 'alerts', ic: '🔔', label: 'تنبيهات الوصول' },
-      { sep: '🛍️ الكتالوج والعملاء' },
-      { tab: 'products', ic: '🔧', label: 'المنتجات والمخزون' },
-      { tab: 'acc', ic: '🧩', label: 'اكسسوارات وكلبس' },
-      { tab: 'photos', ic: '📸', label: 'قطع محتاجة صور ووصف' },
-      { tab: 'missing', ic: '🛒', label: 'قائمة الشراء' },
-      { tab: 'customers', ic: '👥', label: 'العملاء' },
-      { tab: 'flash', ic: '⚡', label: 'الفلاش سيل (مهرجان الخصومات)' },
-      { tab: 'tiers', ic: '🎯', label: 'اختار عرضك (خصم أو كاش باك)' },
-      { tab: 'coupons', ic: '🎟️', label: 'خصومات وهدايا' },
-      { tab: 'cashback', ic: '💰', label: 'كاش باك وحسابات العملاء' },
-      { sep: '⚙️ النظام' },
-      { tab: 'sync', ic: '🔄', label: 'المزامنة مع موس تك' },
-      { tab: 'activity', ic: '📝', label: 'سجل العمليات' },
-      { tab: 'settings', ic: '⚙️', label: 'إعدادات المتجر' },
-      { tab: 'staff', ic: '👤', label: 'الموظفين والصلاحيات' },
+      { tab: 'dashboard', label: 'الرئيسية', hint: 'المبيعات والهدف واللي محتاج قرار', k: 'داشبورد نظرة عامة' },
+      { tab: 'command', label: 'مركز القيادة', hint: 'المكسب والمخزون والفريق', k: 'ارباح تكلفة مصاريف' },
+      { tab: 'analytics', label: 'التحليلات والزيارات', k: 'زوار اعلانات' },
+      { tab: 'seo', label: 'الظهور في جوجل', hint: 'فحص الـ SEO والقطع الناقصة', k: 'سيو seo google بحث' },
+      { sep: 'البيع والعملاء', id: 'sell' },
+      { tab: 'orders', label: 'الطلبات', k: 'اوردر اوردرات' },
+      { tab: 'carts', label: 'سلات متروكة' },
+      { tab: 'requests', label: 'طلبات القطع', hint: 'قطع العملاء طلبوها ومش موجودة' },
+      { tab: 'customers', label: 'العملاء' },
+      { tab: 'questions', label: 'أسئلة العملاء' },
+      { tab: 'reviews', label: 'التقييمات' },
+      { tab: 'leads', label: 'حاسبة التوفير' },
+      { sep: 'الكتالوج', id: 'cat' },
+      { tab: 'products', label: 'المنتجات والمخزون', k: 'قطع اسعار ستوك' },
+      { tab: 'acc', label: 'اكسسوارات وكلبس' },
+      { tab: 'photos', label: 'ناقصها صور ووصف' },
+      { tab: 'missing', label: 'قائمة الشراء', hint: 'قطع الناس دورت عليها ومالقتهاش' },
+      { tab: 'sync', label: 'المزامنة مع موس تك' },
+      { sep: 'العروض', id: 'offers' },
+      { tab: 'flash', label: 'الفلاش سيل', hint: 'مهرجان الخصومات' },
+      { tab: 'tiers', label: 'اختار عرضك', hint: 'خصم فوري أو كاش باك' },
+      { tab: 'coupons', label: 'خصومات وهدايا', k: 'كوبون كوبونات' },
+      { tab: 'cashback', label: 'كاش باك والحسابات', hint: 'رصيد العملاء وكشف الحساب' },
+      { sep: 'التواصل والخدمة', id: 'talk' },
+      { tab: 'whatsapp', label: 'واتساب وماسنجر', hint: 'المحادثات والإشعارات' },
+      { tab: 'bots', label: 'شركة البوتات' },
+      { tab: 'pwa', label: 'التطبيق والإشعارات' },
+      { tab: 'care', label: 'مندوبك في الورشة' },
+      { tab: 'maintenance', label: 'مواعيد الصيانة' },
+      { tab: 'reports', label: 'تقارير العملاء الشهرية' },
+      { sep: 'جملة الإمارات', id: 'uae' },
+      { tab: 'ctreqs', label: 'طلبات الحاويات' },
+      { tab: 'containers', label: 'حاويات الشحن' },
+      { tab: 'alerts', label: 'تنبيهات الوصول' },
+      { sep: 'النظام', id: 'sys' },
+      { tab: 'settings', label: 'إعدادات المتجر' },
+      { tab: 'staff', label: 'الموظفين والصلاحيات' },
+      { tab: 'activity', label: 'سجل العمليات' },
     ];
     // 👥 كل قسم محتاج صلاحية إيه (المالك بيشوف كله)
-    const TAB_PERM = { command: 'analytics', flash: 'marketing', tiers: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', whatsapp: 'whatsapp', bots: 'whatsapp', care: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', reviews: 'owner', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', acc: 'products', photos: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
+    const TAB_PERM = { seo: 'products', command: 'analytics', flash: 'marketing', tiers: 'marketing', analytics: 'analytics', pwa: 'analytics', orders: 'orders', whatsapp: 'whatsapp', bots: 'whatsapp', care: 'orders', carts: 'marketing', requests: 'customers', leads: 'marketing', questions: 'customers', reviews: 'owner', maintenance: 'customers', reports: 'customers', ctreqs: 'customers', containers: 'wholesale', alerts: 'wholesale', products: 'products', acc: 'products', photos: 'products', missing: 'products', customers: 'customers', coupons: 'marketing', cashback: 'marketing', sync: 'settings', activity: 'analytics', settings: 'settings', staff: 'owner' };
     let ME = { owner: true, perms: [] };
     const can = (tab) => ME.owner || (TAB_PERM[tab] ? ME.perms.includes(TAB_PERM[tab]) : true);
     const NAV_LABEL = Object.fromEntries(NAV.filter((n) => n.tab).map((n) => [n.tab, n.label]));
@@ -194,9 +199,9 @@
     function showLogin(msg = '') {
       container.innerHTML = `
       <div class="login-box">
-        <h2>🔐 لوحة التحكم</h2>
+        <img src="/assets/fixit-logo-square.png" alt="FixIt" width="72" height="72"><h2>لوحة التحكم</h2>
         ${msg ? `<div class="note">${esc(msg)}</div>` : ''}
-        <div class="lg-tabs"><button type="button" data-lg="staff" class="on">👤 موظف</button><button type="button" data-lg="owner">👑 المالك</button></div>
+        <div class="lg-tabs"><button type="button" data-lg="staff" class="on">موظف</button><button type="button" data-lg="owner">المالك</button></div>
         <div data-lgp="staff">
           <input id="login-user" dir="ltr" placeholder="اسم المستخدم" autocomplete="username">
           <input type="password" id="login-pass" placeholder="كلمة السر" autocomplete="current-password">
@@ -280,41 +285,11 @@
       const newLeadsCount = leadsCache.filter((l) => l.status === 'new').length;
       // نخفي الأقسام اللي الموظف مالوش صلاحية عليها (والعناوين اللي فضيت)
       const navList = NAV.filter((n) => n.sep || can(n.tab)).filter((n, i, a) => !n.sep || (a[i + 1] && !a[i + 1].sep));
-      const navHtml = navList.map((n) => n.sep
-        ? `<div class="sh-nav-group">${typeof n.sep === 'string' ? esc(n.sep) : ''}</div>`
-        : `<button class="sh-nav-item" data-tab="${n.tab}"><span class="ic">${n.ic}</span><span>${n.label}</span>${
-            n.tab === 'orders' && newOrdersCount ? `<span class="badge" id="nav-orders-badge">${newOrdersCount}</span>` : ''
-          }${
-            n.tab === 'leads' && newLeadsCount ? `<span class="badge" id="nav-leads-badge">${newLeadsCount}</span>` : ''
-          }${
-            badgeCounts[n.tab] ? `<span class="badge" data-nav-badge="${n.tab}">${badgeCounts[n.tab]}</span>` : ''
-          }</button>`).join('');
-      container.innerHTML = `
-      <div class="sh-admin" id="sh-admin">
-        <div class="sh-scrim" id="sh-scrim"></div>
-        <aside class="sh-sidebar" id="sh-sidebar">
-          <div class="sh-brand">
-            <img src="/assets/fixit-logo-square.png" alt="FixIt">
-            <div><b>FixIt</b><small>${ME.owner ? 'لوحة التحكم — المالك' : '👤 ' + esc(ME.name || 'موظف')}</small></div>
-          </div>
-          <nav class="sh-nav" id="sh-nav">${navHtml}</nav>
-          <div class="sh-nav-sep"></div>
-          <div class="sh-side-foot">
-            <a href="/index.html" target="_blank">🛍️ عرض المتجر ↗</a>
-            <button id="logout">🚪 تسجيل خروج</button>
-          </div>
-        </aside>
-        <div class="sh-main">
-          <header class="sh-topbar">
-            <button class="sh-menu-btn" id="sh-menu">☰</button>
-            <div class="sh-topbar-title" id="sh-title">نظرة عامة</div>
-            <div class="sh-topbar-actions">
-              <a class="btn btn-outline btn-sm" href="/index.html" target="_blank">عرض المتجر ↗</a>
-            </div>
-          </header>
-          <main class="sh-content"><div id="tab-content"></div></main>
-        </div>
-      </div>`;
+      const badge = (tab) => (tab === 'orders' && newOrdersCount ? `<span class="badge" id="nav-orders-badge">${newOrdersCount}</span>` : '')
+        + (tab === 'leads' && newLeadsCount ? `<span class="badge" id="nav-leads-badge">${newLeadsCount}</span>` : '')
+        + (badgeCounts[tab] ? `<span class="badge" data-nav-badge="${tab}">${badgeCounts[tab]}</span>` : '');
+      container.innerHTML = uiShell(navList, badge, ME);
+      uiBind();
 
       const shAdmin = document.getElementById('sh-admin');
       const closeNav = () => shAdmin.classList.remove('nav-open');
@@ -332,6 +307,7 @@
         document.title = label + ' | FixIt';
         if (location.hash.replace('#', '') !== tab) history.replaceState(null, '', '#' + tab);
         closeNav();
+        uiTabChanged(tab);
         showTab(tab);
       }
       container.querySelectorAll('.sh-nav-item').forEach((b) => {
@@ -347,36 +323,8 @@
     }
 
     function showTab(tab) {
-      const fns = { dashboard: loadDashboard, command: loadCommand, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, whatsapp: loadWhatsApp, bots: loadBots, care: loadCare, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, reviews: loadReviewsAdmin, products: loadProducts, acc: loadAcc, photos: loadPhotos, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, tiers: loadTiers, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
+      const fns = { dashboard: loadDashboard, seo: loadSeo, command: loadCommand, analytics: loadAnalytics, pwa: loadPwaTab, orders: loadOrders, whatsapp: loadWhatsApp, bots: loadBots, care: loadCare, leads: loadLeads, requests: loadRequests, carts: loadCarts, ctreqs: loadCtReqs, questions: loadQuestions, reviews: loadReviewsAdmin, products: loadProducts, acc: loadAcc, photos: loadPhotos, coupons: loadCoupons, cashback: loadCashback, customers: loadCustomers, maintenance: loadMaintenance, reports: loadReports, staff: loadStaff, flash: loadFlash, tiers: loadTiers, containers: loadContainers, alerts: loadAlerts, missing: loadMissing, activity: loadActivity, settings: loadSettings, sync: showSync };
       fns[tab]?.();
-    }
-
-    /* ==================== 📊 أرقام الأداء زي Shopify (آخر 7 أيام مقارنة بالـ 7 اللي قبلها) ==================== */
-    function kpiStrip(orders, tr) {
-      const DAY = 864e5, now = Date.now();
-      const inRange = (o, from, to) => { const t2 = Date.parse(o.createdAt); return t2 >= from && t2 < to; };
-      const ok = orders.filter((o) => o.status !== 'cancelled');
-      const cur = ok.filter((o) => inRange(o, now - 7 * DAY, now + 1));
-      const prev = ok.filter((o) => inRange(o, now - 14 * DAY, now - 7 * DAY));
-      const sum = (a) => a.reduce((x, o) => x + (Number(o.total) || 0), 0);
-      // نسبة العملاء اللي رجعوا: من اللي طلبوا الأسبوع ده، كام واحد كان ليه طلب قبل كده
-      const key = (o) => o.userId || (o.customer && o.customer.phone) || o.id;
-      const firstAt = {};
-      ok.forEach((o) => { const k = key(o), t2 = Date.parse(o.createdAt); if (!firstAt[k] || t2 < firstAt[k]) firstAt[k] = t2; });
-      const retRate = (arr, from) => { const cs = [...new Set(arr.map(key))]; return cs.length ? Math.round(cs.filter((k) => firstAt[k] < from).length / cs.length * 100) : 0; };
-      const cells = [
-        ['💰', 'المبيعات', sum(cur), sum(prev), money],
-        ['📦', 'الطلبات', cur.length, prev.length, nf],
-        ['🧮', 'متوسط قيمة الطلب', cur.length ? Math.round(sum(cur) / cur.length) : 0, prev.length ? Math.round(sum(prev) / prev.length) : 0, money],
-        ['🔁', 'عملاء رجعوا اشتروا', retRate(cur, now - 7 * DAY), retRate(prev, now - 14 * DAY), (v) => v + '%'],
-      ];
-      if (tr && tr.totals) {
-        cells.push(['🎯', 'نسبة التحويل (زيارة → طلب)', tr.totals.conversion, tr.prev ? tr.prev.conversion : 0, (v) => v + '%']);
-        cells.push(['👀', 'الزيارات', tr.totals.sessions, tr.prev ? tr.prev.sessions : 0, nf]);
-      }
-      const delta = (a, b) => { if (!b) return a ? '<span class="kp-up">جديد</span>' : '<span class="kp-flat">—</span>'; const d = Math.round((a - b) / b * 100); return d > 0 ? `<span class="kp-up">▲ ${d}%</span>` : d < 0 ? `<span class="kp-down">▼ ${Math.abs(d)}%</span>` : '<span class="kp-flat">0%</span>'; };
-      return `<div class="kp-wrap"><div class="kp-head">📊 آخر 7 أيام <small>مقارنة بالأسبوع اللي قبله</small></div>
-        <div class="kp-grid">${cells.map(([i, l, a, b, f]) => `<div class="kp"><small>${i} ${l}</small><b>${f(a)}</b>${delta(a, b)}</div>`).join('')}</div></div>`;
     }
 
     /* ==================== ⚡ الفلاش سيل — زرار يحوّل الموقع كله لمهرجان خصومات ==================== */
@@ -408,7 +356,7 @@
         const r = await api('/orders?proof=' + encodeURIComponent(b.dataset.proof), { headers: authHeaders() });
         const w = document.createElement('div');
         w.style.cssText = 'position:fixed;inset:0;background:#000c;z-index:9999;display:grid;place-items:center;padding:16px;cursor:zoom-out;';
-        w.innerHTML = `<div style="text-align:center;color:#fff;"><img src="${r.image}" style="max-width:94vw;max-height:84vh;border-radius:12px;"><div style="margin-top:8px;">📸 ${esc(b.dataset.proof)} · ${new Date(r.at).toLocaleString('ar-EG')}</div></div>`;
+        w.innerHTML = `<div style="text-align:center;color:#fff;"><img src="${r.image}" style="max-width:94vw;max-height:84vh;border-radius:12px;"><div style="margin-top:8px;">📸 ${esc(b.dataset.proof)} · ${new Date(r.at).toLocaleString('ar-EG-u-nu-latn')}</div></div>`;
         w.addEventListener('click', () => w.remove());
         document.body.appendChild(w);
       } catch (err) { toast('❌ ' + err.message); }
@@ -442,7 +390,7 @@
       });
       const best = runs.reduce((b, r) => (r.rev / r.hours > (b ? b.rev / b.hours : -1) ? r : b), null);
       const PAY = { cod: 'استلام', card: 'كارت', instapay: 'انستاباي', wallet: 'محفظة', installments: 'تقسيط', deposit: 'عربون' };
-      const d = (t) => new Date(t).toLocaleString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+      const d = (t) => new Date(t).toLocaleString('ar-EG-u-nu-latn', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
       const dur = (hrs) => hrs >= 24 ? `${Math.round(hrs / 24 * 10) / 10} يوم` : hrs >= 1 ? `${Math.round(hrs * 10) / 10} ساعة` : `${Math.round(hrs * 60)} دقيقة`;
       el.innerHTML = `<h3 style="margin:18px 0 10px;">📚 سجل العروض — كل عرض باع إيه وبكام</h3>
         <div class="table-wrap" style="margin-bottom:12px;"><table class="table" style="font-size:13px;">
@@ -477,7 +425,7 @@
       const box = document.getElementById('tab-content');
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
       let T, prods;
-      try { [T, prods] = await Promise.all([api('/settings?tiersMap=1', { headers: authHeaders() }), api('/products?all=1')]); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      try { [T, prods] = await Promise.all([api('/settings?tiersMap=1', { headers: authHeaders() }), api('/products?all=1', { headers: authHeaders() })]); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
       if (!T.levels.length) T.levels = [{ id: 'A', name: 'الذهبي', disc: 40, cash: 60 }, { id: 'B', name: 'الفضي', disc: 30, cash: 50 }, { id: 'C', name: 'المواتير', disc: 10, cash: 50 }];
       const toLocal = (iso) => { if (!iso) return ''; const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
       const LC = { A: '#f59e0b', B: '#64748b', C: '#0ea5e9', D: '#8b5cf6', E: '#16a34a', F: '#e11d48' };
@@ -526,7 +474,7 @@
         box.innerHTML = `
           <h2>🎯 اختار عرضك — خصم فوري أو كاش باك أكبر</h2>
           <div class="note" style="margin-bottom:14px;">العميل بيشوف على القطعة الاختيارين («ادفع أقل دلوقتي» أو «خد رصيد أكبر») ويختار في السلة. الخصم بيكسب العميل المستعجل، والكاش باك بيرجّعلك العميل ${T.cashSplit} مرات كمان. 🛡️ أي قطعة ليها تكلفة متسجلة مش هتنزل تحت التكلفة + ${T.minMargin}%.</div>
-          <div class="tr-status ${live ? 'on' : T.active ? 'soon' : ''}">${live ? `🟢 العرض شغّال${T.endsAt ? ' لحد ' + new Date(T.endsAt).toLocaleString('ar-EG', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''} — على ${inDeal()} قطعة` : T.active ? '⏳ متجهّز وهيبدأ في المعاد' : '⚪ العرض مقفول'}
+          <div class="tr-status ${live ? 'on' : T.active ? 'soon' : ''}">${live ? `🟢 العرض شغّال${T.endsAt ? ' لحد ' + new Date(T.endsAt).toLocaleString('ar-EG-u-nu-latn', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''} — على ${inDeal()} قطعة` : T.active ? '⏳ متجهّز وهيبدأ في المعاد' : '⚪ العرض مقفول'}
             <button class="btn btn-sm ${T.active ? 'btn-outline' : 'btn-primary'}" id="tr-toggle">${T.active ? '⏹ وقّف العرض' : '▶️ شغّل العرض'}</button></div>
 
           <h3 style="margin:16px 0 8px;">1️⃣ المستويات</h3>
@@ -568,7 +516,7 @@
             <label>على<select data-c="${k}" data-ck="cond"><option value="">كل قطع العرض</option><option value="used" ${c.cond === 'used' ? 'selected' : ''}>📦 الاستيراد بس</option><option value="new" ${c.cond === 'new' ? 'selected' : ''}>✨ الجديد بس</option></select></label>
             <div class="tc-pays">طرق الدفع (من غير اختيار = كله): ${P.map(([v, l]) => `<label><input type="checkbox" data-cp="${k}" value="${v}" ${(c.pays || []).includes(v) ? 'checked' : ''} style="width:auto;"> ${l}</label>`).join('')}</div>
             <div class="tc-pays"><label><input type="checkbox" data-c="${k}" data-ck="login" ${c.login ? 'checked' : ''} style="width:auto;"> للمسجلين بس</label><label><input type="checkbox" data-c="${k}" data-ck="first" ${c.first ? 'checked' : ''} style="width:auto;"> لأول طلب بس</label></div>
-            <div class="tc-sum">${(() => { const x = []; if (c.off) return '⛔ مقفول'; if (c.endsAt) x.push('⏳ لحد ' + new Date(c.endsAt).toLocaleString('ar-EG', { weekday: 'short', hour: 'numeric', minute: '2-digit' })); if (c.minTotal) x.push('طلب فوق ' + money(c.minTotal)); if (c.cond) x.push(c.cond === 'used' ? 'استيراد' : 'جديد'); if ((c.pays || []).length) x.push(c.pays.length + ' طرق دفع'); if (c.login) x.push('مسجلين'); if (c.first) x.push('أول طلب'); return x.length ? '📋 ' + x.join(' · ') : '✅ مفتوح لكل الناس طول العرض'; })()}</div>
+            <div class="tc-sum">${(() => { const x = []; if (c.off) return '⛔ مقفول'; if (c.endsAt) x.push('⏳ لحد ' + new Date(c.endsAt).toLocaleString('ar-EG-u-nu-latn', { weekday: 'short', hour: 'numeric', minute: '2-digit' })); if (c.minTotal) x.push('طلب فوق ' + money(c.minTotal)); if (c.cond) x.push(c.cond === 'used' ? 'استيراد' : 'جديد'); if ((c.pays || []).length) x.push(c.pays.length + ' طرق دفع'); if (c.login) x.push('مسجلين'); if (c.first) x.push('أول طلب'); return x.length ? '📋 ' + x.join(' · ') : '✅ مفتوح لكل الناس طول العرض'; })()}</div>
           </div>`; }).join('')}</div>
           <div class="tr-sim" id="tr-sim"></div>
           <button class="btn btn-primary" id="tr-save" style="margin-top:10px;">💾 احفظ الإعدادات</button>
@@ -660,7 +608,7 @@
       const box = document.getElementById('tab-content');
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
       let st, prods;
-      try { [st, prods] = await Promise.all([api('/settings'), api('/products?all=1')]); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      try { [st, prods] = await Promise.all([api('/settings'), api('/products?all=1', { headers: authHeaders() })]); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
       const skew = (st.serverNow || Date.now()) - Date.now();
       const now = () => Date.now() + skew;
       let f = st.flash || {};
@@ -717,7 +665,7 @@
             ${isLive ? `<div><b>${f.mode === 'cashback' ? `💰 الكاش باك الجبار شغّال — ${f.pct}% رصيد` : `⚡ المهرجان شغّال — خصم ${f.pct}%${f.maxOff ? ` (بحد أقصى ${money(f.maxOff)} للقطعة)` : ''}`}</b><br><small>${esc(f.title || '')} · على ${esc(scopeTxt())}</small></div>
               <div class="fl-cd">باقي <b id="fl-cd">${f.endsAt ? cd(Date.parse(f.endsAt) - now()) : '∞'}</b></div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-outline" data-ext="30">+30 دقيقة</button><button class="btn btn-sm btn-outline" data-ext="60">+ساعة</button><button class="btn btn-sm btn-danger" id="fl-stop">⏹ إيقاف دلوقتي</button></div>`
-            : isSoon ? `<div><b>⏳ العداد شغّال — خصم ${f.pct}%</b><br><small>بيبدأ ${new Date(f.startsAt).toLocaleString('ar-EG')}${f.holdBefore ? ' · ⛔ بيع قطع العرض واقف لحد ما يبدأ' : ''}</small></div><div class="fl-cd">بعد <b id="fl-cd">${cd(Date.parse(f.startsAt) - now())}</b></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm" id="fl-now">⚡ ابدأه دلوقتي</button><button class="btn btn-sm btn-danger" id="fl-stop">إلغاء</button></div>`
+            : isSoon ? `<div><b>⏳ العداد شغّال — خصم ${f.pct}%</b><br><small>بيبدأ ${new Date(f.startsAt).toLocaleString('ar-EG-u-nu-latn')}${f.holdBefore ? ' · ⛔ بيع قطع العرض واقف لحد ما يبدأ' : ''}</small></div><div class="fl-cd">بعد <b id="fl-cd">${cd(Date.parse(f.startsAt) - now())}</b></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm" id="fl-now">⚡ ابدأه دلوقتي</button><button class="btn btn-sm btn-danger" id="fl-stop">إلغاء</button></div>`
             : '<div><b>الموقع في الوضع العادي</b><br><small>جهّز العرض تحت ودوس «شغّل» — الموقع كله هيتحوّل لمهرجان خصومات في ثواني</small></div>'}
           </div>
           ${isLive ? '<div class="order-card" id="fl-stats" style="margin-bottom:14px;"></div>' : ''}
@@ -861,7 +809,7 @@
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
       let d;
       try { d = await api('/staff', { headers: authHeaders() }); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
-      const fd = (x) => x ? new Date(x).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }) : 'لسه ما دخلش';
+      const fd = (x) => x ? new Date(x).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }) : 'لسه ما دخلش';
       const form = (st = {}) => `<div class="order-card st-form">
         <h3 style="margin-bottom:10px;">${st.id ? '✏️ تعديل ' + esc(st.name) : '➕ موظف جديد'}</h3>
         <div class="form-grid">
@@ -897,7 +845,7 @@
     /* ==================== 🔔 تنبيه الطلبات الجديدة + تطبيق الأدمن ==================== */
     // 🔔 Push حقيقي: بيوصل حتى والموبايل مقفول واللوحة مش مفتوحة
     async function setupPush() {
-      const bar = document.querySelector('.sh-topbar-actions');
+      const bar = document.getElementById('bell-push');
       if (!bar || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
       let reg;
       try { reg = await navigator.serviceWorker.register('/admin-sw.js', { scope: '/admin' }); await navigator.serviceWorker.ready; } catch { return; }
@@ -961,7 +909,6 @@
       setupPush();
     }
 
-    /* ==================== 📊 نظرة عامة ==================== */
     /* ==================== 📸 قطع محتاجة صور + ✍️ أوصاف + 💰 تكلفة ==================== */
     async function loadPhotos() {
       const box = document.getElementById('tab-content');
@@ -1065,119 +1012,6 @@
       draw();
     }
 
-    async function loadDashboard() {
-      const box = document.getElementById('tab-content');
-      box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
-      try {
-        const [orders, prods, customers, tr] = await Promise.all([
-          can('orders') ? api('/orders', { headers: authHeaders() }) : Promise.resolve([]),
-          api('/products?all=1'),
-          can('customers') ? api('/auth?action=customers', { headers: authHeaders() }).catch(() => []) : Promise.resolve([]),
-          can('analytics') ? api('/track?days=7', { headers: authHeaders() }).catch(() => null) : Promise.resolve(null),
-        ]);
-        ordersCache = orders;
-        const active = orders.filter((o) => o.status !== 'cancelled');
-        const sales = active.reduce((s, o) => s + o.total, 0);
-        const newOrders = orders.filter((o) => o.status === 'new').length;
-        const lowStock = prods.filter((p) => p.stock <= 2);
-        const topSold = [...prods].sort((a, b) => (b.sold || 0) - (a.sold || 0)).slice(0, 5).filter((p) => p.sold);
-
-        // مبيعات آخر 7 أيام
-        const days = Array.from({ length: 7 }, (_, i) => {
-          const d = new Date(); d.setDate(d.getDate() - (6 - i));
-          const key = localDay(d);
-          const total = active.filter((o) => localDay(o.createdAt) === key).reduce((s, o) => s + o.total, 0);
-          return { label: d.toLocaleDateString('ar-EG', { weekday: 'short' }), total };
-        });
-        const maxDay = Math.max(...days.map((d) => d.total), 1);
-
-        const newLeads = leadsCache.filter((l) => l.status === 'new').length;
-        const todayKey = localDay(new Date());
-        const todayOrders = active.filter((o) => localDay(o.createdAt) === todayKey);
-        const returnsPending = orders.filter((o) => o.returnRequest && !['approved', 'rejected'].includes(o.returnRequest.status)).length;
-        const outOfStock = prods.filter((p) => p.stock <= 0).length;
-        const todo = [
-          [newOrders, '🆕 طلبات محتاجة تأكيد', 'orders'],
-          [returnsPending, '↩️ طلبات إرجاع مستنية قرارك', 'orders'],
-          [newLeads, '🧾 طلبات حاسبة التوفير جديدة', 'leads'],
-          [badgeCounts.requests, '🔎 طلبات قطع مفتوحة', 'requests'],
-          [badgeCounts.ctreqs, '🧩 طلبات حاويات جديدة', 'ctreqs'],
-          [badgeCounts.questions, '❓ أسئلة من غير رد', 'questions'],
-          [badgeCounts.maintenance, '🔧 مواعيد صيانة فات ميعادها', 'maintenance'],
-          [outOfStock, '📦 منتجات خلصت من المخزون', 'products'],
-        ].filter((x) => x[0]);
-        const stale = orders.filter((o) => o.status === 'new' && Date.now() - Date.parse(o.createdAt) > 2 * 36e5);
-        box.innerHTML = `
-        ${stale.length ? `<a href="#orders" data-goto="orders" class="stale-alert"><b>⚠️ ${stale.length} طلب مستني تأكيد من أكتر من ساعتين</b><span>بقيمة ${money(stale.reduce((s, o) => s + o.total, 0))} — أقدمهم من ${Math.round((Date.now() - Math.min(...stale.map((o) => Date.parse(o.createdAt)))) / 36e5)} ساعة · كلّمهم دلوقتي قبل ما يلغوا ←</span></a>` : ''}
-        ${todo.length ? `<div class="order-card" style="margin-bottom:16px;"><h3 style="margin-bottom:10px;">📌 محتاج انتباهك</h3>
-          <div class="an-events">${todo.map(([n, l, tab]) => `<a class="an-event" href="#${tab}" data-goto="${tab}" style="text-decoration:none;color:inherit;"><span>${l}</span><b>${n}</b></a>`).join('')}</div></div>`
-          : '<div class="note" style="margin-bottom:16px;">✅ مفيش حاجة مستنياك — كله متابَع</div>'}
-        ${can('orders') ? kpiStrip(orders, tr) : ''}
-        <p style="color:var(--muted);font-size:13px;margin-bottom:10px;">📅 النهارده: <b>${todayOrders.length}</b> طلب بقيمة <b>${money(todayOrders.reduce((s, o) => s + o.total, 0))}</b></p>
-        ${newLeads ? `<a href="#leads" id="dash-leads-alert" style="display:flex;align-items:center;gap:10px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:14px 16px;margin-bottom:16px;font-weight:800;text-decoration:none;">
-          🧾 عندك ${newLeads} طلب جديد في حاسبة التوفير — اضغط للمتابعة ←</a>` : ''}
-        <div class="stats-grid">
-          <div class="stat-card"><div class="label">💰 إجمالي المبيعات</div><div class="value">${money(sales)}</div></div>
-          <div class="stat-card"><div class="label">🧾 طلبات حاسبة التوفير الجديدة</div><div class="value" style="color: var(--amber);">${newLeads}</div></div>
-          <div class="stat-card"><div class="label">📦 عدد الطلبات</div><div class="value">${orders.length}</div></div>
-          <div class="stat-card"><div class="label">🆕 طلبات تحتاج تأكيد</div><div class="value" style="color: var(--amber);">${newOrders}</div></div>
-          <div class="stat-card"><div class="label">👥 عملاء مسجّلين</div><div class="value">${customers.length}</div></div>
-          <div class="stat-card"><div class="label">🔧 المنتجات</div><div class="value">${prods.length}</div></div>
-        </div>
-
-        <div class="order-card" style="margin-bottom: 20px;">
-          <h3 style="margin-bottom: 14px;">📈 مبيعات آخر ٧ أيام</h3>
-          <div class="chart-bars">
-            ${days.map((d) => `
-              <div class="chart-col" title="${money(d.total)}">
-                <div class="chart-val">${d.total ? money(d.total) : ''}</div>
-                <div class="chart-bar" style="height: ${Math.max(4, (d.total / maxDay) * 120)}px;"></div>
-                <small>${d.label}</small>
-              </div>`).join('')}
-          </div>
-        </div>
-
-        <div class="cart-layout">
-          <div>
-            <h3 style="margin-bottom: 12px;">🕐 أحدث الطلبات</h3>
-            ${orders.slice(0, 5).map((o) => `
-              <div class="order-card order-row" data-open-order="${esc(o.id)}" style="cursor: pointer;">
-                <div class="head">
-                  <b>${esc(o.number)}</b>
-                  <span class="status-pill st-${esc(o.status)}">${STATUS_AR[o.status]}</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 14px;">
-                  <span>${esc(o.customer.name)}</span><b>${money(o.total)}</b>
-                </div>
-              </div>`).join('') || '<p style="color: var(--muted);">لسه مفيش طلبات</p>'}
-          </div>
-          <div>
-            <h3 style="margin-bottom: 12px;">⭐ الأكثر مبيعاً</h3>
-            ${topSold.length ? `<div class="table-wrap"><table class="table" style="min-width: auto;">
-              <tr><th>المنتج</th><th>مبيعات</th><th>المخزون</th></tr>
-              ${topSold.map((p) => `<tr><td>${esc(p.name)}</td><td>${p.sold}</td><td>${p.stock}</td></tr>`).join('')}
-            </table></div>` : '<p style="color: var(--muted);">لسه مفيش مبيعات كافية</p>'}
-            <h3 style="margin: 18px 0 12px;">⚠️ مخزون منخفض</h3>
-            ${lowStock.length ? `<div class="table-wrap"><table class="table" style="min-width: auto;">
-              <tr><th>المنتج</th><th>المتبقي</th></tr>
-              ${lowStock.map((p) => `<tr><td>${esc(p.name)}</td><td style="color: var(--red); font-weight: 700;">${p.stock}</td></tr>`).join('')}
-            </table></div>` : '<p style="color: var(--muted);">كل المخزون تمام ✓</p>'}
-          </div>
-        </div>`;
-        bindOrderRows(box);
-        box.querySelectorAll('[data-goto]').forEach((a) => a.addEventListener('click', (e) => {
-          e.preventDefault();
-          container.querySelector(`.sh-nav-item[data-tab="${a.dataset.goto}"]`)?.click();
-        }));
-        document.getElementById('dash-leads-alert')?.addEventListener('click', (e) => {
-          e.preventDefault();
-          container.querySelector('.sh-nav-item[data-tab="leads"]')?.click();
-        });
-      } catch (e) {
-        box.innerHTML = `<div class="note">${esc(e.message)}</div>`;
-      }
-    }
-
     /* ==================== 📦 الطلبات ==================== */
     async function loadOrders() {
       const box = document.getElementById('tab-content');
@@ -1190,10 +1024,10 @@
         }
         const rowHtml = (o) => `<tr class="order-row" data-open-order="${esc(o.id)}" style="cursor: pointer;">
             <td><input type="checkbox" class="ord-pick" data-pick="${esc(o.id)}" ${waPicked.has(o.id) ? 'checked' : ''} style="width:20px;height:20px;margin-inline-end:6px;vertical-align:middle;"><b>${esc(o.number)}</b>${o.coupon ? `<br><small style="color: var(--green);">🎟️ ${esc(o.coupon)}</small>` : ''}</td>
-            <td>${new Date(o.createdAt).toLocaleDateString('ar-EG')}</td>
+            <td>${new Date(o.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}</td>
             <td>${esc(o.customer.name)}<br><small style="color: var(--muted);" dir="ltr">${esc(o.customer.phone)}</small></td>
             <td>${o.items.length} قطعة</td>
-            <td>${PAY_AR[o.payment] || '💵'}${o.payment === 'deposit' ? `<br><small>عربون ${Number(o.deposit) || 0} · الباقي ${Number(o.balanceDue) || 0}</small>` : ''}${o.paid ? '<br><span class="status-pill st-confirmed">✓ مدفوع</span>' : ''}${o.preorderEta ? `<br><span class="status-pill st-processing">🚚 حجز · بيوصل ${new Date(o.preorderEta).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })}</span>` : ''}${['instapay', 'wallet', 'deposit'].includes(o.payment) && !o.paid && !(o.payment === 'deposit' && o.depositPaidAt) && o.status !== 'cancelled' ? `<br><button class="btn btn-sm btn-green" data-markpaid="${esc(o.id)}" style="margin-top:4px;padding:3px 10px;">✅ ${o.payment === 'deposit' ? 'العربون وصل' : 'الفلوس وصلت'}</button>` : ''}${o.payment === 'deposit' && o.depositPaidAt && !o.paid ? '<br><span class="status-pill st-processing">💵 العربون وصل</span>' : ''}${o.paid && o.paidBy ? `<br><small class="muted">اتأكد بواسطة ${esc(o.paidBy)}</small>` : ''}${o.proofAt ? `<br><button class="status-pill st-confirmed" data-proof="${esc(o.number)}" style="border:0;cursor:pointer;">📸 السكرين وصل — شوفه</button>` : o.payBy && !o.paid && o.status === 'new' ? `<br><span class="status-pill ${Date.now() > Date.parse(o.payBy) ? 'st-cancelled' : 'st-processing'}">🎯 ${Date.now() > Date.parse(o.payBy) ? 'مهلة الدفع خلصت' : 'مستني السكرين'}</span>` : ''}</td>
+            <td>${PAY_AR[o.payment] || '💵'}${o.payment === 'deposit' ? `<br><small>عربون ${Number(o.deposit) || 0} · الباقي ${Number(o.balanceDue) || 0}</small>` : ''}${o.paid ? '<br><span class="status-pill st-confirmed">✓ مدفوع</span>' : ''}${o.preorderEta ? `<br><span class="status-pill st-processing">🚚 حجز · بيوصل ${new Date(o.preorderEta).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' })}</span>` : ''}${['instapay', 'wallet', 'deposit'].includes(o.payment) && !o.paid && !(o.payment === 'deposit' && o.depositPaidAt) && o.status !== 'cancelled' ? `<br><button class="btn btn-sm btn-green" data-markpaid="${esc(o.id)}" style="margin-top:4px;padding:3px 10px;">✅ ${o.payment === 'deposit' ? 'العربون وصل' : 'الفلوس وصلت'}</button>` : ''}${o.payment === 'deposit' && o.depositPaidAt && !o.paid ? '<br><span class="status-pill st-processing">💵 العربون وصل</span>' : ''}${o.paid && o.paidBy ? `<br><small class="muted">اتأكد بواسطة ${esc(o.paidBy)}</small>` : ''}${o.proofAt ? `<br><button class="status-pill st-confirmed" data-proof="${esc(o.number)}" style="border:0;cursor:pointer;">📸 السكرين وصل — شوفه</button>` : o.payBy && !o.paid && o.status === 'new' ? `<br><span class="status-pill ${Date.now() > Date.parse(o.payBy) ? 'st-cancelled' : 'st-processing'}">🎯 ${Date.now() > Date.parse(o.payBy) ? 'مهلة الدفع خلصت' : 'مستني السكرين'}</span>` : ''}</td>
             <td><b>${money(o.total)}</b></td>
             <td><span class="status-pill st-${esc(o.status)}">${STATUS_AR[o.status]}</span>
               ${o.returnRequest && o.returnRequest.status === 'pending' ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ إرجاع مطلوب</span>' : o.fullyReturned ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ مرتجع كامل</span>' : Number(o.returnedAmount) > 0 || (o.returns || []).some((r) => r.status === 'approved') ? '<br><span class="status-pill" style="margin-top: 4px; display: inline-block;">↩️ مرتجع جزئي</span>' : ''}</td>
@@ -1215,11 +1049,12 @@
             <button class="btn btn-outline btn-sm" id="export-csv">⬇️ تصدير Excel (CSV)</button>
           </div>
         </div>
-        <div class="table-wrap"><table class="table">
+        <div class="table-wrap"><table class="table ord-table">
           <thead><tr><th>رقم الطلب</th><th>التاريخ</th><th>العميل</th><th>القطع</th><th>الدفع</th><th>الإجمالي</th><th>الحالة</th></tr></thead>
           <tbody id="orders-tbody">${ordersCache.map(rowHtml).join('')}</tbody>
         </table></div>`;
         bindOrderRows(box);
+        mountOrderChips();
 
         const applyOrderFilter = () => {
           const term = document.getElementById('orders-search').value.trim().toLowerCase();
@@ -1242,7 +1077,7 @@
         document.getElementById('export-csv').addEventListener('click', () => {
           const rows = [['رقم الطلب', 'التاريخ', 'الحالة', 'العميل', 'الموبايل', 'المحافظة', 'العنوان', 'القطع', 'الدفع', 'الخصم', 'الإجمالي', 'العربون', 'الباقي عند الاستلام']];
           ordersCache.forEach((o) => rows.push([
-            o.number, new Date(o.createdAt).toLocaleDateString('ar-EG'), STATUS_AR[o.status] || o.status,
+            o.number, new Date(o.createdAt).toLocaleDateString('ar-EG-u-nu-latn'), STATUS_AR[o.status] || o.status,
             o.customer.name, o.customer.phone, o.customer.city, o.customer.address,
             o.items.map((i) => `${i.name}${i.positions ? ' [' + posMapText(i.positions) + ']' : ''}${i.partNumber ? ' (' + i.partNumber + ')' : ''} x${i.qty}`).join(' | '),
             PAY_AR[o.payment] || '', o.discount || 0, o.total, o.deposit ?? '', o.balanceDue ?? '',
@@ -1280,7 +1115,7 @@
           box.innerHTML = '<div class="empty-state"><span class="icon">🧾</span>مفيش طلبات لسه — العملاء بيرفعوا فواتيرهم/مقايساتهم من صفحة "احسب توفيرك"</div>';
           return;
         }
-        const money = (n) => new Intl.NumberFormat('ar-EG').format(Math.round(n || 0)) + ' ج.م';
+        const money = (n) => new Intl.NumberFormat('ar-EG-u-nu-latn').format(Math.round(n || 0)) + ' ج.م';
         const modeLabel = (m) => m === 'quote' ? '📋 مقايسة' : m === 'manual' ? '✍️ مكتوب يدوي' : '🧾 فاتورة';
         // 🧭 خطوات رحلة العميل في الحاسبة
         const STG = { registered: ['1', 'سجّل بياناته'], typing: ['2', 'بيكتب القطع'], left: ['⏸', 'خرج من الصفحة'], edit: ['↩', 'رجع يعدّل'], analyzed: ['3', 'شاف النتيجة'],
@@ -1307,8 +1142,8 @@
               <b style="font-size:13px;">🧭 رحلته في الحاسبة</b>
               <span style="background:${bg};color:${fg};font-weight:800;font-size:12.5px;padding:3px 10px;border-radius:999px;">${txt}</span></div>
             <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;align-items:center;">
-              ${steps.map((x, i) => `${i ? '<span style="color:var(--muted);">←</span>' : ''}<span title="${new Date(x.at).toLocaleString('ar-EG')}" style="font-size:12px;background:${x.s === 'order' ? '#ecfdf3' : x.s === 'left' ? '#f2f4f7' : '#eef0ff'};border-radius:8px;padding:3px 8px;">
-                <b>${(STG[x.s] || ['•'])[0]}</b> ${(STG[x.s] || ['', x.s])[1]} <small style="color:var(--muted);">${new Date(x.at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</small></span>`).join('')}
+              ${steps.map((x, i) => `${i ? '<span style="color:var(--muted);">←</span>' : ''}<span title="${new Date(x.at).toLocaleString('ar-EG-u-nu-latn')}" style="font-size:12px;background:${x.s === 'order' ? '#ecfdf3' : x.s === 'left' ? '#f2f4f7' : '#eef0ff'};border-radius:8px;padding:3px 8px;">
+                <b>${(STG[x.s] || ['•'])[0]}</b> ${(STG[x.s] || ['', x.s])[1]} <small style="color:var(--muted);">${new Date(x.at).toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' })}</small></span>`).join('')}
             </div>
             <div style="font-size:12px;color:var(--muted);margin-top:6px;">آخر نشاط من ${tAgo(l.updatedAt || l.at)}${l.runs > 1 ? ` · حلّل ${l.runs} مرات` : ''}</div>
             ${l.partial && l.draftItems?.length ? `<div style="font-size:12.5px;margin-top:6px;">✍️ <b>اللي كان بيكتبه:</b> ${l.draftItems.map((i) => esc(i.name || i.code) + (i.qty > 1 ? ` ×${i.qty}` : '') + (i.price ? ` — ${money(i.price)}` : '')).join(' · ')}</div>` : ''}
@@ -1345,7 +1180,7 @@
               <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
                 <div>
                   <b style="font-size:16px;">${esc(l.name)}</b> · <span dir="ltr">${esc(l.phone)}</span>
-                  <div style="color:var(--muted);font-size:13px;">🚗 ${esc(l.car || '—')} · ${modeLabel(l.mode)} · ${new Date(l.at).toLocaleString('ar-EG')}</div>
+                  <div style="color:var(--muted);font-size:13px;">🚗 ${esc(l.car || '—')} · ${modeLabel(l.mode)} · ${new Date(l.at).toLocaleString('ar-EG-u-nu-latn')}</div>
                   ${l.carDetails && Object.values(l.carDetails).some(Boolean) ? `<div style="font-size:12.5px;margin-top:2px;">🔩 ${[l.carDetails.model, l.carDetails.year, l.carDetails.engine].filter(Boolean).map(esc).join(' · ')}${l.carDetails.vin ? ` · VIN: <b dir="ltr">${esc(l.carDetails.vin)}</b>` : ''}</div>` : ''}
                   ${Array.isArray(l.manualItems) && l.manualItems.length ? `<div style="font-size:12.5px;margin-top:4px;">✍️ ${l.manualItems.map((i) => esc(i.name || '') + (i.code ? ` <span dir="ltr">(${esc(i.code)})</span>` : '') + ` ×${i.qty}` + (i.unit_price ? ` — ${money(i.unit_price)}` : '')).join(' · ')}</div>` : ''}
                 </div>
@@ -1420,7 +1255,7 @@
           ${notifyList.map((n) => `<tr>
             <td>${esc(n.productName)}</td><td dir="ltr">${esc(n.sku)}</td>
             <td>${esc(n.name) || '—'}<br><small dir="ltr" style="color: var(--muted);">${esc(n.phone)}</small></td>
-            <td>${new Date(n.createdAt).toLocaleDateString('ar-EG')}</td>
+            <td>${new Date(n.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}</td>
             <td style="white-space: nowrap;">
               <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/2${esc(n.phone)}?text=${encodeURIComponent('أهلاً 👋 القطعة اللي كنت مستنيها "' + n.productName + '" توفرت في ' + SITE.name + '! اطلبها قبل ما تخلص')}">💬 بلّغه</a>
               <button class="btn btn-sm btn-danger" data-ndel="${esc(n.id)}">تم ✓</button>
@@ -1449,7 +1284,7 @@
           <tr><th>الرقم</th><th>التاريخ</th><th>المطلوب</th><th>العربية / الشركة</th><th>العميل</th><th>الحالة</th><th>تواصل</th></tr>
           ${requests.map((r) => `<tr data-rq-row="${esc(r.id)}" data-rq-status="${esc(r.status || 'open')}">
             <td><b>${esc(r.number)}</b></td>
-            <td>${new Date(r.createdAt).toLocaleDateString('ar-EG')}</td>
+            <td>${new Date(r.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}</td>
             <td>${r.type === 'rfq' ? '<span class="badge" style="background:#fef3c7;color:#92400e;">🌐 جملة RFQ</span><br>' : ''}${r.source === 'search' ? '<span class="badge" style="background:#e0e7ff;color:#3730a3;">🔎 من البحث</span><br>' : ''}${r.source === 'cart' ? '<span class="badge" style="background:#dcfce7;color:#166534;">🛒 طلب جملة من السلة</span><br>' : ''}<span style="white-space:pre-line;">${esc(r.partName)}</span>${r.notes ? `<br><small style="color: var(--muted);">${esc(r.notes)}</small>` : ''}</td>
             <td>${r.type === 'rfq'
               ? (r.company || r.country ? `${esc(r.company) || '—'}${r.country ? `<br><small style="color: var(--muted);">🌍 ${esc(r.country)}</small>` : ''}` : '—')
@@ -1514,7 +1349,7 @@
           const waMsg = `أهلاً ${r.name} 👋\nبخصوص طلب الحاوية ${r.number} من ${wsConf().brandAr || 'FixIt Trade'} (${(r.items || []).length} صنف):\n${r.partName}\n\n`;
           return `<div class="order-card" data-ct-row data-status="${esc(r.status || 'open')}" style="margin-bottom:14px;${(r.status || 'open') === 'open' ? 'border-inline-start:4px solid #f59e0b;' : ''}">
             <div class="head" style="flex-wrap:wrap;gap:8px;">
-              <div><b>${esc(r.number)}</b> · ${esc(r.company || r.name)} <small class="muted">${new Date(r.createdAt).toLocaleString('ar-EG')}</small></div>
+              <div><b>${esc(r.number)}</b> · ${esc(r.company || r.name)} <small class="muted">${new Date(r.createdAt).toLocaleString('ar-EG-u-nu-latn')}</small></div>
               <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                 <select data-ct-st="${esc(r.id)}" style="width:auto;">${Object.entries(CT_STATUS).map(([k, v]) => `<option value="${k}" ${(r.status || 'open') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
                 <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/${esc(String(r.phone).replace(/[^\d]/g, ''))}?text=${encodeURIComponent(waMsg)}">💬 رد واتساب</a>
@@ -1633,7 +1468,7 @@
       try {
         const [questions, prods] = await Promise.all([
           api('/questions', { headers: authHeaders() }),
-          api('/products?all=1'),
+          api('/products?all=1', { headers: authHeaders() }),
         ]);
         const pname2 = (pid) => prods.find((p) => p.id === pid)?.name || '؟';
         questions.sort((a, b) => (!!a.answer - !!b.answer) || String(b.createdAt).localeCompare(String(a.createdAt)));
@@ -1643,7 +1478,7 @@
         ${questions.map((q) => `
           <div class="qa-item">
             <div class="q">❓ ${esc(q.question)}
-              <small style="color: var(--muted); font-weight: 400;">— ${esc(q.name)} • على "${esc(pname2(q.productId))}" • ${new Date(q.createdAt).toLocaleDateString('ar-EG')}</small></div>
+              <small style="color: var(--muted); font-weight: 400;">— ${esc(q.name)} • على "${esc(pname2(q.productId))}" • ${new Date(q.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}</small></div>
             <div style="display: flex; gap: 8px; margin-top: 8px;">
               <input data-answer="${esc(q.id)}" value="${esc(q.answer)}" placeholder="اكتب ردك هنا...">
               <button class="btn btn-sm" data-reply="${esc(q.id)}">${q.answer ? 'تعديل' : 'رد'}</button>
@@ -1677,7 +1512,7 @@
       const box = document.getElementById('tab-content');
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
       let data, prods;
-      try { [data, prods] = await Promise.all([api('/reviews?admin=1', { headers: authHeaders() }), api('/products?all=1')]); }
+      try { [data, prods] = await Promise.all([api('/reviews?admin=1', { headers: authHeaders() }), api('/products?all=1', { headers: authHeaders() })]); }
       catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
       const st = { q: '', f: 'all' };
       const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
@@ -1693,7 +1528,7 @@
             ${r.byAdmin ? '<span class="badge" style="background:#eef;color:#336;">✍️ اتضاف من الإدارة</span>' : ''}
             ${r.verified ? '<span class="badge" style="background:#e7f8ee;color:#16794b;">✓ عميل مسجّل</span>' : ''}
             ${r.buyer ? '<span class="badge" style="background:#e7f8ee;color:#16794b;">✓ اشترى</span>' : ''}
-            <small style="color: var(--muted); font-weight: 400;">— على <a href="/product.html?id=${encodeURIComponent(r.productId)}" target="_blank">${esc(r.productName || r.productId)}</a> • ${new Date(r.createdAt).toLocaleDateString('ar-EG')}${r.orderNumber ? ' • ' + esc(r.orderNumber) : ''}</small></div>
+            <small style="color: var(--muted); font-weight: 400;">— على <a href="/p/${encodeURIComponent(r.productId)}" target="_blank">${esc(r.productName || r.productId)}</a> • ${new Date(r.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}${r.orderNumber ? ' • ' + esc(r.orderNumber) : ''}</small></div>
           ${r.comment ? `<p style="margin:6px 0;">${esc(r.comment)}</p>` : ''}
           ${(r.photos || []).length ? `<div style="display:flex;gap:6px;">${r.photos.map((u) => `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" style="width:56px;height:56px;object-fit:cover;border-radius:8px;"></a>`).join('')}</div>` : ''}
           <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
@@ -1738,7 +1573,7 @@
           ${list.length ? list.map(row).join('') : '<div class="empty-state"><span class="icon">⭐</span>مفيش تقييمات هنا</div>'}
           ${data.trash.length ? `<details style="margin-top:16px;"><summary><b>🗑️ المحذوفات (${data.trash.length})</b> — تقدر ترجّع أي تقييم</summary>
             ${data.trash.map((r) => `<div class="qa-item" style="opacity:.75;"><div class="q"><span style="color:#f5a623;">${stars(r.rating)}</span> <b>${esc(r.name)}</b>
-              <small style="color: var(--muted);">— ${esc(r.productName || r.productId)} • اتكتب ${new Date(r.createdAt).toLocaleDateString('ar-EG')} • اتمسح ${new Date(r.deletedAt).toLocaleDateString('ar-EG')}${r.deletedBy ? ' بواسطة ' + esc(r.deletedBy) : ''}</small></div>
+              <small style="color: var(--muted);">— ${esc(r.productName || r.productId)} • اتكتب ${new Date(r.createdAt).toLocaleDateString('ar-EG-u-nu-latn')} • اتمسح ${new Date(r.deletedAt).toLocaleDateString('ar-EG-u-nu-latn')}${r.deletedBy ? ' بواسطة ' + esc(r.deletedBy) : ''}</small></div>
               ${r.comment ? `<p style="margin:6px 0;">${esc(r.comment)}</p>` : ''}
               <button class="btn btn-sm btn-outline" data-rv-restore="${esc(r.id)}">↩️ رجّعه</button></div>`).join('')}</details>` : ''}`;
         document.getElementById('rv-f').value = st.f;
@@ -1863,13 +1698,13 @@ ${items}
         <button class="btn btn-outline btn-sm" onclick="document.getElementById('order-modal').classList.remove('open')">✕ إغلاق</button>
       </div>
       <div style="color: var(--muted); font-size: 13px; margin-bottom: 14px;">
-        ${new Date(o.createdAt).toLocaleString('ar-EG')} — ${PAY_AR[o.payment] || ''}
+        ${new Date(o.createdAt).toLocaleString('ar-EG-u-nu-latn')} — ${PAY_AR[o.payment] || ''}
       </div>
 
       <div class="table-wrap" style="margin-bottom: 14px;"><table class="table" style="min-width: auto;">
         <tr><th>القطعة</th><th>SKU</th><th>سعر</th><th>كمية</th><th>إجمالي</th></tr>
         ${o.items.map((i) => `<tr>
-          <td>${i.id ? `<a href="/product.html?id=${encodeURIComponent(i.id)}" target="_blank" rel="noopener" style="color:var(--accent-dark);font-weight:700;">${esc(i.name)} ↗</a>` : esc(i.name)}${i.positions ? `<br><b style="color:var(--accent-dark);">↔️ ${esc(posMapText(i.positions))}</b>` : ''}${i.partNumber ? `<br><small>🔢 <span dir="ltr">${esc(i.partNumber)}</span></small>` : ''}</td><td dir="ltr">${esc(i.sku)}</td>
+          <td>${i.id ? `<a href="/p/${encodeURIComponent(i.id)}" target="_blank" rel="noopener" style="color:var(--accent-dark);font-weight:700;">${esc(i.name)} ↗</a>` : esc(i.name)}${i.positions ? `<br><b style="color:var(--accent-dark);">↔️ ${esc(posMapText(i.positions))}</b>` : ''}${i.partNumber ? `<br><small>🔢 <span dir="ltr">${esc(i.partNumber)}</span></small>` : ''}</td><td dir="ltr">${esc(i.sku)}</td>
           <td>${money(i.price)}</td><td>${i.qty}</td><td><b>${money(i.price * i.qty)}</b></td>
         </tr>`).join('')}
       </table></div>
@@ -1903,7 +1738,7 @@ ${items}
       ${(() => {
         // 💳 لوحة الدفع: اتدفع ولا لأ، مين أكّد وإمتى، والزرار المناسب لكل طريقة دفع
         const VIA_AR = { instapay: 'انستاباي', wallet: 'محفظة', card: 'فيزا', cash: 'كاش', courier: 'المندوب (تحصيل)', bank: 'تحويل بنكي' };
-        const dt = (s) => new Date(s).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+        const dt = (s) => new Date(s).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
         const dep = o.payment === 'deposit';
         const total = Number(o.total) || 0, depAmt = Number(o.deposit) || 0, bal = Number(o.balanceDue) || Math.max(0, total - depAmt);
         const cancelled = o.status === 'cancelled';
@@ -1930,7 +1765,7 @@ ${items}
             const link = po ? `${location.origin}/pay-order.html?t=${po.token}` : '';
             return `<div class="om-offer">
               <div class="oo-h">⚡ ادفع دلوقتي ووفّر <small>خصم صغير لو العميل دفع انستاباي/محفظة خلال وقت محدد — بيقلّل الإلغاء ويجيبلك الفلوس بدري</small></div>
-              ${po ? `<div class="oo-st ${po.appliedAt ? 'ok' : live ? 'live' : 'exp'}">${po.appliedAt ? `✅ العميل دفع بدري وخد خصم ${money(po.amount)}` : live ? `🟢 شغّال: خصم ${money(po.amount)} لحد ${new Date(po.expiresAt).toLocaleString('ar-EG', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : `⌛ خلص (كان خصم ${money(po.amount)})`}${live ? ` <button class="btn btn-sm btn-green" id="oo-resend">💬 ابعته تاني</button>` : ''}</div>` : ''}
+              ${po ? `<div class="oo-st ${po.appliedAt ? 'ok' : live ? 'live' : 'exp'}">${po.appliedAt ? `✅ العميل دفع بدري وخد خصم ${money(po.amount)}` : live ? `🟢 شغّال: خصم ${money(po.amount)} لحد ${new Date(po.expiresAt).toLocaleString('ar-EG-u-nu-latn', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : `⌛ خلص (كان خصم ${money(po.amount)})`}${live ? ` <button class="btn btn-sm btn-green" id="oo-resend">💬 ابعته تاني</button>` : ''}</div>` : ''}
               ${!po || !po.appliedAt ? `<div class="oo-row">
                 <select id="oo-kind"><option value="pct">%</option><option value="fixed">ج.م</option></select>
                 <input id="oo-val" type="number" min="1" value="${o.total >= 3000 ? 5 : 3}" style="width:70px;">
@@ -1953,7 +1788,7 @@ ${items}
           const L = { ...S, proof: '📸 بعت سكرين التحويل', card_fail: '❌ الفيزا اترفضت', return_req: '↩️ طلب إرجاع/ضمان', returned: '↩️ مرتجع' };
           let prev = 0;
           return ev.map((e) => { const t = Date.parse(e.at), gap = prev ? (t - prev) / 36e5 : 0; prev = t;
-            return `<div><b>${L[e.s] || e.s}</b><span>${new Date(e.at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${e.by ? ' · ' + esc(e.by) : ''}${e.amt ? ' · ' + money(e.amt) : ''}</span>${gap ? `<small>${gap < 1 ? Math.round(gap * 60) + ' دقيقة' : gap < 48 ? Math.round(gap) + ' ساعة' : Math.round(gap / 24) + ' يوم'} بعد اللي قبله</small>` : ''}</div>`; }).join('');
+            return `<div><b>${L[e.s] || e.s}</b><span>${new Date(e.at).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${e.by ? ' · ' + esc(e.by) : ''}${e.amt ? ' · ' + money(e.amt) : ''}</span>${gap ? `<small>${gap < 1 ? Math.round(gap * 60) + ' دقيقة' : gap < 48 ? Math.round(gap) + ' ساعة' : Math.round(gap / 24) + ' يوم'} بعد اللي قبله</small>` : ''}</div>`; }).join('');
         })()}</div>
           ${!(o.timeline || []).length ? '<small class="muted">التوقيتات بتتسجّل من أول تغيير حالة جاي.</small>' : ''}</div>
         <div class="om-box"><h4>💰 مكسبك من الطلب</h4><div id="om-profit"><div class="spinner" style="padding:6px;">...</div></div></div>
@@ -1988,7 +1823,7 @@ ${items}
           <div class="ar-row"><button type="button" class="btn btn-sm btn-danger" id="ar-go">↩️ سجّل المرتجع</button><span class="muted" id="ar-sum" style="font-size:13px;"></span></div>
         </details>`;
       })() : o.fullyReturned ? '<div class="note">↩️ <b>الفاتورة دي اترجعت كلها</b></div>' : ''}
-      ${o.returnRequest ? `<div class="note">${({ refund: '↩️ <b>طلب إرجاع</b>', exchange: '🔄 <b>طلب استبدال</b>', warranty: '🛡️ <b>طلب ضمان</b>' })[o.returnRequest.kind] || '↩️ <b>طلب إرجاع من العميل</b>'} (${new Date(o.returnRequest.at).toLocaleDateString('ar-EG')}):
+      ${o.returnRequest ? `<div class="note">${({ refund: '↩️ <b>طلب إرجاع</b>', exchange: '🔄 <b>طلب استبدال</b>', warranty: '🛡️ <b>طلب ضمان</b>' })[o.returnRequest.kind] || '↩️ <b>طلب إرجاع من العميل</b>'} (${new Date(o.returnRequest.at).toLocaleDateString('ar-EG-u-nu-latn')}):
         ${Array.isArray(o.returnRequest.items) ? `<div style="margin:6px 0;">${o.returnRequest.items.map((i) => `• <b>${esc(i.name)}</b>${i.qty > 1 ? ' ×' + i.qty : ''} — ${money(i.price * i.qty)}`).join('<br>')}</div>` : '<br>'}${esc(o.returnRequest.reason) || 'بدون سبب مكتوب'}
         ${o.returnRequest.status === 'approved'
           ? `<br>✅ <b>تمت الموافقة</b> — رصيد استبدال ${money(o.returnRequest.credit || 0)}`
@@ -2076,7 +1911,7 @@ ${items}
       // ⚡ عرض «ادفع دلوقتي ووفّر»
       const ooMsg = (ord) => {
         const po = ord.payOffer, link = `${location.origin}/pay-order.html?t=${po.token}`;
-        const until = new Date(po.expiresAt).toLocaleString('ar-EG', { weekday: 'long', hour: 'numeric', minute: '2-digit' });
+        const until = new Date(po.expiresAt).toLocaleString('ar-EG-u-nu-latn', { weekday: 'long', hour: 'numeric', minute: '2-digit' });
         return `أهلاً ${(ord.customer.name || '').split(' ')[0]} 👋\nطلبك رقم ${ord.number} (${money(ord.total)}) جاهز ✅\n⚡ لو دفعت دلوقتي انستاباي أو محفظة هنخصملك *${money(po.amount)}* — يعني تدفع *${money(ord.total - po.amount)}* بس!\n⏳ العرض لحد ${until}\nادفع من هنا بضغطة 👇\n${link}`;
       };
       const ooOpen = (ord) => { const ph = String(ord.customer.phone || '').replace(/\D/g, '').replace(/^0/, '20'); window.open(`https://wa.me/${ph}?text=${encodeURIComponent(ooMsg(ord))}`, '_blank'); };
@@ -2195,7 +2030,7 @@ ${items}
         const win = window.open('', '_blank'); // نفتح الشباك قبل الـ await علشان المتصفح مايمنعهوش
         let link = '';
         try { link = (await api('/reviews?reviewLink=' + encodeURIComponent(o.number), { headers: authHeaders() })).url; } catch {}
-        if (!link) link = (o.items || []).filter((i) => i.id).map((i) => `${location.origin}/product.html?id=${encodeURIComponent(i.id)}#reviews-section`).join('\n');
+        if (!link) link = (o.items || []).filter((i) => i.id).map((i) => `${location.origin}/p/${encodeURIComponent(i.id)}#reviews-section`).join('\n');
         const msg = `أهلاً ${o.customer.name} 👋 نتمنى القطعة تكون ركبت تمام وعربيتك مبسوطة 🚗\nلو عندك دقيقة، قيّم اللي اشتريته من ${SITE.name} — رأيك بيفرق معانا وبيساعد غيرك يختار صح ⭐\n${link}`;
         const url = `https://wa.me/2${o.customer.phone}?text=${encodeURIComponent(msg)}`;
         if (win) win.location = url; else window.open(url, '_blank');
@@ -2217,7 +2052,7 @@ ${items}
       </style></head><body>
       <div class="head">
         <div><h1>🔧 ${SITE.name}</h1><div class="muted">قطع غيار BMW & MINI — ${SITE.phoneDisplay}</div></div>
-        <div style="text-align: left;"><b>فاتورة ${esc(o.number)}</b><br><span class="muted">${new Date(o.createdAt).toLocaleDateString('ar-EG')}</span></div>
+        <div style="text-align: left;"><b>فاتورة ${esc(o.number)}</b><br><span class="muted">${new Date(o.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}</span></div>
       </div>
       <p><b>العميل:</b> ${esc(o.customer.name)} — ${esc(o.customer.phone)}<br><b>العنوان:</b> ${esc(o.customer.city)} ${esc(o.customer.address)}</p>
       <table><tr><th>القطعة</th><th>SKU</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th></tr>
@@ -2240,7 +2075,7 @@ ${items}
         y: document.getElementById('pr-search') ? window.scrollY : 0,
       };
       if (!document.getElementById('pr-search')) box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
-      try { products = await api('/products?all=1'); }
+      try { products = await api('/products?all=1', { headers: authHeaders() }); }
       catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
       const outN = products.filter((p) => p.stock <= 0).length, lowN = products.filter((p) => p.stock > 0 && p.stock <= 2).length;
       box.innerHTML = `
@@ -2277,7 +2112,7 @@ ${items}
       <div class="table-wrap"><table class="table prod-table">
         <tr><th>المنتج</th><th>SKU</th><th>السعر</th><th>المخزون</th><th>مبيعات</th><th>تقييم</th><th></th></tr>
         ${products.map((p, idx) => `<tr data-prow="${idx}">
-          <td><a class="ap-link" href="/product.html?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener" title="شوف القطعة زي ما العميل بيشوفها">${firstImage(p) ? `<img class="ap-thumb" src="${esc(firstImage(p))}" alt="" loading="lazy">` : '<span class="ap-thumb ap-noimg">📷</span>'}<span>${esc(p.name)} <small style="color:var(--accent);">↗</small></span></a><small style="color: var(--muted);">${esc(p.brand)} • ${p.condition === 'used' ? 'مستعمل' : 'جديد'} • ${wsInUaeBranch(p) && wsInEgyptBranch(p) ? '🇦🇪🇪🇬 الفرعين' : wsInUaeBranch(p) ? '🇦🇪 الإمارات' : '🇪🇬 مصر'}</small></td>
+          <td><a class="ap-link" href="/p/${encodeURIComponent(p.id)}" target="_blank" rel="noopener" title="شوف القطعة زي ما العميل بيشوفها">${firstImage(p) ? `<img class="ap-thumb" src="${esc(firstImage(p))}" alt="" loading="lazy">` : '<span class="ap-thumb ap-noimg">📷</span>'}<span>${esc(p.name)} <small style="color:var(--accent);">↗</small></span></a><small style="color: var(--muted);">${esc(p.brand)} • ${p.condition === 'used' ? 'مستعمل' : 'جديد'} • ${wsInUaeBranch(p) && wsInEgyptBranch(p) ? '🇦🇪🇪🇬 الفرعين' : wsInUaeBranch(p) ? '🇦🇪 الإمارات' : '🇪🇬 مصر'}</small></td>
           <td dir="ltr">${esc(p.sku)}</td>
           <td><input class="price-inline" type="number" inputmode="numeric" min="0" step="50" data-price="${idx}" value="${Number(p.price) || 0}" title="عدّل السعر واضغط Enter أو اطلع برّه الخانة">
             ${Number(p.oldPrice) > Number(p.price) ? `<br><small class="muted" style="text-decoration:line-through;">${money(p.oldPrice)}</small>` : ''}</td>
@@ -2285,7 +2120,7 @@ ${items}
             <button class="stock-btn" data-stock="${idx}" data-delta="-1">−</button>
             <b data-stock-val style="display: inline-block; min-width: 30px; text-align: center; ${p.stock <= 0 ? 'color: var(--red);' : p.stock <= 2 ? 'color: var(--amber);' : ''}">${p.stock}</b>
             <button class="stock-btn" data-stock="${idx}" data-delta="1">+</button>
-            ${p.incoming ? `<div class="inc-pill">🚚 ${p.incoming.qty} بتوصل ${new Date(p.incoming.eta).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })}${p.incoming.reserved ? ` · 🔒 ${p.incoming.reserved} محجوز` : ''}<button class="btn btn-sm btn-green" data-arrived="${idx}">✅ وصلت</button></div>` : ''}
+            ${p.incoming ? `<div class="inc-pill">🚚 ${p.incoming.qty} بتوصل ${new Date(p.incoming.eta).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' })}${p.incoming.reserved ? ` · 🔒 ${p.incoming.reserved} محجوز` : ''}<button class="btn btn-sm btn-green" data-arrived="${idx}">✅ وصلت</button></div>` : ''}
           </td>
           <td>${p.sold || 0}</td>
           <td>${p.ratingCount ? `${p.ratingAvg} ⭐` : '—'}</td>
@@ -2296,6 +2131,7 @@ ${items}
         </tr>`).join('')}
       </table></div>`;
       document.getElementById('add-product').addEventListener('click', () => openModal(null));
+      mountFilterToggle();
       // 🚚 الشحنة وصلت: الكمية الفاضية تنزل المخزون، والمحجوز يفضل لأصحاب الحجوزات
       box.querySelectorAll('[data-arrived]').forEach((b) => b.addEventListener('click', async () => {
         const p = products[b.dataset.arrived], inc = p.incoming;
@@ -2563,7 +2399,7 @@ ${items}
         ${list.length ? `<div class="table-wrap"><table class="table">
           <tr><th>الطلب</th><th>العميل</th><th>العربية / المركز</th><th>المرحلة</th><th>الحساب</th></tr>
           ${list.map((j) => `<tr class="order-row" data-care="${esc(j.id)}" style="cursor:pointer;">
-            <td><b>${esc(j.number)}</b><br><small class="muted">${new Date(j.createdAt).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small></td>
+            <td><b>${esc(j.number)}</b><br><small class="muted">${new Date(j.createdAt).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small></td>
             <td>${esc(j.name)}<br><small dir="ltr">${esc(j.phone)}</small></td>
             <td>${esc(j.car || '—')}<br><small class="muted">📍 ${esc(j.center)}</small></td>
             <td><span class="status-pill ${j.stage === 'done' ? 'st-delivered' : j.stage === 'cancelled' ? 'st-cancelled' : j.stage === 'new' ? 'st-new' : 'st-processing'}">${esc(stages[j.stage])}</span>${(j.parts || []).some((p) => p.status === 'pending') ? '<br><small style="color:var(--amber);">⚠️ مستني موافقة</small>' : ''}${j.rep ? `<br><small>🧑‍🔧 ${esc(j.rep)}</small>` : ''}</td>
@@ -2643,7 +2479,7 @@ ${items}
               <button class="btn btn-sm btn-outline" data-ps="${p.id}|returned">↩️ اترجعت</button></div>` : ''}
           </div>`).join('')}</div>` : ''}
 
-        <div class="cm-box"><b>📜 السجل</b>${j.updates.slice().reverse().map((x) => `<div class="cm-up"><small>${new Date(x.at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${x.by ? ' · ' + esc(x.by === 'customer' ? '👤 العميل' : x.by) : ''}</small><div>${esc(x.text || '')}${(x.media || []).length ? ` <small>📸 ${x.media.length}</small>` : ''}</div></div>`).join('')}</div>
+        <div class="cm-box"><b>📜 السجل</b>${j.updates.slice().reverse().map((x) => `<div class="cm-up"><small>${new Date(x.at).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${x.by ? ' · ' + esc(x.by === 'customer' ? '👤 العميل' : x.by) : ''}</small><div>${esc(x.text || '')}${(x.media || []).length ? ` <small>📸 ${x.media.length}</small>` : ''}</div></div>`).join('')}</div>
         <div class="ct-tot big" style="margin-top:10px;"><span>الإجمالي: قطع ${money(j.totals.partsSum)} + أتعاب ${money(j.totals.fee)}</span><b>باقي ${money(j.totals.due)}</b></div>`;
       modal.classList.add('open');
       const $ = (x) => document.getElementById(x);
@@ -2875,8 +2711,6 @@ ${items}
         else body[f] = v;
       });
       if (!body.name) return toast('⚠️ اسم القطعة مطلوب');
-      if (!body.carModel) return toast('⚠️ اكتب موديل العربية (مثال: 3 Series)');
-      if (!String(body.chassis || '').trim()) return toast('⚠️ اكتب كود الشاسيه (مثال: F30)');
       if (mediaBusy) return toast('⏳ استنى لحد ما الرفع يخلص');
       Object.assign(body, mediaToFields(mediaList));
       body.positions = [...document.querySelectorAll('#m-positions input[type=checkbox]:checked')].map((c) => c.value);
@@ -2896,7 +2730,8 @@ ${items}
         }
         document.getElementById('product-modal').classList.remove('open');
         toast('تم الحفظ ✓');
-        loadProducts();
+        const nowTab = container.querySelector('.sh-nav-item.active')?.dataset.tab;
+        if (nowTab === 'products' || !nowTab) loadProducts(); else showTab(nowTab);
       } catch (e) { toast('⚠️ ' + e.message); }
     });
 
@@ -2913,7 +2748,7 @@ ${items}
         ]);
       } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
       const today = new Date().toISOString().slice(0, 10);
-      const fmtD = (d) => d ? new Date(d).toLocaleDateString('ar-EG') : '';
+      const fmtD = (d) => d ? new Date(d).toLocaleDateString('ar-EG-u-nu-latn') : '';
       const ruleText = (c) => {
         const val = c.amountType === 'percent' ? `${c.value}%` : money(c.value);
         return `${val} ${c.amountType === 'percent' ? 'من قيمة القطع' : c.per === 'order' ? 'للطلب' : 'لكل قطعة'}`
@@ -3194,7 +3029,7 @@ ${items}
         document.getElementById('cp-scope').addEventListener('change', async (e) => {
           const on = e.target.value === 'some';
           document.getElementById('cp-pick').style.display = on ? '' : 'none';
-          if (on && !pickProducts) { try { pickProducts = await api('/products?all=1'); } catch { pickProducts = []; } }
+          if (on && !pickProducts) { try { pickProducts = await api('/products?all=1', { headers: authHeaders() }); } catch { pickProducts = []; } }
           drawChips();
         });
         document.getElementById('cp-psearch').addEventListener('input', (e) => {
@@ -3275,7 +3110,7 @@ ${items}
         try { d = await api('/mycar?admin=' + encodeURIComponent(id), { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) }); toast(msg || '✓ اتحفظ'); draw(); }
         catch (e) { toast('⚠️ ' + e.message); }
       };
-      const fd = (x) => x ? new Date(x).toLocaleDateString('ar-EG', { dateStyle: 'medium' }) : '—';
+      const fd = (x) => x ? new Date(x).toLocaleDateString('ar-EG-u-nu-latn', { dateStyle: 'medium' }) : '—';
       const ST = { new: 'جديد', confirmed: 'مؤكد', shipped: 'في الشحن', delivered: 'اتسلّم', cancelled: 'ملغي' };
       let tab = keepTab || 'sum';
       function draw() {
@@ -3318,13 +3153,13 @@ ${items}
               <td><b>${money(e.remaining)}</b> / ${money(e.amount)}</td>
               <td>${e.status === 'pending' ? '⏳ مستني الاستلام' : e.status === 'cancelled' ? (e.cancelReason === 'return' ? '↩️ اتلغى (مرتجع)' : '❌ اتلغى') : e.validUntil && Date.parse(e.validUntil) < now2 ? '⌛ انتهى' : e.remaining > 0 ? '✅ شغّال' : '✔️ اتصرف كله'}</td>
               <td>${(e.split || 1) > 1 ? `على ${e.split} مرات (لحد ${money(Math.ceil(e.amount / e.split))} كل مرة)` : 'مرة واحدة'} · الطلب ≥ ${e.multiplier || 1}× المصروف · 📦 استيراد بس</td>
-              <td>${e.validUntil ? new Date(e.validUntil).toLocaleDateString('ar-EG') : e.status === 'pending' ? `${e.validDays || '—'} يوم من الاستلام` : '—'}</td></tr>`).join('')}</table></div>` : '<div class="muted" style="margin:10px 0;">مفيش كاش باك للعميل ده لسه</div>'}
-          ${(cb.entries || []).some((e) => e.kind === 'redeem') ? `<h3 style="margin:12px 0 6px;">🛒 صرف فين</h3>${cb.entries.filter((e) => e.kind === 'redeem').map((e) => `<div class="cd-mini">−${money(e.amount)} في ${esc(e.orderNumber)} · ${new Date(e.at).toLocaleDateString('ar-EG')}${e.reversed ? ' <small>(رجع لرصيده)</small>' : ''}</div>`).join('')}` : ''}
+              <td>${e.validUntil ? new Date(e.validUntil).toLocaleDateString('ar-EG-u-nu-latn') : e.status === 'pending' ? `${e.validDays || '—'} يوم من الاستلام` : '—'}</td></tr>`).join('')}</table></div>` : '<div class="muted" style="margin:10px 0;">مفيش كاش باك للعميل ده لسه</div>'}
+          ${(cb.entries || []).some((e) => e.kind === 'redeem') ? `<h3 style="margin:12px 0 6px;">🛒 صرف فين</h3>${cb.entries.filter((e) => e.kind === 'redeem').map((e) => `<div class="cd-mini">−${money(e.amount)} في ${esc(e.orderNumber)} · ${new Date(e.at).toLocaleDateString('ar-EG-u-nu-latn')}${e.reversed ? ' <small>(رجع لرصيده)</small>' : ''}</div>`).join('')}` : ''}
           <details style="margin-top:10px;"><summary><b>📜 القواعد اللي العميل شايفها (والسيستم بيطبّقها)</b></summary><ul style="font-size:13px;line-height:1.8;">
             <li>بيتفعّل بعد الاستلام، وليه تاريخ انتهاء.</li><li>بيتصرف على عدد مرات محدد، وأقصى مبلغ في الطلب، والطلب لازم يبقى أضعاف المصروف.</li>
             <li>🚫 مش بيتجمع مع كوبون أو نقاط أو «اختار عرضك» أو خصم الترحيب/الدعوة.</li><li>⚡ مش بيتصرف على قطع الفلاش سيل.</li><li>🔁 الطلب اللي اتصرف فيه رصيد مابيكسبش كاش باك جديد.</li><li>❌ لو الطلب اتلغى أو رجع: الكاش باك بتاعه بيتلغي، والرصيد اللي اتصرف فيه بيرجع.</li></ul></details>
           <h3 style="margin:16px 0 6px;">🛡️ ضمانات القطع اللي اشتراها <small class="muted">(بيبدأ من يوم الاستلام)</small></h3>
-          ${wRows.length ? wRows.map((r) => `<div class="cd-mini"><b>${esc(r.n)}</b> · ${esc(r.w)} · ${esc(r.o)} — ${r.wait ? '⏳ هيبدأ لما يستلم' : r.left > 0 ? `من ${new Date(r.st0).toLocaleDateString('ar-EG')} لحد ${new Date(r.en).toLocaleDateString('ar-EG')}${r.left <= 21 ? ` <b style="color:#b45309;">(باقي ${r.left} يوم)</b>` : ''}` : '<span style="color:#b42318;">انتهى</span>'}</div>`).join('') : '<div class="muted">مفيش قطع عليها ضمان متسجل</div>'}`;
+          ${wRows.length ? wRows.map((r) => `<div class="cd-mini"><b>${esc(r.n)}</b> · ${esc(r.w)} · ${esc(r.o)} — ${r.wait ? '⏳ هيبدأ لما يستلم' : r.left > 0 ? `من ${new Date(r.st0).toLocaleDateString('ar-EG-u-nu-latn')} لحد ${new Date(r.en).toLocaleDateString('ar-EG-u-nu-latn')}${r.left <= 21 ? ` <b style="color:#b45309;">(باقي ${r.left} يوم)</b>` : ''}` : '<span style="color:#b42318;">انتهى</span>'}</div>`).join('') : '<div class="muted">مفيش قطع عليها ضمان متسجل</div>'}`;
         // ================= 🧠 ذكاء ملف العميل: تقييم · اعرض عليه إيه · تنبيهات · رسايل جاهزة =================
         const insightsHtml = () => {
           const DAY = 864e5, nowI = Date.now();
@@ -3372,7 +3207,7 @@ ${items}
           // 4️⃣ رسايل واتساب جاهزة
           const ph = u.account === 'wholesale' ? String(u.phone).replace(/\D/g, '') : '2' + String(u.phone).replace(/\D/g, '');
           const first = String(u.name || '').split(' ')[0];
-          const recTxt = recs.length ? '\n' + recs.slice(0, 3).map((p) => `• ${p.name} — ${money(p.price)}\n${location.origin}/product.html?id=${encodeURIComponent(p.id)}`).join('\n') : '';
+          const recTxt = recs.length ? '\n' + recs.slice(0, 3).map((p) => `• ${p.name} — ${money(p.price)}\n${location.origin}/p/${encodeURIComponent(p.id)}`).join('\n') : '';
           const tpl = [];
           if (cb.balance > 0) tpl.push(['💰 فكّره برصيده', `أهلاً ${first} 👋 عندك ${money(cb.balance)} رصيد كاش باك في ${SITE.name}${perNext ? ` — تقدر تخصم منه لحد ${money(perNext)} في طلبك الجاي` : ''}${cbSoon.length ? ` ⏰ وجزء منه بيخلص قريب` : ''}. محتاج حاجة لعربيتك؟${recTxt}`]);
           if (wSoon.length) tpl.push(['🛡️ الضمان قرّب يخلص', `أهلاً ${first} 👋 حابين نفكّرك إن ضمان ${wSoon[0].n} فاضل عليه ${wSoon[0].left} يوم. لو حاسس بأي حاجة فيها ابعتلنا دلوقتي ونشوفها تحت الضمان 🙏`]);
@@ -3388,7 +3223,7 @@ ${items}
             ${al.length ? `<div class="ci-alerts">${al.map(([i, x]) => `<div><span>${i}</span>${esc(x)}</div>`).join('')}</div>` : '<div class="ci-alerts ok"><div><span>✅</span>مفيش أي تنبيهات على العميل ده</div></div>'}
             <div class="ci-recs"><h4>🎯 اعرض عليه إيه؟ ${model ? `<small>(لعربيته ${esc(model)})</small>` : '<small>(سجّل عربيته علشان الاقتراحات تبقى أدق)</small>'}</h4>
               ${due.length ? `<div class="ci-due">${due.slice(0, 3).map((x) => `🔧 <b>${x.part}</b> — اشتراه من ${x.m} شهر، قرّب ميعاد تغييره`).join('<br>')}</div>` : ''}
-              ${recs.length ? `<div class="ci-rgrid">${recs.map((p) => `<a href="/product.html?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${firstImage(p) ? `<img src="${esc(firstImage(p))}" loading="lazy">` : '<span>🔧</span>'}<small>${esc(p.name)}</small><b>${money(p.price)}</b></a>`).join('')}</div>` : '<div class="muted" style="font-size:13px;">مفيش اقتراحات كفاية لسه</div>'}</div>
+              ${recs.length ? `<div class="ci-rgrid">${recs.map((p) => `<a href="/p/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${firstImage(p) ? `<img src="${esc(firstImage(p))}" loading="lazy">` : '<span>🔧</span>'}<small>${esc(p.name)}</small><b>${money(p.price)}</b></a>`).join('')}</div>` : '<div class="muted" style="font-size:13px;">مفيش اقتراحات كفاية لسه</div>'}</div>
             <div class="ci-tpl"><h4>💬 رسايل جاهزة</h4>${tpl.map(([l, m]) => `<a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(m)}">${l}</a>`).join('')}</div>
           </div>`;
         };
@@ -3559,7 +3394,7 @@ ${items}
       try { list = await api('/mycar?report=1', { headers: authHeaders() }); } catch (e) { box.innerHTML = `<div class="empty-state">${esc(e.message)}</div>`; return; }
       const sent = (() => { try { return JSON.parse(localStorage.getItem('rep_sent') || '{}'); } catch { return {}; } })();
       const month = new Date().toISOString().slice(0, 7);
-      const fd = (d) => new Date(d).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+      const fd = (d) => new Date(d).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' });
       const msgFor = (u) => [
         `أهلاً ${u.name} 👋 تقرير عربيتك من ${SITE.name}${u.car ? ' — ' + u.car : ''} 🚗`,
         u.km ? `🛣️ العداد: ${u.km} كم` : '',
@@ -3610,7 +3445,7 @@ ${items}
           ${list.map((m) => `<tr style="${!m.done && m.dueDate < today ? 'background:#fef3f2;' : ''}">
             <td>${esc(m.customerName) || '—'}<br><small dir="ltr" style="color: var(--muted);">${esc(m.phone)}</small></td>
             <td>${esc(m.title)}${m.done ? ' <span class="verified-badge">تم ✓</span>' : ''}</td>
-            <td>${new Date(m.dueDate).toLocaleDateString('ar-EG')}</td>
+            <td>${new Date(m.dueDate).toLocaleDateString('ar-EG-u-nu-latn')}</td>
             <td>${m.source === 'auto' ? '🔄 تلقائي' : '✍️ يدوي'}</td>
             <td style="white-space: nowrap;">
               <a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/2${esc(m.phone)}?text=${encodeURIComponent(`أهلاً ${m.customerName || ''} 👋 تذكير صيانة من ${SITE.name}: ${m.title} — الموعد ${m.dueDate}` + (m.productId ? `\nتقدر تطلب نفس القطعة تاني بضغطة: ${location.origin}/cart.html?r=${m.productId}:1` : `\nابعتلنا موديل عربيتك ونجهّزلك القطع.`))}">💬 ذكّره</a>
@@ -3656,7 +3491,7 @@ ${items}
     const SRC_LABELS = { direct: '🔗 مباشر / بدون مصدر', google: '🔍 جوجل', facebook: '📘 فيسبوك', instagram: '📸 إنستجرام', whatsapp: '💬 واتساب', tiktok: '🎵 تيك توك', youtube: '▶️ يوتيوب', bing: '🔍 Bing', x: '✖️ X / تويتر' };
     const DEV_LABELS = { mobile: '📱 موبايل', desktop: '💻 كمبيوتر', tablet: '📟 تابلت' };
     const flag = (cc) => cc.replace(/./g, (c) => String.fromCodePoint(127397 + c.charCodeAt(0)));
-    const nf = (n) => Number(n || 0).toLocaleString('ar-EG');
+    const nf = (n) => Number(n || 0).toLocaleString('ar-EG-u-nu-latn');
     let anDays = 14, anLiveTimer = null;
     // 📅 فترة مخصوصة للتحليلات (من/لحد بتاريخ القاهرة) — لو متحددة بتغلب على أزرار الأيام
     let anRange = null; // { from:'YYYY-MM-DD', to:'YYYY-MM-DD', label }
@@ -3735,7 +3570,7 @@ ${items}
           <div class="table-wrap"><table class="table">
             <tr><th>متى</th><th>الزائر</th><th>دخل ← خرج</th><th>صفحات</th><th>المدة</th><th>النتيجة</th><th></th></tr>
             ${r.sessions.map((x, i) => `<tr data-jr data-i="${i}" data-br="${esc(x.br || 'eg')}" data-out="${esc(x.outcome)}" class="jr-row">
-              <td style="white-space:nowrap;">${new Date(Number(x.start)).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
+              <td style="white-space:nowrap;">${new Date(Number(x.start)).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
               <td style="font-size:13px;white-space:nowrap;">${x.br === 'ae' ? '🇦🇪' : '🇪🇬'} ${x.dev === 'mobile' ? '📱' : x.dev === 'tablet' ? '📟' : '💻'} ${esc((SRC_LABELS[x.src] || x.src || 'مباشر').replace(/ \/ بدون مصدر/, ''))}${Number(x.new) ? ' <small style="color:#166534;">• جديد</small>' : ' <small style="color:#3730a3;">• راجع</small>'}</td>
               <td style="font-size:13px;">${pageLbl(x.land, x.landPn)} ← ${pageLbl(x.exit, x.exitPn)}</td>
               <td>${nf(x.pages || 0)}</td>
@@ -3822,7 +3657,7 @@ ${items}
       <div class="bar"><button onclick="print()">🖨️ احفظ PDF / اطبع</button> <button onclick="document.body.classList.remove('report-open');document.getElementById('report-view').innerHTML=''" style="background:#eee;">✕ رجوع</button>
         <br><small class="muted">آيفون: اطبع ← زرار المشاركة ← حفظ في الملفات • أندرويد: اختار "حفظ كـ PDF"</small></div>
       <h1>🧭 تقرير رحلات الزوار — FixIt</h1>
-      <div class="muted">الفترة: آخر ${days === 1 ? 'يوم' : days + ' يوم'} · ${list.length} زيارة${br ? ' · ' + BR_LBL[br] : ''}${out && r.why[out] ? ' · ' + r.why[out].label : ''} · اتعمل ${new Date().toLocaleString('ar-EG')}</div>
+      <div class="muted">الفترة: آخر ${days === 1 ? 'يوم' : days + ' يوم'} · ${list.length} زيارة${br ? ' · ' + BR_LBL[br] : ''}${out && r.why[out] ? ' · ' + r.why[out].label : ''} · اتعمل ${new Date().toLocaleString('ar-EG-u-nu-latn')}</div>
       <h2>📊 ملخص الفروع</h2><table><tr><th>الفرع</th><th>زيارات</th><th>حطوا في السلة</th><th>اشتروا</th><th>صفحة/زيارة</th><th>متوسط المدة</th></tr>${brRow('eg')}${brRow('ae')}</table>
       <h2>❓ الزيارات خلصت إزاي</h2><table><tr><th>النتيجة</th><th>عدد</th><th>%</th></tr>${whyList.map(([, x]) => `<tr><td>${x.label}</td><td>${x.n}</td><td>${Math.round(x.n / r.sessions.length * 100)}%</td></tr>`).join('')}</table>
       <h2>🚪 آخر صفحة قبل ما يمشوا</h2><table><tr><th>الصفحة</th><th>عدد</th></tr>${exits.map(([k, n]) => `<tr><td>${pageLbl(k)}</td><td>${n}</td></tr>`).join('')}</table>
@@ -3852,7 +3687,7 @@ ${items}
       }).join('');
       const m = r.meta;
       return `<div style="display:flex;justify-content:space-between;align-items:center;"><h3>👣 رحلة الزائر</h3>${withClose ? `<button class="btn btn-outline btn-sm" onclick="document.getElementById('order-modal').classList.remove('open')">✕</button>` : ''}</div>
-        <p class="muted" style="font-size:13px;">${BR_LBL[m.br || 'eg']} · ${m.dev === 'mobile' ? '📱 موبايل' : '💻 كمبيوتر'} ${m.cty ? '· ' + flag(m.cty) + ' ' + esc(m.cty) : ''} · المصدر: ${esc(SRC_LABELS[m.src] || m.src || '—')} · ${new Date(Number(m.start)).toLocaleString('ar-EG')}</p>
+        <p class="muted" style="font-size:13px;">${BR_LBL[m.br || 'eg']} · ${m.dev === 'mobile' ? '📱 موبايل' : '💻 كمبيوتر'} ${m.cty ? '· ' + flag(m.cty) + ' ' + esc(m.cty) : ''} · المصدر: ${esc(SRC_LABELS[m.src] || m.src || '—')} · ${new Date(Number(m.start)).toLocaleString('ar-EG-u-nu-latn')}</p>
         <div class="jr-list">${rows || '<p class="muted">مفيش خطوات</p>'}</div>
         <p class="muted" style="font-size:12px;margin-top:10px;">🔒 بيانات مجهولة — مفيش اسم ولا رقم ولا IP، بس معرّف عشوائي للزيارة.</p>`;
     }
@@ -3913,7 +3748,7 @@ ${items}
             <td>${nf(st.sent || 0)}${st.gone ? `<br><small style="color:var(--red);">${st.gone} قفلوها</small>` : ''}</td>
             <td>${nf(st.delivered || 0)}</td><td><b>${nf(st.clicks || 0)}</b></td>
             <td><b style="color:#16a34a;">${pct(st.clicks || 0, st.delivered || st.sent || 0)}</b></td>
-            <td>${new Date(c.at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${c.by ? `<br><small class="muted">${esc(c.by)}</small>` : ''}</td></tr>`; }).join('')}
+            <td>${new Date(c.at).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${c.by ? `<br><small class="muted">${esc(c.by)}</small>` : ''}</td></tr>`; }).join('')}
         </table></div>` : '<div class="note" style="margin-top:8px;">لسه مابعتّش إشعارات.</div>'}
         <small class="muted" style="display:block;margin-top:8px;">ℹ️ على الآيفون الإشعارات بتوصل بس للي منزّل التطبيق على الشاشة الرئيسية ووافق عليها. الزيارات اللي جت من الإشعار بتبان في التحليلات تحت مصدر «push».</small>`;
       const $ = (id) => document.getElementById(id);
@@ -4020,7 +3855,7 @@ ${items}
           <tr><th>الجهاز</th><th>العميل</th><th>نزّله</th><th>آخر فتحة</th><th>فتحات</th><th>الحالة</th></tr>
           ${r.list.map((d) => { const gone = Date.now() - d.last >= 30 * 864e5; return `<tr>
             <td>${OS[d.os] || d.os || '—'}</td><td>${d.name ? esc(d.name) : '<span class="muted">زائر</span>'}</td>
-            <td>${d.first ? new Date(d.first).toLocaleDateString('ar-EG') : '—'}</td><td>${ago(d.last)}</td><td>${nf(d.opens || 0)}</td>
+            <td>${d.first ? new Date(d.first).toLocaleDateString('ar-EG-u-nu-latn') : '—'}</td><td>${ago(d.last)}</td><td>${nf(d.opens || 0)}</td>
             <td>${gone ? '<span class="status-pill st-cancelled">غالباً اتمسح</span>' : Date.now() - d.last < 7 * 864e5 ? '<span class="status-pill st-delivered">نشط</span>' : '<span class="status-pill st-new">هادي</span>'}</td></tr>`; }).join('')}
         </table></div>` : '<div class="note">لسه محدش نزّل التطبيق — البانر بيظهر للزوار على الموبايل بعد ما يتفرّجوا شوية.</div>'}
         <small class="muted" style="display:block;margin-top:8px;">ℹ️ الموبايلات مابتبلّغش المواقع لما حد يمسح التطبيق — فـ«غالباً اتمسح» معناها نزّله ومافتحوش من 30 يوم.</small>`;
@@ -4036,7 +3871,7 @@ ${items}
       catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
       const P = d.profit, C = d.cashback, I = d.inventory, O = d.ops, R = d.retention, G = d.goal;
       const cDay = (off) => new Date(Date.now() - off * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
-      const fd = (s) => new Date(s + 'T12:00:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+      const fd = (s) => new Date(s + 'T12:00:00').toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' });
       const quick = [['النهارده', cDay(0), cDay(0)], ['امبارح', cDay(1), cDay(1)], ['7 أيام', cDay(6), cDay(0)], ['30 يوم', cDay(29), cDay(0)], ['الشهر ده', cDay(0).slice(0, 8) + '01', cDay(0)], ['90 يوم', cDay(89), cDay(0)]];
       const kp = (ic, l, v, sub, cls = '') => `<div class="cc-kp ${cls}"><small>${ic} ${l}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
       const h = (x) => (x == null ? '—' : x < 1 ? Math.round(x * 60) + ' دقيقة' : x < 48 ? x + ' ساعة' : Math.round(x / 24 * 10) / 10 + ' يوم');
@@ -4089,9 +3924,9 @@ ${items}
           <small class="muted">💡 افتح أي طلب وابعتله «⚡ ادفع دلوقتي ووفّر» — خصم صغير لو دفع خلال ساعتين.</small></section>
 
         <section class="cc-sec"><h3>👥 الموظفين وسجل التغييرات</h3>
-          ${tbl(d.staff, [['الموظف', (r) => `<b>${esc(r.name)}</b>`], ['كل العمليات', (r) => r.actions], ['أكّد طلبات', (r) => r.confirmed || 0], ['شحن', (r) => r.shipped || 0], ['سلّم', (r) => r.delivered || 0], ['أكّد دفع', (r) => r.paid || 0], ['غيّر أسعار', (r) => r.priceChanges || 0], ['آخر حاجة', (r) => (r.last ? new Date(r.last).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—')]])}
+          ${tbl(d.staff, [['الموظف', (r) => `<b>${esc(r.name)}</b>`], ['كل العمليات', (r) => r.actions], ['أكّد طلبات', (r) => r.confirmed || 0], ['شحن', (r) => r.shipped || 0], ['سلّم', (r) => r.delivered || 0], ['أكّد دفع', (r) => r.paid || 0], ['غيّر أسعار', (r) => r.priceChanges || 0], ['آخر حاجة', (r) => (r.last ? new Date(r.last).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—')]])}
           <h4>🔎 تغييرات حساسة (أسعار · حذف · خصومات · رصيد)</h4>
-          <div class="cc-log">${d.sensitive.map((a) => `<div><time>${new Date(a.at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</time><b>${esc(a.by)}</b><span>${esc(a.message)}</span></div>`).join('') || '<div class="muted">مفيش</div>'}</div></section>
+          <div class="cc-log">${d.sensitive.map((a) => `<div><time>${new Date(a.at).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</time><b>${esc(a.by)}</b><span>${esc(a.message)}</span></div>`).join('') || '<div class="muted">مفيش</div>'}</div></section>
 
         <section class="cc-sec"><h3>📣 الطلبات جت منين</h3>
           ${tbl(d.sources, [['المصدر / البوست', (r) => esc(r.source)], ['طلبات', (r) => r.orders], ['مبيعات', (r) => money(r.revenue)]])}
@@ -4136,7 +3971,7 @@ ${items}
       const t = a.totals, p = a.prev;
       const cDay = (off) => new Date(Date.now() - off * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
       const quick = [['y', 'امبارح', cDay(1), cDay(1)], ['yt', 'امبارح + النهارده', cDay(1), cDay(0)], ['wk', 'الأسبوع اللي فات', cDay(13), cDay(7)], ['mo', 'الشهر ده', cDay(0).slice(0, 8) + '01', cDay(0)]];
-      const fmtD = (s) => new Date(s + 'T12:00:00').toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short' });
+      const fmtD = (s) => new Date(s + 'T12:00:00').toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'short', day: 'numeric', month: 'short' });
       const maxV = Math.max(1, ...a.daily.map((d) => d.views));
       const maxH = Math.max(1, ...a.hours);
       const f = a.funnel, fSteps = [['جلسات', f.sessions], ['شافوا منتج', f.productViews], ['أضافوا للسلة', f.addCart], ['بدأوا يكتبوا بياناتهم', f.beginCheckout || 0], ['ضغطوا تأكيد الطلب', f.checkout], ['طلبات فعلية', f.orders]];
@@ -4202,7 +4037,7 @@ ${items}
         <div class="admin-card"><h3 style="margin-bottom:12px;">🚪 صفحات الدخول</h3>${anBars(a.landing, PAGE_LABELS)}</div>
         <div class="admin-card"><h3 style="margin-bottom:12px;">⭐ أكثر المنتجات مشاهدة</h3>
           ${a.products.length ? `<table class="table"><tr><th>المنتج</th><th>مشاهدات</th></tr>
-            ${a.products.map(([id, n, c]) => `<tr><td><a href="/product.html?id=${encodeURIComponent(id)}" target="_blank">${esc(n)}</a></td><td><b>${nf(c)}</b></td></tr>`).join('')}</table>` : '<p class="muted">لا يوجد</p>'}
+            ${a.products.map(([id, n, c]) => `<tr><td><a href="/p/${encodeURIComponent(id)}" target="_blank">${esc(n)}</a></td><td><b>${nf(c)}</b></td></tr>`).join('')}</table>` : '<p class="muted">لا يوجد</p>'}
         </div>
         <div class="admin-card"><h3 style="margin-bottom:12px;">🔎 كلمات البحث</h3>${anBars(a.searches.slice(0, 10))}
           <h3 style="margin:18px 0 6px;">🚫 بحث بدون نتائج <small class="muted">(قطع مطلوبة مش عندك)</small></h3>${anBars(a.searchesZero.slice(0, 10))}<p class="muted" style="font-size:12px;margin-top:8px;">🔒 البحث بيتسجّل من غير أرقام. اللي بيسيب رقمه من صفحة "مفيش نتائج" بيظهر في <a href="#requests" data-goto-req style="color:var(--accent);">طلبات القطع</a> ومعاه زرار واتساب.</p></div>
@@ -4400,7 +4235,7 @@ ${items}
           ${list.map((a) => `<tr>
             <td>${esc(a.name)}<br><small dir="ltr" style="color:var(--muted);">${esc(a.phone)}</small></td>
             <td>${esc(a.interest) || '<span style="color:var(--muted);">كل الوصولات</span>'}</td>
-            <td>${new Date(a.createdAt).toLocaleDateString('ar-EG')}</td>
+            <td>${new Date(a.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}</td>
             <td><a class="btn btn-sm btn-green" target="_blank" rel="noopener" href="https://wa.me/${esc(String(a.phone).replace(/[^\d]/g,''))}?text=${encodeURIComponent('أهلاً ' + a.name + ' 👋 وصلنا جديد في FixIt Trade!')}">💬 نبّه</a></td>
             <td><button class="btn btn-sm btn-danger" data-al-del="${esc(a.id)}">🗑️</button></td>
           </tr>`).join('')}
@@ -4426,7 +4261,7 @@ ${items}
             <span class="act-icon">${ACT_ICONS[a.type] || '📌'}</span>
             <div style="flex: 1;">
               <div>${esc(a.message)}</div>
-              <small style="color: var(--muted);">${new Date(a.at).toLocaleString('ar-EG')}</small>
+              <small style="color: var(--muted);">${new Date(a.at).toLocaleString('ar-EG-u-nu-latn')}</small>
             </div>
           </div>`).join('')}`
         : '<div class="empty-state"><span class="icon">📝</span>السجل فاضي لسه — أول ما يحصل أي عملية هتتسجل هنا</div>';
@@ -4813,7 +4648,7 @@ ${items}
         const canChange = ['confirmed', 'in_production', 'shipped', 'delivered', 'cancelled']
           .filter((s) => o.paid || s === 'cancelled').map((s) => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${(ACC_STATUS[s] || [s])[0]}</option>`).join('');
         return `<tr>
-          <td><b dir="ltr">${esc(o.number)}</b><br><small class="muted">${new Date(o.createdAt).toLocaleDateString('ar-EG')}</small></td>
+          <td><b dir="ltr">${esc(o.number)}</b><br><small class="muted">${new Date(o.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}</small></td>
           <td>${esc(o.customer.name)}<br><small class="muted" dir="ltr">${esc(o.customer.phone)}</small></td>
           <td>${(o.items || []).map((i) => `${esc(i.name)} × ${i.qty}`).join('<br>')}</td>
           <td>${o.fulfillment === 'shipping' ? `🚚 ${esc(o.customer.governorate || '')}` : '🏬 استلام من الفرع'}</td>
@@ -4969,7 +4804,7 @@ ${items}
       d.className = 'modal-overlay open';
       d.innerHTML = `<div class="modal" style="max-width:520px;">
         <h3 style="margin-top:0;">📸 سكرين تحويل — <span dir="ltr">${esc(number)}</span></h3>
-        <div class="muted" style="font-size:13px;margin-bottom:8px;">رقم العملية: <b dir="ltr">${esc((r && r.ref) || '—')}</b> · ${r && r.at ? new Date(r.at).toLocaleString('ar-EG') : ''}</div>
+        <div class="muted" style="font-size:13px;margin-bottom:8px;">رقم العملية: <b dir="ltr">${esc((r && r.ref) || '—')}</b> · ${r && r.at ? new Date(r.at).toLocaleString('ar-EG-u-nu-latn') : ''}</div>
         <img src="${esc((r && r.image) || '')}" alt="proof" style="width:100%;border-radius:12px;border:1px solid var(--line);">
         <div style="margin-top:14px;display:flex;gap:8px;">
           <a class="btn btn-sm btn-outline" href="${esc((r && r.image) || '')}" download="proof-${esc(number)}.jpg">⬇️ نزّل الصورة</a>
@@ -5010,7 +4845,7 @@ Content-Type: application/json
         : t.error ? `<div class="muted">${esc(t.error)}</div>`
         : `<div style="display:flex;gap:8px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px;">
             <b style="color:${t.success ? 'var(--green)' : t.pending ? '#b54708' : 'var(--red)'}">${t.success ? '✅ نجحت' : t.pending ? '⏳ معلّقة' : '❌ اترفضت'}</b>
-            <span>${money(t.amount)}</span><span class="muted">${t.at ? new Date(t.at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''}</span>
+            <span>${money(t.amount)}</span><span class="muted">${t.at ? new Date(t.at).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''}</span>
             ${t.merchantOrderId ? `<span>${esc(String(t.merchantOrderId).split('_')[0])}</span>` : ''}
             ${t.live === false ? '<b style="color:var(--red)">تجريبي</b>' : ''}
             ${t.message || t.code ? `<span>السبب: <b>${esc(t.message || '')}</b> ${t.code ? `<small dir="ltr">(${esc(String(t.code))})</small>` : ''}</span>` : ''}

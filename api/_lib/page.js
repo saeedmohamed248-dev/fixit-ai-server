@@ -6,7 +6,7 @@ import { fixMediaUrl } from './routes/sync.js';
 export const SITE_ORIGIN = 'https://www.fixitauto.parts';
 // عنوان السيرفر نفسه (لقراءة قوالب الـ HTML) — مختلف في الـ preview والتشغيل المحلي
 export const selfOrigin = (req) => process.env.SELF_ORIGIN || 'https://' + ((req.headers && req.headers.host) || 'www.fixitauto.parts');
-export const ASSET_V = 'v=20261223a';
+export const ASSET_V = 'v=202612241857';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isImg = (u) => u && !/\/video\/upload\/|\.(mp4|webm|mov)(\?|$)|youtu/i.test(u);

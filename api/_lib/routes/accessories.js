@@ -369,7 +369,8 @@ export default async function handler(req, res) {
       const list = (req.query.all ? products : products.filter((p) => p.active !== false && !(offlineInfo(p) || {}).hidden))
         .slice().sort((a, b) => (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name)));
       const s = await loadSettings();
-      const pub = isAdmin ? list : list.map((p) => publicProduct(withPhoto(p)));
+      // hiddenNow = مخفية عن العميل دلوقتي (من غير صورة) — للعرض في اللوحة بس
+      const pub = isAdmin ? list.map((p) => ((offlineInfo(p) || {}).hidden ? { ...p, hiddenNow: true } : p)) : list.map((p) => publicProduct(withPhoto(p)));
       return res.status(200).json({ products: pub, settings: publicSettings(s), count: pub.length });
     }
 
@@ -394,9 +395,10 @@ export default async function handler(req, res) {
       const products = await loadProducts();
       const i = products.findIndex((p) => p.id === b.id);
       if (i === -1) return res.status(404).json({ error: 'المنتج غير موجود' });
+      delete b.hiddenNow;
       products[i] = cleanProduct({ ...products[i], ...b }, products[i]);
       if (!products[i].imageInPlace && !products[i].imagePrinted) return res.status(400).json({ error: 'لازم صورة واحدة على الأقل' });
-      if (!products[i].carModel || !products[i].chassis.length) return res.status(400).json({ error: 'موديل العربية وكود الشاسيه مطلوبين' });
+      if (('carModel' in b || 'chassis' in b || 'models' in b) && (!products[i].carModel || !products[i].chassis.length)) return res.status(400).json({ error: 'موديل العربية وكود الشاسيه مطلوبين' });
       await setKV(KEY_PRODUCTS, products);
       await logActivity('product', `🧩 تعديل قطعة: ${products[i].name} — ${products[i].price} ج.م`, (req.adminWho && req.adminWho.name) || 'المالك');
       return res.status(200).json(products[i]);

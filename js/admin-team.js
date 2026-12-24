@@ -51,7 +51,7 @@ async function btChat(body) {
         r.actions.forEach((a) => { const b = document.createElement('button'); b.className = 'btn btn-sm btn-green'; b.type = 'button'; b.textContent = a.label; b.onclick = async () => { b.disabled = true; try { const x = await waPost({ action: 'do', token: a.token }); add('manager', x.text, Date.now()); } catch (e) { b.disabled = false; toast('⚠️ ' + e.message); } }; acts.append(b); });
         m.append(acts); box.scrollTop = box.scrollHeight;
       }
-      if (spoken && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(r.reply); u.lang = 'ar-EG'; speechSynthesis.cancel(); speechSynthesis.speak(u); } // كلمته بصوتك → يرد بصوته
+      if (spoken && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(r.reply); u.lang = 'ar-EG-u-nu-latn'; speechSynthesis.cancel(); speechSynthesis.speak(u); } // كلمته بصوتك → يرد بصوته
     } catch (e) { wait.remove(); ta.value = text; toast('⚠️ ' + e.message); }
     busy = false; go.disabled = false;
   };
@@ -61,7 +61,7 @@ async function btChat(body) {
   const mic = body.querySelector('#bt-mic');
   if (mic) mic.onclick = () => {
     if (mic.rec) return mic.rec.stop();
-    const rec = mic.rec = new SR(); rec.lang = 'ar-EG'; mic.textContent = '⏹';
+    const rec = mic.rec = new SR(); rec.lang = 'ar-EG-u-nu-latn'; mic.textContent = '⏹';
     rec.onresult = (e) => send(e.results[0][0].transcript, true);
     rec.onerror = (e) => toast(e.error === 'not-allowed' ? 'اسمح للمتصفح يستخدم المايك' : 'ماسمعتكش، جرّب تاني');
     rec.onend = () => { mic.rec = null; mic.textContent = '🎤'; };
@@ -211,7 +211,7 @@ async function btTeach(body) {
 /* ---------- 👥 العملاء ---------- */
 async function btCrm(body) {
   const d = await waGet('view=crm'); let q = '', f = 'all', n = 50, by = 'last';
-  const src = (c) => (c.src ? c.src.name + (c.src.camp ? ` — ${c.src.camp}` : '') : 'مش معروف'), dt = (x) => (x ? new Date(x).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+  const src = (c) => (c.src ? c.src.name + (c.src.camp ? ` — ${c.src.camp}` : '') : 'مش معروف'), dt = (x) => (x ? new Date(x).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
   const F = { all: ['الكل', () => true], todo: ['محتاجين متابعة', (c) => Boolean(c.next)], serious: ['جاد وبيدفع', (c) => c.level === 'serious'], asker: ['بيسأل كتير ومابيشتريش', (c) => c.level === 'asker'], cancels: ['بيطلب ويلغي', (c) => c.level === 'cancels'], rets: ['رجّع قبل كده', (c) => c.returns > 0], why: ['مااشتراش ومعروف ليه', (c) => Boolean(c.why && c.why.code)], repeat: ['اشترى أكتر من مرة', (c) => c.orders > 1], quiet: ['اشترى وسكت شهرين', (c) => c.orders > 0 && Date.now() - c.last > 60 * 864e5], ads: ['جايين من إعلانات', (c) => Boolean(c.src && c.src.paid)], site: ['مسجلين على الموقع', (c) => c.site], nosite: ['مش مسجلين على الموقع', (c) => !c.site] };
   if (d.owner) { F.win = ['بيكسبنا', (c) => c.worth.k === 'win']; F.lose = ['بنخسر معاه', (c) => c.worth.k === 'lose']; }
   Object.entries(d.labels).forEach(([k, l]) => { F['l_' + k] = [l, (c) => c.label === k]; });
