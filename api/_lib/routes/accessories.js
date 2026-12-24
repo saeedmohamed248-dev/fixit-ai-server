@@ -20,7 +20,7 @@ import { getKV, setKV, logActivity } from '../db.js';
 import { ACC_OFFLINE } from '../acc-offline.js';
 import { pushAdmins } from '../push.js';
 import { cors, requireAdmin, rateLimit, validPhone, adminIdentity } from '../util.js';
-import { ACC_SEED } from '../acc-seed.js';
+import { ACC_SEED, ACC_NAME_FIX } from '../acc-seed.js';
 
 const KEY_PRODUCTS = 'acc_products';
 const KEY_ORDERS = 'acc_orders';
@@ -51,6 +51,14 @@ const GOVERNORATES = ['القاهرة', 'الجيزة', 'القليوبية', '�
 //    وبتتزرع أول مرة بس (بعد كده تعديلات لوحة التحكم هي المصدر).
 const SEED_PRODUCTS = ACC_SEED;
 
+// ✏️ الأسماء المصححة بتتطبق على الصفوف المخزنة كمان (البذرة بتضيف بس)
+const NAME_FIX = (ACC_NAME_FIX && typeof ACC_NAME_FIX === 'object') ? ACC_NAME_FIX : {};
+const fixNames = (list) => {
+  const keys = Object.keys(NAME_FIX);
+  if (!keys.length) return list;
+  return list.map((p) => (p && NAME_FIX[p.id] ? { ...p, name: NAME_FIX[p.id] } : p));
+};
+
 /* ---------------- أدوات ---------------- */
 const toLatin = (x) => String(x || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const normPhone = (x) => { let d = toLatin(x).replace(/\D/g, ''); if (/^20(1\d{9})$/.test(d)) d = '0' + d.slice(2); if (/^1\d{9}$/.test(d)) d = '0' + d; return d; };
@@ -66,7 +74,7 @@ async function loadProducts() {
     const seed = SEED_PRODUCTS.map((p) => ({ ...p }));
     await setKV(KEY_PRODUCTS, seed);
     await setKV(KEY_SEED_VERSION, SEED_VERSION);
-    return seed;
+    return fixNames(seed);
   }
   // ➕ ترقية البذرة: بتضيف بس القطع الجديدة اللي لسه مش موجودة، ومبتلمسش أي صف موجود
   const version = Number(await getKV(KEY_SEED_VERSION, 0)) || 0;
@@ -76,7 +84,7 @@ async function loadProducts() {
   const next = added.length ? stored.concat(added) : stored;
   if (added.length) await setKV(KEY_PRODUCTS, next);
   await setKV(KEY_SEED_VERSION, SEED_VERSION);
-  return next;
+  return fixNames(next);
 }
 const loadOrders = async () => (await getKV(KEY_ORDERS, null)) || [];
 const saveOrders = (list) => setKV(KEY_ORDERS, list);

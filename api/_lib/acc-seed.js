@@ -2117,7 +2117,7 @@ export const ACC_SEED = [
   },
   {
     "id": "positive-battery-terminal-cap",
-    "name": "طبة طرف البطارية البطارية",
+    "name": "طبة طرف البطارية",
     "nameEn": "Positive Battery Terminal Cap",
     "carMake": "BMW",
     "carModel": "3 Series",
@@ -2961,7 +2961,7 @@ export const ACC_SEED = [
   },
   {
     "id": "windscreen-cowl-mount-repair-set",
-    "name": "قاعدة أسفل الزجاج الزجاج الأمامي",
+    "name": "قاعدة أسفل الزجاج الأمامي",
     "nameEn": "Windscreen Cowl Mount Repair Set",
     "carMake": "BMW",
     "carModel": "X3",
@@ -3217,7 +3217,7 @@ export const ACC_SEED = [
   },
   {
     "id": "windshield-cowl-access-plug",
-    "name": "طبة أسفل الزجاج الزجاج الأمامي",
+    "name": "طبة أسفل الزجاج الأمامي",
     "nameEn": "Windshield-Cowl Access Plug",
     "carMake": "BMW",
     "carModel": "3 Series",
@@ -3525,7 +3525,7 @@ export const ACC_SEED = [
   },
   {
     "id": "windshield-cowl-seal-repair",
-    "name": "سيل أسفل الزجاج الزجاج الأمامي",
+    "name": "سيل أسفل الزجاج الأمامي",
     "nameEn": "Windshield Cowl Seal Repair",
     "carMake": "BMW",
     "carModel": "3 Series",
@@ -5277,7 +5277,7 @@ export const ACC_SEED = [
   },
 {
     "id": "bmw-e36-z3-remote-battery-terminal-cover-pl679615",
-    "name": "غطا طرف البطارية البطارية",
+    "name": "غطا طرف البطارية",
     "nameEn": "BMW E36 Z3 remote battery terminal cover",
     "carMake": "BMW",
     "carModel": "3 Series",
@@ -6346,7 +6346,7 @@ export const ACC_SEED = [
   },
 {
     "id": "r53-mini-cooper-blue-clip-dash-panel-clip-pl1878560",
-    "name": "كلبس كلبس البلاك التابلوه",
+    "name": "كلبس البلاك التابلوه",
     "nameEn": "R53 Mini Cooper Blue Clip (dash panel clip)",
     "carMake": "BMW",
     "carModel": "MINI Hatch (1st gen)",
@@ -8103,3 +8103,14 @@ export const ACC_SEED = [
     "createdAt": "2026-12-24T00:00:00.000Z"
   }
 ];
+
+// ✏️ تصحيح أسماء اتكرر فيها كلمة مرتين — للصفوف الموجودة في قاعدة البيانات كمان
+// (البذرة بتضيف بس ومبتلمسش صف موجود، فالخريطة دي بتتطبق وقت القراءة)
+export const ACC_NAME_FIX = {
+  'positive-battery-terminal-cap': 'طبة طرف البطارية',
+  'windscreen-cowl-mount-repair-set': 'قاعدة أسفل الزجاج الأمامي',
+  'windshield-cowl-access-plug': 'طبة أسفل الزجاج الأمامي',
+  'windshield-cowl-seal-repair': 'سيل أسفل الزجاج الأمامي',
+  'bmw-e36-z3-remote-battery-terminal-cover-pl679615': 'غطا طرف البطارية',
+  'r53-mini-cooper-blue-clip-dash-panel-clip-pl1878560': 'كلبس البلاك التابلوه',
+};
