@@ -219,13 +219,6 @@ export const ACC_LISTINGS = {
     fitEn: "The front bumper: the plugs that close the number plate holes on a late E30",
     gallery: [],
   },
-  'bmw-e30-fuse-box-cover-pl650164': {
-    descriptionAr: "غطا علبة الفيوزات في BMW E30، بدل الغطا الأصلي لو ضاع أو اتكسر، وبياخد الجوان الأصلي.",
-    descriptionEn: "The fuse box cover for a BMW E30, standing in for an original that is lost or broken, and taking the original rubber seal.",
-    fitAr: "الكبوت - علبة الفيوزات",
-    fitEn: "The engine bay: the fuse box",
-    gallery: ["/assets/acc/bmw-e30-fuse-box-cover-pl650164/part-01.jpg", "/assets/acc/bmw-e30-fuse-box-cover-pl650164/car-01.jpg"],
-  },
   'bmw-e30-rear-sun-shade-hook-pl556021': {
     descriptionAr: "كلابة ستارة الشمس الخلفية (الناحية الشمال) في BMW E30، بتركب في مكان الكلابة الأصلية.",
     descriptionEn: "The rear sun shade hook (left side) for a BMW E30, fitting the original hook position.",
@@ -259,13 +252,6 @@ export const ACC_LISTINGS = {
     descriptionEn: "The latch striker for the boot side cover on a BMW E30 Touring, fitting the original place and holding the cover.",
     fitAr: "الشنطة - غطا الجنب",
     fitEn: "The boot: the side cover",
-    gallery: [],
-  },
-  'bmw-e30-washer-reservoir-cap-pl741955': {
-    descriptionAr: "غطا خزان مياه المساحات في BMW E30، بيركب مكان الغطا الأصلي وبيقفل الخزان.",
-    descriptionEn: "The windscreen washer reservoir cap for a BMW E30, fitting the original cap position and closing the tank.",
-    fitAr: "الكبوت - خزان مياه المساحات",
-    fitEn: "The engine bay: the washer reservoir",
     gallery: [],
   },
   'bmw-e30-wheel-wrench-holder-clip-pl508310': {
