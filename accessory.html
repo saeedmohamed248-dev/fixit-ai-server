@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>قطعة بديلة لـ BMW و MINI | FixIt</title>
-  <meta name="description" content="قطعة بديلة لـ BMW و MINI بتتجهز بالطلب — استلام خلال ٤٨ ساعة من فرع مدينة نصر أو شحن في ٣ أيام. الدفع انستاباي.">
+  <meta name="description" content="قطعة بديلة لـ BMW و MINI — استلام خلال ٤٨ ساعة من فرع مدينة نصر أو شحن في ٣ أيام. الدفع انستاباي.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
   <link rel="stylesheet" href="/css/style.css?v=20261223a">
-  <link rel="stylesheet" href="/css/acc.css?v=20261224a">
+  <link rel="stylesheet" href="/css/acc.css?v=20261224b">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -113,7 +113,6 @@
             <ul>
               <li>• ${L('دي قطعة بديلة، مش قطعة أصلية — بتقوم بنفس الوظيفة وبتركّب في نفس المكان.', 'This is an aftermarket part, not an original one — same job, same fit.')}</li>
               <li>• ${L('القطعة الأصلية غالباً مش بتتباع لوحدها أو بتستنى شهر من بره — البديل بيوصلك أسرع وبسعر أقل.', 'The original is often sold only with a bigger assembly or takes a month to import — the replacement reaches you faster and costs less.')}</li>
-              <li>• ${L('بتتجهز بالطلب — مفيش قطعة قديمة على الرف.', 'Made to order — nothing sits on a shelf.')}</li>
             </ul>
           </div>
         </div>
@@ -130,7 +129,6 @@
                <div class="acc-warn" style="margin-bottom:10px;">${L('السعر لسه ما اتحددش للقطعة دي — كلّمنا على واتساب ونقولك السعر ونكمّل الطلب.', 'The price for this part is not set yet — message us on WhatsApp and we will quote it and take the order.')}</div>`}
 
           <div class="acc-box">
-            <h4>📦 ${L('بتتجهز بالطلب', 'Made to order')}</h4>
             <ul>
               <li>🏬 ${L(`استلام من ${esc(S.pickupBranch || 'فرع مدينة نصر')} خلال`, `Pickup from ${esc(S.pickupBranch || 'our Nasr City branch')} within`)} <b>${Number(S.pickupHours) || 48} ${L('ساعة', 'hours')}</b></li>
               <li>🚚 ${L('أو شحن لأي محافظة في مصر خلال', 'Or delivery anywhere in Egypt within')} <b>${Number(S.shipDays) || 3} ${L('أيام', 'days')}</b>${ship > 0 ? ` — ${L('الشحن', 'shipping')} ${money2(ship)}` : ` — ${L('الشحن مجاني', 'shipping free')}`}</li>
@@ -139,7 +137,7 @@
 
           <div class="acc-box">
             <h4>🏦 ${L('الدفع', 'Payment')} <span class="acc-pay-tag">${L('انستاباي بس', 'InstaPay only')}</span></h4>
-            <ul><li>${L('الطلب بيتسجل «بانتظار الدفع» ومابيبدأش تنفيذ إلا بعد ما نتأكد من التحويل.', 'Your order is saved as “awaiting payment” and only enters production once we confirm the transfer.')}</li></ul>
+            <ul><li>${L('الطلب بيتسجل «بانتظار الدفع» ومش بيتأكد غير بعد ما نتأكد من التحويل.', 'Your order is saved as “awaiting payment” and is confirmed only after we verify the transfer.')}</li></ul>
           </div>
 
           ${Number(P.price) > 0 ? '' : `<a class="btn btn-lg" id="ask-price" target="_blank" rel="noopener" style="margin-top:6px;">💬 ${L('كلّمنا على واتساب عن القطعة دي', 'Message us about this part')}</a>`}

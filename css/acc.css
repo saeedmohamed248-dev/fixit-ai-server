@@ -29,7 +29,7 @@
 }
 
 .acc-strip { background: #fff; border-bottom: 1px solid var(--line); }
-.acc-strip .container { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+.acc-strip .container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
 .acc-strip-i { padding: 16px 18px; display: flex; gap: 10px; align-items: flex-start; border-inline-start: 1px solid var(--line); }
 .acc-strip-i:first-child { border-inline-start: 0; }
 .acc-strip-i b { display: block; font-size: 14.5px; }
@@ -137,7 +137,7 @@
   .acc-hero .container { grid-template-columns: 1fr; gap: 20px; }
   .acc-hero h1 { font-size: 30px; }
   .acc-hero-art { order: -1; }
-  .acc-strip .container { grid-template-columns: 1fr 1fr; }
+  .acc-strip .container { grid-template-columns: 1fr; }
   .acc-strip-i { border-top: 1px solid var(--line); }
   .acc-layout { grid-template-columns: 1fr; }
   .acc-buy { position: static; }
