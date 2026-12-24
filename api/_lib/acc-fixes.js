@@ -1,0 +1,32 @@
+// 🛠️ تصحيحات الصفوف المخزّنة (ماركة/موديل/شاسيه/سنوات/مكان التركيب/الاسم).
+// الملف ده بيتولّد من scripts/gen-acc-listings.py — متعدّلوش بإيد.
+// الـ API بيطبّقها مرة واحدة على القطع المخزّنة (ميجريشن نسخة البذرة).
+export const ACC_FIXES = {
+  '16-mm-rear-carpet-retaining-rivet': {"carMake": "BMW", "carModel": "3 Series (E36)", "chassis": ["E36"], "yearFrom": 1990, "yearTo": 2000},
+  'automatic-headlight-switch-knob': {"carMake": "BMW", "carModel": "1 Series (E82, E88) / 3 Series (E90, E91) / X1 (E84)", "chassis": ["E82", "E88", "E90", "E91", "E84"], "yearFrom": 2005, "yearTo": 2015, "fitLocation": "مفتاح النور"},
+  'bmw-e46-interior-trim-clip-pl1933520': {"carMake": "BMW", "carModel": "3 Series (E46)", "chassis": ["E46"], "yearFrom": 1998, "yearTo": 2006, "fitLocation": "شرايط الفرش جوه العربية"},
+  'boot-handle-fix': {"carMake": "BMW", "carModel": "3 Series (E46)", "chassis": ["E46"], "yearFrom": 1998, "yearTo": 2006, "fitLocation": "إيد الشنطة"},
+  'e12-e21-e30-dome-light-switch-knob': {"carMake": "BMW", "carModel": "5 Series (E12) / 3 Series (E21, E30)", "chassis": ["E12", "E21", "E30"], "yearFrom": 1972, "yearTo": 1994, "fitLocation": "نور السقف"},
+  'e32-windshield-support-adjuster': {"carMake": "BMW", "carModel": "3, 5, 7, 8 Series and Z1 (E30, E31, E32, E34, Z1)", "chassis": ["E30", "E31", "E32", "E34", "Z1"], "yearFrom": 1982, "yearTo": 1999, "fitLocation": "حرف الزجاج الأمامي"},
+  'e36-e39-trunk-floor-twist-lock': {"carMake": "BMW", "carModel": "3 Series (E36) / 5 Series (E39)", "chassis": ["E36", "E39"], "yearFrom": 1990, "yearTo": 2003, "fitLocation": "أرضية الشنطة"},
+  'e39-door-mirror-adjustment-pin': {"carMake": "BMW", "carModel": "5 Series (E39)", "chassis": ["E39"], "yearFrom": 1995, "yearTo": 2003, "fitLocation": "جوه بيت المراية في الباب"},
+  'e39-rear-cabin-vent-grille-repair-set': {"carMake": "BMW", "carModel": "5 Series (E39)", "chassis": ["E39"], "yearFrom": 1995, "yearTo": 2003, "fitLocation": "فتحة التكييف الخلفية"},
+  'e39-trunk-lid-travel-buffer': {"carMake": "BMW", "carModel": "5 Series (E39) sedan", "chassis": ["E39"], "yearFrom": 1995, "yearTo": 2003, "fitLocation": "مفصلة الشنطة ناحية اليمين وانت واقف ورا العربية", "nameFrom": "الشنطة", "name": "بفّر الشنطة"},
+  'e39-trunk-toolbox-retaining-strap': {"carMake": "BMW", "carModel": "5 Series (E39)", "chassis": ["E39"], "yearFrom": 1995, "yearTo": 2003, "fitLocation": "شنطة العربية"},
+  'e61-door-wiring-cable-holder': {"carMake": "BMW", "carModel": "5 Series Touring (E61)", "chassis": ["E61"], "yearFrom": 2003, "yearTo": 2010, "fitLocation": "جوه الباب"},
+  'engine-bay-inspection-lamp-holder': {"carMake": "BMW", "carModel": "3 Series (E36)", "chassis": ["E36"], "yearFrom": 1990, "yearTo": 2000, "fitLocation": "حوض الموتور"},
+  'fog-lamp-opening-blank-plate': {"carMake": "BMW", "carModel": "3 Series (E36)", "chassis": ["E36"], "yearFrom": 1990, "yearTo": 2000, "fitLocation": "الإكصدام الأمامي"},
+  'instrument-cluster-voltmeter-housing-and-bezel': {"carMake": "BMW", "carModel": "3 Series (E30)", "chassis": ["E30"], "yearFrom": 1982, "yearTo": 1994, "fitLocation": "تابلوه العدادات"},
+  'license-plate-light-housing-1': {"carMake": "BMW", "carModel": "5 Series (E28)", "chassis": ["E28"], "yearFrom": 1981, "yearTo": 1988, "fitLocation": "نور النمرة الخلفي"},
+  'mini-r50-r52-r53-wheel-hub-cap-pl1032773': {"carMake": "MINI", "carModel": "MINI Hatch / MINI Cabrio (1st generation)", "chassis": ["R50", "R52", "R53"], "yearFrom": 2001, "yearTo": 2008, "fitLocation": "نص الجنط الألومنيوم الأصلي من برّه"},
+  'passenger-air-vent-knob-and-linkage-set': {"carMake": "BMW", "carModel": "3 Series (E36)", "chassis": ["E36"], "yearFrom": 1990, "yearTo": 2000, "fitLocation": "فتحة التكييف في التابلوه"},
+  'roof-rails-replacement-part': {"carMake": "BMW", "carModel": "3 Series Touring (E46)", "chassis": ["E46"], "yearFrom": 1999, "yearTo": 2005, "fitLocation": "شرايط السقف"},
+  'seat-rail-guide-bushing': {"carMake": "BMW", "carModel": "Z3 (E36/7, E36/8)", "chassis": ["E36", "7", "8"], "yearFrom": 1995, "yearTo": 2002, "fitLocation": "سكة الكرسي"},
+  'seatknob-for-bmw-e46': {"carMake": "BMW", "carModel": "3 Series (E46)", "chassis": ["E46"], "yearFrom": 1998, "yearTo": 2006, "fitLocation": "كرسي القعدة الأمامي"},
+  'shift-knob-2': {"carMake": "BMW", "carModel": "1 Series (E82) / 3 Series (E36, E46, E92) / 5 Series (E39)", "chassis": ["E36", "E46", "E39", "E82", "E92"], "yearFrom": 1990, "yearTo": 2013, "fitLocation": "عصاية الفتيس"},
+  'short-shifter-gear-knob': {"carMake": "BMW", "carModel": "3 Series (E36)", "chassis": ["E36"], "yearFrom": 1990, "yearTo": 2000, "fitLocation": "عصاية الفتيس القصيرة"},
+  'tank-line-holder': {"carMake": "BMW", "carModel": "3 Series Touring (E30)", "chassis": ["E30"], "yearFrom": 1982, "yearTo": 1994, "fitLocation": "تحت العربية على التانك"},
+  'touring-side-panel-lock-repair-piece': {"carMake": "BMW", "carModel": "3 Series Touring (E30)", "chassis": ["E30"], "yearFrom": 1987, "yearTo": 1994, "fitLocation": "الكشف الجانبي في الشنطة"},
+  'transfer-case-actuator-block-off-plate': {"carMake": "BMW", "carModel": "X3 (E83) / X5 (E53)", "chassis": ["E83", "E53"], "yearFrom": 1999, "yearTo": 2010, "fitLocation": "علبة النقل (الترانسفير)"},
+  'window-breaker-blanking-plate': {"carMake": "BMW", "carModel": "3 Series (E30)", "chassis": ["E30"], "yearFrom": 1982, "yearTo": 1994, "fitLocation": "التابلوه"},
+};

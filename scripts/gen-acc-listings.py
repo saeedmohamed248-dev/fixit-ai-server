@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""يولّد api/_lib/acc-listings.js من ملفات الـ CSV اللي بتيجي من صاحب الموقع.
+"""يولّد api/_lib/acc-listings.js و api/_lib/acc-fixes.js من ملفات الـ CSV بتاعة صاحب الموقع.
 
 - النصوص (الوصف الطويل ومكان التركيب) بتتنقل بالحرف.
 - الجاليري بيتولد من الصور اللي في assets/acc/<slug>/ بترتيب الـ role:
   القطعة لوحدها → تفصيلة → راكبة على العربية.
 - قواعد ثابتة: مفيش صورة متكررة (ولا بين قطعتين)، مفيش مكان فاضي، أقصى ٤ صور،
   والقطعة اللي عندها صورة واحدة بس بتفضل على الشكل القديم (مفيش جاليري).
+- acc-fixes.js فيه تصحيحات الصفوف المخزنة (ماركة/موديل/شاسيه/سنوات/مكان التركيب/الاسم)
+  من نفس الـ CSV، عشان تتحول لميجريشن في الـ API.
 
 الاستخدام: python3 scripts/gen-acc-listings.py <csv> [csv2 ...]
 """
-import csv, hashlib, json, os, sys
+import csv, hashlib, json, os, re, sys
+
+try:
+    from PIL import Image
+except Exception:          # لو PIL مش موجود، بنكتفي بتطابق الملفات بالبايت
+    Image = None
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'assets', 'acc')
 OUT = os.path.join(ROOT, 'api', '_lib', 'acc-listings.js')
+OUT_FIX = os.path.join(ROOT, 'api', '_lib', 'acc-fixes.js')
 MAX_PHOTOS = 4
 
 ROLE_RANK = {
@@ -26,10 +34,64 @@ ROLE_RANK = {
     'fitted': 2,
 }
 
+# ✏️ تصحيحات أسماء اتقالت من صاحب الموقع (الـ CSV ملهوش عمود اسم)
+NAME_FIX = {
+    'e39-trunk-lid-travel-buffer': ('الشنطة', 'بفّر الشنطة'),
+}
+
+# 🚫 «مكان التركيب» اللي الـ CSV بيقول عليه مش متأكد منه: السطر بيتشال خالص
+NOT_ESTABLISHED = ('غير محدد', 'not established', 'could not establish')
+
 
 def md5(path):
     with open(path, 'rb') as fh:
         return hashlib.md5(fh.read()).hexdigest()
+
+
+def dhash(path):
+    """بصمة بصرية ٦٤ بت — بتكشف نفس الصورة لو اتعادت بإعادة ترميز أو قص بسيط"""
+    if Image is None:
+        return None
+    try:
+        with Image.open(path) as im:
+            im = im.convert('L').resize((9, 8), Image.LANCZOS)
+            px = list(im.getdata())
+    except Exception:
+        return None
+    bits = 0
+    for row in range(8):
+        for col in range(8):
+            left = px[row * 9 + col]
+            right = px[row * 9 + col + 1]
+            bits = (bits << 1) | (1 if left > right else 0)
+    return bits
+
+
+def same_picture(a, b, tol=6):
+    if a is None or b is None:
+        return False
+    return bin(a ^ b).count('1') <= tol
+
+
+def role_of(text):
+    t = (text or '').lower()
+    if 'part alone' in t or 'on its own' in t or 'on their own' in t:
+        return 0
+    if 'detail' in t or 'close up' in t or 'crop' in t:
+        return 1
+    if 'fitted' in t or 'in place' in t or 'in use' in t:
+        return 2
+    return 1
+
+
+def roles_from_notes(notes):
+    """'01.jpg part alone ...; 02.jpg fitted: ...' → {'01.jpg': 0, '02.jpg': 2}"""
+    out = {}
+    for part in re.split(r'[;\n]', notes or ''):
+        m = re.match(r'\s*([\w.\-]+\.(?:jpe?g|png|webp))\b(.*)', part.strip(), re.I)
+        if m:
+            out[m.group(1)] = role_of(m.group(2))
+    return out
 
 
 def build(texts, photos):
@@ -76,6 +138,7 @@ def build(texts, photos):
 
         ordered = []
         seen_hash = set()
+        seen_visual = []
         for rank, order, name, is_pack in sorted(entries, key=lambda x: (x[0], x[1])):
             path = os.path.join(folder, name)
             if not os.path.isfile(path):
@@ -85,7 +148,11 @@ def build(texts, photos):
                 continue                      # نفس الصورة مرتين ممنوعة
             if is_pack and owner.get(h) != slug:
                 continue                      # الصورة دي لمتجر تاني
+            vh = dhash(path)
+            if any(same_picture(vh, prev) for prev in seen_visual):
+                continue                      # نفس الصورة بإعادة ترميز/قص بسيط
             seen_hash.add(h)
+            seen_visual.append(vh)
             ordered.append((rank, '/assets/acc/%s/%s' % (slug, name)))
 
         # لو الصور أكتر من ٤: صورة من كل دور الأول، وبعدين نكمّل بالباقي
@@ -116,24 +183,83 @@ def build(texts, photos):
     return out
 
 
+def short_fit(text):
+    """مكان التركيب المختصر = أول جزء قبل الشرطة"""
+    t = (text or '').strip()
+    for sep in (' - ', ' – ', ' — '):
+        if sep in t:
+            return t.split(sep, 1)[0].strip()
+    return t
+
+
+def years_range(text):
+    """'E36 1990-2000; E39 1995-2003' → (1990, 2003)"""
+    found = re.findall(r'((?:19|20)\d{2})\s*[-–—]\s*((?:19|20)\d{2})', text or '')
+    if not found:
+        return None
+    starts = [int(a) for a, _ in found]
+    ends = [int(b) for _, b in found]
+    return min(starts), max(ends)
+
+
+def chassis_list(text):
+    out = []
+    for part in re.split(r'[,/]', text or ''):
+        c = part.strip().upper()
+        if c and c not in out:
+            out.append(c)
+    return out
+
+
 def main(paths):
-    texts, photos = {}, {}
+    texts, photos, fixes = {}, {}, {}
     for path in paths:
         with open(path, encoding='utf-8-sig', newline='') as fh:
             for i, r in enumerate(csv.DictReader(fh)):
                 slug = (r.get('slug') or r.get('id') or '').strip()
                 if not slug:
                     continue
+                fit_ar = (r.get('fit_location_ar') or '').strip()
+                fit_en = (r.get('fit_location_en') or '').strip()
+                gem = (r.get('fields_from_gemini') or '').lower()
+                blank_fit = any(k in (fit_ar + ' ' + fit_en + ' ' + gem).lower() for k in NOT_ESTABLISHED)
+
+                # 🖼️ صور: إما صف لكل صورة (photo_file + role) أو قائمة + notes
                 if r.get('photo_file'):
                     role = (r.get('role') or '').strip().lower()
-                    photos.setdefault(slug, []).append((ROLE_RANK.get(role, 1), i, r['photo_file'].strip()))
-                if r.get('description_ar') or r.get('fit_location_ar'):
+                    photos.setdefault(slug, []).append((ROLE_RANK.get(role, 1), i * 10, r['photo_file'].strip()))
+                elif r.get('photos'):
+                    noted = roles_from_notes(r.get('photo_notes'))
+                    for j, name in enumerate([x.strip() for x in r['photos'].split(',') if x.strip()]):
+                        photos.setdefault(slug, []).append((noted.get(name, 1), i * 10 + j, name))
+
+                # 📝 النصوص
+                if r.get('description_ar') or fit_ar:
                     texts[slug] = {
                         'descriptionAr': (r.get('description_ar') or '').strip(),
                         'descriptionEn': (r.get('description_en') or '').strip(),
-                        'fitAr': (r.get('fit_location_ar') or '').strip(),
-                        'fitEn': (r.get('fit_location_en') or '').strip(),
+                        'fitAr': '' if blank_fit else fit_ar,
+                        'fitEn': '' if blank_fit else fit_en,
                     }
+
+                # 🛠️ تصحيحات الصف المخزّن
+                fix = {}
+                if r.get('make'):
+                    fix['carMake'] = r['make'].strip()
+                if r.get('model'):
+                    fix['carModel'] = r['model'].strip()
+                ch = chassis_list(r.get('chassis'))
+                if ch:
+                    fix['chassis'] = ch
+                yr = years_range(r.get('years'))
+                if yr:
+                    fix['yearFrom'], fix['yearTo'] = yr
+                if fit_ar and not blank_fit:
+                    fix['fitLocation'] = short_fit(fit_ar)
+                if slug in NAME_FIX:
+                    fix['nameFrom'], fix['name'] = NAME_FIX[slug]
+                if fix:
+                    fixes[slug] = fix
 
     rows = build(texts, photos)
     lines = [
@@ -155,8 +281,23 @@ def main(paths):
     lines.append('')
     with open(OUT, 'w', encoding='utf-8') as fh:
         fh.write('\n'.join(lines))
+
+    fix_lines = [
+        '// 🛠️ تصحيحات الصفوف المخزّنة (ماركة/موديل/شاسيه/سنوات/مكان التركيب/الاسم).',
+        '// الملف ده بيتولّد من scripts/gen-acc-listings.py — متعدّلوش بإيد.',
+        '// الـ API بيطبّقها مرة واحدة على القطع المخزّنة (ميجريشن نسخة البذرة).',
+        'export const ACC_FIXES = {',
+    ]
+    for slug in sorted(fixes):
+        fix_lines.append("  '%s': %s," % (slug, json.dumps(fixes[slug], ensure_ascii=False)))
+    fix_lines.append('};')
+    fix_lines.append('')
+    with open(OUT_FIX, 'w', encoding='utf-8') as fh:
+        fh.write('\n'.join(fix_lines))
+
     multi = sum(1 for r in rows.values() if r['gallery'])
     print('wrote %s — %d products (%d with a gallery)' % (OUT, len(rows), multi))
+    print('wrote %s — %d products with corrections' % (OUT_FIX, len(fixes)))
 
 
 if __name__ == '__main__':

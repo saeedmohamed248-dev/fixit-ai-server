@@ -25,7 +25,7 @@
   <main class="section">
     <div class="container">
       <nav class="breadcrumbs" style="margin-bottom:14px;">
-        <a href="/index.html">الرئيسية</a> ← <a href="/accessories.html" id="bc-acc">اكسسوارات وكلبس</a> ← <span id="bc-name">…</span>
+        <a href="/index.html" id="bc-home">الرئيسية</a> ← <a href="/accessories.html" id="bc-acc">اكسسوارات وكلبس</a> ← <span id="bc-name">…</span>
       </nav>
       <div id="acc-view"><div class="spinner">جاري التحميل...</div></div>
     </div>
@@ -39,6 +39,12 @@
   <script>
     renderLayout('acc');
     const L = (ar, en) => (LANG === 'en' ? en : ar);
+    // 🧭 فتات الخبز: نفس اللافتات بلغة الموقع
+    (() => {
+      const h = document.getElementById('bc-home'), a = document.getElementById('bc-acc');
+      if (h) h.textContent = L('الرئيسية', 'Home');
+      if (a) a.textContent = L('اكسسوارات وكلبس', 'Accessories & clips');
+    })();
     const $ = (id) => document.getElementById(id);
     const view = $('acc-view');
     const money2 = (n) => (LANG === 'en' ? `${Number(n).toLocaleString('en-EG')} EGP` : `${Number(n).toLocaleString('ar-EG')} ج.م`);
@@ -67,8 +73,10 @@
 
     function render() {
       if (!P) return;
-      document.title = `${P.name} | FixIt`;
-      $('bc-name').textContent = P.name;
+      // 🏷️ الاسم: بالإنجليزي لو الموقع إنجليزي والاسم الإنجليزي موجود
+      const pname = (LANG === 'en' && String(P.nameEn || '').trim()) ? String(P.nameEn).trim() : P.name;
+      document.title = `${pname} | FixIt`;
+      $('bc-name').textContent = pname;
       const models = (P.chassis || []).map((m) => `<span>${esc(m)}</span>`).join('');
       const yrs = (() => {
         const a = Number(P.yearFrom) || 0, b = Number(P.yearTo) || 0;
@@ -96,8 +104,8 @@
       const fitLong = String((LANG === 'en' ? (P.fitEn || P.fitAr) : P.fitAr) || '').trim();
       const descLong = String((LANG === 'en' ? (P.descriptionEn || P.descriptionAr) : P.descriptionAr) || '').trim();
       const galleryHtml = `<div class="acc-gallery">
-        <figure class="acc-gmain"><img id="acc-gmain-img" src="${esc(G[0])}" alt="${esc(P.name)}"></figure>
-        ${G.length > 1 ? `<div class="acc-gthumbs">${G.map((src, i) => `<button type="button" class="acc-gthumb${i === 0 ? ' on' : ''}" data-src="${esc(src)}"><img src="${esc(src)}" alt="${esc(P.name)} ${i + 1}" loading="lazy"></button>`).join('')}</div>` : ''}
+        <figure class="acc-gmain"><img id="acc-gmain-img" src="${esc(G[0])}" alt="${esc(pname)}"></figure>
+        ${G.length > 1 ? `<div class="acc-gthumbs">${G.map((src, i) => `<button type="button" class="acc-gthumb${i === 0 ? ' on' : ''}" data-src="${esc(src)}"><img src="${esc(src)}" alt="${esc(pname)} ${i + 1}" loading="lazy"></button>`).join('')}</div>` : ''}
       </div>`;
       // 📋 جدول المواصفات — كل حاجة في سطر لوحدها وواضحة
       // المقاس بيظهر بس لو فيه قياس حقيقي (٣ أرقام × بعض) — أي حاجة تانية السطر بيتشال
@@ -131,7 +139,7 @@
 
         <aside class="acc-buy">
           ${P.demo ? `<div class="acc-warn" style="margin-bottom:10px;">🧪 ${L('دي قطعة تجريبية (عيّنة) — البيانات والصور بتتبدّل ببيانات حقيقية قبل ما تتباع.', 'This is a sample item — its data and photos get replaced with real ones before it is sold.')}</div>` : ''}
-          <h1>${esc(P.name)}</h1>
+          <h1>${esc(pname)}</h1>
           <div class="acc-carline" style="margin-top:6px;">${esc(carLine)}</div>
           <div class="acc-models" style="margin-top:8px;">${models}</div>
           ${specHtml}
@@ -217,7 +225,7 @@
       if (d.phone) $('f-phone').value = d.phone;
 
       const ask = $('ask-price');
-      if (ask) ask.href = waLink(L('أهلاً، عايز أعرف سعر القطعة دي: ', 'Hi, I would like the price for: ') + P.name + ' — ' + (P.carMake || '') + ' ' + (P.carModel || '') + ' ' + ((P.chassis || []).join(' / ')) + '\n' + location.href);
+      if (ask) ask.href = waLink(L('أهلاً، عايز أعرف سعر القطعة دي: ', 'Hi, I would like the price for: ') + pname + ' — ' + (P.carMake || '') + ' ' + (P.carModel || '') + ' ' + ((P.chassis || []).join(' / ')) + '\n' + location.href);
       $('order-form').addEventListener('submit', submitOrder);
       if (order) renderPay();
     }

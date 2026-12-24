@@ -22,12 +22,13 @@ import { pushAdmins } from '../push.js';
 import { cors, requireAdmin, rateLimit, validPhone, adminIdentity } from '../util.js';
 import { ACC_SEED, ACC_NAME_FIX } from '../acc-seed.js';
 import { ACC_LISTINGS } from '../acc-listings.js';
+import { ACC_FIXES } from '../acc-fixes.js';
 
 const KEY_PRODUCTS = 'acc_products';
 const KEY_ORDERS = 'acc_orders';
 const KEY_SETTINGS = 'acc_settings';
 const KEY_SEED_VERSION = 'acc_seed_version';
-const SEED_VERSION = 3; // ١ = أول ١٨٢ قطعة، ٢ = +١١٢ قطعة جديدة بصور حقيقية، ٣ = تصحيح الأسماء المكررة
+const SEED_VERSION = 4; // ١ = أول ١٨٢ قطعة، ٢ = +١١٢ قطعة جديدة بصور حقيقية، ٣ = تصحيح الأسماء المكررة، ٤ = تصحيحات البيانات (ماركة/موديل/شاسيه/سنوات/مكان التركيب/اسم الشنطة)
 const PROOF_PREFIX = 'accproof:';
 
 // 🏦 الدفع انستاباي بس — بيانات الحساب بتتغيّر من اللوحة (بتتجيب أول مرة من js/config.js)
@@ -67,6 +68,27 @@ const applyNameFix = (list) => {
   });
 };
 
+// 🛠️ تصحيحات البيانات من الـ CSV بتاع صاحب الموقع (بتتطبق على الصفوف المخزّنة مرة واحدة)
+const FIXES = (ACC_FIXES && typeof ACC_FIXES === 'object') ? ACC_FIXES : {};
+const applyFixes = (list) => {
+  const keys = Object.keys(FIXES);
+  if (!keys.length) return list;
+  return list.map((p) => {
+    const f = p && FIXES[p.id];
+    if (!f) return p;
+    const next = { ...p };
+    if (f.carMake) next.carMake = f.carMake;
+    if (f.carModel) next.carModel = f.carModel;
+    if (Array.isArray(f.chassis) && f.chassis.length) next.chassis = f.chassis.slice();
+    if (Number(f.yearFrom)) next.yearFrom = Number(f.yearFrom);
+    if (Number(f.yearTo)) next.yearTo = Number(f.yearTo);
+    if (f.fitLocation) next.fitLocation = f.fitLocation;
+    // الاسم بيتصلّح بس لو لسه زي القديم بالظبط (تعديل لوحة التحكم بيفضل زي ما هو)
+    if (f.name && f.nameFrom && p.name === f.nameFrom) next.name = f.name;
+    return next;
+  });
+};
+
 /* ---------------- أدوات ---------------- */
 const toLatin = (x) => String(x || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const normPhone = (x) => { let d = toLatin(x).replace(/\D/g, ''); if (/^20(1\d{9})$/.test(d)) d = '0' + d.slice(2); if (/^1\d{9}$/.test(d)) d = '0' + d; return d; };
@@ -79,7 +101,7 @@ const urlOk = (v) => { const t = String(v || '').trim(); return /^https?:\/\//i.
 async function loadProducts() {
   const stored = await getKV(KEY_PRODUCTS, null);
   if (!Array.isArray(stored)) {
-    const seed = SEED_PRODUCTS.map((p) => ({ ...p }));
+    const seed = applyFixes(SEED_PRODUCTS.map((p) => ({ ...p })));
     await setKV(KEY_PRODUCTS, seed);
     await setKV(KEY_SEED_VERSION, SEED_VERSION);
     return seed;
@@ -90,8 +112,8 @@ async function loadProducts() {
   const have = new Set(stored.map((p) => p && p.id));
   const added = SEED_PRODUCTS.filter((p) => p && !have.has(p.id)).map((p) => ({ ...p }));
   const merged = added.length ? stored.concat(added) : stored;
-  // v3: تصحيح الأسماء المكررة — بيتكتب مرة واحدة في قاعدة البيانات
-  const next = applyNameFix(merged);
+  // v3: تصحيح الأسماء المكررة، v4: تصحيحات البيانات — بتتكتب مرة واحدة في قاعدة البيانات
+  const next = applyFixes(applyNameFix(merged));
   await setKV(KEY_PRODUCTS, next);
   await setKV(KEY_SEED_VERSION, SEED_VERSION);
   return next;
@@ -162,6 +184,14 @@ function publicProduct(p) {
   if (unknown(out.oem)) out.oem = '';
   if (unknown(out.material)) out.material = '';
   if (unknown(out.name)) out.name = p.name || '';
+  // 📏 المقاس لازم يكون قياس حقيقي: أي صفر أو مقاس بديل قديم (١×١×٠) بيتشال والسطر يختفي
+  const sizeOk = (v) => {
+    const parts = String(v == null ? '' : v).split(/[×xX*]/).map((x) => Number(String(x).trim()));
+    if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return false;
+    if (parts.some((n) => n < 1)) return false;
+    return Math.max.apply(null, parts) > 1;
+  };
+  if (!sizeOk(out.sizeMm)) out.sizeMm = '';
   // 🖼️ نفس الصورة متتكررش في مكانين
   if (out.imagePrinted && out.imagePrinted === out.imageInPlace) out.imagePrinted = '';
   // 📝 الوصف الطويل + مكان التركيب بالتفصيل + الجاليري (لو موجودين للقطعة)
