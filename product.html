@@ -264,13 +264,13 @@
             `}
             <h3 class="px-h">${LANG === 'en' ? 'Specifications' : 'المواصفات'}</h3>
             <table class="meta-table px-specs">
-              <tr><td>${t('sku')}</td><td dir="ltr" style="text-align: start;">${esc(p.sku) || '—'}</td></tr>
+              ${esc(p.sku) ? `<tr><td>${t('sku')}</td><td dir="ltr" style="text-align: start;">${esc(p.sku)}</td></tr>` : ''}
               ${(p.partNumbers && p.partNumbers.length > 1) ? `<tr><td>${t('part_no_options')}</td><td dir="ltr" style="text-align: start;">${p.partNumbers.map((pn) => esc(pn)).join('، ')}</td></tr>` : ''}
-              <tr><td>${t('oem')}</td><td dir="ltr" style="text-align: start;">${esc(p.oem) || '—'}</td></tr>
+              ${esc(p.oem) ? `<tr><td>${t('oem')}</td><td dir="ltr" style="text-align: start;">${esc(p.oem)}</td></tr>` : ''}
               ${p.supplier ? `<tr><td>${t('supplier')}</td><td dir="ltr" style="text-align: start;">${esc(p.supplier)}</td></tr>` : ''}
               ${warrantyText(p) ? `<tr><td>${LANG === 'en' ? 'Warranty' : 'الضمان'}</td><td>🛡️ ${esc(warrantyText(p))}</td></tr>` : ''}
               <tr><td>${t('condition')}</td><td>${p.condition === 'used' ? t('used_checked') : t('cond_new')}</td></tr>
-              <tr><td>${t('fits')}</td><td>${p.models.map((m) => `<span class="model-chip">${esc(m)}</span>`).join('')}</td></tr>
+              ${(p.models || []).filter((m) => m && !/^[\s—–\-\.]*$/.test(String(m))).length ? `<tr><td>${t('fits')}</td><td>${p.models.filter((m) => m && !/^[\s—–\-\.]*$/.test(String(m))).map((m) => `<span class="model-chip">${esc(m)}</span>`).join('')}</td></tr>` : ''}
               <tr><td>${t('available')}</td><td>${p._pre ? `<span style="color:#1d4ed8;">🚚 ${LANG === 'en' ? `pre-order — arrives ${etaText(p._pre).rel}` : `حجز — بتوصل ${etaText(p._pre).rel}`}</span>` : out ? `<span style="color: var(--red);">${t('out_stock')}</span>` : p.stock <= 2 ? `<span style="color: var(--amber);">${t('low_stock', { n: p.stock })}</span>` : p.stock + ' ' + t('pieces')}</td></tr>
               ${isWholesale() && p.cbm ? `<tr><td>${t('spec_cbm')}</td><td dir="ltr" style="text-align:start;">${Number(p.cbm).toFixed(3)} ${t('cbm_unit')}</td></tr>` : ''}
               ${isWholesale() && p.weightKg ? `<tr><td>${t('spec_weight')}</td><td dir="ltr" style="text-align:start;">${p.weightKg} kg</td></tr>` : ''}

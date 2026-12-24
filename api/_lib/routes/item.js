@@ -6,7 +6,7 @@ import { productBrand, carCodes, productCategory } from '../util.js';
 import { flashConfig, flashLive, withFlash } from '../flash.js';
 import { fixMediaUrl } from './sync.js';
 import { nameEnOf } from '../name-en.js';
-import { stripPlaceholderLines } from '../clean-copy.js';
+import { stripPlaceholderLines, isPlaceholder } from '../clean-copy.js';
 import { SITE_ORIGIN, htmlTemplate, esc, sized, notFound } from '../page.js';
 
 export default async function handler(req, res) {
@@ -89,7 +89,7 @@ export default async function handler(req, res) {
           ${Number(p.price) ? `<div class="price">${Number(p.price).toLocaleString('en')} ${L.cur}</div>` : ''}
           <p>${esc(pdesc)}</p>
           <table class="meta-table">
-            ${p.oem ? `<tr><td>OEM</td><td dir="ltr"><a href="/oem/${esc(String(p.oem).toUpperCase().replace(/[^A-Z0-9]/g, ''))}">${esc(p.oem)}</a></td></tr>` : ''}
+            ${p.oem && !isPlaceholder(p.oem) ? `<tr><td>OEM</td><td dir="ltr"><a href="/oem/${esc(String(p.oem).toUpperCase().replace(/[^A-Z0-9]/g, ''))}">${esc(p.oem)}</a></td></tr>` : ''}
             <tr><td>${L.condL}</td><td>${cond}</td></tr>
             ${fits.length ? `<tr><td>${L.fits}</td><td>${fits.map((c) => `<a class="model-chip" href="/${brand.toLowerCase()}/${c.toLowerCase()}">${brand} ${c}</a>`).join(' ')}</td></tr>` : ''}
           </table></div></div>`;
