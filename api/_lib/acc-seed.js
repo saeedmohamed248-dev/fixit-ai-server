@@ -21724,6 +21724,7 @@ export const ACC_SEED = [
     "sizeMm": "",
     "condition": "",
     "material": "",
+    "colorAr": "أسود لامع",
     "imagePrinted": "/assets/acc/e90-x1-e92-shift-boot-frame/wb-01.jpg",
     "imageInPlace": "",
     "sourceUrl": "",

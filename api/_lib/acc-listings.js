@@ -5573,6 +5573,7 @@ export const ACC_LISTINGS = {
     fitAr: "الكونسول الوسطاني - حوالين عصاية الفتيس",
     fitEn: "Centre console, around the gear lever",
     gallery: ["/assets/acc/e90-x1-e92-shift-boot-frame/wb-01.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/wb-02.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/wb-03.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/wb-04.jpg"],
+    spin: { frames: ["/assets/acc/e90-x1-e92-shift-boot-frame/spin/01.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/spin/02.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/spin/03.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/spin/04.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/spin/05.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/spin/06.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/spin/07.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/spin/08.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/spin/09.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/spin/10.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/spin/11.jpg"] },
   },
   'bmw-3-series-console-tray': {
     descriptionAr: "صينية بتركب في الكنسول الوسطاني في BMW الفئة الثالثة.",

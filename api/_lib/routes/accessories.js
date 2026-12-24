@@ -284,6 +284,11 @@ function publicProduct(p) {
       if (clean.length >= 4) break;    // أقصى ٤ صور
     }
     if (clean.length) out.gallery = clean;
+    // 🎞️ اللفة الجزئية بتيجي من ملف الدفعات زي الجاليري
+    if (lst.spin && Array.isArray(lst.spin.frames)) {
+      const fr = lst.spin.frames.map(urlOk).filter(Boolean).slice(0, 24);
+      if (fr.length > 1) out.spin = { frames: fr };
+    }
   }
   delete out.condition;
   return out;
@@ -309,6 +314,7 @@ function cleanProduct(b, before = {}) {
     oem: txt(b.oem, 40),
     fitLocation: txt(b.fitLocation, 180),
     material: txt(b.material, 60),
+    colorAr: txt(b.colorAr, 40),
     sourceUrl: urlOk(b.sourceUrl),
     price: Math.max(0, Math.round(num(b.price))),
     description: txt(b.description, 1200),
@@ -322,6 +328,13 @@ function cleanProduct(b, before = {}) {
     createdAt: before.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
+  // 🎞️ اللفة الجزئية: مصفوفة صور بس، ومن غير تاريخ ولا نصوص زيادة
+  if (b.spin && typeof b.spin === 'object' && Array.isArray(b.spin.frames)) {
+    const frames = b.spin.frames.map(urlOk).filter(Boolean).slice(0, 24);
+    if (frames.length > 1) out.spin = { frames };
+  } else if (!before.spin) {
+    delete out.spin;
+  }
   delete out.models;
   return out;
 }
