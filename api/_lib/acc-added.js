@@ -895,4 +895,11 @@ export const ACC_ADDED = {
   "bmw-x5-safedrive-holder": "2026-12-25T00:10:00+02:00",
   "bmw-trunk-net-anchor": "2026-12-25T00:10:00+02:00",
   "mini-ipad-dash-integration": "2026-12-25T00:10:00+02:00",
+  "bmw-6-series-cupholder-adapter": "2026-12-25T00:35:00+02:00",
+  "mini-eps-pump-connector": "2026-12-25T00:35:00+02:00",
+  "bmw-m2-brake-cooling-scoop": "2026-12-25T00:35:00+02:00",
+  "bmw-boot-net-loop": "2026-12-25T00:35:00+02:00",
+  "bmw-x3-armrest-edge": "2026-12-25T00:35:00+02:00",
+  "bmw-wheel-centering-rings": "2026-12-25T00:35:00+02:00",
+  "bmw-oil-filter-wrench": "2026-12-25T00:35:00+02:00",
 };

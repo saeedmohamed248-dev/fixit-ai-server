@@ -135,7 +135,8 @@
         const p = product = asPreorder(await api('/products?id=' + encodeURIComponent(id)));
         // 🇦🇪 قطعة فرع الإمارات بتتباع جملة بس — لو اتفتحت من المتجر المصري نوضّح ونحوّل
         if (!isWholesale() && !wsCatalogFilter([p]).length) {
-          container.innerHTML = `<div class="empty-state"><span class="icon">🇦🇪</span>
+          const wsImg = firstImage(p);
+          container.innerHTML = `<div class="empty-state">${wsImg ? `<img src="${esc(imgSized(wsImg, 700))}" alt="${esc(pname(p))}" loading="lazy" style="display:block;max-width:100%;max-height:340px;object-fit:contain;margin:0 auto 16px;border-radius:14px">` : '<span class="icon">🇦🇪</span>'}
             <b>${esc(pname(p))}</b><br>${LANG === 'en' ? 'This part is sold wholesale from our UAE branch (for traders).' : 'القطعة دي متاحة جملة من فرع الإمارات (للتجار).'}
             <br><br><button class="btn" id="go-ws">${LANG === 'en' ? 'Open in the trade store' : 'افتحها في متجر الجملة'}</button>
             &nbsp;<a class="btn btn-outline" href="/shop.html">${LANG === 'en' ? 'Browse Egypt store' : 'تصفّح متجر مصر'}</a></div>`;
