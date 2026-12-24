@@ -435,3 +435,4 @@ html { background: #f3f5f8; }
   .wa-box, .bt-chat { height: calc(100dvh - 230px); }
 }
 @media (prefers-reduced-motion: reduce) { .sk, .sh-sidebar { animation: none; transition: none; } }
+.cluster:not(:has(.cl-goal)) { grid-template-columns: minmax(0, 1fr); }
