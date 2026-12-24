@@ -280,4 +280,11 @@ export const ACC_CORRECTIONS = {
   'bmw-e36-pillar-trim-clip': {"yearFrom": 1990, "yearTo": 2000},
   'bmw-e36-jacking-point-cover': {"yearFrom": 1990, "yearTo": 2000},
   'bmw-e36-vanos-solenoid-cover': {"yearFrom": 1990, "yearTo": 2000},
+  'bmw-e46-ashtray-cover-slider': {"fitLocation": "الكنسول الوسطاني - الطفاية مكان الغطا المنزلق"},
+  'bmw-e36-vent-cupholder': {"fitLocation": "فتحة التهوية الوسطانية في التابلوه"},
+  'bmw-e46-cupholder': {"fitLocation": "الكنسول الوسطاني - فتحة حامل الكوباية"},
+  'bmw-e28-cupholder': {"fitLocation": "الكنسول الوسطاني"},
+  'bmw-e46-console-magsafe-charger': {"fitLocation": "الكنسول الوسطاني - مكان إنسيرت الطفاية"},
+  'bmw-e30-business-card-holder': {"fitLocation": "الكنسول الوسطاني"},
+  'bmw-e46-dashboard-magnetic-phone-mount': {"fitLocation": "التابلوه - فتحة التهوية"},
 };
