@@ -5567,4 +5567,11 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: [],
   },
+  'e90-x1-e92-shift-boot-frame': {
+    descriptionAr: "فريم حصيرة فتيس بيركب في E90 وE92 وX1 (E84)، وبييجي بالجلد اللي عليه علامة P R N D.",
+    descriptionEn: "Shift boot frame for E90, E92 and X1 (E84), supplied with the leather boot and the P R N D marking.",
+    fitAr: "الكونسول الوسطاني - حوالين عصاية الفتيس",
+    fitEn: "Centre console, around the gear lever",
+    gallery: ["/assets/acc/e90-x1-e92-shift-boot-frame/part-01.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/part-02.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/part-03.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/part-04.jpg"],
+  },
 };

@@ -21704,6 +21704,36 @@ export const ACC_SEED = [
     "sort": 1285,
     "createdAt": "2026-12-24T00:00:00.000Z"
   },
+  {
+    "id": "e90-x1-e92-shift-boot-frame",
+    "name": "فريم حصيرة فتيس E90 / X1 / E92",
+    "nameEn": "Shift Boot Frame E90 / E92 / X1",
+    "carMake": "BMW",
+    "carModel": "3 Series (E90, E92) / X1 (E84)",
+    "chassis": [
+      "E90",
+      "E92",
+      "E84"
+    ],
+    "yearFrom": null,
+    "yearTo": null,
+    "oem": "",
+    "price": 0,
+    "description": "فريم حصيرة فتيس بيركب في E90 وE92 وX1 (E84)، وبييجي بالجلد اللي عليه علامة P R N D.",
+    "fitLocation": "الكونسول الوسطاني - حوالين عصاية الفتيس",
+    "sizeMm": "",
+    "condition": "",
+    "material": "",
+    "imagePrinted": "/assets/acc/e90-x1-e92-shift-boot-frame/part-01.jpg",
+    "imageInPlace": "",
+    "sourceUrl": "",
+    "madeToOrder": true,
+    "ownMake": true,
+    "active": true,
+    "demo": false,
+    "sort": 1286,
+    "createdAt": "2026-12-24T00:00:00.000Z"
+  },
 ];
 
 // ✏️ تصحيح أسماء اتكرر فيها كلمة مرتين — للصفوف الموجودة في قاعدة البيانات كمان
