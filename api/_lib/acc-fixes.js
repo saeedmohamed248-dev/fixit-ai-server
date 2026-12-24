@@ -794,7 +794,6 @@ export const ACC_FIXES = {
   'bmw-cupholder-grip': {"carMake": "BMW", "fitLocation": "الكنسول الوسطاني"},
   'bmw-f22-cupholder-phone-holder': {"carMake": "BMW", "carModel": "2 Series", "chassis": ["F22"], "fitLocation": "الكنسول الوسطاني - حامل الكوباية"},
   'bmw-f30-coin-tray': {"carMake": "BMW", "carModel": "3 Series", "chassis": ["F30", "F31"], "fitLocation": "الكنسول الوسطاني"},
-  'bmw-i3-cabin-dashcam-mount': {"carMake": "BMW", "carModel": "i3", "chassis": ["I01"], "fitLocation": "المراية الداخلية"},
   'bmw-iphone-6-holder': {"carMake": "BMW", "fitLocation": "التابلوه"},
   'bmw-key-cover': {"carMake": "BMW", "fitLocation": "الريموت"},
   'bmw-phone-card-holder': {"carMake": "BMW", "fitLocation": "التابلوه"},

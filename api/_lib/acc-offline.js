@@ -54,6 +54,8 @@ export const ACC_OFFLINE = {
     'dashboard-air-vent-adjuster': { carImage: '/assets/acc/dashboard-air-vent-adjuster/car-01-location.jpg' },
     'dashboard-air-vent-lever-repair': { image: '/assets/acc/dashboard-air-vent-lever-repair/part-01.jpg', solo: true },
     'dashboard-vent-tab-set': { reason: 'duplicate' },
+    'bmw-i3-dashcam-mount': { carImage: '/assets/acc/bmw-i3-dashcam-mount/dash-01.jpg' },
+    'bmw-i3-dashcam-mount-remix': { reason: 'duplicate' },
     'door-lock-pin-trim': { carImage: '/assets/acc/door-lock-pin-trim/car-01-location.jpg' },
     'door-panel-repair-kit': { carImage: '/assets/acc/door-panel-repair-kit/car-01-location.jpg', solo: true },
     'e12-520-sun-visor-retaining-clip': { carImage: '/assets/acc/e12-520-sun-visor-retaining-clip/car-01-location.jpg' },

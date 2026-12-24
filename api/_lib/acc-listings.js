@@ -2254,7 +2254,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "",
     fitAr: "المراية - قاعدة التثبيت",
     fitEn: "",
-    gallery: ["/assets/acc/bmw-i3-dashcam-mount/car-01.jpg", "/assets/acc/bmw-i3-dashcam-mount/car-02.jpg"],
+    gallery: ["/assets/acc/bmw-i3-dashcam-mount/dash-01.jpg", "/assets/acc/bmw-i3-dashcam-mount/dash-02.jpg", "/assets/acc/bmw-i3-dashcam-mount/dash-03.jpg"],
   },
   'bmw-i3-dashcam-mount-remix': {
     descriptionAr: "حامل بيركب عند المراية في BMW i3 وبيشيل كاميرا Insta360.",
@@ -5572,7 +5572,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "Shift boot frame for E90, E92 and X1 (E84), supplied with the leather boot and the P R N D marking.",
     fitAr: "الكونسول الوسطاني - حوالين عصاية الفتيس",
     fitEn: "Centre console, around the gear lever",
-    gallery: ["/assets/acc/e90-x1-e92-shift-boot-frame/part-01.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/part-02.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/part-03.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/part-04.jpg"],
+    gallery: ["/assets/acc/e90-x1-e92-shift-boot-frame/wb-01.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/wb-02.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/wb-03.jpg", "/assets/acc/e90-x1-e92-shift-boot-frame/wb-04.jpg"],
   },
   'bmw-3-series-console-tray': {
     descriptionAr: "صينية بتركب في الكنسول الوسطاني في BMW الفئة الثالثة.",
@@ -5620,13 +5620,6 @@ export const ACC_LISTINGS = {
     descriptionAr: "صينية بتركب في الكنسول الوسطاني وبتشيل الفكة والكوباية في BMW الفئة التالتة F30 وF31.",
     descriptionEn: "",
     fitAr: "الكنسول الوسطاني",
-    fitEn: "",
-    gallery: [],
-  },
-  'bmw-i3-cabin-dashcam-mount': {
-    descriptionAr: "حامل كاميرا بيركب عند المراية الداخلية في BMW i3.",
-    descriptionEn: "",
-    fitAr: "المراية الداخلية",
     fitEn: "",
     gallery: [],
   },

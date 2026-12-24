@@ -21724,7 +21724,7 @@ export const ACC_SEED = [
     "sizeMm": "",
     "condition": "",
     "material": "",
-    "imagePrinted": "/assets/acc/e90-x1-e92-shift-boot-frame/part-01.jpg",
+    "imagePrinted": "/assets/acc/e90-x1-e92-shift-boot-frame/wb-01.jpg",
     "imageInPlace": "",
     "sourceUrl": "",
     "madeToOrder": true,
@@ -21914,33 +21914,7 @@ export const ACC_SEED = [
     "sort": 1292,
     "createdAt": "2026-12-24T00:00:00.000Z"
   },
-  {
-    "id": "bmw-i3-cabin-dashcam-mount",
-    "name": "حامل كاميرا في الكابينة i3",
-    "nameEn": "i3 cabin dashcam mount",
-    "carMake": "BMW",
-    "carModel": "i3",
-    "chassis": [
-      "I01"
-    ],
-    "yearFrom": null,
-    "yearTo": null,
-    "oem": "",
-    "price": 0,
-    "description": "حامل كاميرا بيركب عند المراية الداخلية في BMW i3.",
-    "fitLocation": "المراية الداخلية",
-    "sizeMm": "",
-    "condition": "",
-    "material": "",
-    "imagePrinted": "",
-    "imageInPlace": "/assets/acc/bmw-i3-cabin-dashcam-mount/car-01.jpg",
-    "sourceUrl": "https://www.thingiverse.com/thing:5462294",
-    "madeToOrder": false,
-    "active": true,
-    "demo": false,
-    "sort": 1293,
-    "createdAt": "2026-12-24T00:00:00.000Z"
-  },
+
   {
     "id": "bmw-iphone-6-holder",
     "name": "حامل موبايل iPhone 6",
