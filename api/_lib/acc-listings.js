@@ -177,6 +177,13 @@ export const ACC_LISTINGS = {
     fitEn: "The engine bay: the relay cover on a 318i with the M10 engine",
     gallery: [],
   },
+  'bmw-e30-325ix-brake-reservoir-cap-pl390018': {
+    descriptionAr: "غطا خزان زيت الفرامل في BMW E30 325iX، بيركب مكان الغطا الأصلي اللي بقى مش متوفر.",
+    descriptionEn: "The brake fluid reservoir cap for a BMW E30 325iX, replacing the original cap that is no longer available.",
+    fitAr: "الكبوت - خزان زيت الفرامل",
+    fitEn: "The engine bay: the brake fluid reservoir",
+    gallery: [],
+  },
   'bmw-e30-centre-side-bar-cover-fastening-pl508317': {
     descriptionAr: "قطعة تثبيت غطا الشريط الجانبي الوسطاني في BMW E30، بمقاسات القطعة الأصلية.",
     descriptionEn: "The fastening for the centre side bar cover on a BMW E30, made to the original part's dimensions.",
@@ -212,6 +219,13 @@ export const ACC_LISTINGS = {
     fitEn: "The front bumper: the plugs that close the number plate holes on a late E30",
     gallery: [],
   },
+  'bmw-e30-fuse-box-cover-pl650164': {
+    descriptionAr: "غطا علبة الفيوزات في BMW E30، بدل الغطا الأصلي لو ضاع أو اتكسر، وبياخد الجوان الأصلي.",
+    descriptionEn: "The fuse box cover for a BMW E30, standing in for an original that is lost or broken, and taking the original rubber seal.",
+    fitAr: "الكبوت - علبة الفيوزات",
+    fitEn: "The engine bay: the fuse box",
+    gallery: ["/assets/acc/bmw-e30-fuse-box-cover-pl650164/part-01.jpg", "/assets/acc/bmw-e30-fuse-box-cover-pl650164/car-01.jpg"],
+  },
   'bmw-e30-rear-sun-shade-hook-pl556021': {
     descriptionAr: "كلابة ستارة الشمس الخلفية (الناحية الشمال) في BMW E30، بتركب في مكان الكلابة الأصلية.",
     descriptionEn: "The rear sun shade hook (left side) for a BMW E30, fitting the original hook position.",
@@ -239,6 +253,20 @@ export const ACC_LISTINGS = {
     fitAr: "السقف - موتور فتحة السقف",
     fitEn: "The roof: the sunroof motor",
     gallery: ["/assets/acc/bmw-e30-sunroof-motor-cover-pl206984/part-01.jpg", "/assets/acc/bmw-e30-sunroof-motor-cover-pl206984/car-01.jpg"],
+  },
+  'bmw-e30-touring-trunk-side-cover-latch-striker-pl855283': {
+    descriptionAr: "قطعة قفل غطا جنب الشنطة في BMW E30 تورينج، بتركب في مكانها الأصلي وتمسك الغطا.",
+    descriptionEn: "The latch striker for the boot side cover on a BMW E30 Touring, fitting the original place and holding the cover.",
+    fitAr: "الشنطة - غطا الجنب",
+    fitEn: "The boot: the side cover",
+    gallery: [],
+  },
+  'bmw-e30-washer-reservoir-cap-pl741955': {
+    descriptionAr: "غطا خزان مياه المساحات في BMW E30، بيركب مكان الغطا الأصلي وبيقفل الخزان.",
+    descriptionEn: "The windscreen washer reservoir cap for a BMW E30, fitting the original cap position and closing the tank.",
+    fitAr: "الكبوت - خزان مياه المساحات",
+    fitEn: "The engine bay: the washer reservoir",
+    gallery: [],
   },
   'bmw-e30-wheel-wrench-holder-clip-pl508310': {
     descriptionAr: "كلبس بيمسك مفتاح العجل في الشنطة في BMW E30، بيركب في الخرم الأصلي وبيمسك المفتاح الأصلي كمان.",
@@ -301,6 +329,13 @@ export const ACC_LISTINGS = {
     descriptionEn: "A clip or joint for the pneumatic hose on a BMW E39, standing in for the original part. The source does not say exactly where it goes.",
     fitAr: "مش محدد في المصدر - كليبس/وصلة الخرطوم الهوائي في E39",
     fitEn: "A clip for the pneumatic hose on an E39; the source does not name the exact position",
+    gallery: [],
+  },
+  'bmw-e46-boot-handle-fix-pl626115': {
+    descriptionAr: "قطعتين بيدخلوا في خرم الباب الخلفي ويمسكوا الكلبس، عشان الباب يقفل ويفتح تاني بعد ما الخرم بقى واسع.",
+    descriptionEn: "Two pieces that press into the boot lid holes and grip the handle fixings again, so the boot closes and opens properly once the holes have worn.",
+    fitAr: "الباب الخلفي - كلبس الفتح",
+    fitEn: "The boot lid: the handle fixing",
     gallery: [],
   },
   'bmw-e46-compact-speaker-cover-pl948930': {
