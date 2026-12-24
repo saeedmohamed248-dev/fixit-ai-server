@@ -261,12 +261,33 @@ export const ACC_LISTINGS = {
     fitEn: "The dash: the centre side bar cover",
     gallery: [],
   },
+  'bmw-e30-cupholder': {
+    descriptionAr: "حامل كوباية بيركب في الكنسول الوسطاني في BMW E30.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: [],
+  },
+  'bmw-e30-dashboard-phone-mount': {
+    descriptionAr: "حامل بيركب على التابلوه في BMW E30 بين فتحة التهوية والتابلوه ويمسك الموبايل.",
+    descriptionEn: "",
+    fitAr: "التابلوه - بين فتحة التهوية والتابلوه",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e30-dashboard-phone-mount/car-01.jpg", "/assets/acc/bmw-e30-dashboard-phone-mount/car-02.jpg"],
+  },
   'bmw-e30-distributor-wire-cover': {
     descriptionAr: "غطا بيركب على أسلاك الموزع في موتور BMW E30 ويحميها.",
     descriptionEn: "A cover that fits over the distributor wires on a BMW E30 engine.",
     fitAr: "الموتور - أسلاك الموزع",
     fitEn: "",
     gallery: ["/assets/acc/bmw-e30-distributor-wire-cover/part-01.jpg", "/assets/acc/bmw-e30-distributor-wire-cover/car-02.jpg"],
+  },
+  'bmw-e30-e28-e21-secret-bolt-cap': {
+    descriptionAr: "غطا بيركب على مسمار العجلة في BMW E30 وE28 وE21 ويخفي المسمار.",
+    descriptionEn: "",
+    fitAr: "خروم مسامير العجلة",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e30-e28-e21-secret-bolt-cap/part-01.jpg", "/assets/acc/bmw-e30-e28-e21-secret-bolt-cap/part-02.jpg"],
   },
   'bmw-e30-e28-e24-grommet-accelerator-cable-to-throt-pl1873829': {
     descriptionAr: "كاوتشة بتركب مكان رقم BMW 35411152744، بتركب في بيت الخانق وطرف كابل الأكسراتير بيدخل فيها. الكاوتشة الأصلية بتنشف وتتكسر والكابل يبقى سايب؛ المصمم عملها لعربية E28 535i بموتور M30B34 والخامة ASA.",
@@ -422,6 +443,20 @@ export const ACC_LISTINGS = {
     fitEn: "The centre console: the handle of the breadbox drawer that replaces the centre seat",
     gallery: ["/assets/acc/bmw-e34-breadbox-handle-pl1834573/part-01.jpg", "/assets/acc/bmw-e34-breadbox-handle-pl1834573/02.jpg"],
   },
+  'bmw-e34-cupholder': {
+    descriptionAr: "حامل كوباية بيركب في الكنسول الوسطاني في BMW E34.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e34-cupholder/car-01.jpg", "/assets/acc/bmw-e34-cupholder/car-02.jpg"],
+  },
+  'bmw-e34-e32-auxiliary-gauge-box': {
+    descriptionAr: "علبة بيركب فيها عدادات إضافية في الكنسول الوسطاني لـ BMW E34 وE32.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني - علبة عدادات",
+    fitEn: "",
+    gallery: [],
+  },
   'bmw-e34-sunroof-control-cover-pl773867': {
     descriptionAr: "غطا مفاتيح فتحة السقف في BMW E34، بيركب مكان الغطا الأصلي ويغطي المفاتيح.",
     descriptionEn: "The cover for the sunroof switch panel on a BMW E34, fitting the original position over the switches.",
@@ -435,6 +470,13 @@ export const ACC_LISTINGS = {
     fitAr: "حوض الموتور - فلتر الهوا",
     fitEn: "The engine bay: the air filter",
     gallery: [],
+  },
+  'bmw-e36-centre-vent-gauge': {
+    descriptionAr: "حامل بيركب مكان فتحة التهوية الوسطانية في BMW E36 ويشيل عدادات إضافية.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني - مكان فتحة التهوية الوسطانية",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e36-centre-vent-gauge/car-01.jpg", "/assets/acc/bmw-e36-centre-vent-gauge/part-02.jpg"],
   },
   'bmw-e36-cigarette-lighter-cover': {
     descriptionAr: "غطا بيركب على الولاعة في BMW E36 ويغطيها.",
@@ -807,6 +849,13 @@ export const ACC_LISTINGS = {
     fitEn: "The back seat: the isofix opening",
     gallery: [],
   },
+  'bmw-e46-isofix-cover-magnet': {
+    descriptionAr: "غطا بيركب على نقاط تثبيت الإيزوفيكس في الكنبة الخلفية لـ BMW E46، وبيمسك بمغناطيس.",
+    descriptionEn: "",
+    fitAr: "الكنبة الخلفية - نقاط تثبيت الإيزوفيكس",
+    fitEn: "",
+    gallery: [],
+  },
   'bmw-e46-m54-engine-cover': {
     descriptionAr: "غطا بلاستيك بيغطي جزء من موتور M54 في BMW E46، بيركب مكان الغطا الأصلي.",
     descriptionEn: "A plastic cover for part of the M54 engine in a BMW E46, fitting in place of the original cover.",
@@ -1030,6 +1079,13 @@ export const ACC_LISTINGS = {
     fitAr: "الكنسول الوسطاني - منفذ OBD",
     fitEn: "The centre console: the OBD port",
     gallery: [],
+  },
+  'bmw-e90-phone-holder': {
+    descriptionAr: "حامل بيركب على فتحة التهوية في BMW E90 ويمسك الموبايل.",
+    descriptionEn: "",
+    fitAr: "فتحة التهوية في التابلوه",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e90-phone-holder/car-01.jpg", "/assets/acc/bmw-e90-phone-holder/part-02.jpg"],
   },
   'bmw-e90-xdrive-transfer-case-mount-insert-pl1360693': {
     descriptionAr: "حشوة قاعدة علبة النقل في BMW E90 xDrive، الخامة TPU. بتركب في القاعدة الأصلية وتشددها من غير ما تغير القاعدة كلها، فتققل حركة علبة النقل والاهتزاز.",
