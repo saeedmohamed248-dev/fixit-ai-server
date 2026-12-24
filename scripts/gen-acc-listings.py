@@ -272,6 +272,14 @@ BANNED_PHRASES = [
     ('بديل للقطعة رقم', 'بيركب مكان القطعة رقم'),
     ('بديل للقطعة', 'بيركب مكان القطعة'),
     ('غطا بديل لمواسير', 'غطا لمواسير'),
+    ('كليبس بديل لتثبيت حبل الرف الخلفي', 'كليبس لتثبيت حبل الرف الخلفي'),
+    ('جلبة مطاطية بديلة لقاعدة حساس', 'جلبة مطاطية لقاعدة حساس'),
+    ('مقبض بديل لكرنك فتحة السقف', 'مقبض لكرنك فتحة السقف'),
+    ('حبل بديل لطبة البنزين', 'حبل لطبة البنزين'),
+    ('كليبس تريم بديل لرقم', 'كليبس تريم لرقم'),
+    ('شريطة بديلة لطبة البنزين', 'شريطة لطبة البنزين'),
+    ('تريم بديل لكيس الفتيس', 'تريم لكيس الفتيس'),
+    ('بديل للكليبس الأزرق في تابلوه MINI R53', 'كليبس أزرق لبانل تابلوه MINI R53'),
     ('وده بديل بيمسكها', 'وده بيمسكها'),
     ('وده بديل بيدخل', 'وده بيدخل'),
     ('وده بديل بيركب', 'وده بيركب'),
@@ -283,6 +291,20 @@ BANNED_PHRASES = [
 
 # 🚫 نفس القواعد على النص الإنجليزي: مفيش طباعة/طابعة، ولا مقارنة بسعر الوكيل، ولا «نسخة من الأصل»
 EN_PHRASES = [
+    ('Best in TPU with plenty of infill.', 'Best in TPU.'),
+    ('They sit snug on a well calibrated print, and a pull-off tool is included so you can take them off without marking the wheel.',
+     'They sit snug, and a pull-off tool is included so you can take them off without marking the wheel.'),
+    ('Print the holder with spacers in different heights to match whichever clip broke',
+     'The holder comes with spacers in different heights to match whichever clip broke'),
+    ('Best printed in TPU.', 'Best in TPU.'),
+    ('Print it in ABS or PETG for the heat.', 'Best in ABS or PETG for the heat.'),
+    ('Print it in TPU at full infill, no supports.', 'It is TPU.'),
+    ('The original clip snaps; print in PETG or stronger, on its side with supports.',
+     'The original clip snaps; PETG or stronger.'),
+    ('Print it in TPU.', 'It is TPU.'),
+    ('The dealer does not sell the trim on its own; the official fix is a whole shift lever kit.', ''),
+    ('The author printed ASA first, then TPU, which does not crack or squeak.',
+     'It is TPU, so it does not crack or squeak.'),
     ('and this is a copy of the original shape and curve that presses back into place.',
      'and this has the same shape and curve and presses back into place.'),
     ('The original breaks or goes missing and costs a lot from the dealer; this fits in its place',
@@ -301,6 +323,16 @@ EN_PHRASES = [
 
 # 🚫 كلام عن الطباعة/الطابعة/3D ممنوع على العميل — بنسيب الخامة نفسها وبس
 PRINT_PHRASES = [
+    ('الأفضل TPU بحشو عالي.', 'الخامة TPU.'),
+    ('بتطبع القطعة ومعاها سبيسرات', 'القطعة بتيجي معاها سبيسرات'),
+    ('الأفضل تتطبع TPU.', 'الأفضل تكون من TPU.'),
+    ('الجزء العلوي بيتطبع PETG', 'الجزء العلوي PETG'),
+    ('الأفضل تتطبع ABS أو PETG', 'الأفضل تكون من ABS أو PETG'),
+    ('بيتطبع TPU بحشو كامل ومن غير دعامات.', 'الخامة TPU.'),
+    ('يتطبع PETG أو أقوى، والأفضل على جنبه مع دعامات.', 'الخامة PETG أو أقوى.'),
+    ('تطبعها TPU.', 'الخامة TPU.'),
+    ('المصمم طبعه ASA وشغّل، وبعدين TPU وبقى شبه مستحيل يتكسر ومش بيرن.',
+     'معمول من TPU، فشبه مستحيل يتكسر ومش بيرن.'),
     ('ريش الفتحة. بيتطبع بـ PETG.', 'ريش الفتحة، والخامة PETG.'),
     ('xDrive، بتتطبع TPU.', 'xDrive، الخامة TPU.'),
     ('تغطيه تاني. تتطبع بـ ASA عشان تستحمل الشمس.', 'تغطيه تاني، والخامة ASA عشان تستحمل الشمس.'),
@@ -308,6 +340,7 @@ PRINT_PHRASES = [
 
 # 🚫 جُمل مقارنة بسعر الوكيل/التوكيل: بتتشال خالص (صاحب الموقع طلب كوبي بأقل حاجة ومفيش مقارنات)
 PRICE_CLAIMS = [
+    ('التريم مش بيتباع لوحده من التوكيل، والحل الرسمي إنك تشتري طقم عصاية كامل.', ''),
     ('من غير ما تدفع تمن واحد من الوكالة', ''),
     ('من غير ما تدفع تمن الوكالة', ''),
     ('وسعره في التوكيل غالي', ''),
