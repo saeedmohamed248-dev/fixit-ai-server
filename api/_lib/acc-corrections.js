@@ -227,7 +227,7 @@ export const ACC_CORRECTIONS = {
   'bmw-f30-exterior-trim-clip': {"sourceUrl": "https://makerworld.com/en/models/3016946-f30-bmw-exterior-trim-clip"},
   'bmw-f30-fender-liner-bulb-cover': {"sourceUrl": "https://makerworld.com/en/models/872648-bmw-front-fender-liner-access-panel-bulb-cover-f30"},
   'bmw-f30-headrest-blanking-plug': {"sourceUrl": "https://makerworld.com/en/models/1261647-bmw-f30-headrest-blanking-plug"},
-  'bmw-air-duct-hex-cover': {"sourceUrl": "https://makerworld.com/en/models/3390463-bmw-air-duct-hexagonal-cover-51747390255"},
+  'bmw-air-duct-hex-cover': {"sourceUrl": "https://makerworld.com/en/models/3390463-bmw-air-duct-hexagonal-cover-51747390255", "carModel": "BMW", "chassis": [], "fitLocation": "الشبكة الأمامية - فتحة الهوا", "description": "غطا مجرى الهوا بكود BMW 51747390255، بيركب عند الشبكة الأمامية بالكبس في مكانه.", "imagePrinted": "/assets/acc/bmw-air-duct-hex-cover/part-01.jpg", "imageInPlace": "/assets/acc/bmw-air-duct-hex-cover/car-01.jpg"},
   'bmw-e53-rear-wiper-delete-plug': {"sourceUrl": "https://makerworld.com/en/models/3176564-bmw-x5-e53-rear-window-wiper-delete-plug"},
   'bmw-e53-clip-nut': {"sourceUrl": "https://makerworld.com/en/models/2655853-bmw-e53-clip-nut-part-no-51711947419"},
   'bmw-e87-parcel-shelf-screw-cover': {"sourceUrl": "https://makerworld.com/en/models/2289182-parcel-shelf-holder-screw-cover-bmw-e87"},

@@ -15,7 +15,6 @@ export const ACC_FIXES = {
   'bluetooth-remote-mount-for-mini-countryman-cooper--pl178229': {"carMake": "BMW", "carModel": "MINI Countryman / Cooper", "fitLocation": "الكونسول الوسطاني"},
   'bmw-3-e46-trunk-curtain-handle-bottom-part-pl777398': {"carMake": "BMW", "carModel": "3 Series Touring (E46)", "chassis": ["E46"], "yearFrom": 1999, "yearTo": 2005, "fitLocation": "الشنطة"},
   'bmw-air-duct-hex-cover': {"carMake": "BMW", "carModel": "3 Series (F30)", "chassis": ["F30"], "yearFrom": 2011, "yearTo": 2019},
-  'bmw-air-scoop-oem-51747390255': {"carMake": "BMW", "fitLocation": "الشبكة الأمامية"},
   'bmw-breather-vent-hose-11151276485-pl1821505': {"carMake": "BMW", "carModel": "BMW M30 engines", "fitLocation": "الموتور"},
   'bmw-business-rds-screw-cover-pl1773077': {"carMake": "BMW", "carModel": "3 Series (E36)", "chassis": ["E36"], "yearFrom": 1990, "yearTo": 2000, "fitLocation": "التابلوه"},
   'bmw-cd43-volume-knob-pl1574226': {"carMake": "BMW", "carModel": "BMW (CD43 Business radio)", "fitLocation": "التابلوه"},

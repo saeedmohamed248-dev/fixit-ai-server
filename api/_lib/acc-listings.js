@@ -98,14 +98,7 @@ export const ACC_LISTINGS = {
     descriptionEn: "An air duct cover with BMW part number 51747390255; it pushes into place.",
     fitAr: "",
     fitEn: "",
-    gallery: [],
-  },
-  'bmw-air-scoop-oem-51747390255': {
-    descriptionAr: "فتحة هوا بتركب عند الشبكة الأمامية، بكود BMW 51747390255.",
-    descriptionEn: "",
-    fitAr: "الشبكة الأمامية - فتحة الهوا",
-    fitEn: "",
-    gallery: ["/assets/acc/bmw-air-scoop-oem-51747390255/car-01.jpg", "/assets/acc/bmw-air-scoop-oem-51747390255/part-02.jpg"],
+    gallery: ["/assets/acc/bmw-air-duct-hex-cover/part-01.jpg", "/assets/acc/bmw-air-duct-hex-cover/car-01.jpg"],
   },
   'bmw-breather-vent-hose-11151276485-pl1821505': {
     descriptionAr: "خرطوم الفايظ اللي بيوصل من غطا التاكيهات لبيت الفلتر في مواتير BMW M30، بيركب مكان رقم 11151276485. المصمم عمله لعربية 535is. الخامة TPU 95A، والمصمم بيقول مش متأكد من عمره لأن المكان سخن.",

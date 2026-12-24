@@ -6,4 +6,6 @@ export const ACC_REMOVED = [
   // موتوراد G650GS — ملهاش مكان في محل قطع BMW/MINI عربيات
   'bmw-bracket-adjusting-wheel-pl587213',
   'bmw-e36-strut-mount-cap-kryt-vrchneho-ulozenia-pl318641',
+  // نفس رقم OEM 51747390255 — اتدمجت في bmw-air-duct-hex-cover
+  'bmw-air-scoop-oem-51747390255',
 ];
