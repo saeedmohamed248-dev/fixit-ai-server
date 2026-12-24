@@ -299,5 +299,5 @@ export const ACC_CORRECTIONS = {
   'mini-f56-phone-holder-vent': {"chassis": []},
   'mini-f60-magsafe-holder': {"chassis": []},
   'mini-rear-middle-cupholder': {"chassis": []},
-  'bmw-snap-in-adaptor-tray': {"chassis": []},
+  'bmw-snap-in-adaptor-tray': {"chassis": [], "yearFrom": null, "yearTo": null},
 };
