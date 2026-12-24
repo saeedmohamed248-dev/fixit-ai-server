@@ -177,6 +177,13 @@ export const ACC_LISTINGS = {
     fitEn: "Under the dash by the steering column: the rubber boot on the cabin temperature sensor",
     gallery: ["/assets/acc/bmw-e24-e28-temperature-sensor-passenger-room-6411-pl1821511/02.jpg", "/assets/acc/bmw-e24-e28-temperature-sensor-passenger-room-6411-pl1821511/part-01.jpg"],
   },
+  'bmw-e28-cupholder': {
+    descriptionAr: "حامل كوباية بيركب في الكنسول الوسطاني في BMW E28.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني - حامل الكوباية",
+    fitEn: "",
+    gallery: [],
+  },
   'bmw-e28-e30-radio-delete-panel': {
     descriptionAr: "لوحة بتقفل فتحة الكاسيت في التابلوه في BMW E28 وE30.",
     descriptionEn: "Panels that close the radio opening in the dashboard of a BMW E28 and E30.",
@@ -232,6 +239,13 @@ export const ACC_LISTINGS = {
     fitAr: "الأكصدام - الكلبس",
     fitEn: "The bumper: the clip",
     gallery: [],
+  },
+  'bmw-e30-business-card-holder': {
+    descriptionAr: "حامل كروت بيركب في الكنسول الوسطاني في BMW E30.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e30-business-card-holder/part-01.jpg", "/assets/acc/bmw-e30-business-card-holder/part-02.jpg"],
   },
   'bmw-e30-cassette-holder-cupholder': {
     descriptionAr: "حامل كوباية بيركب في مكان حامل شرايط الكاسيت في BMW E30.",
@@ -569,6 +583,13 @@ export const ACC_LISTINGS = {
     fitEn: "",
     gallery: ["/assets/acc/bmw-e36-vanos-solenoid-cover/car-01.jpg", "/assets/acc/bmw-e36-vanos-solenoid-cover/car-02.jpg"],
   },
+  'bmw-e36-vent-cupholder': {
+    descriptionAr: "حامل كوباية بيركب في فتحة التهوية في BMW E36.",
+    descriptionEn: "",
+    fitAr: "التابلوه - فتحة التهوية",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e36-vent-cupholder/part-01.jpg", "/assets/acc/bmw-e36-vent-cupholder/part-02.jpg"],
+  },
   'bmw-e36-window-motor-brush-clip-holder-pl1220522': {
     descriptionAr: "حامل بيمسك فرش موتور الزجاج في BMW E36. لو الموتور بقى بيقطع أو الزجاج واقف، الحامل ده بيرجّع الفرش مكانه.",
     descriptionEn: "The holder that keeps the brushes in the window motor of a BMW E36; when the motor starts cutting out or the glass stops, this puts the brushes back.",
@@ -632,6 +653,13 @@ export const ACC_LISTINGS = {
     fitEn: "The centre console: the ashtray",
     gallery: ["/assets/acc/bmw-e46-ashtray-cover-msport/part-01.jpg", "/assets/acc/bmw-e46-ashtray-cover-msport/car-01.jpg"],
   },
+  'bmw-e46-ashtray-cover-slider': {
+    descriptionAr: "غطا بيركب على الطفاية في الكنسول الوسطاني لـ BMW E46 وبيفتح وينزل.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني - الطفاية",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e46-ashtray-cover-slider/part-01.jpg", "/assets/acc/bmw-e46-ashtray-cover-slider/part-02.jpg"],
+  },
   'bmw-e46-ashtray-cupholder': {
     descriptionAr: "حامل كوباية بيركب مكان الطفاية في الكنسول الوسطاني لـ BMW E46.",
     descriptionEn: "A cupholder that fits the ashtray position in the centre console of a BMW E46.",
@@ -674,6 +702,13 @@ export const ACC_LISTINGS = {
     fitEn: "The boot floor: the cover for the floor opening",
     gallery: [],
   },
+  'bmw-e46-console-magsafe-charger': {
+    descriptionAr: "إنسيرت بيركب في الكنسول الوسطاني في BMW E46 وفيه شاحن ماج سيف.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني",
+    fitEn: "",
+    gallery: ["/assets/acc/bmw-e46-console-magsafe-charger/part-01.jpg", "/assets/acc/bmw-e46-console-magsafe-charger/part-02.jpg"],
+  },
   'bmw-e46-coupe-convertible-speaker-mount-pl566580': {
     descriptionAr: "قاعدة تركيب سماعة ١٦٥ مم مع تويتر ٤٤ مم في باب BMW E46 كوبيه وكابريوليه.",
     descriptionEn: "A mounting base for a 165 mm speaker with a 44 mm tweeter in the door of a BMW E46 coupe or convertible.",
@@ -681,12 +716,26 @@ export const ACC_LISTINGS = {
     fitEn: "The door: the 165 mm speaker and tweeter",
     gallery: ["/assets/acc/bmw-e46-coupe-convertible-speaker-mount-pl566580/car-01.jpg", "/assets/acc/bmw-e46-coupe-convertible-speaker-mount-pl566580/car-02.jpg"],
   },
+  'bmw-e46-cupholder': {
+    descriptionAr: "حامل كوباية بيركب في الكنسول الوسطاني في BMW E46.",
+    descriptionEn: "",
+    fitAr: "الكنسول الوسطاني - حامل الكوباية",
+    fitEn: "",
+    gallery: [],
+  },
   'bmw-e46-dash-trim-clips': {
     descriptionAr: "كلبسات بتمسك تريم التابلوه في BMW E46 في مكانه.",
     descriptionEn: "Clips that hold the dashboard trim in place on a BMW E46.",
     fitAr: "التابلوه - تريم",
     fitEn: "The dashboard: the trim",
     gallery: ["/assets/acc/bmw-e46-dash-trim-clips/part-01.jpg", "/assets/acc/bmw-e46-dash-trim-clips/03.jpg"],
+  },
+  'bmw-e46-dashboard-magnetic-phone-mount': {
+    descriptionAr: "حامل مغناطيسي بيركب على التابلوه في BMW E46 ويمسك الموبايل.",
+    descriptionEn: "",
+    fitAr: "التابلوه",
+    fitEn: "",
+    gallery: [],
   },
   'bmw-e46-door-speaker-adapter-525-pl924211': {
     descriptionAr: "قاعدة تركيب بتخلي سماعة ٥¼ بوصة تركب مكان سماعة ٦½ الأصلية في باب BMW E46.",
