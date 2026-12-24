@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#101828">
   <link rel="canonical" href="https://fixitauto.parts/accessories.html">
   <link rel="stylesheet" href="/css/style.css?v=20261223a">
-  <link rel="stylesheet" href="/css/acc.css?v=20261224d">
+  <link rel="stylesheet" href="/css/acc.css?v=20261224e">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -60,6 +60,14 @@
           <h2 id="list-title">القطع المتاحة</h2>
           <a href="/shop.html" id="list-alt">قطع الغيار العادية ←</a>
         </div>
+        <div class="acc-search">
+          <span class="acc-search-ic" aria-hidden="true">🔎</span>
+          <input id="acc-q" type="search" inputmode="search" autocomplete="off" spellcheck="false"
+                 placeholder="اكتب موديل العربية، مثال F30 أو E90"
+                 aria-label="ابحث بكود الشاسيه أو اسم الموديل">
+          <button type="button" class="acc-qclear" id="acc-qclear" aria-label="مسح البحث" hidden>✕</button>
+        </div>
+        <div class="acc-qinfo" id="acc-qinfo" aria-live="polite"></div>
         <div class="acc-fbar" id="acc-fbar">
           <button type="button" class="acc-ftoggle" id="acc-ftoggle" aria-expanded="false" aria-controls="acc-filter">
             <span class="acc-ficon" aria-hidden="true">⚙️</span>
@@ -72,6 +80,7 @@
         <div class="acc-fbackdrop" id="acc-fbackdrop" hidden></div>
         <div class="acc-grid" id="cards"><div class="spinner">جاري التحميل...</div></div>
         <div class="acc-more-wrap"><button class="btn btn-outline" id="acc-more" style="display:none;"></button></div>
+        <div id="acc-audit" hidden></div>
       </div>
     </section>
 
@@ -131,7 +140,14 @@
       if (b) return L(`حتى ${b}`, `up to ${b}`);
       return '';
     }
-    const chassisChips = (p) => (p.chassis || []).map((c) => `<span>${esc(c)}</span>`).join('');
+    // 🚗 سطر «بتتركّب على»: كل أكواد الشاسيه المخزّنة للقطعة، والقطعة العامة ليها شارة واضحة
+    function fitsLine(p) {
+      const codes = (p.chassis || []).map((c) => String(c).trim()).filter(Boolean);
+      if (!codes.length) return `<span class="acc-gen-badge">${L('بيتركّب على موديلات كتير', 'Fits many models')}</span>`;
+      const q = String(accQuery || '').toUpperCase();
+      const chip = (c) => `<span${q && String(c).toUpperCase().indexOf(q) === 0 ? ' class="hit"' : ''}>${esc(c)}</span>`;
+      return `<span class="acc-fits"><span class="acc-fitlbl">${L('بتتركّب على', 'Fits')}</span><span class="acc-models">${codes.map(chip).join('')}</span></span>`;
+    }
 
     function cardHtml(p) {
       const yrs = yearsTxt(p);
@@ -153,7 +169,7 @@
         <span class="acc-card-body">
           <span class="acc-carline"><bdi>${esc(car || p.carMake || '')}</bdi></span>
           <h3>${esc(p.name)}</h3>
-          <span class="acc-models">${chassisChips(p)}</span>
+          ${fitsLine(p)}
           ${yrs ? `<span class="acc-years">📅 ${L('سنة الصنع', 'Years')}: <b>${esc(yrs)}</b></span>` : ''}
           ${p.fitLocation ? `<span class="acc-fit">📍 ${L('مكان التركيب', 'Fits at')}: <b>${esc(p.fitLocation)}</b></span>` : ''}
           ${p.description ? `<span class="acc-desc">${esc(p.description)}</span>` : ''}
@@ -166,14 +182,39 @@
       </a>`;
     }
 
-    // 🔎 فلتر بالموديل + عرض على دفعات — القسم فيه مئات القطع فالصفحة لازم تفضل سريعة
+    // 🔎 بحث بالشاسيه أو اسم الموديل + فلتر بالموديل + عرض على دفعات
+    // كل قطعة ليها أكواد شاسيه مخزّنة؛ البحث بيطابق أي كود منها (كامل أو بدايته)
+    // وكمان اسم الموديل عربي/إنجليزي. القطع اللي ملهاش كود بتظهر تحت «بيتركّب على موديلات كتير».
     const PAGE = 24;
-    let accAll = [], accModel = '', accShown = PAGE;
+    let accAll = [], accModel = '', accGeneric = false, accQuery = '', accShown = PAGE;
     const accBar = document.getElementById('acc-filter');
     const accFbar = document.getElementById('acc-fbar');
     const accFtoggle = document.getElementById('acc-ftoggle');
     const accFcur = document.getElementById('acc-fcur');
     const accFback = document.getElementById('acc-fbackdrop');
+    const accQ = document.getElementById('acc-q');
+    const accQclear = document.getElementById('acc-qclear');
+
+    // أرقام عربي/فارسي → لاتيني، حروف صغيرة، مسافات نضيفة
+    const norm = (v) => String(v == null ? '' : v)
+      .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+      .toLowerCase().replace(/\s+/g, ' ').trim();
+    const chassisOf = (p) => (p.chassis || []).map((c) => String(c).trim().toUpperCase()).filter(Boolean);
+    const isGeneric = (p) => chassisOf(p).length === 0;
+    const modelText = (p) => norm([p.carModel, p.modelAr].filter(Boolean).join(' '));
+
+    function matchesQuery(p, q) {
+      if (!q) return true;
+      const codes = chassisOf(p);
+      const qu = q.toUpperCase();
+      if (codes.indexOf(qu) !== -1) return true;                       // كود كامل: f30 / e90
+      if (qu.length >= 2 && codes.some((c) => c.indexOf(qu) === 0)) return true; // بداية الكود: e9 → e90 e91 e92 e93
+      if (modelText(p).indexOf(q) !== -1) return true;                 // اسم الموديل عربي أو إنجليزي
+      return false;
+    }
+    const keyOf = (p) => chassisOf(p)[0] || (p.carModel || '');
+
     // 📱 على الموبايل الفلاتر مقفولة افتراضيًا: صف واحد فيه «الفلاتر» + الموديل المختار
     function setFiltersOpen(open) {
       if (!accFbar) return;
@@ -193,19 +234,54 @@
       accAll.forEach((p) => { const m = modelOf(p); counts[m] = (counts[m] || 0) + 1; });
       const models = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b, 'ar'));
       const chip = (key, label, n) => `<button class="acc-chip${accModel === key ? ' on' : ''}" data-model="${esc(key)}"><bdi>${esc(label)}</bdi> <b>${n}</b></button>`;
+      const genericCount = accAll.filter(isGeneric).length;
+      const genChip = genericCount
+        ? `<button class="acc-chip gen${accGeneric ? ' on' : ''}" data-generic="1">${L('بيتركّب على موديلات كتير', 'Fits many models')} <b>${genericCount}</b></button>`
+        : '';
       accBar.innerHTML = chip('', L('كل الموديلات', 'All models'), accAll.length)
+        + genChip
         + models.map((m) => chip(m, m, counts[m])).join('');
       const ftxt = document.getElementById('acc-ftxt');
       if (ftxt) ftxt.textContent = L('الفلاتر', 'Filters');
-      if (accFcur) accFcur.textContent = accModel || L('كل الموديلات', 'All models');
+      if (accFcur) accFcur.textContent = accGeneric ? L('موديلات كتير', 'Many models') : (accModel || L('كل الموديلات', 'All models'));
       accBar.querySelectorAll('[data-model]').forEach((b) => b.addEventListener('click', () => {
-        accModel = b.dataset.model; accShown = PAGE; drawBar(); drawCards(); setFiltersOpen(false);
+        accModel = b.dataset.model; accGeneric = false; accShown = PAGE; drawBar(); drawCards(); setFiltersOpen(false);
       }));
+      const gb = accBar.querySelector('[data-generic]');
+      if (gb) gb.addEventListener('click', () => {
+        accGeneric = !accGeneric; accModel = ''; accShown = PAGE; drawBar(); drawCards(); setFiltersOpen(false);
+      });
+    }
+
+    function currentList() {
+      let list = accAll;
+      if (accGeneric) list = list.filter(isGeneric);
+      if (accModel) list = list.filter((p) => modelOf(p) === accModel);
+      if (accQuery) list = list.filter((p) => matchesQuery(p, accQuery));
+      return list;
+    }
+
+    function drawInfo(list) {
+      const info = document.getElementById('acc-qinfo');
+      if (!info) return;
+      const n = `<b>${Number(list.length).toLocaleString('ar-EG')}</b>`;
+      if (accQuery) info.innerHTML = `${n} ${L('نتيجة', 'results')} · <span dir="auto">«${esc(accQ.value.trim())}»</span>`;
+      else if (accGeneric) info.innerHTML = `${n} ${L('قطعة بتتركّب على موديلات كتير', 'parts that fit many models')}`;
+      else info.innerHTML = `${n} ${L('قطعة متاحة', 'parts available')}`;
     }
 
     function drawCards() {
-      const list = accModel ? accAll.filter((p) => modelOf(p) === accModel) : accAll;
+      const list = currentList();
       const part = list.slice(0, accShown);
+      drawInfo(list);
+      // أثناء البحث: الفلاتر بتختفي عشان النتيجة والكروت تبان تحت مربع البحث على طول
+      if (accFbar) accFbar.style.display = accQuery ? 'none' : '';
+      if (accFbar && accQuery) setFiltersOpen(false);
+      if (!list.length) {
+        cards.innerHTML = `<div class="acc-empty" style="grid-column:1/-1;"><span class="ic">🔎</span>${L('مفيش قطع بالكود أو الموديل ده. جرّب كود تاني زي E46 أو F30، أو كلّمنا على واتساب.', 'No parts for that code or model. Try another code such as E46 or F30, or message us on WhatsApp.')}</div>`;
+        const m0 = document.getElementById('acc-more'); if (m0) m0.style.display = 'none';
+        return;
+      }
       cards.innerHTML = part.map(cardHtml).join('');
       const more = document.getElementById('acc-more');
       if (!more) return;
@@ -216,6 +292,25 @@
         : '';
     }
 
+    // ✍️ الكتابة في مربع البحث
+    let qTimer = null;
+    function applyQuery(v) {
+      accQuery = norm(v);
+      accShown = PAGE;
+      if (accQclear) accQclear.hidden = !accQ.value;
+      drawCards();
+    }
+    if (accQ) {
+      accQ.addEventListener('input', () => {
+        clearTimeout(qTimer);
+        qTimer = setTimeout(() => applyQuery(accQ.value), 120);
+      });
+      accQ.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); clearTimeout(qTimer); applyQuery(accQ.value); }
+      });
+    }
+    if (accQclear) accQclear.addEventListener('click', () => { accQ.value = ''; applyQuery(''); accQ.focus(); });
+
     (async () => {
       try {
         const d = await api('/accessories');
@@ -224,9 +319,19 @@
           cards.innerHTML = `<div class="acc-empty" style="grid-column:1/-1;"><span class="ic">📦</span>${L('مفيش قطع متاحة دلوقتي — كلّمنا على واتساب.', 'No parts listed right now — message us on WhatsApp.')}</div>`;
           return;
         }
+        // 🔗 /accessories.html?q=f30 يفتح الصفحة على نتيجة البحث
+        const pre = new URLSearchParams(location.search).get('q') || '';
+        if (pre && accQ) { accQ.value = pre; accQuery = norm(pre); if (accQclear) accQclear.hidden = false; }
         drawBar(); drawCards();
         const more = document.getElementById('acc-more');
         if (more) more.addEventListener('click', () => { accShown += PAGE; drawCards(); });
+
+        // 🧪 فحص التغطية: ?audit=1 بيكتب كل قطعة مش قابلة للوصول بالكود/الموديل بتاعها
+        if (new URLSearchParams(location.search).get('audit') === '1') {
+          const unreachable = accAll.filter((p) => !matchesQuery(p, norm(keyOf(p)))).map((p) => p.id);
+          const box = document.getElementById('acc-audit');
+          if (box) box.textContent = JSON.stringify({ total: accAll.length, unreachable });
+        }
       } catch (e) {
         cards.innerHTML = `<div class="acc-empty" style="grid-column:1/-1;"><span class="ic">⚠️</span>${esc(e.message)}</div>`;
       }

@@ -74,6 +74,24 @@ EXTRA_CORRECTIONS = {
     'e60-e61-trailer-socket-mounting-bracket': {
         'imagePrinted': '/assets/acc/e60-e61-trailer-socket-mounting-bracket/01.jpg',
     },
+
+    # 🔢 الشاسيه اتقسم غلط على الشرطة: «Z3 (E36/7, E36/8)» طلّع كودين وهميين «7» و«8»،
+    #    و«1, 3, 5, 6, 7, 8 Series» طلّع نفس الحاجة. مفيش كود BMW رقم لوحده — فالأرقام اتشالت.
+    'seat-rail-guide-bushing': {'chassis': ['E36']},
+    'floor-sealing-plug': {'chassis': ['E36']},
+    'glovebox-latch-strike-plate': {'chassis': ['E36']},
+    'fuel-cap-retaining-lanyard': {'chassis': ['E36']},
+    'centre-console-cable-pass-through-blank': {'chassis': ['E36']},
+    'seatbelt-guide-repair-sleeve': {'chassis': ['E36']},
+    'removable-centre-console-armrest': {'chassis': ['E36']},
+    'bmw-e36-z3-remote-battery-terminal-cover-pl679615': {'chassis': ['E36']},
+    'classic-bmw-clip-in-gear-knob-set': {'chassis': ['E30', 'E36', 'E46', 'E28', 'E34', 'E39', 'E60', 'E61', 'E24', 'E32', 'E38', 'E31', 'E83', 'E53', 'E85', 'E86', 'E89', 'E81', 'E82', 'E87', 'E88']},
+    # 🚗 i3 = I01 (زي باقي صفوف i3 في الكتالوج). الموديل مكتوب في المصدر بس من غير كود.
+    'bmw-i3-parcel-shelf-hook-pl672410': {'chassis': ['I01']},
+    'bmw-i3-rex-grommet-clip-pl1447769': {'chassis': ['I01']},
+    'bmw-i3-warndreieckhalterhazard-triangle-bracket-pl79096': {'chassis': ['I01']},
+    'bmw-i3-mini-hazard-triangle-brackets-pl237314': {'chassis': ['I01']},
+    'bmw-i3-boot-tether-hook-pl518211': {'chassis': ['I01']},
     'side-repeater-electrical-connector-housing': {
         'imagePrinted': '/assets/acc/side-repeater-electrical-connector-housing/01.jpg',
         'imageInPlace': None,
