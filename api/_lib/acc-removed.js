@@ -3,5 +3,7 @@
 //
 // بيفضل واحد بس من القطعتين اللي ليهم نفس موديل المصدر، واللي سلاجه مقروء.
 export const ACC_REMOVED = [
+  // موتوراد G650GS — ملهاش مكان في محل قطع BMW/MINI عربيات
+  'bmw-bracket-adjusting-wheel-pl587213',
   'bmw-e36-strut-mount-cap-kryt-vrchneho-ulozenia-pl318641',
 ];

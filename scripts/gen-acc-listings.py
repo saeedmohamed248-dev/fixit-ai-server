@@ -272,6 +272,15 @@ BANNED_PHRASES = [
     ('بديل للقطعة رقم', 'بيركب مكان القطعة رقم'),
     ('بديل للقطعة', 'بيركب مكان القطعة'),
     ('غطا بديل لمواسير', 'غطا لمواسير'),
+    ('بديلة لرقم BMW 13411705564', 'بتركب مكان رقم BMW 13411705564'),
+    ('بديل للقطعة الأصلية', 'بتركب مكان القطعة الأصلية'),
+    ('إنسيرت بديل للقطعة البلاستيك', 'إنسيرت للقطعة البلاستيك'),
+    ('بديل لرقم 52 10 1 945 442', 'بيركب مكان رقم 52 10 1 945 442'),
+    ('بديل لرقم 62121377617', 'بتركب مكان رقم 62121377617'),
+    ('كليبس بديل لكليبسات التريم', 'كليبس لكليبسات التريم'),
+    ('كليبس بديل للكليبسات اللي بتتكسر', 'كليبس للكليبسات اللي بتتكسر'),
+    ('كليبس بديل لكابل فتحة التكييف', 'كليبس لكابل فتحة التكييف'),
+
     ('كاوتشة بديلة لرقم BMW 35411152744', 'كاوتشة بتركب مكان رقم BMW 35411152744'),
     ('بديلة لرقم BMW 61219387574', 'بتركب مكان رقم BMW 61219387574'),
     ('بديل لرقم OE 7141855', 'بيركب مكان رقم OE 7141855'),
@@ -307,6 +316,15 @@ BANNED_PHRASES = [
 
 # 🚫 نفس القواعد على النص الإنجليزي: مفيش طباعة/طابعة، ولا مقارنة بسعر الوكيل، ولا «نسخة من الأصل»
 EN_PHRASES = [
+    ('Print the bracket in a high temperature material, not PLA.', 'The bracket needs a high temperature material, not PLA.'),
+    ('A winged MINI badge to print and fit in place of a worn one.', 'A winged MINI badge that fits in place of a worn one.'),
+    ('Print it in black PETG.', 'It is black PETG.'),
+    ('printed in TPU.', 'in TPU.'),
+    ('The author printed transparent PLA and added foam around the edges against moisture.',
+     'It is transparent PLA, with foam around the edges against moisture.'),
+    ('print it in PETG for the heat.', 'best in PETG for the heat.'),
+    ('Print it in PETG at 60% infill or more.', 'It is PETG.'),
+
     ('and printed in ASA.', 'and it is ASA.'),
     ('The original goes brittle with engine heat; print this one in ASA or PC.',
      'The original goes brittle with engine heat; this one is best in ASA or PC.'),
@@ -359,6 +377,15 @@ EN_PHRASES = [
 
 # 🚫 كلام عن الطباعة/الطابعة/3D ممنوع على العميل — بنسيب الخامة نفسها وبس
 PRINT_PHRASES = [
+    ('تطبع الكتيفة بمادة تستحمل الحرارة مش PLA.', 'الكتيفة لازم تكون من مادة تستحمل الحرارة، مش PLA.'),
+    ('تطبعها TPU.', 'الخامة TPU.'),
+    ('شعار MINI مجنح بيتطبع ويتلزق', 'شعار MINI مجنح بيتلزق'),
+    ('يتطبع PETG أسود.', 'الخامة PETG أسود.'),
+    ('وبتتطبع TPU.', 'والخامة TPU.'),
+    ('المصمم طبعه PLA شفاف', 'المصمم عمله PLA شفاف'),
+    ('يتطبع PETG عشان يستحمل الحرارة.', 'الخامة PETG عشان يستحمل الحرارة.'),
+    ('يتطبع PETG بحشو 60% على الأقل.', 'الخامة PETG.'),
+
     ('وطبعه بـ ASA.', 'والخامة ASA.'),
     ('تطبعها TPU 95A.', 'الخامة TPU 95A.'),
     ('بيتطبع TPU 95A،', 'الخامة TPU 95A،'),
