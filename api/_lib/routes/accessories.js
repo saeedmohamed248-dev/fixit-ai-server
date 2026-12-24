@@ -97,11 +97,16 @@ function publicProduct(p) {
   out.description = plainCopy(p.description);
   out.fitLocation = plainCopy(p.fitLocation);
   // ❓ أي قيمة مجهولة مبتظهرش خالص: مفيش «غير مذكور» ولا شرطة ولا صف فاضي
-  const unknown = /^\s*(غير مذكور|غير معروف|مش مذكور.*|not stated|unknown|—|-)?\s*$/i;
-  if (unknown.test(out.fitLocation)) out.fitLocation = '';
-  if (unknown.test(String(out.oem == null ? '' : out.oem))) out.oem = '';
-  if (unknown.test(String(out.material == null ? '' : out.material))) out.material = '';
-  if (unknown.test(String(out.name == null ? '' : out.name))) out.name = p.name || '';
+  const unknown = (v) => {
+    const t = String(v == null ? '' : v).trim();
+    if (!t) return true;
+    if (/غير مذكور|غير معروف|مش مذكور|not stated|unknown/i.test(t)) return true;
+    return /^[—–-]$/.test(t);
+  };
+  if (unknown(out.fitLocation)) out.fitLocation = '';
+  if (unknown(out.oem)) out.oem = '';
+  if (unknown(out.material)) out.material = '';
+  if (unknown(out.name)) out.name = p.name || '';
   // 🖼️ نفس الصورة متتكررش في مكانين
   if (out.imagePrinted && out.imagePrinted === out.imageInPlace) out.imagePrinted = '';
   delete out.condition;
