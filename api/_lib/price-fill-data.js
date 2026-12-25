@@ -905,5 +905,12 @@ export const ACC_PRICES = {
   "bmw-jacking-pad-replacement": 300,
   "bmw-shift-knob-adapter": 250,
   "bmw-i3-tablet-phone-mount": 400,
-  "bmw-dash-trim-clip": 150
+  "bmw-dash-trim-clip": 150,
+  "bmw-floor-mat-holder": 300,
+  "bmw-rear-wiper-plug": 150,
+  "bmw-intake-hose-plug-asc-delete": 150,
+  "bmw-floor-mat-fastener": 150,
+  "bmw-ashtray-quarter-holder": 300,
+  "mini-boot-catch-pulley-fix": 300,
+  "mini-shift-cable-boot-adapter": 250
 }

@@ -907,4 +907,11 @@ export const ACC_ADDED = {
   "bmw-shift-knob-adapter": "2026-12-25T00:58:00+02:00",
   "bmw-i3-tablet-phone-mount": "2026-12-25T01:05:00+02:00",
   "bmw-dash-trim-clip": "2026-12-25T01:05:00+02:00",
+  "bmw-floor-mat-holder": "2026-12-25T02:02+02:00",
+  "bmw-rear-wiper-plug": "2026-12-25T02:02+02:00",
+  "bmw-intake-hose-plug-asc-delete": "2026-12-25T02:02+02:00",
+  "bmw-floor-mat-fastener": "2026-12-25T02:02+02:00",
+  "bmw-ashtray-quarter-holder": "2026-12-25T02:59+02:00",
+  "mini-boot-catch-pulley-fix": "2026-12-25T02:59+02:00",
+  "mini-shift-cable-boot-adapter": "2026-12-25T02:59+02:00",
 };
