@@ -4,7 +4,7 @@
 // بيتخفي من الموقع لحد ما تيجي صورة بديلة. الصف نفسه مش بيتشال ولا بيتغيّر اسمه أو سعره.
 //
 // الشكل:  '<slug>': { reason: '<code>' }
-//   الأكواد: render | table | hand | clutter | small | light | brand | unclear
+//   الأكواد: render | table | hand | clutter | small | light | brand | unclear | nophoto
 //
 // عشان ترجّع منتج: امسح سطره من هنا (والصورة الجديدة تتحط في assets/acc/<slug>/).
 export const ACC_PHOTO_HIDDEN = {
@@ -289,6 +289,7 @@ export const ACC_PHOTO_HIDDEN = {
     'e46-drift-bumper-mounts': { reason: 'clutter' },
     'e46-steering-wheel-hole-cap': { reason: 'brand' },
     'e46-touring-hatch-carpet-panel-repair-clips': { reason: 'light' },
+    'e60-e61-trailer-socket-mounting-bracket': { reason: 'nophoto' },
     'e61-12-volt-socket-dummy-plug': { reason: 'light' },
     'e61-door-wiring-cable-holder': { reason: 'light' },
     'e84-air-filter-housing-retainer-repair-set': { reason: 'clutter' },
