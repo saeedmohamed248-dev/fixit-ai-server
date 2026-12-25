@@ -109,6 +109,19 @@ export default async function handler(req, res) {
           groupUrl: /^https:\/\/groups\.google\.com\/[^\s"'<>]{1,180}$/.test(g) ? g : '',
         };
       }
+      // 🚚 أسعار الشحن لكل محافظة — الفاضي معناه «بيتحدد بعدين» (مش صفر وهمي)
+      if ('shippingRates' in body && body.shippingRates && typeof body.shippingRates === 'object') {
+        const rates = {};
+        for (const [g, v] of Object.entries(body.shippingRates)) {
+          const name = String(g || '').trim().slice(0, 40);
+          if (!name) continue;
+          if (v === '' || v === null || v === undefined) continue;
+          const n = Number(v);
+          if (!Number.isFinite(n) || n < 0) continue;
+          rates[name] = Math.round(n);
+        }
+        current.shippingRates = rates;
+      }
       // 🏬 فرع الاستلام: اسمه بيتغيّر من الإعدادات (مدينة نصر افتراضي) والتشغيل/الإيقاف
       if ('pickupBranch' in body) current.pickupBranch = String(body.pickupBranch || '').trim().slice(0, 40) || 'مدينة نصر';
       if ('pickupOn' in body) current.pickupOn = body.pickupOn === true || body.pickupOn === 'true';
