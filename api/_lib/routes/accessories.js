@@ -17,6 +17,7 @@
 // GET    /api/accessories?action=orders&proof=ACC-123456 → سكرين التحويل (إدارة)
 // PUT    /api/accessories?action=order         → تأكيد الدفع / تغيير الحالة (إدارة)
 import { getKV, setKV, logActivity } from '../db.js';
+import { ensureAccMigration, loadAccOrders, saveAccOrders } from '../acc-store.js';
 import { ACC_OFFLINE } from '../acc-offline.js';
 import { ACC_PHOTO_HIDDEN } from '../acc-photo-hide.js';
 import { pushAdmins } from '../push.js';
@@ -234,14 +235,15 @@ const closeTestOrders = (list) => {
   }
   return n;
 };
+// 🔗 طلبات الاكسسوار بقت جوه قايمة 'orders' الموحدة (الترحيل نسخ مش نقل — 'acc_orders' فاضل مكانه)
 const loadOrders = async () => {
-  const list = (await getKV(KEY_ORDERS, null)) || [];
+  const list = await loadAccOrders();
   try {
-    if (closeTestOrders(list)) await setKV(KEY_ORDERS, list);
+    if (closeTestOrders(list)) await saveAccOrders(list);
   } catch (e) { console.log('[orders] close test failed', e && e.message); }
   return list;
 };
-const saveOrders = (list) => setKV(KEY_ORDERS, list);
+const saveOrders = (list) => saveAccOrders(list);
 
 async function loadSettings() {
   const s = await getKV(KEY_SETTINGS, null);
@@ -436,6 +438,7 @@ export const publicAccSettings = async () => publicSettings(await loadSettings()
 
 export default async function handler(req, res) {
   if (cors(req, res)) return;
+  try { await ensureAccMigration(); } catch (e) { console.log('[acc-migrate]', e && e.message); }
   const action = String((req.query && req.query.action) || (req.body && req.body.action) || '');
 
   try {
@@ -618,12 +621,23 @@ export default async function handler(req, res) {
         notes: txt(b.notes, 400),
         payBy: new Date(now + Math.max(1, num(settings.payWindowHours) || 24) * 36e5).toISOString(),
         payTo: { handle: settings.instapayHandle, phone: settings.instapayPhone },
-        source: 'website',
+        // 🔗 بقى عايش في قايمة الطلبات الموحدة مع المتجر
+        kind: 'acc',
+        source: 'accessories',
+        channel: 'website',
         timeline: [{ s: 'created', at: new Date(now).toISOString(), by: name }]
       };
       orders.unshift(order);
       await saveOrders(orders);
       await logActivity('order', `🧩 طلب اكسسوار ${number} من ${name} — ${total} ج.م (بانتظار الدفع بانستاباي)`);
+      try {
+        await pushAdmins({
+          kind: 'order', perm: 'orders',
+          title: `🧩 طلب اكسسوار جديد — ${number}`,
+          body: `${name} · ${total} ج.م · ${fulfillment === 'shipping' ? 'شحن ' + governorate : 'استلام من الفرع'} — بانتظار تحويل انستاباي`,
+          url: '/admin.html#acc'
+        });
+      } catch { /* الإشعار مش شرط */ }
       return res.status(201).json(order);
     }
 
