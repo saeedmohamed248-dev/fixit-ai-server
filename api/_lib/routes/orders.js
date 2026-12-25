@@ -741,6 +741,41 @@ export default async function handler(req, res) {
 
       // كل الطلبات — إدارة
       if (!requireAdmin(req, res)) return;
+      // 🔗 عرض موحّد (مرحلة ١): طلبات المتجر + طلبات اكسسوار وكلبس في قايمة واحدة — قراءة بس، مفيش أي كتابة
+      if (String(req.query.withAcc) === '1') {
+        const accRaw = await getKV('acc_orders', []);
+        const accList = Array.isArray(accRaw) ? accRaw : [];
+        const seenId = new Set(orders.map((o) => o && o.id).filter(Boolean));
+        const seenNo = new Set(orders.map((o) => o && o.number).filter(Boolean));
+        const merged = orders.slice();
+        let accOk = 0, unmatched = 0;
+        const unmatchedRefs = [];
+        for (const a of accList) {
+          if (!a || typeof a !== 'object') { unmatched++; continue; }
+          const cust = a.customer || {};
+          const items = Array.isArray(a.items) ? a.items.filter((i) => i && i.name) : [];
+          // الشكل مش متوافق؟ بنعدّه في عدّاد بدل ما يختفي في صمت
+          if (!a.number || !a.createdAt || !cust.phone || !items.length || !Number.isFinite(Date.parse(a.createdAt))) {
+            unmatched++;
+            if (unmatchedRefs.length < 20) unmatchedRefs.push(String(a.number || a.id || '—'));
+            continue;
+          }
+          if ((a.id && seenId.has(a.id)) || seenNo.has(a.number)) continue;   // منع التكرار بالمفتاح مش بالاسم
+          if (a.id) seenId.add(a.id);
+          seenNo.add(a.number);
+          accOk++;
+          merged.push({
+            ...a,
+            kind: 'acc',
+            customer: { name: String(cust.name || ''), phone: String(cust.phone || ''), city: String(cust.governorate || ''), address: String(cust.address || '') },
+            items: items.map((i) => ({ id: i.id, name: i.name, price: Number(i.price) || 0, qty: Number(i.qty) || 1, variant: i.variant, variantAr: i.variantAr, variantEn: i.variantEn })),
+            total: Number(a.total) || 0,
+            payment: a.payment || 'instapay',
+          });
+        }
+        merged.sort((x, y) => (Date.parse(y.createdAt) || 0) - (Date.parse(x.createdAt) || 0));
+        return res.status(200).json({ orders: merged, counts: { shop: orders.length, acc: accOk, total: merged.length, unmatched, unmatchedRefs } });
+      }
       return res.status(200).json(orders);
     }
 

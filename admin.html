@@ -180,6 +180,14 @@
     const ACT_ICONS = { order: '🛒', status: '📦', product: '🔧', coupon: '🎟️', gift: '🎁', settings: '⚙️', sync: '🔄', request: '🔎', question: '❓', notify: '🔔', credit: '💳', maintenance: '🔧', savings: '🧾' };
     let products = [];
     let ordersCache = [];
+    let ordersMeta = { unmatched: 0, unmatchedRefs: [] };
+    // 🔗 قايمة موحّدة: طلبات المتجر + طلبات اكسسوار وكلبس (قراءة بس — مفيش كتابة هنا)
+    async function fetchOrdersAll() {
+      const r = await api('/orders?withAcc=1', { headers: authHeaders() });
+      if (Array.isArray(r)) { ordersMeta = { unmatched: 0, unmatchedRefs: [] }; return r; }
+      ordersMeta = r.counts || { unmatched: 0, unmatchedRefs: [] };
+      return r.orders || [];
+    }
     let leadsCache = [];
     let customersCache = [];
     let editingId = null;
@@ -274,7 +282,7 @@
       container.innerHTML = '<div class="spinner">جاري التحقق...</div>';
       try {
         ME = await api('/staff?me=1', { headers: authHeaders() });
-        ordersCache = can('orders') ? await api('/orders', { headers: authHeaders() }) : [];
+        ordersCache = can('orders') ? await fetchOrdersAll() : [];
       } catch (e) {
         localStorage.removeItem('admin_token');
         return showLogin(e.message);
@@ -886,7 +894,7 @@
       const tick = async () => {
         if (document.hidden && !('Notification' in window && Notification.permission === 'granted')) return;
         try {
-          const list = await api('/orders', { headers: authHeaders() });
+          const list = await fetchOrdersAll();
           const fresh = list.filter((o) => !lastOrderIds.has(o.id));
           if (fresh.length) {
             fresh.forEach((o) => lastOrderIds.add(o.id));
@@ -1016,27 +1024,41 @@
       const box = document.getElementById('tab-content');
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
       try {
-        ordersCache = await api('/orders', { headers: authHeaders() });
+        ordersCache = await fetchOrdersAll();
         if (ordersCache.length === 0) {
           box.innerHTML = '<div class="empty-state"><span class="icon">📭</span>لا توجد طلبات بعد</div>';
           return;
         }
-        const rowHtml = (o) => `<tr class="order-row" data-open-order="${esc(o.id)}" style="cursor: pointer;">
-            <td><input type="checkbox" class="ord-pick" data-pick="${esc(o.id)}" ${waPicked.has(o.id) ? 'checked' : ''} style="width:20px;height:20px;margin-inline-end:6px;vertical-align:middle;"><b>${esc(o.number)}</b>${o.coupon ? `<br><small style="color: var(--green);">🎟️ ${esc(o.coupon)}</small>` : ''}</td>
+        const ACC_ORD_AR = { awaiting_payment: '⏳ بانتظار الدفع', confirmed: '✅ اتأكد — جاري التنفيذ', in_production: '🛠️ جاري التجهيز', shipped: '🚚 في الشحن', delivered: '📦 تم التسليم', cancelled: '🚫 ملغي / متروك' };
+        const rowHtml = (o) => {
+          const isAcc = o.kind === 'acc';
+          const stKey = isAcc ? (o.status === 'awaiting_payment' ? 'new' : o.status) : o.status;
+          const stTxt = isAcc ? (ACC_ORD_AR[o.status] || o.status) : STATUS_AR[o.status];
+          const canPay = !isAcc && ['instapay', 'wallet', 'deposit'].includes(o.payment) && !o.paid && !(o.payment === 'deposit' && o.depositPaidAt) && o.status !== 'cancelled';
+          const payBtn = canPay ? `<br><button class="btn btn-sm btn-green" data-markpaid="${esc(o.id)}" style="margin-top:4px;padding:3px 10px;">✅ ${o.payment === 'deposit' ? 'العربون وصل' : 'الفلوس وصلت'}</button>` : '';
+          const proofCell = isAcc
+            ? (o.proofAt ? '<br><span class="status-pill st-confirmed">📸 السكرين في تاب الإكسسوار</span>' : '')
+            : (o.proofAt ? `<br><button class="status-pill st-confirmed" data-proof="${esc(o.number)}" style="border:0;cursor:pointer;">📸 السكرين وصل — شوفه</button>` : (o.payBy && !o.paid && o.status === 'new' ? `<br><span class="status-pill ${Date.now() > Date.parse(o.payBy) ? 'st-cancelled' : 'st-processing'}">🎯 ${Date.now() > Date.parse(o.payBy) ? 'مهلة الدفع خلصت' : 'مستني السكرين'}</span>` : ''));
+          const retCell = isAcc ? '' : (o.returnRequest && o.returnRequest.status === 'pending' ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ إرجاع مطلوب</span>' : o.fullyReturned ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ مرتجع كامل</span>' : Number(o.returnedAmount) > 0 || (o.returns || []).some((r) => r.status === 'approved') ? '<br><span class="status-pill" style="margin-top: 4px; display: inline-block;">↩️ مرتجع جزئي</span>' : '');
+          return `<tr class="order-row" ${isAcc ? '' : `data-open-order="${esc(o.id)}"`} style="cursor: ${isAcc ? 'default' : 'pointer'};">
+            <td><input type="checkbox" class="ord-pick" data-pick="${esc(o.id)}" ${waPicked.has(o.id) ? 'checked' : ''} style="width:20px;height:20px;margin-inline-end:6px;vertical-align:middle;"><b dir="ltr">${esc(o.number)}</b>${o.coupon ? `<br><small style="color: var(--green);">🎟️ ${esc(o.coupon)}</small>` : ''}</td>
             <td title="${new Date(o.createdAt).toLocaleString('ar-EG-u-nu-latn')}">${o.status === 'new' && Date.now() - Date.parse(o.createdAt) > 2 * 36e5 ? `<span class="late">${ago(o.createdAt)}</span>` : ago(o.createdAt)}</td>
             <td>${esc(o.customer.name)}<br><small style="color: var(--muted);" dir="ltr">${esc(o.customer.phone)}</small></td>
             <td class="o-it">${esc((o.items[0] || {}).name || '')}${o.items.length > 1 ? `<br><small class="muted">و${cntAr(o.items.length - 1, 'قطعة كمان', 'قطعتين كمان', 'قطع كمان', 'قطعة كمان')}</small>` : ''}</td>
-            <td>${PAY_AR[o.payment] || '💵'}${o.payment === 'deposit' ? `<br><small>عربون ${Number(o.deposit) || 0} · الباقي ${Number(o.balanceDue) || 0}</small>` : ''}${o.paid ? '<br><span class="status-pill st-confirmed">✓ مدفوع</span>' : ''}${o.preorderEta ? `<br><span class="status-pill st-processing">🚚 حجز · بيوصل ${new Date(o.preorderEta).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' })}</span>` : ''}${['instapay', 'wallet', 'deposit'].includes(o.payment) && !o.paid && !(o.payment === 'deposit' && o.depositPaidAt) && o.status !== 'cancelled' ? `<br><button class="btn btn-sm btn-green" data-markpaid="${esc(o.id)}" style="margin-top:4px;padding:3px 10px;">✅ ${o.payment === 'deposit' ? 'العربون وصل' : 'الفلوس وصلت'}</button>` : ''}${o.payment === 'deposit' && o.depositPaidAt && !o.paid ? '<br><span class="status-pill st-processing">💵 العربون وصل</span>' : ''}${o.paid && o.paidBy ? `<br><small class="muted">اتأكد بواسطة ${esc(o.paidBy)}</small>` : ''}${o.proofAt ? `<br><button class="status-pill st-confirmed" data-proof="${esc(o.number)}" style="border:0;cursor:pointer;">📸 السكرين وصل — شوفه</button>` : o.payBy && !o.paid && o.status === 'new' ? `<br><span class="status-pill ${Date.now() > Date.parse(o.payBy) ? 'st-cancelled' : 'st-processing'}">🎯 ${Date.now() > Date.parse(o.payBy) ? 'مهلة الدفع خلصت' : 'مستني السكرين'}</span>` : ''}</td>
+            <td>${PAY_AR[o.payment] || '💵'}${o.payment === 'deposit' ? `<br><small>عربون ${Number(o.deposit) || 0} · الباقي ${Number(o.balanceDue) || 0}</small>` : ''}${o.paid ? '<br><span class="status-pill st-confirmed">✓ مدفوع</span>' : ''}${payBtn}${o.payment === 'deposit' && o.depositPaidAt && !o.paid ? '<br><span class="status-pill st-processing">💵 العربون وصل</span>' : ''}${o.paid && o.paidBy ? `<br><small class="muted">اتأكد بواسطة ${esc(o.paidBy)}</small>` : ''}${proofCell}</td>
             <td><b>${money(o.total)}</b></td>
-            <td><span class="status-pill st-${esc(o.status)}">${STATUS_AR[o.status]}</span>
-              ${o.returnRequest && o.returnRequest.status === 'pending' ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ إرجاع مطلوب</span>' : o.fullyReturned ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ مرتجع كامل</span>' : Number(o.returnedAmount) > 0 || (o.returns || []).some((r) => r.status === 'approved') ? '<br><span class="status-pill" style="margin-top: 4px; display: inline-block;">↩️ مرتجع جزئي</span>' : ''}</td>
+            <td><span class="status-pill st-${esc(stKey)}">${esc(stTxt)}</span>${retCell}</td>
+            <td>${isAcc ? '🧩 اكسسوار' : '🛒 متجر'}</td>
           </tr>`;
+        };
         box.innerHTML = `
         ${orderKpis(ordersCache)}
+        ${ordersMeta.unmatched ? `<div class="note" style="margin-bottom:10px;">⚠️ مش متطابق: ${ordersMeta.unmatched} طلب اكسسوار شكله مش متوافق فمعروضش في الجدول${(ordersMeta.unmatchedRefs || []).length ? ` — ${ordersMeta.unmatchedRefs.map(esc).join(' · ')}` : ''}</div>` : ''}
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
           <div class="bar-f">
             <input id="orders-search" type="search" placeholder="🔍 رقم الطلب أو اسم العميل أو الموبايل" aria-label="بحث في الطلبات">
             <select id="orders-when" aria-label="الفترة"><option value="">كل التواريخ</option><option value="1">النهارده</option><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يوم</option><option value="90">آخر 90 يوم</option></select>
+            <select id="orders-src" aria-label="المصدر"><option value="">كل المصادر</option><option value="shop">🛒 متجر</option><option value="acc">🧩 اكسسوار</option></select>
             <select id="orders-status" style="width:auto;">
               <option value="">كل الحالات (${ordersCache.length})</option>
               ${Object.entries(STATUS_AR).map(([k, v]) => { const n = ordersCache.filter((o) => o.status === k).length; return n ? `<option value="${k}">${v} (${n})</option>` : ''; }).join('')}
@@ -1051,7 +1073,7 @@
           </div>
         </div>
         <div class="table-wrap"><table class="table ord-table">
-          <thead><tr><th>رقم الطلب</th><th>التاريخ</th><th>العميل</th><th>القطع</th><th>الدفع</th><th>الإجمالي</th><th>الحالة</th></tr></thead>
+          <thead><tr><th>رقم الطلب</th><th>التاريخ</th><th>العميل</th><th>القطع</th><th>الدفع</th><th>الإجمالي</th><th>الحالة</th><th>المصدر</th></tr></thead>
           <tbody id="orders-tbody"></tbody>
         </table></div><button type="button" class="btn btn-outline more" id="orders-more" hidden></button>`;
         mountOrderChips();
@@ -1062,12 +1084,14 @@
           const term = document.getElementById('orders-search').value.trim().toLowerCase();
           const when = Number(document.getElementById('orders-when').value), from = new Date(); from.setHours(0, 0, 0, 0); if (when) from.setDate(from.getDate() - when + 1);
           const st = document.getElementById('orders-status').value;
+          const src = document.getElementById('orders-src').value;
           const filtered = ordersCache.filter((o) =>
             [o.number, o.customer.name, o.customer.phone, ...o.items.map((i) => i.name)].join(' ').toLowerCase().includes(term)
             && (!when || Date.parse(o.createdAt) >= +from)
+            && (!src || (src === 'acc' ? o.kind === 'acc' : o.kind !== 'acc'))
             && (!st || (st === '__return' ? !!o.returnRequest : st === '__unpaid' ? ['instapay', 'wallet', 'deposit'].includes(o.payment) && !o.paid && !(o.payment === 'deposit' && o.depositPaidAt) && o.status !== 'cancelled' : st === '__proof' ? o.proofAt && !o.paid && o.status !== 'cancelled' : o.status === st)));
           ordFiltered = filtered;
-          document.getElementById('orders-tbody').innerHTML = filtered.slice(0, ordShown).map(rowHtml).join('') || '<tr><td colspan="7" class="none">مفيش طلبات بالفلتر ده</td></tr>';
+          document.getElementById('orders-tbody').innerHTML = filtered.slice(0, ordShown).map(rowHtml).join('') || '<tr><td colspan="8" class="none">مفيش طلبات بالفلتر ده</td></tr>';
           const more = document.getElementById('orders-more'); more.hidden = filtered.length <= ordShown; more.textContent = `اعرض كمان (باقي ${filtered.length - ordShown})`;
           bindOrderRows(box);
         };
@@ -1077,6 +1101,7 @@
         });
         document.getElementById('orders-search').addEventListener('input', applyOrderFilter);
         document.getElementById('orders-when').addEventListener('change', applyOrderFilter);
+        document.getElementById('orders-src').addEventListener('change', applyOrderFilter);
         document.getElementById('orders-more').addEventListener('click', () => { ordShown += 100; applyOrderFilter(); });
         box.querySelectorAll('[data-ok]').forEach((b) => b.addEventListener('click', () => { const x = document.getElementById('orders-status'); if ([...x.options].some((y) => y.value === b.dataset.ok)) { x.value = b.dataset.ok; x.dispatchEvent(new Event('change')); } }));
         applyOrderFilter();
@@ -3945,7 +3970,7 @@ ${items}
         <p class="muted" style="font-size:12px;">🌙 كل يوم الساعة 11 بالليل بيوصلك إشعار بملخص اليوم (المبيعات · المكسب · الطلبات · أي حاجة محتاجة تدخّل) — لو مفعّل إشعارات الأدمن.</p>`;
 
       box.querySelectorAll('[data-cc]').forEach((b) => b.addEventListener('click', () => { const [f, t] = b.dataset.cc.split('|'); cmdRange = { from: f, to: t }; loadCommand(); }));
-      box.querySelectorAll('[data-cc-ord]').forEach((a) => a.addEventListener('click', async (e) => { e.preventDefault(); try { if (!ordersCache.length) ordersCache = await api('/orders', { headers: authHeaders() }); } catch {} openOrder(a.dataset.ccOrd); }));
+      box.querySelectorAll('[data-cc-ord]').forEach((a) => a.addEventListener('click', async (e) => { e.preventDefault(); try { if (!ordersCache.length) ordersCache = await fetchOrdersAll(); } catch {} openOrder(a.dataset.ccOrd); }));
       document.getElementById('cc-go').addEventListener('click', () => { const f = document.getElementById('cc-from').value, t = document.getElementById('cc-to').value; if (f && t) { cmdRange = f <= t ? { from: f, to: t } : { from: t, to: f }; loadCommand(); } });
       document.getElementById('cc-goal-save').addEventListener('click', async () => {
         try { await api('/settings', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ monthGoal: Number(document.getElementById('cc-goal').value) || 0 }) }); toast('🎯 اتحفظ الهدف'); loadCommand(); }
