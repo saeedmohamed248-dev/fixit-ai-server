@@ -307,7 +307,8 @@ function editDist1(a, b) {
 
 // 🚗 أكواد الشاسيه اللي القطعة بتركب عليها (E90/F30/R56/X5...) مستخرجة من
 //    حقل الموديلات + اسم القطعة — موحدة بحروف كبيرة ومن غير تكرار أو "—".
-const CHASSIS_RE = /(?:^|[^a-z0-9])([efgru]\d{2}|x[1-7]|g\d{2})(?![a-z0-9])/gi;
+// حرف زيادة بعد الكود مقبول (R56S / F30S) — رقم زيادة لأ (F301234 مش شاسيه)
+const CHASSIS_RE = /(?:^|[^a-z0-9])([efgru]\d{2}|x[1-7]|g\d{2})(?!\d)/gi;
 export function carCodes(p) {
   // p.chassis = وسم يدوي من الأدمن: بيدخل قبل الاسم عشان يغلب أي تخمين
   const hay = ' ' + [...(Array.isArray(p && p.chassis) ? p.chassis : []), ...(Array.isArray(p && p.models) ? p.models : []), p && p.name, p && p.nameEn].join(' ') + ' ';
