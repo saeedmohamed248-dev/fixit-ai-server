@@ -177,7 +177,9 @@ export async function branchesReport(d = 30) {
   for (const o of orders) {
     const acc = o.kind === 'acc';
     const pickup = o.fulfillment === 'pickup';
-    const branch = o.branch || (acc ? (pickup ? 'فرع مدينة نصر (استلام)' : 'شحن للمحافظات') : (pickup ? 'فرع مدينة نصر (استلام)' : 'المتجر أونلاين — شحن'));
+    const branch = o.branch
+      ? (pickup ? 'استلام من الفرع — ' + o.branch : 'شحن — ' + o.branch)
+      : (pickup ? 'استلام من الفرع' : (o.fulfillment === 'shipping' ? 'شحن' : 'أونلاين — شحن'));
     const e = by[branch] || (by[branch] = { branch, orders: 0, sales: 0, pickup: 0, shipping: 0, acc: 0, shop: 0 });
     e.orders++; e.sales += num(o.total);
     if (pickup) e.pickup++; else e.shipping++;
@@ -190,7 +192,7 @@ export async function branchesReport(d = 30) {
   return {
     days: Number(d) || 0, rows,
     totals: { orders: rows.reduce((s, r) => s + r.orders, 0), sales: rows.reduce((s, r) => s + r.sales, 0), pickup: rows.reduce((s, r) => s + r.pickup, 0), shipping: rows.reduce((s, r) => s + r.shipping, 0) },
-    note: 'طلبات المتجر مش مسجّل عليها فرع — بتتحسب «أونلاين». طلبات الاكسسوار بتتفرّق بين استلام من الفرع وشحن.',
+    note: 'الطلبات القديمة اللي مش مسجّل عليها تسليم بتتحسب «أونلاين — شحن». من دلوقتي كل طلب جديد بيتوسم استلام من الفرع أو شحن.',
   };
 }
 

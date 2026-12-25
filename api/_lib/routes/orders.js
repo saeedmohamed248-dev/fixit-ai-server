@@ -310,8 +310,9 @@ export default async function handler(req, res) {
       const { customer, items } = body;
 
       if (!rateLimit(req, res, 'orders', 10)) return;
-      if (!customer?.name || !customer?.phone || !customer?.address) {
-        return res.status(400).json({ error: 'الاسم ورقم الموبايل والعنوان مطلوبين' });
+      const pickup = body.fulfillment === 'pickup';   // 🏬 استلام من الفرع (مش شحن)
+      if (!customer?.name || !customer?.phone || (!pickup && !customer?.address)) {
+        return res.status(400).json({ error: pickup ? 'الاسم ورقم الموبايل مطلوبين' : 'الاسم ورقم الموبايل والعنوان مطلوبين' });
       }
       if (!validPhone(customer.phone)) {
         return res.status(400).json({ error: 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01' });
@@ -603,8 +604,17 @@ export default async function handler(req, res) {
           if (d > 0) { order.instapayDiscount = d; order.total -= d; }
         }
       }
+      // 🏬 استلام من الفرع: مفيش شحن ومفيش عنوان، والطلب بيتوسم باسم الفرع
+      if (pickup) {
+        order.fulfillment = 'pickup';
+        order.branch = String(st.pickupBranch || 'مدينة نصر').trim() || 'مدينة نصر';
+        order.shipping = 0;
+        order.customer.city = order.customer.city || '';
+        order.customer.address = order.customer.address || ('استلام من فرع ' + order.branch);
+      }
       // 🚚 الشحن الثابت حسب المحافظة — بيتحسب هنا (مش من المتصفح) وبيتضاف على الإجمالي
-      {
+      if (!pickup) {
+        order.fulfillment = 'shipping';
         const fee = shippingFee(customer.city, order.total, st);
         // 🚚 شحن مجاني وقت المهرجان (لو متفعّل من لوحة التحكم)
         if (flashOn && fcfg.boost.freeShip) order.shipping = 0, order.freeShipFlash = true;

@@ -16,7 +16,7 @@ let lastTick = 0;
 const KEYS = [
   'storeName', 'accent', 'whatsapp', 'phoneDisplay',
   'instapay', 'instapayLink', 'instapayPct', 'cardFeePct', 'returnDays', 'monthGoal', 'wallet', 'depositPct', 'depositMin', 'freeShippingOver', 'topbarAr', 'topbarEn', 'metaPixel', 'gaId', 'heroProducts', 'heroRotate',
-  'freeShipOff', 'freeShipOffUntil', 'depositOff', 'depositOffUntil',
+  'freeShipOff', 'freeShipOffUntil', 'depositOff', 'depositOffUntil', 'pickupBranch', 'pickupOn',
 ];
 
 export default async function handler(req, res) {
@@ -109,6 +109,9 @@ export default async function handler(req, res) {
           groupUrl: /^https:\/\/groups\.google\.com\/[^\s"'<>]{1,180}$/.test(g) ? g : '',
         };
       }
+      // 🏬 فرع الاستلام: اسمه بيتغيّر من الإعدادات (مدينة نصر افتراضي) والتشغيل/الإيقاف
+      if ('pickupBranch' in body) current.pickupBranch = String(body.pickupBranch || '').trim().slice(0, 40) || 'مدينة نصر';
+      if ('pickupOn' in body) current.pickupOn = body.pickupOn === true || body.pickupOn === 'true';
       for (const k of ['freeShipOff', 'depositOff']) if (k in body) current[k] = body[k] === true || body[k] === 'true';
       for (const k of ['freeShipOffUntil', 'depositOffUntil']) if (k in body) current[k] = /^\d{4}-\d{2}-\d{2}$/.test(body[k] || '') ? body[k] : '';
       await saveSettings(current);

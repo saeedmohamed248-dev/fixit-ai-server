@@ -82,6 +82,15 @@
     let cartNotice = ''; // تنبيه لو شلنا قطع مبقتش متاحة
 
     // ✍️ نحفظ اللي العميل كتبه في الفورم قبل أي إعادة رسم (تغيير كمية/كوبون/نقاط كان بيمسح الاسم والعنوان)
+    // 🏬 استلام من الفرع ولا شحن — الفرع واسمه من إعدادات المتجر
+    const pickupOn = () => SITE.pickupOn !== false && SITE.pickupOn !== 'false';
+    const pickupBranch = () => (SITE.pickupBranch || 'مدينة نصر');
+    const pickSel = () => (formDraft && formDraft['ful'] === 'pickup') ? 'pickup' : 'shipping';
+    function applyPick() {
+      const pick = pickSel() === 'pickup';
+      const rc = document.getElementById('row-city'), ra = document.getElementById('row-address');
+      if (rc) rc.hidden = pick; if (ra) ra.hidden = pick;
+    }
     const FORM_IDS = ['c-name', 'c-phone', 'c-city', 'c-email', 'c-address', 'c-notes', 'w-name', 'w-phone', 'w-country', 'w-city', 'w-notes'];
     let formDraft = {};
     try { formDraft = JSON.parse(localStorage.getItem('checkout_draft') || '{}'); } catch {}
@@ -549,8 +558,9 @@
       const freeShip = (SITE.freeShippingOver && total >= SITE.freeShippingOver) || (flashLiveNow() && boostOn('freeShip'));
       // 🚚 شحن ثابت حسب المحافظة (نفس حسبة السيرفر)
       const govSel = formDraft['c-city'] || '';
+      const isPick = pickupOn() && pickSel() === 'pickup';   // 🏬 استلام من الفرع = مفيش شحن
       const govFee = (SITE.shippingRates || {})[govSel];
-      const shipFee = freeShip ? 0 : (govFee === undefined ? null : govFee);
+      const shipFee = isPick ? 0 : (freeShip ? 0 : (govFee === undefined ? null : govFee));
       const grand = total + (shipFee || 0);
       const depOk = !SITE.depositOff && grand >= (SITE.depositOptionalOver ?? 0);
       // 💳 قطع العرض: دفع مقدّم بس (انستاباي/فيزا/عربون)
@@ -611,7 +621,7 @@
           ${creditDiscount ? `<div class="row" style="color: var(--green);"><span>${t('credit_row')} 💳</span><b>- ${money(creditDiscount)}</b></div>` : ''}
           ${cashbackDiscount ? `<div class="row" style="color: var(--green);"><span>${LANG === 'en' ? 'Cashback' : 'كاش باك'} 💰</span><b>- ${money(cashbackDiscount)}</b></div>` : ''}
           <div class="row" style="color: var(--muted); font-size: 13px;">
-            <span>${t('shipping')}${govSel && shipFee !== null ? ` (${esc(govSel)})` : ''}</span><span>${freeShip ? t('ship_free') : (shipFee === null ? (Object.keys(SITE.shippingRates || {}).length ? t('ship_choose_gov') : t('ship_later')) : money(shipFee))}</span>
+            <span>${t('shipping')}${isPick ? ` (${esc(pickupBranch())})` : (govSel && shipFee !== null ? ` (${esc(govSel)})` : '')}</span><span>${isPick ? (LANG === 'en' ? 'Pick up from the branch' : 'استلام من الفرع — بدون شحن') : (freeShip ? t('ship_free') : (shipFee === null ? (Object.keys(SITE.shippingRates || {}).length ? t('ship_choose_gov') : t('ship_later')) : money(shipFee)))}</span>
           </div>
           ${SITE.freeShippingOver && !freeShip ? `
           <div class="ship-progress">
@@ -675,9 +685,13 @@
           ${!user ? `<div class="note" style="margin: 0;">${t('have_account')}</div>` : ''}
           <div><label>${t('full_name')}</label><input id="c-name" value="${user ? esc(user.name) : ''}"></div>
           <div><label>${t('phone')}</label><input id="c-phone" type="tel" dir="ltr" style="text-align: start;" placeholder="01xxxxxxxxx" value="${user ? esc(user.phone) : ''}"><small class="muted" style="display:block;font-size:12px;margin-top:3px;">${LANG === 'en' ? 'We save your number with your cart so we can help you finish your order.' : 'بنحفظ رقمك مع السلة عشان نقدر نساعدك تكمّل طلبك.'}</small></div>
-          <div><label>${t('city')}</label><select id="c-city"><option value="">${t('gov_choose')}</option>${(SITE.governorates || Object.keys(SITE.shippingRates || {})).map((g) => { const f = (SITE.shippingRates || {})[g]; return `<option value="${esc(g)}">${esc(g)}${f !== undefined ? ' — ' + money(f) : ''}</option>`; }).join('')}</select></div>
+          ${pickupOn() ? `<div class="pick-row" id="pick-row">
+            <label class="pick-opt"><input type="radio" name="ful" value="shipping" ${pickSel() === 'pickup' ? '' : 'checked'}> <span>🚚 ${LANG === 'en' ? 'Delivery to my address' : 'شحن لعنواني'}</span></label>
+            <label class="pick-opt"><input type="radio" name="ful" value="pickup" ${pickSel() === 'pickup' ? 'checked' : ''}> <span>🏬 ${LANG === 'en' ? 'Pick up from the branch' : 'استلام من الفرع'} — ${esc(pickupBranch())}</span></label>
+          </div>` : ''}
+          <div id="row-city"><label>${t('city')}</label><select id="c-city"><option value="">${t('gov_choose')}</option>${(SITE.governorates || Object.keys(SITE.shippingRates || {})).map((g) => { const f = (SITE.shippingRates || {})[g]; return `<option value="${esc(g)}">${esc(g)}${f !== undefined ? ' — ' + money(f) : ''}</option>`; }).join('')}</select></div>
           <div><label>${t('email_label')}</label><input id="c-email" type="email" dir="ltr" style="text-align: start;" value="${user && user.email ? esc(user.email) : ''}" placeholder="عشان يوصلك تأكيد الطلب"></div>
-          <div><label>${t('address')}</label><textarea id="c-address" rows="2"></textarea></div>
+          <div id="row-address"><label>${t('address')}</label><textarea id="c-address" rows="2"></textarea></div>
           <div><label>${t('notes')}</label><textarea id="c-notes" rows="2"></textarea></div>
 
           ${isWholesale() ? '' : `<div class="care-opt" id="care-opt">
@@ -734,6 +748,8 @@
       restoreDraft();
       saveAbandoned();
       document.getElementById('c-city')?.addEventListener('change', () => { saveDraft(); render(); });
+      document.querySelectorAll('input[name="ful"]').forEach((r) => r.addEventListener('change', () => { formDraft['ful'] = r.value; saveDraft(); render(); }));
+      applyPick();
       // 📱 التحقق من رقم الموبايل وهو بيكتب (وتحويل الأرقام العربي ٠١٢ لإنجليزي)
       careSetup();
       const phoneEl = document.getElementById('c-phone');
@@ -848,7 +864,9 @@
           return;
         }
         // ✳️ نعلّم الخانات الناقصة بالأحمر ونوديه لأول واحدة، بدل رسالة عامة تحت الزرار
-        const need = [['c-name', LANG === 'en' ? 'name' : 'الاسم'], ['c-phone', LANG === 'en' ? 'mobile' : 'رقم الموبايل'], ['c-city', LANG === 'en' ? 'governorate' : 'المحافظة'], ['c-address', LANG === 'en' ? 'address' : 'العنوان']]
+        const pickNow = pickSel() === 'pickup';
+        const need = [['c-name', LANG === 'en' ? 'name' : 'الاسم'], ['c-phone', LANG === 'en' ? 'mobile' : 'رقم الموبايل']]
+          .concat(pickNow ? [] : [['c-city', LANG === 'en' ? 'governorate' : 'المحافظة'], ['c-address', LANG === 'en' ? 'address' : 'العنوان']])
           .filter(([id]) => !document.getElementById(id).value.trim());
         document.querySelectorAll('.field-miss').forEach((el) => el.classList.remove('field-miss'));
         if (need.length) {
@@ -869,6 +887,7 @@
             headers: userHeaders(),
             body: JSON.stringify({
               customer,
+              fulfillment: pickSel() === 'pickup' ? 'pickup' : 'shipping',
               notes: document.getElementById('c-notes').value.trim(),
               payment: document.querySelector('input[name="pay"]:checked').value,
               coupon: appliedCoupon ? appliedCoupon.code : '',
