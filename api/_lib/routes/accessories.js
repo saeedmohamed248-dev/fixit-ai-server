@@ -30,6 +30,7 @@ import { ACC_ADDED } from '../acc-added.js';
 import { ACC_REMOVED } from '../acc-removed.js';
 import { applyAccPrices } from '../price-fill.js';
 import { ACC_PRICE_OVERRIDE } from '../acc-price-override.js';
+import { ACC_VARIANTS } from '../acc-variants.js';
 
 const KEY_PRODUCTS = 'acc_products';
 const KEY_ORDERS = 'acc_orders';
@@ -311,6 +312,9 @@ export function publicProduct(p) {
   // 🧾 نَسب التصميم: الاسم والترخيص ولينك المصدر (شرط تراخيص CC BY / CC BY-SA)
   const cr = ACC_CREDIT[out.id];
   if (cr && cr.designer) out.credit = { designer: cr.designer, license: cr.license || '', source: cr.source || '' };
+  // 🔀 نسخ القطعة (لو ليها نسخ، العميل لازم يختار واحدة قبل الطلب)
+  const vr = ACC_VARIANTS[out.id];
+  if (Array.isArray(vr) && vr.length) out.variants = vr.map((v) => ({ id: v.id, ar: v.ar, en: v.en }));
   // 📝 الوصف الطويل + مكان التركيب بالتفصيل + الجاليري (لو موجودين للقطعة)
   const lst = LISTINGS[out.id];
   if (lst && typeof lst === 'object') {
@@ -542,7 +546,17 @@ export default async function handler(req, res) {
         if (!p || p.active === false) return res.status(400).json({ error: 'قطعة من اللي في الطلب مش متاحة دلوقتي — حدّث الصفحة وجرّب تاني' });
         if (!(Number(p.price) > 0)) return res.status(400).json({ error: 'سعر «' + p.name + '» لسه ما اتحددش — كلّمنا على واتساب ونحدده ونكمّل الطلب' });
         const qty = Math.min(20, Math.max(1, Math.floor(num(raw.qty) || 1)));
-        items.push({ id: p.id, name: p.name, price: Math.max(0, Math.round(num(p.price))), qty, madeToOrder: p.madeToOrder !== false });
+        const item = { id: p.id, name: p.name, price: Math.max(0, Math.round(num(p.price))), qty, madeToOrder: p.madeToOrder !== false };
+        const vlist = ACC_VARIANTS[p.id];
+        if (Array.isArray(vlist) && vlist.length) {
+          const want = String(raw.variant || '').trim();
+          const v = vlist.find((x) => x.id === want);
+          if (!v) return res.status(400).json({ error: 'اختار النسخة اللي على مقاس عربيتك قبل ما تطلب — «' + p.name + '» ليها أكتر من نسخة' });
+          item.variant = v.id;
+          item.variantAr = v.ar;
+          item.variantEn = v.en;
+        }
+        items.push(item);
       }
       if (!items.length) return res.status(400).json({ error: 'الطلب فاضي — اختار قطعة الأول' });
 

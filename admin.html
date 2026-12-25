@@ -1624,7 +1624,7 @@
     const waPhone = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('01') && d.length === 11) d = '2' + d; return d; };
     function orderForStaff(o, i) {
       const c = o.customer || {};
-      const items = (o.items || []).map((it) => `   • ${it.name}${it.positions ? ' — ' + posMapText(it.positions) : ''}${it.sku ? ' [SKU ' + it.sku + ']' : ''}${it.partNumber ? ' (' + it.partNumber + ')' : ''} × ${it.qty}`).join('\n');
+      const items = (o.items || []).map((it) => `   • ${it.name}${it.positions ? ' — ' + posMapText(it.positions) : ''}${it.sku ? ' [SKU ' + it.sku + ']' : ''}${it.partNumber ? ' (' + it.partNumber + ')' : ''}${it.variantAr ? ' — نسخة: ' + it.variantAr : ''} × ${it.qty}`).join('\n');
       return `${i != null ? (i + 1) + ') ' : ''}🧾 طلب ${o.number} — ${STATUS_AR[o.status] || ''}
 👤 ${c.name || ''} — 📱 ${c.phone || ''}
 📍 ${[c.city, c.address].filter(Boolean).join(' — ')}
@@ -1711,7 +1711,7 @@ ${items}
       <div class="table-wrap" style="margin-bottom: 14px;"><table class="table" style="min-width: auto;">
         <tr><th>القطعة</th><th>SKU</th><th>سعر</th><th>كمية</th><th>إجمالي</th></tr>
         ${o.items.map((i) => `<tr>
-          <td>${i.id ? `<a href="/p/${encodeURIComponent(i.id)}" target="_blank" rel="noopener" style="color:var(--accent-dark);font-weight:700;">${esc(i.name)} ↗</a>` : esc(i.name)}${i.positions ? `<br><b style="color:var(--accent-dark);">↔️ ${esc(posMapText(i.positions))}</b>` : ''}${i.partNumber ? `<br><small>🔢 <span dir="ltr">${esc(i.partNumber)}</span></small>` : ''}</td><td dir="ltr">${esc(i.sku)}</td>
+          <td>${i.id ? `<a href="/p/${encodeURIComponent(i.id)}" target="_blank" rel="noopener" style="color:var(--accent-dark);font-weight:700;">${esc(i.name)} ↗</a>` : esc(i.name)}${i.variantAr ? `<br><small class="muted">النسخة: ${esc(i.variantAr)}</small>` : ''}${i.positions ? `<br><b style="color:var(--accent-dark);">↔️ ${esc(posMapText(i.positions))}</b>` : ''}${i.partNumber ? `<br><small>🔢 <span dir="ltr">${esc(i.partNumber)}</span></small>` : ''}</td><td dir="ltr">${esc(i.sku)}</td>
           <td>${money(i.price)}</td><td>${i.qty}</td><td><b>${money(i.price * i.qty)}</b></td>
         </tr>`).join('')}
       </table></div>

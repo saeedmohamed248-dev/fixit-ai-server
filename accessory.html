@@ -203,6 +203,13 @@
               <div><label for="f-name">${L('الاسم', 'Name')}</label><input id="f-name" name="name" required placeholder="${L('اسمك بالكامل', 'Your full name')}"></div>
               <div><label for="f-phone">${L('الموبايل', 'Mobile')}</label><input id="f-phone" name="phone" inputmode="tel" required placeholder="01xxxxxxxxx" dir="ltr"></div>
             </div>
+            ${(Array.isArray(P.variants) && P.variants.length) ? `<div>
+              <label for="f-variant">${L('النسخة', 'Version')}</label>
+              <select id="f-variant" required>
+                <option value="">${L('اختار النسخة اللي على مقاس عربيتك', 'Choose the version that fits your car')}</option>
+                ${P.variants.map((v) => `<option value="${esc(v.id)}">${esc(L(v.ar, v.en))}</option>`).join('')}
+              </select>
+            </div>` : ''}
             <div>
               <label>${L('الكمية', 'Quantity')}</label>
               <div class="acc-qty"><button type="button" data-q="-1">−</button><input id="f-qty" value="1" inputmode="numeric" aria-label="qty"><button type="button" data-q="1">+</button></div>
@@ -323,13 +330,15 @@
       if (name.length < 3) return (err.textContent = L('اكتب اسمك بالكامل', 'Please write your full name'));
       if (!/^01\d{9}$/.test(phone.replace(/[\s-]/g, ''))) return (err.textContent = L('رقم الموبايل لازم ١١ رقم ويبدأ بـ ٠١', 'The mobile number must be 11 digits and start with 01'));
       if (ful === 'shipping' && address.length < 10) return (err.textContent = L('اكتب العنوان بالتفصيل', 'Please write the full address'));
+      const variant = $('f-variant') ? $('f-variant').value : '';
+      if (Array.isArray(P.variants) && P.variants.length && !variant) return (err.textContent = L('اختار النسخة اللي على مقاس عربيتك قبل ما تطلب', 'Pick the version that fits your car before ordering'));
       draftSet({ name, phone });
       busy = true;
       const btn = $('f-submit'); btn.disabled = true; btn.textContent = L('بنسجّل الطلب...', 'Saving...');
       try {
         order = await api('/accessories?action=order', {
           method: 'POST',
-          body: JSON.stringify({ items: [{ id: P.id, qty }], name, phone, fulfillment: ful, governorate, address, notes: $('f-notes').value.trim() })
+          body: JSON.stringify({ items: [{ id: P.id, qty, variant }], name, phone, fulfillment: ful, governorate, address, notes: $('f-notes').value.trim() })
         });
         try { sessionStorage.setItem('acc_last', JSON.stringify({ number: order.number, phone: order.customer.phone })); } catch {}
         document.getElementById('order-form').style.display = 'none';
