@@ -18,6 +18,7 @@
 // PUT    /api/accessories?action=order         → تأكيد الدفع / تغيير الحالة (إدارة)
 import { getKV, setKV, logActivity } from '../db.js';
 import { ACC_OFFLINE } from '../acc-offline.js';
+import { ACC_PHOTO_HIDDEN } from '../acc-photo-hide.js';
 import { pushAdmins } from '../push.js';
 import { cors, requireAdmin, rateLimit, validPhone, adminIdentity } from '../util.js';
 import { ACC_SEED, ACC_NAME_FIX } from '../acc-seed.js';
@@ -214,7 +215,11 @@ const publicSettings = (s) => ({
 
 // 🚫 القطع المخفية: قائمة بيانات (acc-offline.js) + علم offline لو اتظبط من لوحة التحكم
 const OFFLINE = (ACC_OFFLINE && ACC_OFFLINE.products) || {};
+// 🙈 مخفية بسبب جودة الصورة (acc-photo-hide.js) — قرار صاحب الموقع، مش من اللوحة
+const PHOTO_HIDDEN = (ACC_PHOTO_HIDDEN && ACC_PHOTO_HIDDEN.products) || {};
 const offlineInfo = (p) => {
+  const ph = PHOTO_HIDDEN[p.id] || PHOTO_HIDDEN[p.slug];
+  if (ph) return { reason: (ph && ph.reason) || 'photo', hidden: true, photoHide: true };
   const entry = OFFLINE[p.id] || OFFLINE[p.slug];
   if (entry) {
     const hasPhoto = Boolean(entry.image || entry.carImage);
