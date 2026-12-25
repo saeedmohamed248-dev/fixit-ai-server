@@ -88,6 +88,10 @@ check('/en/p اسم إنجليزي', /<h1>Brake Pads BMW F30|<h1>Brake Pads - BM
   await send('PUT', { id: 'a2', nameEn: auto, price: 5 }); const s1 = (await db.getProducts()).find((p) => p.id === 'a2');
   check('الاسم التلقائي مابيتخزنش', s1.price === 5 && !s1.nameEn && !('nameEnAuto' in s1), JSON.stringify([s1.price, s1.nameEn]));
   await send('PUT', { id: 'a2', nameEn: 'Brembo pads' }); check('الاسم اليدوي بيتخزن', (await db.getProducts()).find((p) => p.id === 'a2').nameEn === 'Brembo pads'); }
+{ const st = (await import('../api/_lib/routes/settings.js')).default, t0 = process.env.ADMIN_TOKEN; process.env.ADMIN_TOKEN = 'tt'; await db.saveSettings({ ...(await db.getSettings()), monthGoal: 777 });
+  const rd = async (h) => { let o; const r = { status() { return r; }, json(x) { o = JSON.parse(JSON.stringify(x)); return r; }, setHeader() {}, end() {} }; await st({ method: 'GET', query: {}, headers: h, url: '/api/settings' }, r); return o; };
+  const pub = await rd({}), adm = await rd({ authorization: 'Bearer tt' }); if (t0 === undefined) delete process.env.ADMIN_TOKEN; else process.env.ADMIN_TOKEN = t0;
+  check('هدف الشهر وهامش المكسب للأدمن بس', !/monthGoal|minMargin/.test(JSON.stringify(pub)) && pub.loyalty !== undefined && adm.monthGoal === 777 && 'minMargin' in adm.flash, JSON.stringify([pub.monthGoal, adm.monthGoal])); }
 check('كود داخلي مش OEM', !/11417095944649/.test((await import('../api/_lib/clean-copy.js')).stripPlaceholderLines('🔢 رقم القطعة (OEM): 11417095944649 — ابعتلنا رقم الشاسيه.')) && /34116850568/.test((await import('../api/_lib/clean-copy.js')).stripPlaceholderLines('🔢 رقم القطعة (OEM): 34116850568 / NEW-4979D596 — ابعتلنا.')));
 tpl.close();
 console.log(bad ? `\n${bad} مشكلة · ${ok} تمام` : `✅ كل فحوصات الـ SEO نجحت (${ok})`);
