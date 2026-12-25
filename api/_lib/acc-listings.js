@@ -24,7 +24,7 @@ export const ACC_LISTINGS = {
     gallery: [],
   },
   '17mm-hex-bmw-wheelbolt-capcover-pl528654': {
-    descriptionAr: "أغطية بتتركب على مسامير الجنط 17 مم في BMW وبتخفي المسامير الصدئة. لو الطبعة متظبطة بتمسك بإحكام؛ معاها أداة سحب بتطلّع الغطا من غير ما تجرح الجنط.",
+    descriptionAr: "أغطية بتتركب على مسامير الجنط 17 مم في BMW وبتخفي المسامير الصدئة وبتمسك بإحكام. معاها أداة سحب بتطلّع الغطا من غير ما تجرح الجنط.",
     descriptionEn: "Caps that push onto the 17 mm hex wheel bolts on a BMW and hide rusted bolts. They sit snug, and a pull-off tool is included so you can take them off without marking the wheel.",
     fitAr: "الجنط - أغطية مسامير الجنط 17 مم ومسمار القفل",
     fitEn: "The wheel: the 17 mm hex wheel bolts and the lock bolt",
@@ -1837,8 +1837,8 @@ export const ACC_LISTINGS = {
     gallery: ["/assets/acc/bmw-f30-fender-liner-bulb-cover/car-01.jpg", "/assets/acc/bmw-f30-fender-liner-bulb-cover/car-02.jpg"],
   },
   'bmw-f30-headlight-washer-cover-front-combo-pl1660174': {
-    descriptionAr: "غطا نوزل غسيل الفانوس الأمامي في إكصدام BMW F30. الغطا الأصلي بيقع أو يتكسر، والغطا ده معمول من سكان للثلاث أشكال اللي بتطلع في نفس الإكصدام، فتقدر تختار اللي على مقاس عربيتك.",
-    descriptionEn: "The cover for the front headlight washer nozzle on a BMW F30 bumper. The original falls off or breaks; this was scanned from the three bumper variants that share this opening, so pick the one that matches your car.",
+    descriptionAr: "غطا نوزل غسيل الفانوس الأمامي في إكصدام BMW F30. الغطا الأصلي بيقع أو يتكسر، والغطا ده متوفر بتلات أشكال اللي بتطلع في نفس الإكصدام، فتقدر تختار اللي على مقاس عربيتك.",
+    descriptionEn: "The cover for the front headlight washer nozzle on a BMW F30 bumper. The original falls off or breaks; this cover comes in the three bumper variants that share this opening, so pick the one that matches your car.",
     fitAr: "الإكصدام الأمامي - غطا نوزل غسيل الفانوس",
     fitEn: "The front bumper: the cover for the headlight washer nozzle",
     gallery: [],
@@ -3181,7 +3181,7 @@ export const ACC_LISTINGS = {
     gallery: ["/assets/acc/e21-moonroof-slider-replacement/02.jpg", "/assets/acc/e21-moonroof-slider-replacement/car-01.jpg"],
   },
   'e21-recaro-seat-upper-outer-cover': {
-    descriptionAr: "غطا كرسي Recaro في BMW E21، القطعة البلاستيك اللي على جنب الكرسي من فوق. الأصلية بتتكسر مع الوقت، ودي بتركب مكانها، وبتبقى راكب ومظبوط على الجنبين لأنك بتعكس الملف للكرسي التاني.",
+    descriptionAr: "غطا كرسي Recaro في BMW E21، القطعة البلاستيك اللي على جنب الكرسي من فوق. الأصلية بتتكسر مع الوقت، ودي بتركب مكانها، وبتبقى راكب ومظبوط على الجنبين لأنها بتتركب معكوسة على الكرسي التاني.",
     descriptionEn: "The plastic cover on the upper outer side of a Recaro seat in a BMW E21. The original cracks with age; this replaces it in the same place, and mirroring the model gives the other side of the car.",
     fitAr: "الكرسي - الغطا البلاستيك العلوي الخارجي على جنب كرسي Recaro",
     fitEn: "The seat: the upper outer plastic cover on the side of a Recaro seat",
@@ -3272,7 +3272,7 @@ export const ACC_LISTINGS = {
     gallery: ["/assets/acc/e31-rhd-e60-m5-shifter-retrofit-cover/e31-rhd-e60-m5-shifter-retrofit-cover.jpg", "/assets/acc/e31-rhd-e60-m5-shifter-retrofit-cover/02.jpg"],
   },
   'e31-sun-visor-pivot-base-repair': {
-    descriptionAr: "قاعدة محور الشمسية في BMW E31. القاعدة الأصلية بتتكسر والشمسية تبقى معلقة أو مش ثابتة، والقطعة دي بتركب مكانها، ومحتاجة تخرم الخرم الأوسط ببوريه ٧.٥ مم بعد الطبع.",
+    descriptionAr: "قاعدة محور الشمسية في BMW E31. القاعدة الأصلية بتتكسر والشمسية تبقى معلقة أو مش ثابتة، والقطعة دي بتركب مكانها، والخرم الأوسط فيها ٧.٥ مم.",
     descriptionEn: "The sun visor pivot base for a BMW E31. The original breaks and leaves the visor hanging loose; this replaces it. The centre hole takes a 7.5 mm bit, drilled halfway from the visible side.",
     fitAr: "السقف - قاعدة محور الشمسية (يمين وشمال)",
     fitEn: "The headlining: the sun visor pivot base, left and right",
@@ -4609,7 +4609,7 @@ export const ACC_LISTINGS = {
     gallery: ["/assets/acc/momo-k2006-and-alpina-steering-hub-covers/02.jpg", "/assets/acc/momo-k2006-and-alpina-steering-hub-covers/momo-k2006-and-alpina-steering-hub-covers-4.jpg", "/assets/acc/momo-k2006-and-alpina-steering-hub-covers/momo-k2006-and-alpina-steering-hub-covers.jpg", "/assets/acc/momo-k2006-and-alpina-steering-hub-covers/03.jpg"],
   },
   'new-style-strut-mount-dust-cap': {
-    descriptionAr: "غطا تراب لقاعدة المساعد الأمامي في BMW E30 بالموديلات الأحدث، اللي خرمها أكبر من القديمة ومفيش معاها طبة. الغطا ده بيدخل في الخرم ويقفل الرولمان، ومقاسه حوالين ٣١.٣ مم فتقيس عندك قبل الطبع.",
+    descriptionAr: "غطا تراب لقاعدة المساعد الأمامي في BMW E30 بالموديلات الأحدث، اللي خرمها أكبر من القديمة ومفيش معاها طبة. الغطا ده بيدخل في الخرم ويقفل الرولمان، ومقاسه حوالين ٣١.٣ مم، فتقيس عندك الأول.",
     descriptionEn: "A dust cap for the newer style front strut mount on a BMW E30, where the hole is larger than on the old mounts and no cap comes with them. It presses into the hole and covers the bearing; the author's measured 31.3 mm, so check yours before fitting.",
     fitAr: "حوض الموتور - غطا التراب على قاعدة المساعد الأمامي الجديدة",
     fitEn: "The engine bay: the dust cap on the newer style front strut mount",
