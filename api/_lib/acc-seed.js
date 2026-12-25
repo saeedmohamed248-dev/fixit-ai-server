@@ -24705,6 +24705,31 @@ export const ACC_SEED = [
   "sort": 1400,
   "createdAt": "2026-12-25T03:33:12+02:00"
 },
+{
+  "id": "mini-whisker-clip",
+  "name": "كلبس الوش (الشارب) - MINI Cooper",
+  "nameEn": "Whisker clip (body trim clip)",
+  "carMake": "MINI",
+  "carModel": "Cooper",
+  "chassis": [],
+  "yearFrom": null,
+  "yearTo": null,
+  "oem": "",
+  "price": 0,
+  "description": "كلبس تثبيت صغير بيركب في جسم العربية مكان الكليبس الأصلي.",
+  "fitLocation": "جسم العربية",
+  "sizeMm": "",
+  "condition": "",
+  "material": "",
+  "imagePrinted": "",
+  "imageInPlace": "/assets/acc/mini-whisker-clip/car-01.jpg",
+  "sourceUrl": "https://www.thingiverse.com/thing:3092620",
+  "madeToOrder": false,
+  "active": true,
+  "demo": false,
+  "sort": 1401,
+  "createdAt": "2026-12-25T03:39:53+02:00"
+},
 ];
 
 // ✏️ تصحيح أسماء اتكرر فيها كلمة مرتين — للصفوف الموجودة في قاعدة البيانات كمان

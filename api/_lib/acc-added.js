@@ -924,4 +924,5 @@ export const ACC_ADDED = {
   "bmw-e46-rear-ashtray-cup-holder": "2026-12-25T03:33+02:00",
   "bmw-z4-zflip-phone-mount": "2026-12-25T03:33+02:00",
   "mini-r56-gauge-pod-mount": "2026-12-25T03:33+02:00",
+  "mini-whisker-clip": "2026-12-25T03:39+02:00",
 };
