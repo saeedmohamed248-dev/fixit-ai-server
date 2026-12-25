@@ -90,7 +90,7 @@
           ${pill(o)}
         </div>
         <div style="margin-top:14px;">
-          ${(o.items || []).map((i) => `<div style="display:flex;justify-content:space-between;font-size:14.5px;padding:6px 0;border-bottom:1px dashed var(--line);"><span>${esc(i.name)} × ${i.qty}</span><b>${money2(i.price * i.qty)}</b></div>`).join('')}
+          ${(o.items || []).map((i) => `<div style="display:flex;justify-content:space-between;font-size:14.5px;padding:6px 0;border-bottom:1px dashed var(--line);"><span>${esc(i.name)}${i.variantAr ? ` — <small class="muted">${esc(i.variantAr)}</small>` : ''} × ${i.qty}</span><b>${money2(i.price * i.qty)}</b></div>`).join('')}
           ${Number(o.shipping) > 0 ? `<div style="display:flex;justify-content:space-between;font-size:14px;padding:6px 0;"><span>الشحن</span><b>${money2(o.shipping)}</b></div>` : ''}
           <div class="acc-total"><span>الإجمالي</span><b>${money2(o.total)}</b></div>
         </div>
