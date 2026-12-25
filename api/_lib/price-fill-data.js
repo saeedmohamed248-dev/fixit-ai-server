@@ -914,5 +914,13 @@ export const ACC_PRICES = {
   "mini-boot-catch-pulley-fix": 300,
   "mini-shift-cable-boot-adapter": 250,
   "bmw-aux-plate": 400,
-  "bmw-seat-tablet-holder": 350
+  "bmw-seat-tablet-holder": 350,
+  "bmw-intake-boot-hose-m30": 350,
+  "bmw-e60-aux-socket-bush": 300,
+  "bmw-e87-rear-bumper-grille": 350,
+  "bmw-e39-tweeter-mounts": 400,
+  "mini-classic-pop-socket-holder": 350,
+  "bmw-e46-rear-ashtray-cup-holder": 350,
+  "bmw-z4-zflip-phone-mount": 350,
+  "mini-r56-gauge-pod-mount": 350
 }

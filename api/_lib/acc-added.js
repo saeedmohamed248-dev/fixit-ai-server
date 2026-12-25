@@ -916,4 +916,12 @@ export const ACC_ADDED = {
   "mini-shift-cable-boot-adapter": "2026-12-25T02:59+02:00",
   "bmw-aux-plate": "2026-12-25T03:12+02:00",
   "bmw-seat-tablet-holder": "2026-12-25T03:12+02:00",
+  "bmw-intake-boot-hose-m30": "2026-12-25T03:33+02:00",
+  "bmw-e60-aux-socket-bush": "2026-12-25T03:33+02:00",
+  "bmw-e87-rear-bumper-grille": "2026-12-25T03:33+02:00",
+  "bmw-e39-tweeter-mounts": "2026-12-25T03:33+02:00",
+  "mini-classic-pop-socket-holder": "2026-12-25T03:33+02:00",
+  "bmw-e46-rear-ashtray-cup-holder": "2026-12-25T03:33+02:00",
+  "bmw-z4-zflip-phone-mount": "2026-12-25T03:33+02:00",
+  "mini-r56-gauge-pod-mount": "2026-12-25T03:33+02:00",
 };
