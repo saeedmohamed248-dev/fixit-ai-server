@@ -922,5 +922,6 @@ export const ACC_PRICES = {
   "mini-classic-pop-socket-holder": 350,
   "bmw-e46-rear-ashtray-cup-holder": 350,
   "bmw-z4-zflip-phone-mount": 350,
-  "mini-r56-gauge-pod-mount": 350
+  "mini-r56-gauge-pod-mount": 350,
+  "mini-whisker-clip": 125
 }
