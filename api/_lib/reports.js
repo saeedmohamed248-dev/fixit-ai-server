@@ -70,7 +70,7 @@ export async function deadProductsReport(d = 30) {
   for (const { day, h } of rows) {
     for (const [k, v] of Object.entries(h)) {
       if (k.startsWith('pr:')) { const id = k.slice(3); acc(views, id, num(v)); lastView[id] = day; }
-      else if (k.startsWith('cart:') || k === 'ev:add_cart') { /* الإضافة للسلة مش مربوطة بمنتج في التتبع الحالي */ }
+      else if (k.startsWith('pc:')) { const id = k.slice(3); acc(carts, id, num(v)); }
     }
   }
   const sales = salesIndex(orders);
@@ -78,11 +78,11 @@ export async function deadProductsReport(d = 30) {
     const s = sales[p.id] || { qty: 0, value: 0, lastAt: '' };
     return {
       id: p.id, name: p.name || '', price: num(p.price), stock: num(p.stock),
-      views: views[p.id] || 0, sales: s.qty, value: Math.round(s.value), lastSale: s.lastAt, lastView: lastView[p.id] || '',
+      views: views[p.id] || 0, carts: carts[p.id] || 0, sales: s.qty, value: Math.round(s.value), lastSale: s.lastAt, lastView: lastView[p.id] || '',
     };
   });
-  const dead = list.filter((r) => !r.views && !r.sales);
-  const seenNotSold = list.filter((r) => r.views > 0 && !r.sales).sort((a, b) => b.views - a.views);
+  const dead = list.filter((r) => !r.views && !r.sales && !r.carts);
+  const seenNotSold = list.filter((r) => (r.views > 0 || r.carts > 0) && !r.sales).sort((a, b) => b.carts - a.carts || b.views - a.views);
   return {
     days: d, products: list.length,
     deadCount: dead.length, seenNotSoldCount: seenNotSold.length,

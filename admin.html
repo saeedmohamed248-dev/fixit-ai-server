@@ -1068,7 +1068,7 @@
           document.getElementById('gr-csv').onclick = () => growthCsv('searches-zero', cols, d.zero);
         } else if (r === 'dead') {
           const c1 = [['القطعة', (x) => x.name], ['السعر', (x) => money(x.price)], ['المخزون', (x) => x.stock]];
-          const c2 = [['القطعة', (x) => x.name], ['مشاهدات', (x) => x.views], ['السعر', (x) => money(x.price)], ['آخر مشاهدة', (x) => x.lastView]];
+          const c2 = [['القطعة', (x) => x.name], ['مشاهدات', (x) => x.views], ['إضافة للسلة', (x) => x.carts], ['السعر', (x) => money(x.price)], ['آخر مشاهدة', (x) => x.lastView]];
           body.innerHTML = `<div class="kp-grid">${kp('كل القطع', d.products)}${kp('ميتة تماماً', d.deadCount, 'صفر مشاهدة وصفر بيع')}${kp('بتتشاف ومبتتباعش', d.seenNotSoldCount, 'المشكلة الحقيقية')}${kp('باعت', d.soldCount)}</div>
             <h4>💀 ميتة تماماً (${d.deadCount})</h4>${growthTable(c1, d.dead)}
             <div style="margin:8px 0;"><button class="btn btn-sm btn-outline" id="gr-csv">⬇️ تصدير CSV</button></div>

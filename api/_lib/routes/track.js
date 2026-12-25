@@ -146,6 +146,11 @@ async function record(req, b) {
       const q = clean(b.q, 50).toLowerCase();
       if (q.length >= 2) { inc('q:' + q); if (Number(b.n) === 0) inc('q0:' + q); }
     }
+    // 🛒 إضافة للسلة بقت مربوطة بالقطعة — عشان نعرف أنهي قطعة بتتحط في السلة ومبتتباعش
+    if (b.pid) {
+      const pid = clean(b.pid, 40);
+      if (pid) { inc('pc:' + pid); if (b.pname) cmds.push(['HSET', 'an:pn', pid, clean(b.pname, 120)]); }
+    }
   } else if (b.t !== 'leave') {
     inc('views');
     inc('h:' + hour);
