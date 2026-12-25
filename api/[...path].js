@@ -41,12 +41,13 @@ import flash from './_lib/routes/flash.js';
 import whatsapp from './_lib/routes/whatsapp.js';
 import accessories from './_lib/routes/accessories.js';
 import accpage from './_lib/routes/accpage.js';
+import reports from './_lib/routes/reports.js';
 
 const ROUTES = {
   whatsapp,
   products, orders, sync, diagnose, auth, reviews, coupons,
   settings, activity, insights, requests, sitemap, questions, notify, pay, maintenance, containers, estimate, leadtime, track, describe, alerts, savings, feed, car, bmw: car, mini: car, item, p: item, en: item, category, parts: category, oem, guide, cashback, carts, mycar, staff, flash, push: pushRoute, care,
-  accessories, acc: accessories, accpage,
+  accessories, acc: accessories, accpage, reports,
 };
 
 export default async function handler(req, res) {

@@ -21,6 +21,7 @@ import { ensureAccMigration, loadAccOrders, saveAccOrders } from '../acc-store.j
 import { ACC_OFFLINE } from '../acc-offline.js';
 import { ACC_PHOTO_HIDDEN } from '../acc-photo-hide.js';
 import { pushAdmins } from '../push.js';
+import { notifyOrder } from '../whatsapp.js';
 import { cors, requireAdmin, rateLimit, validPhone, adminIdentity } from '../util.js';
 import { ACC_SEED, ACC_NAME_FIX } from '../acc-seed.js';
 import { ACC_LISTINGS } from '../acc-listings.js';
@@ -638,6 +639,7 @@ export default async function handler(req, res) {
           url: '/admin.html#acc'
         });
       } catch { /* الإشعار مش شرط */ }
+      try { await notifyOrder(order, 'acc_received'); } catch { /* لو واتساب مقفول أو القالب لسه ماوافقش */ }
       return res.status(201).json(order);
     }
 
@@ -718,6 +720,7 @@ export default async function handler(req, res) {
           order.timeline = (order.timeline || []).concat({ s: 'paid', at, by: who, amt: order.paidAmount }).slice(-30);
           await saveOrders(orders);
           await logActivity('order', `✅ تأكيد دفع اكسسوار ${order.number} — ${order.paidAmount} ج.م بواسطة ${who}`, who);
+          try { await notifyOrder(order, 'confirmed'); } catch {}
           return res.status(200).json(order);
         }
         if (b.unmarkPaid) {
@@ -738,6 +741,7 @@ export default async function handler(req, res) {
           order.timeline = (order.timeline || []).concat({ s: b.status, at, by: who }).slice(-30);
           await saveOrders(orders);
           await logActivity('order', `🧩 اكسسوار ${order.number}: ${STATUS_AR[b.status]} — ${who}`, who);
+          if (['shipped', 'delivered', 'cancelled'].includes(b.status)) { try { await notifyOrder(order, b.status); } catch {} }
           return res.status(200).json(order);
         }
         if (b.notes !== undefined) {

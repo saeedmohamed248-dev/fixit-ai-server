@@ -8,7 +8,7 @@ import { aiEnabled } from '../ai.js';
 import { cors, requireAdmin, rateLimit } from '../util.js';
 import {
   waConfig, waReady, chatReady, waSettings, saveWaSettings, waPhone, localPhone, graph, phoneId, wabaId, getThread, patchThread, listThreads, getMessages, withStatus,
-  sendText, sendTemplate, inWindow, TEMPLATES, templatePayload, templateStates, refreshTemplates, getLog, getStats, redis, SITE_URL, fill, fetchMedia, sendImage,
+  sendText, sendTemplate, inWindow, TEMPLATES, createTemplate, templatePayload, templateStates, refreshTemplates, getLog, getStats, redis, SITE_URL, fill, fetchMedia, sendImage,
 } from '../whatsapp.js';
 import { STAGES, ROLES, listCases, getCase, getAsks, teamLog, listContacts, saveContact, deleteContact, createCase, manage, approve, closeCase, orderFromCase, withCase, tick, background, latin, customerPrice, reportText } from '../wateam.js';
 import { account, addExpense, deleteExpense, getExpenses, getIncidents, getReviews, reviewDay, waitingList, checkHealth } from '../waoffice.js';
@@ -139,6 +139,10 @@ export default async function handler(req, res) {
     if (b.action === 'customer') { // 👥 تصنيف وملاحظة
       if (!phone) return res.status(400).json({ error: 'الرقم مش مظبوط' });
       return res.status(200).json(await saveCustomer(phone, b, who.name));
+    }
+    if (b.action === 'submitTemplate') { // 📤 تقديم قالب جديد لميتا (المالك بس)
+      const r = await createTemplate(String(b.ev || 'acc_received'));
+      return r.ok ? res.status(200).json(r) : res.status(400).json({ error: r.error || 'ماتقدّمش' });
     }
     if (b.action === 'template') { // إعادة إرسال إشعار لطلب بإيد الموظف
       const o = (await getOrders()).find((x) => x.number === String(b.order || ''));

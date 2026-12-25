@@ -62,7 +62,7 @@ const cairoDay = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { t
 const KEEP = 180 * 86400; // المحادثات بتتمسح لوحدها بعد 6 شهور من آخر رسالة
 const count = (field, n = 1) => [['HINCRBY', 'wa:d:' + cairoDay(), field, n], ['EXPIRE', 'wa:d:' + cairoDay(), 100 * 86400]];
 
-export const EVENTS = ['received', 'confirmed', 'shipped', 'delivered', 'cancelled', 'review'];
+export const EVENTS = ['received', 'acc_received', 'confirmed', 'shipped', 'delivered', 'cancelled', 'review'];
 // 🧠 فريق البوتات — كله مقفول لحد ما المالك يشغّله، وأي سعر محتاج موافقته افتراضياً
 const TEAM = {
   manager: false, staff: false, buyer: false, follow: false, accountant: false, ops: false, cs: false, restock: false, planner: false, ship: false, // مين شغّال (بوت العملاء = bot)
@@ -248,6 +248,9 @@ export const TEMPLATES = {
     body: 'أهلاً {{1}}، طلبك رقم {{2}} من FixIt اتسلّم 📦\nلو فيه أي مشكلة في القطعة رد علينا هنا وهنحلّها.', ex: ['أحمد', 'ORD-335193'] },
   cancelled: { name: 'fixit_order_cancelled', label: '❌ طلبك اتلغى', category: 'UTILITY',
     body: 'أهلاً {{1}}، طلبك رقم {{2}} من FixIt اتلغى.\nلو عندك أي استفسار رد علينا هنا.', ex: ['أحمد', 'ORD-335193'] },
+  acc_received: { name: 'fixit_acc_order_received', label: '🧩 استلمنا طلب اكسسوار', category: 'UTILITY',
+    body: 'أهلاً {{1}} 👋\nاستلمنا طلبك رقم {{2}} من FixIt — اكسسوار وكلبس.\nالقطعة: {{3}}\nالإجمالي: {{4}} جنيه\n{{5}}\nحوّل على انستاباي {{6}} وابعتلنا سكرين التحويل هنا، وأول ما نتأكد هنبدأ التجهيز.',
+    ex: ['أحمد', 'ACC-573116', 'طبة إكصدام أمامي — البري فيس ليفت × 1', '475', 'شحن للقاهرة خلال ٣ أيام', 'fixit@instapay'] },
   review: { name: 'fixit_order_review', label: '⭐ قيّم طلبك (بعد التسليم بـ 3 أيام)', category: 'UTILITY',
     body: 'أهلاً {{1}}، نتمنى طلبك رقم {{2}} من FixIt يكون ركب تمام 🚗\nقولنا رأيك في القطع اللي استلمتها — دقيقة واحدة بس.', ex: ['أحمد', 'ORD-335193'], url: ['قيّم طلبك', SITE_URL + '/api/whatsapp?review='] },
   // 🧠 رسايل الفريق (أول رسالة لتاجر أو موظف لازم تبقى قالب متوافق عليه)
@@ -278,6 +281,15 @@ export function templatePayload(ev) {
 }
 // حالة القوالب عند Meta: { fixit_order_received: { status, reason, category } }
 export const templateStates = () => getKV('wa_templates', {});
+// 📤 تقديم قالب جديد لميتا (مرة واحدة لكل قالب) — بياخد نص القالب من TEMPLATES
+export async function createTemplate(ev) {
+  const t = TEMPLATES[ev];
+  if (!t) return { ok: false, error: 'قالب غير معروف' };
+  const r = await graph(`${wabaId()}/message_templates`, { method: 'POST', body: templatePayload(ev) });
+  if (!r.ok) return r;
+  await refreshTemplates().catch(() => {});
+  return { ok: true, id: r.data && r.data.id, status: r.data && r.data.status, name: t.name };
+}
 export async function refreshTemplates() {
   const r = await graph(`${wabaId()}/message_templates?fields=name,status,category,language,rejected_reason&limit=200`);
   if (!r.ok) return r;
@@ -295,6 +307,13 @@ const reviewSig = (number) => {
 export function templateParams(ev, order) {
   const first = String((order.customer && order.customer.name) || '').trim().split(/\s+/)[0].slice(0, 30) || 'صديقنا';
   const p = [first, order.number];
+  if (ev === 'acc_received') {
+    const items = (order.items || []).map((i) => `${i.name}${i.variantAr ? ' — ' + i.variantAr : ''} × ${Number(i.qty) || 1}`).join(' + ').slice(0, 300) || 'قطعة اكسسوار';
+    const gov = (order.customer && order.customer.governorate) || '';
+    const del = order.fulfillment === 'shipping' ? `شحن${gov ? ' لـ' + gov : ''} خلال ٣ أيام` : 'استلام من فرع مدينة نصر خلال ٤٨ ساعة';
+    const handle = (order.payTo && (order.payTo.handle || order.payTo.phone)) || 'حساب انستاباي بتاعنا';
+    return [first, order.number, items, String(Math.round(Number(order.total) || 0)), del, handle];
+  }
   if (ev === 'received') p.push(String(Math.round(Number(order.total) || 0)));
   if (ev === 'shipped') p.push([order.tracking && order.tracking.courier, order.tracking && order.tracking.code].filter(Boolean).join(' ').replace(/\s+/g, ' ') || 'المندوب هيكلمك قبل التوصيل');
   return p;

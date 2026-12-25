@@ -127,7 +127,7 @@ async function waStats(body) {
 async function waTemplates(body) {
   const d = await waGet('view=overview');
   body.innerHTML = `<div class="sh-toolbar"><p class="muted" style="font-size:14px;margin:0;max-width:60ch">دي الرسايل اللي بتتبعت لوحدها. Meta لازم توافق على كل واحدة الأول، واللي لسه ماتوافقش عليها مش بتتبعت.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm btn-outline" id="wa-ref">🔄 حدّث الحالة</button><button class="btn btn-sm btn-green" id="wa-sub">📤 قدّم الرسايل لـ Meta</button></div></div>
-    ${d.templates.map((t) => { const [l, c] = WA_TPL[t.status] || [t.status, 'st-delivered']; return `<div class="panel"><div class="wa-sw" style="padding:0;border:0;justify-content:space-between">${t.team ? `<b>${t.label}</b>` : `<label style="display:flex;gap:10px"><input type="checkbox" data-ev="${t.ev}" ${d.settings.events[t.ev] ? 'checked' : ''}><b>${t.label}</b></label>`}<span class="status-pill ${c}">${esc(l)}</span></div><div class="wa-tpl">${esc(t.text)}${t.button ? `\n\n🔗 ${esc(t.button)}` : ''}</div>${t.reason ? `<small class="muted">سبب Meta: ${esc(t.reason)}</small>` : ''}${t.category === 'MARKETING' ? '<small class="muted">Meta حسبتها رسالة إعلانية، فسعرها أعلى من إشعارات الطلبات. </small>' : ''}</div>`; }).join('')}`;
+    ${d.templates.map((t) => { const [l, c] = WA_TPL[t.status] || [t.status, 'st-delivered']; return `<div class="panel"><div class="wa-sw" style="padding:0;border:0;justify-content:space-between">${t.team ? `<b>${t.label}</b>` : `<label style="display:flex;gap:10px"><input type="checkbox" data-ev="${t.ev}" ${d.settings.events[t.ev] ? 'checked' : ''}><b>${t.label}</b></label>`}<span class="status-pill ${c}">${esc(l)}</span></div><div class="wa-tpl">${esc(t.text)}${t.button ? `\n\n🔗 ${esc(t.button)}` : ''}</div>${t.reason ? `<small class="muted">سبب Meta: ${esc(t.reason)}</small>` : ''}${t.category === 'MARKETING' ? '<small class="muted">Meta حسبتها رسالة إعلانية، فسعرها أعلى من إشعارات الطلبات. </small>' : ''}${t.status !== 'APPROVED' ? `<div style="margin-top:6px;"><button class="btn btn-sm btn-outline" data-tpl-submit="${esc(t.ev)}">📤 قدّمه لميتا</button></div>` : ''}</div>`; }).join('')}`;
   waBtn(body.querySelector('#wa-ref'), async () => { await waPost({ action: 'refreshTemplates' }); loadWhatsApp(); });
   waBtn(body.querySelector('#wa-sub'), async () => { const r = await waPost({ action: 'submitTemplates' }); toast(r.failed.length ? '⚠️ ' + r.failed.join(' | ') : r.sent ? `✓ اتقدم ${r.sent} رسايل` : 'كل الرسايل متقدمة قبل كده'); loadWhatsApp(); });
   body.querySelectorAll('[data-ev]').forEach((c) => { c.onchange = async () => { try { await waPost({ action: 'settings', events: { [c.dataset.ev]: c.checked } }); toast('✓ اتحفظ'); } catch (e) { c.checked = !c.checked; toast('⚠️ ' + e.message); } }; });
@@ -173,3 +173,23 @@ async function waLink(body) {
   waBtn($('#wa-reg'), async () => { await waPost({ action: 'register', pin: $('#wa-pin').value.trim() }); toast('✓ الرقم اتفعّل'); loadWhatsApp(); });
   waBtn($('#wa-test'), async () => { const r = await waPost({ action: 'test', phone: $('#wa-tp').value }); toast('✓ اتبعتت لـ ' + r.to); });
 }
+
+
+// 📤 تقديم قالب جديد لميتا من شاشة الرسايل (مرة واحدة)
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-tpl-submit]');
+  if (!b) return;
+  e.preventDefault();
+  const ev = b.dataset.tplSubmit;
+  b.disabled = true;
+  const old = b.textContent;
+  b.textContent = '⏳ بنقدّم...';
+  try {
+    const r = await waPost({ action: 'submitTemplate', ev });
+    toast(`اتقدّم لميتا ✓${r && r.status ? ' — الحالة: ' + r.status : ''}`);
+    if (typeof loadWhatsApp === 'function') loadWhatsApp();
+  } catch (err) {
+    toast('⚠️ ' + err.message);
+    b.disabled = false; b.textContent = old;
+  }
+});
