@@ -29,6 +29,7 @@ import { ACC_CORRECTIONS } from '../acc-corrections.js';
 import { ACC_ADDED } from '../acc-added.js';
 import { ACC_REMOVED } from '../acc-removed.js';
 import { applyAccPrices } from '../price-fill.js';
+import { ACC_PRICE_OVERRIDE } from '../acc-price-override.js';
 
 const KEY_PRODUCTS = 'acc_products';
 const KEY_ORDERS = 'acc_orders';
@@ -192,9 +193,28 @@ async function loadProductsRaw() {
 }
 // 💲 تسعير الاكسسوارات اللي كانت من غير سعر: بيتطبّق على الليستة المقروءة مرة واحدة،
 //    وأي صف ليه سعر أكبر من صفر بيتخطى (القاعدة متطبّقة في price-fill.js).
+// 💰 أسعار ثابتة من صاحب المحل (acc-price-override.js) — بتتطبّق فوق أي سعر تاني، ظاهر أو مخفي
+const OVERRIDE = (ACC_PRICE_OVERRIDE && typeof ACC_PRICE_OVERRIDE === 'object') ? ACC_PRICE_OVERRIDE : {};
+const applyPriceOverride = (list) => {
+  let n = 0;
+  for (const p of list) {
+    if (!p) continue;
+    const v = OVERRIDE[p.id];
+    if (v == null) continue;
+    if (Number(p.price) !== Number(v)) { p.price = Number(v); n++; }
+  }
+  return n;
+};
 async function loadProducts() {
   const list = await loadProductsRaw();
   try { await applyAccPrices(list); } catch (e) { console.log('[price-fill] acc failed', e && e.message); }
+  try {
+    const n = applyPriceOverride(list);
+    if (n) {
+      await setKV(KEY_PRODUCTS, list);
+      try { await logActivity('accessories', `💰 تثبيت سعر ${n} قطعة (قاعدة أسعار صاحب المحل)`); } catch {}
+    }
+  } catch (e) { console.log('[price-override] acc failed', e && e.message); }
   return list;
 }
 

@@ -168,7 +168,6 @@
           ${mainImg ? `<img class="main" src="${esc(mainImg)}" alt="${esc(p.name)}" loading="lazy">` : `<span class="acc-noimg">📦</span>`}
           ${secondImg ? `<img class="inset" src="${esc(secondImg)}" alt="${esc(p.name)} — ${secondLbl}" loading="lazy"><span class="inset-lbl">${secondLbl}</span>` : ''}
           ${soloLbl ? `<span class="inset-lbl solo">${soloLbl}</span>` : ''}
-          <span class="acc-flag">${L('بالطلب', 'to order')}</span>
         </span>
         <span class="acc-card-body">
           <span class="acc-carline"><bdi>${esc(car || p.carMake || '')}</bdi></span>
