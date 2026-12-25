@@ -914,4 +914,6 @@ export const ACC_ADDED = {
   "bmw-ashtray-quarter-holder": "2026-12-25T02:59+02:00",
   "mini-boot-catch-pulley-fix": "2026-12-25T02:59+02:00",
   "mini-shift-cable-boot-adapter": "2026-12-25T02:59+02:00",
+  "bmw-aux-plate": "2026-12-25T03:12+02:00",
+  "bmw-seat-tablet-holder": "2026-12-25T03:12+02:00",
 };

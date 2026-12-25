@@ -912,5 +912,7 @@ export const ACC_PRICES = {
   "bmw-floor-mat-fastener": 150,
   "bmw-ashtray-quarter-holder": 300,
   "mini-boot-catch-pulley-fix": 300,
-  "mini-shift-cable-boot-adapter": 250
+  "mini-shift-cable-boot-adapter": 250,
+  "bmw-aux-plate": 400,
+  "bmw-seat-tablet-holder": 350
 }
