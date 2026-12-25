@@ -437,3 +437,12 @@ export const ACC_PHOTO_HIDDEN = {
     'z3-passenger-side-vent': { reason: 'table' },
   },
 };
+
+// ⚖️ ترخيص الموديل مش بيسمح بالبيع التجاري — القطعة بتتخفي من الموقع (الصف مش بيتشال ولا بيتغيّر).
+// القاعدة (قرار سعيد ٢٥ ديسمبر ٢٠٢٦): مفيش بيع إلا بترخيص CC BY / BY-SA / CC0 / GPL.
+export const ACC_LICENCE_BLOCKED = {
+  // MakerWorld 1642878 — CC BY-NC-ND (NonCommercial + NoDerivatives)
+  'bmw-f30-magsafe-wireless-charger': 'CC BY-NC-ND',
+  // MakerWorld 1986163 — Standard Digital File License
+  'bmw-f20-magsafe-charger-keytray': 'Standard Digital File License',
+};
