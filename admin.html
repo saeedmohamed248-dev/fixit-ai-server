@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#0a0c10">
-  <link rel="stylesheet" href="/css/style.css?v=202612242331">
-  <link rel="stylesheet" href="/css/admin.css?v=202612242331">
+  <link rel="stylesheet" href="/css/style.css?v=202612250025">
+  <link rel="stylesheet" href="/css/admin.css?v=202612250025">
 <style>
   #report-view{display:none}
   body.report-open > *:not(#report-view){display:none !important}
@@ -114,13 +114,13 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=202612242331"></script>
-  <script src="/js/i18n.js?v=202612242331"></script>
-  <script src="/js/app.js?v=202612242331"></script>
-  <script src="/js/admin-ui.js?v=202612242331"></script>
-  <script src="/js/admin-pages.js?v=202612242331"></script>
-  <script src="/js/admin-wa.js?v=202612242331"></script>
-  <script src="/js/admin-team.js?v=202612242331"></script>
+  <script src="/js/config.js?v=202612250025"></script>
+  <script src="/js/i18n.js?v=202612250025"></script>
+  <script src="/js/app.js?v=202612250025"></script>
+  <script src="/js/admin-ui.js?v=202612250025"></script>
+  <script src="/js/admin-pages.js?v=202612250025"></script>
+  <script src="/js/admin-wa.js?v=202612250025"></script>
+  <script src="/js/admin-team.js?v=202612250025"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -611,7 +611,7 @@
       const box = document.getElementById('tab-content');
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
       let st, prods;
-      try { [st, prods] = await Promise.all([api('/settings'), api('/products?all=1', { headers: authHeaders() })]); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      try { [st, prods] = await Promise.all([api('/settings', { headers: authHeaders() }), api('/products?all=1', { headers: authHeaders() })]); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
       const skew = (st.serverNow || Date.now()) - Date.now();
       const now = () => Date.now() + skew;
       let f = st.flash || {};
@@ -4263,7 +4263,7 @@ ${items}
       const box = document.getElementById('tab-content');
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
       try {
-        const s = await api('/settings');
+        const s = await api('/settings', { headers: authHeaders() });
         box.innerHTML = `
         <div class="set">
           <nav class="set-nav" aria-label="أقسام الإعدادات"></nav>
