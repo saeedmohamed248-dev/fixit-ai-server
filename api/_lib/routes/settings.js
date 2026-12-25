@@ -39,7 +39,7 @@ export default async function handler(req, res) {
         await pushCustomers(fl.mode === 'cashback' ? { title: `💰 ${fl.title || 'الكاش باك الجبار'} بدأ — ${fl.pct}% رصيد`, body: `اشتري بأي مبلغ وخد ${fl.pct}% منه رصيد — العرض لفترة محدودة`, url: '/sale.html' } : { title: `⚡ ${fl.title || 'المهرجان'} بدأ — خصم ${fl.pct}%`, body: fl.endsAt ? 'العرض لفترة محدودة — الحق القطع قبل ما تخلص' : 'الحق القطع قبل ما تخلص', url: '/sale.html' }).catch(() => {});
       }
       // وقت السيرفر علشان العداد التنازلي عند العميل يبقى مظبوط حتى لو ساعة موبايله غلط
-      const out = { ...s, waUpdates: waReady() && (await waSettings()).on, loyalty: loyaltyConfig(s), flash: fl, flashLive: flashLive(fl), tiers: (() => { const tc = tierConfig(s); return { ...tc, map: undefined, live: tierLive(tc) }; })(), serverNow: Date.now(), capi: capiEnabled(s.metaPixel) };
+      const out = { pickupBranch: s.pickupBranch || 'مدينة نصر', pickupOn: s.pickupOn !== false, ...s, waUpdates: waReady() && (await waSettings()).on, loyalty: loyaltyConfig(s), flash: fl, flashLive: flashLive(fl), tiers: (() => { const tc = tierConfig(s); return { ...tc, map: undefined, live: tierLive(tc) }; })(), serverNow: Date.now(), capi: capiEnabled(s.metaPixel) };
       // 🔒 هدف الشهر وأقل هامش مكسب أرقام داخلية — للّوحة بس، مش لأي حد يفتح اللينك
       if (!adminIdentity(req)) { delete out.monthGoal; out.flash = { ...out.flash, minMargin: undefined }; out.tiers = { ...out.tiers, minMargin: undefined }; }
       return res.status(200).json(out);
