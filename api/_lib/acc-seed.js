@@ -5173,8 +5173,8 @@ export const ACC_SEED = [
   },
 {
     "id": "bmw-f30-headlight-washer-cover-front-combo-pl1660174",
-    "name": "أمامي غطا غسيل الفانوس",
-    "nameEn": "BMW F30 HEADLIGHT WASHER COVER (front) \"COMBO\"",
+    "name": "طبة إكصدام أمامي",
+    "nameEn": "Front bumper plug",
     "carMake": "BMW",
     "carModel": "3 Series",
     "chassis": [

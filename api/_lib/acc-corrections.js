@@ -41,7 +41,7 @@ export const ACC_CORRECTIONS = {
   'bmw-e9x-car-jack-points-insert-pl885322': {"name": "إنسيرت نقطة الرفع للكوريك", "fitLocation": "أسفل العربية - نقاط الرفع (بين الكوريك ونقطة الرفع)", "chassis": ["E90", "E91", "E92", "E93"], "yearFrom": null, "yearTo": null},
   'bmw-f-series-mount-pl970422': {"name": "قاعدة تريم الكونسول الأوسط", "fitLocation": "الكونسول الأوسط - تريم الكونسول (الكليبس بيمسك على التريم)", "yearFrom": null, "yearTo": null},
   'bmw-f10-dragy-mount-pl798592': {"name": "قاعدة Dragy للطفاية", "fitLocation": "الكونسول الوسطاني - جوه الطفاية (ashtray)", "yearFrom": null, "yearTo": null},
-  'bmw-f30-headlight-washer-cover-front-combo-pl1660174': {"name": "غطا نوزل غسيل الفانوس الأمامي", "fitLocation": "الإكصدام الأمامي - غطا نوزل غسيل الفانوس", "yearFrom": null, "yearTo": null},
+  'bmw-f30-headlight-washer-cover-front-combo-pl1660174': {"name": "طبة إكصدام أمامي", "nameEn": "Front bumper plug", "fitLocation": "الإكصدام الأمامي - طبة الإكصدام (فتحة نوزل غسيل الفانوس)", "yearFrom": null, "yearTo": null},
   'bmw-f30-n20-turbo-inlet-flange-pl1447534': {"name": "فلانشة مدخل التيربو N20", "fitLocation": "الموتور - فلانشة مدخل التيربو في موتور N20", "yearFrom": null, "yearTo": null},
   'bmw-fuel-cap-cable-cord-hanger-pl359662': {"name": "حبل طبة البنزين", "fitLocation": "فتحة البنزين - الحبل اللي بيربط طبة البنزين في الباب", "yearFrom": null, "yearTo": null},
   'bmw-gas-cap-tether-pl454289': {"name": "شريطة طبة البنزين", "fitLocation": "فتحة البنزين - الشريطة اللي بتوصل ضهر الطبة بالباب", "yearFrom": null, "yearTo": null},

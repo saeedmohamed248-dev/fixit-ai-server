@@ -1837,10 +1837,10 @@ export const ACC_LISTINGS = {
     gallery: ["/assets/acc/bmw-f30-fender-liner-bulb-cover/car-01.jpg", "/assets/acc/bmw-f30-fender-liner-bulb-cover/car-02.jpg"],
   },
   'bmw-f30-headlight-washer-cover-front-combo-pl1660174': {
-    descriptionAr: "غطا نوزل غسيل الفانوس الأمامي في إكصدام BMW F30. الغطا الأصلي بيقع أو يتكسر، والغطا ده متوفر لتلات نسخ إكصدام F30: البري فيس ليفت، والـM، والفيس ليفت — اختار النسخة اللي على مقاس عربيتك قبل ما تطلب.",
-    descriptionEn: "The cover for the front headlight washer nozzle on a BMW F30 bumper. The original falls off or breaks; this cover is available for the three F30 bumper versions: pre-LCI, M, and LCI — pick the version that matches your car before you order.",
-    fitAr: "الإكصدام الأمامي - غطا نوزل غسيل الفانوس",
-    fitEn: "The front bumper: the cover for the headlight washer nozzle",
+    descriptionAr: "طبة الإكصدام الأمامي في BMW F30. الطبة دي بتغطي فتحة نوزل غسيل الفانوس في الإكصدام الأمامي، والأصلية بتقع أو تتكسر. متوفرة لتلات نسخ إكصدام F30: البري فيس ليفت، والـM، والفيس ليفت — اختار النسخة اللي على مقاس عربيتك قبل ما تطلب.",
+    descriptionEn: "The front bumper plug on a BMW F30. It covers the headlight washer nozzle opening in the front bumper, and the original one falls off or breaks. Available for the three F30 bumper versions: pre-LCI, M, and LCI — pick the version that matches your car before you order.",
+    fitAr: "الإكصدام الأمامي - طبة الإكصدام (فتحة نوزل غسيل الفانوس)",
+    fitEn: "The front bumper: the plug for the washer nozzle opening",
     gallery: [],
   },
   'bmw-f30-headrest-blanking-plug': {
