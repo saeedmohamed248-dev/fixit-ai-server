@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#0a0c10">
-  <link rel="stylesheet" href="/css/style.css?v=202612251839">
-  <link rel="stylesheet" href="/css/admin.css?v=202612251839">
+  <link rel="stylesheet" href="/css/style.css?v=202612251919">
+  <link rel="stylesheet" href="/css/admin.css?v=202612251919">
 <style>
   #report-view{display:none}
   body.report-open > *:not(#report-view){display:none !important}
@@ -53,7 +53,7 @@
             <option>كهرباء وإشعال</option><option>تبريد</option><option>وقود</option>
             <option>فلاتر وصيانة</option><option>هيكل وإكسسوارات</option><option>أخرى</option>
           </select></div>
-        <div><label>الموديلات (مفصولة بفاصلة: F30, F10)</label><input id="m-models" dir="ltr"></div>
+        <div><label>الشاسيهات اللي القطعة بتركب عليها (فاصلة: F30, E90)</label><input id="m-models" dir="ltr" placeholder="F30, F10"></div>
         <div><label>السعر (ج.م) *</label><input id="m-price" type="number" min="0"></div>
         <div><label>السعر قبل الخصم (اختياري)</label><input id="m-oldPrice" type="number" min="0"></div>
         <div><label>🔒 تكلفة القطعة عليك (سرّي — بيحمي مكسبك في العروض)</label><input id="m-cost" type="number" min="0" placeholder="مثال: 900"></div>
@@ -114,13 +114,13 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=202612251839"></script>
-  <script src="/js/i18n.js?v=202612251839"></script>
-  <script src="/js/app.js?v=202612251839"></script>
-  <script src="/js/admin-ui.js?v=202612251839"></script>
-  <script src="/js/admin-pages.js?v=202612251839"></script>
-  <script src="/js/admin-wa.js?v=202612251839"></script>
-  <script src="/js/admin-team.js?v=202612251839"></script>
+  <script src="/js/config.js?v=202612251919"></script>
+  <script src="/js/i18n.js?v=202612251919"></script>
+  <script src="/js/app.js?v=202612251919"></script>
+  <script src="/js/admin-ui.js?v=202612251919"></script>
+  <script src="/js/admin-pages.js?v=202612251919"></script>
+  <script src="/js/admin-wa.js?v=202612251919"></script>
+  <script src="/js/admin-team.js?v=202612251919"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -1029,6 +1029,7 @@
       funnel: '🛤️ مسار العميل',
       repeat: '🔁 العميل الراجع',
       branches: '🏬 أداء الفرع',
+      cars: '🚗 تغطية وسم العربيات',
     };
     function growthCsv(name, cols, rows) {
       const head = cols.map((c) => c[0]).join(',');
@@ -1055,7 +1056,8 @@
         const body = document.getElementById('gr-body');
         body.innerHTML = '<div class="spinner">جاري التحميل...</div>';
         let d;
-        try { d = await api(`/reports?r=${growthState.r}&days=${growthState.days}`, { headers: authHeaders() }); }
+        const url = growthState.r === 'cars' ? '/cars?report=1' : `/reports?r=${growthState.r}&days=${growthState.days}`;
+        try { d = await api(url, { headers: authHeaders() }); }
         catch (e) { body.innerHTML = `<div class="note">⚠️ ${esc(e.message)}</div>`; return; }
         const r = growthState.r;
         const kp = (label, val, sub = '') => `<div class="kp"><small>${label}</small><b>${val}</b>${sub ? `<small class="muted">${sub}</small>` : ''}</div>`;
@@ -1096,6 +1098,11 @@
             <h4>🏆 أعلى ٢٠ عميل بالقيمة</h4>${growthTable(cols, d.top)}
             <h4 style="margin-top:14px;">😴 اشتروا مرة واحدة وبقالهم أكتر من ٦٠ يوم (${d.dormant.length})</h4>${growthTable(dc, d.dormant)}`;
           document.getElementById('gr-csv').onclick = () => growthCsv('repeat-customers', cols, d.top);
+        } else if (r === 'cars') {
+          const cols = [['القطعة', (x) => x.name], ['الماركة', (x) => x.brand], ['السعر', (x) => money(x.price)], ['المخزون', (x) => x.stock], ['تعديل', (x) => `<a class="btn btn-sm btn-outline" href="/admin.html#products:edit=${encodeURIComponent(x.id)}" target="_blank">وسم</a>`, (x) => 'وسم']];
+          body.innerHTML = `<div class="kp-grid">${kp('كل القطع', d.products)}${kp('متوسمة بشاسيه', d.withChassis, d.pct + '%')}${kp('غير محدد', d.noChassis)}${kp('قواعد الجدول', d.mapRules)}</div>
+            <h4>🏆 أكتر الشاسيهات (${d.top.length})</h4>${growthTable([['الشاسيه', (x) => x.chassis], ['قطع', (x) => x.count]], d.top)}
+            <h4 style="margin-top:14px;">❓ أول ${d.missing.length} من غير وسم</h4>${growthTable(cols, d.missing)}`;
         } else {
           const cols = [['الفرع', (x) => x.branch], ['طلبات', (x) => x.orders], ['مبيعات', (x) => money(x.sales)], ['متوسط الطلب', (x) => money(x.avg)], ['استلام', (x) => x.pickup], ['شحن', (x) => x.shipping], ['نسبة الاستلام', (x) => x.pickupPct + '%']];
           body.innerHTML = `<div class="kp-grid">${kp('طلبات', d.totals.orders)}${kp('مبيعات', money(d.totals.sales))}${kp('استلام من الفرع', d.totals.pickup)}${kp('شحن', d.totals.shipping)}</div>
@@ -4428,6 +4435,13 @@ ${items}
             <div><label>شحن مجاني فوق (ج.م) — اكتب 0 للإلغاء</label><input id="s-freeShippingOver" type="number" min="0" value="${s.freeShippingOver ?? SITE.freeShippingOver}"></div>
             <div><label>🏬 اسم فرع الاستلام</label><input id="s-pickupBranch" value="${esc(s.pickupBranch || 'مدينة نصر')}" placeholder="مدينة نصر"></div>
             <div class="full" style="border:1px solid var(--line);border-radius:12px;padding:12px;background:#fafbff;">
+              <b>🚗 جدول عربيات العميل (موديل + سنة → شاسيه)</b>
+              <small style="color:var(--muted);">— سطر لكل قاعدة: <b dir="ltr">320, 2005-2011, E90</b> · سيب الجدول فاضي = الافتراضي الجاهز.</small>
+              <textarea id="s-carMap" rows="8" dir="ltr" style="width:100%;margin-top:8px;font-family:monospace;font-size:12.5px;" placeholder="320, 2005-2011, E90
+320, 2012-2018, F30
+320, 2019-2030, G20">${(Array.isArray(s.carMap) ? s.carMap : []).map((r) => `${r.model}, ${r.from || 0}-${r.to || 0}, ${r.chassis}`).join('\n')}</textarea>
+            </div>
+            <div class="full" style="border:1px solid var(--line);border-radius:12px;padding:12px;background:#fafbff;">
               <b>🚚 أسعار الشحن لكل محافظة</b> <small style="color:var(--muted);">— سيب الخانة فاضية = «الشحن بيتحدد بعدين» للعميل. السعر اللي هنا هو اللي بيحسبه السيرفر والواجهة.</small>
               <div id="s-rates" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:10px;">
                 ${(SITE.governorates || []).map((g, i) => `<div><label style="font-size:12.5px;">${esc(g)}</label><input id="s-rate-${i}" data-gov="${esc(g)}" type="number" min="0" step="1" placeholder="—" value="${(s.shippingRates && s.shippingRates[g] !== undefined) ? Number(s.shippingRates[g]) : ''}"></div>`).join('')}
@@ -4559,6 +4573,7 @@ ${items}
             ['storeName', 'accent', 'whatsapp', 'phoneDisplay', 'instapay', 'instapayLink', 'instapayPct', 'cardFeePct', 'returnDays', 'wallet', 'depositPct', 'depositMin', 'freeShippingOver', 'topbarAr', 'topbarEn', 'metaPixel', 'gaId']
               .forEach((k) => { body[k] = document.getElementById('s-' + k).value.trim(); });
             body.pickupBranch = document.getElementById('s-pickupBranch').value.trim();
+            { const cm = document.getElementById('s-carMap'); if (cm) body.carMapText = cm.value; }
             body.shippingRates = {};
             document.querySelectorAll('#s-rates input[data-gov]').forEach((inp) => {
               const v = inp.value.trim();

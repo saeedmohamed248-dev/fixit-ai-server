@@ -109,6 +109,20 @@ export default async function handler(req, res) {
           groupUrl: /^https:\/\/groups\.google\.com\/[^\s"'<>]{1,180}$/.test(g) ? g : '',
         };
       }
+      // 🚗 جدول تحويل الموديل+السنة للشاسيه — سطر لكل قاعدة: «320, 2005-2011, E90»
+      if (typeof body.carMapText === 'string') {
+        const rules = [];
+        for (const line of body.carMapText.split(/\n+/).slice(0, 500)) {
+          const parts = line.split(/[,;\t]/).map((x) => x.trim()).filter(Boolean);
+          if (parts.length < 3) continue;
+          const model = parts[0].toLowerCase().slice(0, 20);
+          const ym = parts[1].match(/(\d{4})\s*[-–]\s*(\d{4})?/);
+          const chassis = parts[2].toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+          if (!model || !/^[A-Z0-9]{2,5}$/.test(chassis)) continue;
+          rules.push({ model, from: ym ? Number(ym[1]) : 0, to: ym ? Number(ym[2] || 2100) : 2100, chassis });
+        }
+        current.carMap = rules;
+      }
       // 🚚 أسعار الشحن لكل محافظة — الفاضي معناه «بيتحدد بعدين» (مش صفر وهمي)
       if ('shippingRates' in body && body.shippingRates && typeof body.shippingRates === 'object') {
         const rates = {};

@@ -309,7 +309,8 @@ function editDist1(a, b) {
 //    حقل الموديلات + اسم القطعة — موحدة بحروف كبيرة ومن غير تكرار أو "—".
 const CHASSIS_RE = /(?:^|[^a-z0-9])([efgru]\d{2}|x[1-7]|g\d{2})(?![a-z0-9])/gi;
 export function carCodes(p) {
-  const hay = ' ' + [...(Array.isArray(p && p.models) ? p.models : []), p && p.name, p && p.nameEn].join(' ') + ' ';
+  // p.chassis = وسم يدوي من الأدمن: بيدخل قبل الاسم عشان يغلب أي تخمين
+  const hay = ' ' + [...(Array.isArray(p && p.chassis) ? p.chassis : []), ...(Array.isArray(p && p.models) ? p.models : []), p && p.name, p && p.nameEn].join(' ') + ' ';
   const out = new Set();
   for (const m of hay.matchAll(CHASSIS_RE)) out.add(m[1].toUpperCase());
   return [...out];

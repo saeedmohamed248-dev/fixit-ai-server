@@ -1240,7 +1240,8 @@ function openGarageModal() {
     <button class="gm-x" type="button" aria-label="close">✕</button>
     <h3>${t('garage_title')}</h3>
     <p style="color: var(--muted); font-size: 13px; margin-bottom: 10px;">${t('garage_sub')}</p>
-    <input id="g-search" type="search" placeholder="${LANG === 'en' ? 'Search: F30, X5, 2015…' : 'ابحث: F30 أو X5 أو 2015…'}" dir="ltr">
+    <input id="g-search" type="search" placeholder="${LANG === 'en' ? 'Type: 320 2010 · E90 · 3 series 2012' : 'اكتب: ٣٢٠ ٢٠١٠ · e90 · فئة تالتة ٢٠١٢'}" dir="ltr">
+    <div id="g-smart" style="display:none;margin:8px 0;"></div>
     <div class="gm-list">${grid}</div>
     <div class="gm-foot">
       <input id="g-year" type="number" min="1985" max="2030" placeholder="${t('garage_year')}" value="${garage?.year || ''}">
@@ -1257,7 +1258,29 @@ function openGarageModal() {
     modal.querySelectorAll('.gm-car').forEach((x) => x.classList.toggle('on', x === b));
     modal.querySelector('#g-save').disabled = false;
   }));
+  // 🧠 كتابة حرّة: «٣٢٠ ٢٠١٠» أو «فئة تالتة ٢٠١٢» → نجيب الشاسيه من السيرفر ونقترحه
+  let smartT = null;
+  const smartBox = modal.querySelector('#g-smart');
+  const smart = async (txt) => {
+    const q = String(txt || '').trim();
+    if (q.length < 2) { smartBox.style.display = 'none'; return; }
+    try {
+      const r = await api('/cars?q=' + encodeURIComponent(q));
+      if (!r || !r.chassis) { smartBox.style.display = 'none'; return; }
+      const btn = modal.querySelector(`.gm-car[data-c="${r.chassis}"]`);
+      if (!btn) { smartBox.style.display = 'none'; return; }
+      smartBox.style.display = '';
+      smartBox.innerHTML = `<button type="button" class="btn btn-sm" id="g-smart-go" style="width:100%;">${LANG === 'en' ? `Your car: ${esc(r.chassis)} — pick it` : `عربيتك: ${esc(r.chassis)} — اختارها`}</button>`;
+      smartBox.querySelector('#g-smart-go').addEventListener('click', () => {
+        sel = r.chassis;
+        modal.querySelectorAll('.gm-car').forEach((x) => x.classList.toggle('on', x.dataset.c === r.chassis));
+        const sv = modal.querySelector('#g-save'); if (sv) sv.disabled = false;
+        btn.scrollIntoView({ block: 'center' });
+      });
+    } catch { smartBox.style.display = 'none'; }
+  };
   modal.querySelector('#g-search').addEventListener('input', (e) => {
+    clearTimeout(smartT); const v = e.target.value; smartT = setTimeout(() => smart(v), 450);
     const q = e.target.value.trim().toLowerCase();
     const yr = /^\d{4}$/.test(q) ? Number(q) : 0;
     modal.querySelectorAll('.gm-car').forEach((b) => {

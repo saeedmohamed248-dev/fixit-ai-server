@@ -20,7 +20,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=202612251839">
+  <link rel="stylesheet" href="/css/style.css?v=202612251919">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -105,9 +105,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=202612251839"></script>
-  <script src="/js/i18n.js?v=202612251839"></script>
-  <script src="/js/app.js?v=202612251839"></script>
+  <script src="/js/config.js?v=202612251919"></script>
+  <script src="/js/i18n.js?v=202612251919"></script>
+  <script src="/js/app.js?v=202612251919"></script>
   <script>
     renderLayout('shop');
     document.title = t('title_shop');
@@ -167,7 +167,16 @@
         ? (near && currentQ ? `<div class="note" style="grid-column:1/-1;">🔎 ${AR ? `مفيش تطابق كامل لـ "<b>${esc(currentQ)}</b>" — دي أقرب نتايج. مش هي؟ اطلبها تحت 👇` : `No exact match for "<b>${esc(currentQ)}</b>" — closest results. Not it? Request it below 👇`}</div>` : '')
           + slice.map((x) => (x && x.kind === 'accessory' ? accessoryCard(x) : productCard(x))).join('')
           + (near && currentQ && currentPage === pages ? reqBox(AR ? '🙋 مش لاقي اللي بتدور عليه؟ اطلبها' : '🙋 Can\'t find it? Request it') : '')
-        : (currentQ ? waBig + reqBox(AR ? `🙋 مش لاقي "${esc(currentQ)}"؟ اطلبها وهنوفّرهالك` : `🙋 Can't find "${esc(currentQ)}"? Request it`) : '')
+        : (currentQ ? waBig + reqBox(AR ? `🙋 مش لاقي "${esc(currentQ)}"؟ اطلبها وهنوفّرهالك` : `🙋 Can't find "${esc(currentQ)}"? Request it`)
+          : (carNow() ? `<div class="empty-state" style="grid-column:1/-1;background:#fff;border:2px dashed var(--line);border-radius:16px;padding:26px 16px;">
+              <span class="icon">🚗</span>
+              <b style="display:block;font-size:18px;margin-bottom:6px;">${AR ? `مفيش قطع لـ${esc(carNow())} دلوقتي` : `No parts for ${esc(carNow())} yet`}</b>
+              <div style="color:var(--muted);margin-bottom:12px;">${AR ? 'بنوفّر أي قطعة بالطلب — ابعتلنا اسم القطعة أو رقم الشاسيه.' : 'We source any part on request — send us the part name or chassis number.'}</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+                <a class="btn btn-green" target="_blank" rel="noopener" href="${waLink(`أهلاً FixIt 👋 عربيتي ${carNow()} — بدوّر على قطع لها.`)}" data-wa-req>💬 ${AR ? 'كلّمنا على واتساب' : 'WhatsApp us'}</a>
+                <a class="btn btn-outline" href="/shop.html">${AR ? 'شوف كل القطع' : 'See all parts'}</a>
+              </div>
+            </div>` : ''))
           + `<div class="empty-state" style="grid-column: 1/-1;"><span class="icon">🔍</span>${t('no_results')} <a href="/assistant.html" style="color: var(--accent-dark);">${t('ask_expert')}</a></div>`;
       // على الموبايل الفلاتر بتيجي قبل النتايج — فبنحط نفس الزرار فوقها عشان يبان من غير سكرول
       const waTop = document.getElementById('wa-top');
@@ -202,6 +211,7 @@
     }
 
     // 🚗 شريط "عربيتك" فوق النتايج
+    function carNow() { try { return new URLSearchParams(location.search).get('model') || ''; } catch { return ''; } }
     function renderGarageBar() {
       let bar = document.getElementById('garage-bar');
       if (!bar) {
@@ -223,7 +233,8 @@
       bar.className = 'garage-bar has-car';
       bar.innerHTML = `<span>${t('garage_banner', { m: esc(garageLabel(g)) })}</span>
         <label class="gb-toggle"><input type="checkbox" id="gb-only" ${on ? 'checked' : ''}> ${t('garage_only')}</label>
-        <button class="btn btn-outline btn-sm" type="button" onclick="openGarageModal()">${t('garage_change')}</button>`;
+        <button class="btn btn-outline btn-sm" type="button" onclick="openGarageModal()">${t('garage_change')}</button>
+        ${on ? `<a class="btn btn-sm" href="/shop.html" style="text-decoration:none;">${LANG === 'en' ? 'See all parts' : 'شوف كل القطع'}</a>` : ''}`;
       bar.querySelector('#gb-only').addEventListener('change', (e) => {
         if (e.target.checked && ![...mSel.options].some((o) => o.value === g.model)) mSel.add(new Option(g.model, g.model));
         mSel.value = e.target.checked ? g.model : '';
