@@ -4474,7 +4474,7 @@ ${items}
       in_production: ['🛠️ جاري التجهيز', 'ok'],
       shipped: ['🚚 في الشحن / جاهز', 'ok'],
       delivered: ['📦 تم التسليم', 'ok'],
-      cancelled: ['❌ ملغي', 'bad']
+      cancelled: ['🚫 ملغي / متروك', 'bad']
     };
 
     async function loadAcc() {
@@ -4582,6 +4582,17 @@ ${items}
         catch (e) { toast('⚠️ ' + e.message); }
       }));
 
+      // إلغاء الطلب (قفل من غير حذف)
+      box.querySelectorAll('[data-acc-cancel]').forEach((b) => b.addEventListener('click', async () => {
+        const o = accState.orders.find((x) => x.id === b.dataset.accCancel); if (!o) return;
+        if (!(await uiAsk(`تقفل الطلب ${o.number} كـ«ملغي / متروك»؟\n\nالطلب مش هيتحذف — بيتقفل بس، ولو رجعته بيتفتح تاني من نفس القايمة.`))) return;
+        b.disabled = true;
+        try {
+          await api('/accessories?action=order', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, status: 'cancelled' }) });
+          toast('اتقفل كـ ملغي / متروك ✓'); loadAcc();
+        } catch (e) { b.disabled = false; toast('⚠️ ' + e.message); }
+      }));
+
       // تغيير حالة الطلب
       box.querySelectorAll('[data-acc-status]').forEach((sel) => sel.addEventListener('change', async () => {
         const id = sel.dataset.accStatus, status = sel.value;
@@ -4632,8 +4643,10 @@ ${items}
       const list = accState.orders.slice();
       const rows = list.map((o) => {
         const st = ACC_STATUS[o.status] || [o.status, ''];
-        const canChange = ['confirmed', 'in_production', 'shipped', 'delivered', 'cancelled']
-          .filter((s) => o.paid || s === 'cancelled').map((s) => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${(ACC_STATUS[s] || [s])[0]}</option>`).join('');
+        const opts = ['confirmed', 'in_production', 'shipped', 'delivered', 'cancelled']
+          .filter((s) => o.paid || s === 'cancelled');
+        if (o.status === 'cancelled') opts.unshift('awaiting_payment');   // فتح الطلب تاني
+        const canChange = opts.map((s) => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${(ACC_STATUS[s] || [s])[0]}</option>`).join('');
         return `<tr>
           <td><b dir="ltr">${esc(o.number)}</b><br><small class="muted">${new Date(o.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}</small></td>
           <td>${esc(o.customer.name)}<br><small class="muted" dir="ltr">${esc(o.customer.phone)}</small></td>
@@ -4647,6 +4660,7 @@ ${items}
             ${o.paymentRef ? `<small class="muted" style="display:block;" dir="ltr">🔢 ${esc(o.paymentRef)}</small>` : ''}
             ${o.paid ? `<button class="btn btn-sm btn-outline" data-acc-unpay="${esc(o.id)}" style="margin-top:4px;">↩️ تراجع عن الدفع</button>` : ''}
             <button class="btn btn-sm btn-outline" data-acc-wa="${esc(o.id)}" style="margin-top:4px;">💬 واتساب</button>
+            ${o.status !== 'cancelled' ? `<button class="btn btn-sm btn-outline" data-acc-cancel="${esc(o.id)}" style="margin-top:4px;">🚫 إلغاء الطلب</button>` : ''}
           </td>
           <td>${canChange ? `<select data-acc-status="${esc(o.id)}" style="min-width:150px;"><option value="">تغيير الحالة…</option>${canChange}</select>` : '<small class="muted">لازم تأكيد الدفع الأول</small>'}</td>
         </tr>`;

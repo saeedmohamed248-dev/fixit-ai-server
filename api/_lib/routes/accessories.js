@@ -219,7 +219,28 @@ async function loadProducts() {
   return list;
 }
 
-const loadOrders = async () => (await getKV(KEY_ORDERS, null)) || [];
+// 🚫 طلبات تجربة اتكريت أثناء اختبار النسخ على صفحة القطعة — بتتقفل «ملغي» مرة واحدة، ومابيتحذفش حاجة
+const TEST_ORDERS_CLOSE = ['ACC-444320'];
+const closeTestOrders = (list) => {
+  let n = 0;
+  const at = new Date().toISOString();
+  for (const o of list) {
+    if (!o || o.status === 'cancelled' || !TEST_ORDERS_CLOSE.includes(o.number)) continue;
+    o.status = 'cancelled';
+    o.cancelledAt = at;
+    o.cancelReason = 'طلب تجربة';
+    o.timeline = (o.timeline || []).concat({ s: 'cancelled', at, by: 'النظام', note: 'طلب تجربة' }).slice(-30);
+    n++;
+  }
+  return n;
+};
+const loadOrders = async () => {
+  const list = (await getKV(KEY_ORDERS, null)) || [];
+  try {
+    if (closeTestOrders(list)) await setKV(KEY_ORDERS, list);
+  } catch (e) { console.log('[orders] close test failed', e && e.message); }
+  return list;
+};
 const saveOrders = (list) => setKV(KEY_ORDERS, list);
 
 async function loadSettings() {
