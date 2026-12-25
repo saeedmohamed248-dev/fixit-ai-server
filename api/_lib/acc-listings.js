@@ -1837,8 +1837,8 @@ export const ACC_LISTINGS = {
     gallery: ["/assets/acc/bmw-f30-fender-liner-bulb-cover/car-01.jpg", "/assets/acc/bmw-f30-fender-liner-bulb-cover/car-02.jpg"],
   },
   'bmw-f30-headlight-washer-cover-front-combo-pl1660174': {
-    descriptionAr: "غطا نوزل غسيل الفانوس الأمامي في إكصدام BMW F30. الغطا الأصلي بيقع أو يتكسر، والغطا ده متوفر بتلات أشكال اللي بتطلع في نفس الإكصدام، فتقدر تختار اللي على مقاس عربيتك.",
-    descriptionEn: "The cover for the front headlight washer nozzle on a BMW F30 bumper. The original falls off or breaks; this cover comes in the three bumper variants that share this opening, so pick the one that matches your car.",
+    descriptionAr: "غطا نوزل غسيل الفانوس الأمامي في إكصدام BMW F30. الغطا الأصلي بيقع أو يتكسر، والغطا ده متوفر لتلات نسخ إكصدام F30: البري فيس ليفت، والـM، والفيس ليفت — اختار اللي على مقاس عربيتك.",
+    descriptionEn: "The cover for the front headlight washer nozzle on a BMW F30 bumper. The original falls off or breaks; this cover is available for the three F30 bumper versions: pre-LCI, M, and LCI — pick the one that matches your car.",
     fitAr: "الإكصدام الأمامي - غطا نوزل غسيل الفانوس",
     fitEn: "The front bumper: the cover for the headlight washer nozzle",
     gallery: [],
