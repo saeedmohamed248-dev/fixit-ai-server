@@ -72,11 +72,26 @@ next_sort = (max(sorts) if sorts else 0) + 1
 now = datetime.now().astimezone()
 created = now.replace(microsecond=0).isoformat()
 
+
+# 🚫 كلام عن إزاي القطعة اتعملت (مسح/طباعة/3D...) ممنوع في أي نص بيظهر للعميل
+BANNED_COPY = re.compile(
+    r'سكان|مسح|ماسح|scan|scanned|\b3d\b|ثري دي|طباع|مطبوع|\bطبع|برنت|\bprint|printed|برينتر|موديل ثلاثي|تصميم|\bcad\b|رندر|\brender|\bملف|\bstl\b',
+    re.I)
+
+def banned_hits(item):
+    bad = []
+    for k in ('name', 'nameEn', 'description', 'fitLocation', 'material', 'sizeMm'):
+        v = str(item.get(k) or '')
+        m = BANNED_COPY.search(v)
+        if m: bad.append(f'{item.get("slug") or "?"}: «{m.group(0)}» in {k}')
+    return bad
+
 errors = []
 for it in items:
     slug = it.get('slug', '').strip()
     if not slug: errors.append('item without slug'); continue
     if slug in existing_ids: errors.append(f'{slug}: already in acc-seed')
+    errors.extend(banned_hits(it))
     for k in ('name', 'nameEn', 'sourceUrl'):
         if not str(it.get(k) or '').strip(): errors.append(f'{slug}: missing {k}')
     if it.get('photo') and not photo_dir:

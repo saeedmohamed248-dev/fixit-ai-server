@@ -14,6 +14,11 @@
 """
 import csv, hashlib, json, os, re, sys
 
+# 🚫 كلام عن طريقة الصنع (مسح/طباعة/3D/رندر...) ممنوع يوصل للعميل — التوليد بيقف لو لقاه
+BANNED_COPY = re.compile(
+    r'سكان|مسح|ماسح|scan|scanned|\b3d\b|ثري دي|طباع|مطبوع|\bطبع|برنت|\bprint|printed|برينتر|موديل ثلاثي|تصميم|\bcad\b|رندر|\brender|\bملف|\bstl\b',
+    re.I)
+
 try:
     from PIL import Image
 except Exception:          # لو PIL مش موجود، بنكتفي بتطابق الملفات بالبايت
