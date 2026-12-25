@@ -555,7 +555,8 @@
       const cashbackDiscount = useCashback ? cbUsable : 0;
       const total = netBeforeCb - cashbackDiscount;
       const user = currentUser();
-      const freeShip = (SITE.freeShippingOver && total >= SITE.freeShippingOver) || (flashLiveNow() && boostOn('freeShip'));
+      const freeOver = SITE.freeShippingOver === undefined || SITE.freeShippingOver === '' ? 5000 : Number(SITE.freeShippingOver);
+      const freeShip = (freeOver > 0 && total >= freeOver) || (flashLiveNow() && boostOn('freeShip'));
       // 🚚 شحن ثابت حسب المحافظة (نفس حسبة السيرفر)
       const govSel = formDraft['c-city'] || '';
       const isPick = pickupOn() && pickSel() === 'pickup';   // 🏬 استلام من الفرع = مفيش شحن
@@ -888,6 +889,7 @@
             body: JSON.stringify({
               customer,
               fulfillment: pickSel() === 'pickup' ? 'pickup' : 'shipping',
+              clientShipping: pickSel() === 'pickup' ? 0 : (shipFee === null ? undefined : shipFee),
               notes: document.getElementById('c-notes').value.trim(),
               payment: document.querySelector('input[name="pay"]:checked').value,
               coupon: appliedCoupon ? appliedCoupon.code : '',

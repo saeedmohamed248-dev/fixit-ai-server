@@ -612,13 +612,26 @@ export default async function handler(req, res) {
         order.customer.city = order.customer.city || '';
         order.customer.address = order.customer.address || ('استلام من فرع ' + order.branch);
       }
-      // 🚚 الشحن الثابت حسب المحافظة — بيتحسب هنا (مش من المتصفح) وبيتضاف على الإجمالي
+      // 🚚 الشحن — بيتحسب هنا من نفس إعدادات المحافظات اللي الواجهة بتقرا منها (مش من المتصفح)
       if (!pickup) {
         order.fulfillment = 'shipping';
-        const fee = shippingFee(customer.city, order.total, st);
-        // 🚚 شحن مجاني وقت المهرجان (لو متفعّل من لوحة التحكم)
-        if (flashOn && fcfg.boost.freeShip) order.shipping = 0, order.freeShipFlash = true;
-        else if (fee !== null) { order.shipping = fee; order.total += fee; }
+        const rates = (st.shippingRates && typeof st.shippingRates === 'object') ? st.shippingRates : {};
+        const gov = String(customer.city || '').trim();
+        const raw = Object.prototype.hasOwnProperty.call(rates, gov) ? rates[gov] : undefined;
+        const fee = raw === undefined || raw === null || raw === '' ? null : Math.max(0, Math.round(Number(raw) || 0));
+        const freeOver = st.freeShippingOver === undefined || st.freeShippingOver === '' ? 5000 : Number(st.freeShippingOver);
+        const freeShip = (freeOver > 0 && order.total >= freeOver) || (flashOn && fcfg.boost.freeShip);
+        // محافظة مش متسعّرة = الشحن بيتحدد بعدين (0 دلوقتي، زي ما الواجهة بتقول)
+        const finalFee = fee === null ? 0 : (freeShip ? 0 : fee);
+        // 🛡️ لو الرقم اللي العميل شافه مختلف عن اللي السيرفر حسابه → نرفض بدل ما نسجّل رقم غلط
+        const cf = body.clientShipping;
+        const clientFee = cf === undefined || cf === null || cf === '' ? null : Number(cf);
+        if (clientFee !== null && Number.isFinite(clientFee) && Math.round(clientFee) !== finalFee) {
+          return res.status(400).json({ error: `سعر الشحن اتغيّر — بقى ${finalFee} ج.م بدل ${Math.round(clientFee)} ج.م. حدّث الصفحة وجرّب تاني` });
+        }
+        order.shipping = finalFee;
+        order.total += finalFee;
+        if (freeShip && finalFee === 0) order.freeShipFlash = true;
       }
       // 💳 رسوم الدفع بالفيزا (افتراضي 2.5% — بتتغيّر من الإعدادات، 0 = مقفول) على المبلغ اللي هيتسحب من الكارت شامل الشحن
       {
