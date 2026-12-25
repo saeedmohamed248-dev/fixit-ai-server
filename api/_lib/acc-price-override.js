@@ -35,7 +35,7 @@ export const ACC_PRICE_OVERRIDE = {
   'bmw-parking-brake-cable-clip': 20,
   'bmw-pipe-hose-holder-bracket-clip-pl1208703': 20,
   'bmw-rear-bolster-clip': 20,
-  'bmw-seat-belt-buckle-stop-clamp': 20,
+  'bmw-seat-belt-buckle-stop-clamp': 125, // صاحب المحل ٢٥/١٢: ١٢٥ ج مش ٢٠
   'bmw-sitz-clip-5210-1-945-442-kurz-und-lang-pl845291': 20,
   'bmw-trim-clip-oem-51498123832-pl1393779': 20,
   'bmw-trim-clip-under-seat': 20,
