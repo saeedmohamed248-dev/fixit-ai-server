@@ -802,6 +802,13 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
+      // 💳 تسجيل إن الأدمن بعت للعميل بيانات الدفع (انستاباي/فودافون كاش)
+      if (req.body.followup === 'pay') {
+        order.payAskedAt = new Date().toISOString();
+        await saveOrders(orders);
+        return res.status(200).json({ ok: true });
+      }
+
       // ↩️ الموافقة على الإرجاع وإصدار رصيد استبدال للعميل
       if (req.body.returnAction) {
         if (!order.returnRequest) return res.status(400).json({ error: 'مفيش طلب إرجاع على الطلب ده' });
@@ -905,6 +912,8 @@ export default async function handler(req, res) {
           order.timeline = (order.timeline || []).concat({ s: 'deposit_paid', at, by: who, amt: Number(order.deposit) || 0 }).slice(-20);
           await logActivity('order', `💵 العربون وصل ${order.number} — ${Number(order.deposit) || 0} ج.م`, who);
         } else {
+          // 💳 كان مختار فيزا ودفع بطريقة تانية → نشيل رسوم الفيزا (نفس قاعدة لينك الدفع)
+          if (order.payment === 'card' && via !== 'card' && Number(order.cardFee) > 0) { order.total = Math.max(0, (Number(order.total) || 0) - Number(order.cardFee)); order.cardFee = undefined; order.cardFeePct = undefined; }
           order.paid = true; order.paidAt = at; order.paidBy = who; order.paidVia = via;
           order.paidAmount = Number(order.total) || 0;
           order.timeline = (order.timeline || []).concat({ s: 'paid', at, by: who, amt: order.paidAmount }).slice(-20);
