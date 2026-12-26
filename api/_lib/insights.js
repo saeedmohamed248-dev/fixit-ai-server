@@ -158,9 +158,16 @@ export async function buildInsights({ from, to } = {}) {
   // ================= 5) 👥 الموظفين وسجل التغييرات =================
   const staff = {};
   const bump = (who, k) => { if (!who) return; const s = staff[who] = staff[who] || { name: who, actions: 0, confirmed: 0, shipped: 0, delivered: 0, paid: 0, priceChanges: 0, stockChanges: 0, last: null }; s[k] = (s[k] || 0) + 1; };
+  // 🐛 [FIX]: «رحلة الطلب» فيها كمان خطوات العميل (سكرين/طلب إرجاع) وسبب رفض الفيزا مكان الاسم — دول مش موظفين
+  const STAFF_STEPS = ['confirmed', 'processing', 'in_production', 'shipped', 'delivered', 'cancelled', 'new', 'awaiting_payment', 'paid', 'unpaid', 'deposit_paid', 'returned'];
+  const NOT_STAFF = ['Paymob', 'النظام'];
   for (const o of live) {
-    for (const t of o.timeline || []) if (t.by && inRange(t.at)) { bump(t.by, 'actions'); if (['confirmed', 'shipped', 'delivered'].includes(t.s)) bump(t.by, t.s); }
-    if (o.paidBy && o.paidAt && inRange(o.paidAt)) bump(o.paidBy, 'paid');
+    for (const t of o.timeline || []) {
+      if (!t.by || NOT_STAFF.includes(t.by) || !STAFF_STEPS.includes(t.s) || !inRange(t.at)) continue;
+      bump(t.by, 'actions'); if (['confirmed', 'shipped', 'delivered'].includes(t.s)) bump(t.by, t.s);
+      if (!staff[t.by].last || t.at > staff[t.by].last) staff[t.by].last = t.at;
+    }
+    if (o.paidBy && !NOT_STAFF.includes(o.paidBy) && o.paidAt && inRange(o.paidAt)) bump(o.paidBy, 'paid');
   }
   for (const a of activity) {
     if (!a.by || !inRange(a.at)) continue;
