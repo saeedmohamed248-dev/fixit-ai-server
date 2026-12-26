@@ -2217,11 +2217,31 @@ ${items}
       const keep = {
         q: document.getElementById('pr-search')?.value || '',
         y: document.getElementById('pr-search') ? window.scrollY : 0,
+        n: document.querySelectorAll('[data-prow]').length, // كام صف كان مرسوم — علشان نرجع لنفس مكان السكرول
       };
       if (!document.getElementById('pr-search')) box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
       try { products = await api('/products?all=1', { headers: authHeaders() }); }
       catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
-      const outN = products.filter((p) => p.stock <= 0).length, lowN = products.filter((p) => p.stock > 0 && p.stock <= 2).length;
+      // ⚡ الجدول كان بيرسم كل القطع (٢٠٠٠+ صف = ٤٥ ألف عنصر) فالصفحة بتهنّج. دلوقتي بنرسم أول ٤٠ من النتايج
+      //    ونزوّد مع السكرول. الفلاتر والبحث والعدّادات لسه على القايمة كلها.
+      const rowHtml = (p, idx) => `<tr data-prow="${idx}">
+          <td><a class="ap-link" href="/p/${encodeURIComponent(p.id)}" target="_blank" rel="noopener" title="شوف القطعة زي ما العميل بيشوفها">${firstImage(p) ? `<img class="ap-thumb" src="${esc(imgSized(firstImage(p), 96))}" alt="" loading="lazy">` : '<span class="ap-thumb ap-noimg">📷</span>'}<span>${esc(p.name)} <small style="color:var(--accent);">↗</small></span></a><small style="color: var(--muted);">${esc(p.brand)} • ${p.condition === 'used' ? 'مستعمل' : 'جديد'} • ${wsInUaeBranch(p) && wsInEgyptBranch(p) ? '🇦🇪🇪🇬 الفرعين' : wsInUaeBranch(p) ? '🇦🇪 الإمارات' : '🇪🇬 مصر'}</small></td>
+          <td dir="ltr">${esc(p.sku)}</td>
+          <td><input class="price-inline" type="number" inputmode="numeric" min="0" step="50" data-price="${idx}" value="${Number(p.price) || 0}" title="عدّل السعر واضغط Enter أو اطلع برّه الخانة">
+            ${Number(p.oldPrice) > Number(p.price) ? `<br><small class="muted" style="text-decoration:line-through;">${money(p.oldPrice)}</small>` : ''}</td>
+          <td style="white-space: nowrap;">
+            <button class="stock-btn" data-stock="${idx}" data-delta="-1">−</button>
+            <b data-stock-val style="display: inline-block; min-width: 30px; text-align: center; ${p.stock <= 0 ? 'color: var(--red);' : p.stock <= 2 ? 'color: var(--amber);' : ''}">${p.stock}</b>
+            <button class="stock-btn" data-stock="${idx}" data-delta="1">+</button>
+            ${p.incoming ? `<div class="inc-pill">🚚 ${p.incoming.qty} بتوصل ${new Date(p.incoming.eta).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' })}${p.incoming.reserved ? ` · 🔒 ${p.incoming.reserved} محجوز` : ''}<button class="btn btn-sm btn-green" data-arrived="${idx}">✅ وصلت</button></div>` : ''}
+          </td>
+          <td>${p.sold || 0}</td>
+          <td>${p.ratingCount ? `${p.ratingAvg} ⭐` : '—'}</td>
+          <td style="white-space: nowrap;">
+            <a class="btn btn-sm btn-outline" data-edit="${idx}" href="/admin.html#products:edit=${encodeURIComponent(p.id)}">تعديل</a>
+            <button class="btn btn-sm btn-danger" data-del="${esc(p.id)}">حذف</button>
+          </td>
+        </tr>`;
       box.innerHTML = `
       <div style="margin-bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items:center;">
         <button class="btn btn-sm" id="add-product">+ إضافة منتج</button>
@@ -2255,35 +2275,9 @@ ${items}
       })()}
       <div class="table-wrap"><table class="table prod-table">
         <tr><th>المنتج</th><th>SKU</th><th>السعر</th><th>المخزون</th><th>مبيعات</th><th>تقييم</th><th></th></tr>
-        ${products.map((p, idx) => `<tr data-prow="${idx}">
-          <td><a class="ap-link" href="/p/${encodeURIComponent(p.id)}" target="_blank" rel="noopener" title="شوف القطعة زي ما العميل بيشوفها">${firstImage(p) ? `<img class="ap-thumb" src="${esc(firstImage(p))}" alt="" loading="lazy">` : '<span class="ap-thumb ap-noimg">📷</span>'}<span>${esc(p.name)} <small style="color:var(--accent);">↗</small></span></a><small style="color: var(--muted);">${esc(p.brand)} • ${p.condition === 'used' ? 'مستعمل' : 'جديد'} • ${wsInUaeBranch(p) && wsInEgyptBranch(p) ? '🇦🇪🇪🇬 الفرعين' : wsInUaeBranch(p) ? '🇦🇪 الإمارات' : '🇪🇬 مصر'}</small></td>
-          <td dir="ltr">${esc(p.sku)}</td>
-          <td><input class="price-inline" type="number" inputmode="numeric" min="0" step="50" data-price="${idx}" value="${Number(p.price) || 0}" title="عدّل السعر واضغط Enter أو اطلع برّه الخانة">
-            ${Number(p.oldPrice) > Number(p.price) ? `<br><small class="muted" style="text-decoration:line-through;">${money(p.oldPrice)}</small>` : ''}</td>
-          <td style="white-space: nowrap;">
-            <button class="stock-btn" data-stock="${idx}" data-delta="-1">−</button>
-            <b data-stock-val style="display: inline-block; min-width: 30px; text-align: center; ${p.stock <= 0 ? 'color: var(--red);' : p.stock <= 2 ? 'color: var(--amber);' : ''}">${p.stock}</b>
-            <button class="stock-btn" data-stock="${idx}" data-delta="1">+</button>
-            ${p.incoming ? `<div class="inc-pill">🚚 ${p.incoming.qty} بتوصل ${new Date(p.incoming.eta).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' })}${p.incoming.reserved ? ` · 🔒 ${p.incoming.reserved} محجوز` : ''}<button class="btn btn-sm btn-green" data-arrived="${idx}">✅ وصلت</button></div>` : ''}
-          </td>
-          <td>${p.sold || 0}</td>
-          <td>${p.ratingCount ? `${p.ratingAvg} ⭐` : '—'}</td>
-          <td style="white-space: nowrap;">
-            <a class="btn btn-sm btn-outline" data-edit="${idx}" href="/admin.html#products:edit=${encodeURIComponent(p.id)}">تعديل</a>
-            <button class="btn btn-sm btn-danger" data-del="${esc(p.id)}">حذف</button>
-          </td>
-        </tr>`).join('')}
-      </table></div>`;
+      </table></div><div id="pr-more" style="text-align:center;padding:14px;"></div>`;
       document.getElementById('add-product').addEventListener('click', () => openModal(null));
       mountFilterToggle();
-      // 🚚 الشحنة وصلت: الكمية الفاضية تنزل المخزون، والمحجوز يفضل لأصحاب الحجوزات
-      box.querySelectorAll('[data-arrived]').forEach((b) => b.addEventListener('click', async () => {
-        const p = products[b.dataset.arrived], inc = p.incoming;
-        const free = Math.max(0, inc.qty - (inc.reserved || 0));
-        if (!(await uiAsk(`وصلت شحنة «${p.name}»؟\n\n• ${inc.reserved || 0} قطعة محجوزة لعملاء (جهّز طلباتهم)\n• ${free} قطعة هتنزل في المخزون للبيع`))) return;
-        try { await api('/products', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: p.id, arrived: true }) }); toast('✅ اتسجّلت الشحنة'); loadProducts(); }
-        catch (e) { toast('❌ ' + e.message); }
-      }));
       document.getElementById('photo-mode').addEventListener('click', openPhotoMode);
       // 🎛️ حالة الفلاتر (بتتحفظ — لما ترجع للصفحة تلاقيها زي ما سبتها)
       let PF = (() => { try { return JSON.parse(localStorage.getItem('prod_filters')) || {}; } catch { return {}; } })();
@@ -2302,14 +2296,34 @@ ${items}
         });
         document.getElementById('pf-cat').value = PF.cat; document.getElementById('pf-min').value = PF.min; document.getElementById('pf-max').value = PF.max; document.getElementById('pf-sort').value = PF.sort;
       };
-      const applyProdFilter = () => {
+      const PAGE = 40;
+      const list = products; // نفس القايمة اللي اترسمت — البحث العام ممكن يبدّل products والجدول مفتوح
+      const tbody = box.querySelector('.prod-table tbody'), moreBox = document.getElementById('pr-more');
+      let view = [], drawn = 0;
+      const _hay = new Map();
+      const hayOf = (p) => { if (!_hay.has(p)) _hay.set(p, [p.name, p.nameEn, p.sku, p.oem, ...(p.partNumbers || []), ...(p.models || [])].join(' ').toLowerCase()); return _hay.get(p); };
+      const drawMore = (n = PAGE) => {
+        const part = view.slice(drawn, drawn + n);
+        if (part.length) {
+          const t = document.createElement('template');
+          t.innerHTML = part.map((idx) => rowHtml(list[idx], idx)).join('');
+          bindRows(t.content);
+          tbody.append(t.content);
+          drawn += part.length;
+        }
+        moreBox.innerHTML = drawn < view.length ? `<button type="button" class="btn btn-sm btn-outline">اعرض كمان (باقي ${view.length - drawn})</button>` : '';
+        moreBox.firstElementChild?.addEventListener('click', () => drawMore());
+      };
+      // 📜 قرب آخر الجدول بنزوّد لوحدنا
+      window._prodMoreIO?.disconnect();
+      window._prodMoreIO = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && drawn < view.length) { drawMore(); window._prodMoreIO.unobserve(moreBox); window._prodMoreIO.observe(moreBox); } }, { rootMargin: '600px' });
+      const applyProdFilter = (first = PAGE) => {
         const term = document.getElementById('pr-search').value.trim().toLowerCase();
-        const rows = box.querySelectorAll('[data-prow]');
         const min = Number(PF.min) || 0, max = Number(PF.max) || 0;
         let shown = 0, val = 0, units = 0;
         const okIdx = [];
-        products.forEach((p, idx) => {
-          const hay = [p.name, p.nameEn, p.sku, p.oem, ...(p.partNumbers || []), ...(p.models || [])].join(' ').toLowerCase();
+        list.forEach((p, idx) => {
+          const hay = term ? hayOf(p) : '';
           const ok = (!term || term.split(/\s+/).every((w) => hay.includes(w)))
             && (!PF.cond || (PF.cond === 'used' ? p.condition === 'used' : p.condition !== 'used'))
             && (!PF.br || (PF.br === 'uae' ? wsInUaeBranch(p) : wsInEgyptBranch(p)))
@@ -2317,24 +2331,18 @@ ${items}
             && PF.q.every((k) => !QF[k] || QF[k](p))
             && (!PF.cat || p.category === PF.cat)
             && (!min || Number(p.price) >= min) && (!max || Number(p.price) <= max);
-          const row = rows[idx];
-          if (row) row.style.display = ok ? '' : 'none';
           if (ok) { shown++; okIdx.push(idx); if (p.stock > 0) { val += Number(p.price) * p.stock; units += p.stock; } }
         });
-        // ↕️ الترتيب: بنعيد ترتيب الصفوف في الجدول
-        const tb = rows[0] && rows[0].parentNode;
-        if (tb) {
-          const key = {
-            new: (p) => -(Date.parse(p.createdAt || 0) || 0), pdesc: (p) => -Number(p.price), pasc: (p) => Number(p.price), sold: (p) => -(p.sold || 0),
-            sasc: (p) => p.stock, sdesc: (p) => -p.stock, val: (p) => -(Number(p.price) * Math.max(0, p.stock)), name: null,
-          }[PF.sort];
-          const order = [...rows].sort((a, b) => {
-            const pa = products[a.dataset.prow], pb = products[b.dataset.prow];
-            if (PF.sort === 'name') return String(pa.name).localeCompare(String(pb.name), 'ar');
-            return key ? key(pa) - key(pb) : a.dataset.prow - b.dataset.prow;
-          });
-          order.forEach((r) => tb.appendChild(r));
-        }
+        // ↕️ الترتيب على القايمة نفسها، وبعدها بنرسم أول دفعة
+        const key = {
+          new: (p) => -(Date.parse(p.createdAt || 0) || 0), pdesc: (p) => -Number(p.price), pasc: (p) => Number(p.price), sold: (p) => -(p.sold || 0),
+          sasc: (p) => p.stock, sdesc: (p) => -p.stock, val: (p) => -(Number(p.price) * Math.max(0, p.stock)),
+        }[PF.sort];
+        if (PF.sort === 'name') { const col = new Intl.Collator('ar'); okIdx.sort((a, b) => col.compare(String(list[a].name), String(list[b].name))); }
+        else if (key) okIdx.sort((a, b) => key(list[a]) - key(list[b]));
+        view = okIdx; drawn = 0;
+        tbody.querySelectorAll('[data-prow]').forEach((r) => r.remove());
+        drawMore(first);
         const active = [PF.cond, PF.br, PF.st, PF.cat, PF.min, PF.max].filter(Boolean).length + PF.q.length + (term ? 1 : 0);
         document.getElementById('pf-sum').innerHTML = `بيظهر <b>${shown}</b> من ${products.length} قطعة · ${nf(units)} قطعة في المخزون بقيمة <b>${money(Math.round(val))}</b>${active ? ` · <span class="pf-act">${active} فلتر شغّال</span>` : ''}`;
         document.getElementById('pf-clear').style.visibility = active ? 'visible' : 'hidden';
@@ -2349,67 +2357,80 @@ ${items}
         document.getElementById(id).addEventListener(ev, (e) => { PF[k] = e.target.value; savePF(); applyProdFilter(); }));
       document.getElementById('pf-clear').addEventListener('click', () => { PF = { cond: '', br: '', st: '', q: [], cat: '', min: '', max: '', sort: '' }; document.getElementById('pr-search').value = ''; savePF(); syncUI(); applyProdFilter(); });
       syncUI();
-      document.getElementById('pr-search').addEventListener('input', applyProdFilter);
+      let prT = 0;
+      document.getElementById('pr-search').addEventListener('input', () => { clearTimeout(prT); prT = setTimeout(applyProdFilter, 150); });
       if (keep.q) document.getElementById('pr-search').value = keep.q;
-      applyProdFilter(); // لو المتصفح رجّع قيمة الفلتر لوحده بعد التحديث، نطبّقها فعلاً
+      applyProdFilter(Math.max(PAGE, keep.n)); // لو المتصفح رجّع قيمة الفلتر لوحده بعد التحديث، نطبّقها فعلاً
       if (keep.y) window.scrollTo(0, keep.y);
-      // ✏️ "تعديل" بقى رابط: الضغطة العادية تفتح الفورم هنا، وكليك يمين/Ctrl/⌘ يفتحه في تاب جديد
-      box.querySelectorAll('[data-edit]').forEach((b) =>
-        b.addEventListener('click', (e) => {
-          if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
-          e.preventDefault();
-          openModal(products[Number(b.dataset.edit)]);
-        }));
+      window._prodMoreIO.observe(moreBox);
       if (pendingEditId) {
         const p = products.find((x) => x.id === pendingEditId);
         pendingEditId = null;
         if (p) openModal(p); else toast('⚠️ المنتج ده مش موجود');
       }
-      box.querySelectorAll('[data-del]').forEach((b) =>
-        b.addEventListener('click', async () => {
-          if (!(await uiAsk('متأكد من حذف المنتج؟'))) return;
-          try {
-            await api('/products?id=' + encodeURIComponent(b.dataset.del), { method: 'DELETE', headers: authHeaders() });
-            toast('تم الحذف');
-            loadProducts();
-          } catch (e) { toast('⚠️ ' + e.message); }
+      // 🔗 أحداث الصفوف — بتتنادى لكل دفعة بتترسم
+      function bindRows(root) {
+        // 🚚 الشحنة وصلت: الكمية الفاضية تنزل المخزون، والمحجوز يفضل لأصحاب الحجوزات
+        root.querySelectorAll('[data-arrived]').forEach((b) => b.addEventListener('click', async () => {
+          const p = list[b.dataset.arrived], inc = p.incoming;
+          const free = Math.max(0, inc.qty - (inc.reserved || 0));
+          if (!(await uiAsk(`وصلت شحنة «${p.name}»؟\n\n• ${inc.reserved || 0} قطعة محجوزة لعملاء (جهّز طلباتهم)\n• ${free} قطعة هتنزل في المخزون للبيع`))) return;
+          try { await api('/products', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: p.id, arrived: true }) }); toast('✅ اتسجّلت الشحنة'); loadProducts(); }
+          catch (e) { toast('❌ ' + e.message); }
         }));
-      // 💰 تعديل السعر من الجدول مباشرة (Enter أو الخروج من الخانة = حفظ)
-      box.querySelectorAll('[data-price]').forEach((inp) => {
-        const save = async () => {
-          const p = products[Number(inp.dataset.price)];
-          const v = Math.round(Number(inp.value));
-          if (!(v > 0)) { inp.value = p.price; return toast('⚠️ السعر لازم يكون أكبر من صفر'); }
-          if (v === Number(p.price)) return;
-          if (Math.abs(v - p.price) / p.price >= 0.5 && !(await uiAsk(`السعر هيتغيّر من ${money(p.price)} لـ ${money(v)} — متأكد؟`))) { inp.value = p.price; return; }
-          inp.disabled = true;
-          try {
-            await api('/products', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: p.id, price: v }) });
-            p.price = v; inp.classList.add('saved'); setTimeout(() => inp.classList.remove('saved'), 1200);
-            toast(`✓ ${p.name}: ${money(v)}`);
-          } catch (e) { inp.value = p.price; toast('⚠️ ' + e.message); }
-          inp.disabled = false;
-        };
-        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } if (e.key === 'Escape') { inp.value = products[Number(inp.dataset.price)].price; inp.blur(); } });
-        inp.addEventListener('change', save);
-      });
-      box.querySelectorAll('[data-stock]').forEach((b) =>
-        b.addEventListener('click', async () => {
-          const p = products[Number(b.dataset.stock)];
-          const newStock = Math.max(0, p.stock + Number(b.dataset.delta));
-          if (newStock === p.stock) return;
-          b.disabled = true;
-          try {
-            await api('/products', {
-              method: 'PUT', headers: authHeaders(),
-              body: JSON.stringify({ id: p.id, stock: newStock }),
-            });
-            p.stock = newStock; // تحديث فوري من غير إعادة تحميل الجدول كله
-            const v = b.closest('tr').querySelector('[data-stock-val]');
-            if (v) { v.textContent = newStock; v.style.color = newStock <= 0 ? 'var(--red)' : newStock <= 2 ? 'var(--amber)' : ''; }
-          } catch (e) { toast('⚠️ ' + e.message); }
-          b.disabled = false;
-        }));
+        // ✏️ "تعديل" بقى رابط: الضغطة العادية تفتح الفورم هنا، وكليك يمين/Ctrl/⌘ يفتحه في تاب جديد
+        root.querySelectorAll('[data-edit]').forEach((b) =>
+          b.addEventListener('click', (e) => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+            e.preventDefault();
+            openModal(list[Number(b.dataset.edit)]);
+          }));
+        root.querySelectorAll('[data-del]').forEach((b) =>
+          b.addEventListener('click', async () => {
+            if (!(await uiAsk('متأكد من حذف المنتج؟'))) return;
+            try {
+              await api('/products?id=' + encodeURIComponent(b.dataset.del), { method: 'DELETE', headers: authHeaders() });
+              toast('تم الحذف');
+              loadProducts();
+            } catch (e) { toast('⚠️ ' + e.message); }
+          }));
+        // 💰 تعديل السعر من الجدول مباشرة (Enter أو الخروج من الخانة = حفظ)
+        root.querySelectorAll('[data-price]').forEach((inp) => {
+          const save = async () => {
+            const p = list[Number(inp.dataset.price)];
+            const v = Math.round(Number(inp.value));
+            if (!(v > 0)) { inp.value = p.price; return toast('⚠️ السعر لازم يكون أكبر من صفر'); }
+            if (v === Number(p.price)) return;
+            if (Math.abs(v - p.price) / p.price >= 0.5 && !(await uiAsk(`السعر هيتغيّر من ${money(p.price)} لـ ${money(v)} — متأكد؟`))) { inp.value = p.price; return; }
+            inp.disabled = true;
+            try {
+              await api('/products', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: p.id, price: v }) });
+              p.price = v; inp.classList.add('saved'); setTimeout(() => inp.classList.remove('saved'), 1200);
+              toast(`✓ ${p.name}: ${money(v)}`);
+            } catch (e) { inp.value = p.price; toast('⚠️ ' + e.message); }
+            inp.disabled = false;
+          };
+          inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } if (e.key === 'Escape') { inp.value = list[Number(inp.dataset.price)].price; inp.blur(); } });
+          inp.addEventListener('change', save);
+        });
+        root.querySelectorAll('[data-stock]').forEach((b) =>
+          b.addEventListener('click', async () => {
+            const p = list[Number(b.dataset.stock)];
+            const newStock = Math.max(0, p.stock + Number(b.dataset.delta));
+            if (newStock === p.stock) return;
+            b.disabled = true;
+            try {
+              await api('/products', {
+                method: 'PUT', headers: authHeaders(),
+                body: JSON.stringify({ id: p.id, stock: newStock }),
+              });
+              p.stock = newStock; // تحديث فوري من غير إعادة تحميل الجدول كله
+              const v = b.closest('tr').querySelector('[data-stock-val]');
+              if (v) { v.textContent = newStock; v.style.color = newStock <= 0 ? 'var(--red)' : newStock <= 2 ? 'var(--amber)' : ''; }
+            } catch (e) { toast('⚠️ ' + e.message); }
+            b.disabled = false;
+          }));
+      }
     }
 
     /* ==================== 📸 وضع التصوير: صوّر القطع اللي من غير صور واحدة ورا التانية ==================== */
