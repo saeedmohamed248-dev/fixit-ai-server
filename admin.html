@@ -1927,7 +1927,7 @@ ${items}
         }
         if (o.cardFail && !o.paid) state += `<small style="color:var(--red)">❌ الفيزا اترفضت ${dt(o.cardFail.at)}${o.cardFail.why ? ' — ' + esc(o.cardFail.why) : ''}</small>`;
         if (cancelled) { cls = 'muted'; btns = ''; }
-        return `<div class="om-pay ${cls}"><div class="omp-st">${state}</div><div class="omp-btns">${btns}</div><div class="pm-inq-out"></div>
+        return `<div class="om-pay ${cls}"><div class="omp-st">${state}</div><div class="omp-btns">${payDue(o) > 0 ? `<button class="btn btn-sm btn-primary" id="om-payremind">💳 ابعتله بيانات الدفع${o.payAskedAt ? ` (اتبعتت ${esc(ago(o.payAskedAt))})` : ''}</button>` : ''}${btns}</div><div class="pm-inq-out"></div>
           ${cls === 'bad' && !cancelled ? `<div class="omp-warn">⚠️ ${o.status === 'delivered' ? 'الطلب اتسلّم' : 'الطلب اتشحن'} والفلوس لسه ماتأكدتش — راجعها دلوقتي</div>` : ''}</div>
           ${!o.paid && !cancelled && o.payment !== 'deposit' ? (() => {
             const po = o.payOffer, live = po && !po.appliedAt && Date.now() < Date.parse(po.expiresAt);
@@ -2033,7 +2033,6 @@ ${items}
            href="https://wa.me/${waTel(o.customer.phone)}?text=${encodeURIComponent('أهلاً ' + o.customer.name + '، بخصوص طلبك رقم ' + o.number + ' من ' + SITE.name)}">
            💬 كلم العميل</a>
         <button class="btn btn-green btn-sm" id="om-notify">📣 إبلاغه بالحالة</button>
-        ${payDue(o) > 0 ? `<button class="btn btn-green btn-sm" id="om-payremind">💳 ابعتله بيانات الدفع${o.payAskedAt ? ` (اتبعتت ${esc(ago(o.payAskedAt))})` : ''}</button>` : ''}
         <button class="btn btn-outline btn-sm" onclick='openWaStaff([ordersCache.find((x) => x.id === ${JSON.stringify(o.id)})])'>📤 ابعته للموظف</button>
         ${o.status === 'delivered' ? `<button class="btn btn-outline btn-sm" id="om-review">⭐ اطلب تقييم${o.reviewAskedAt ? ' (اتطلب ✓)' : ''}</button>` : ''}
         <button class="btn btn-outline btn-sm" id="om-print">🖨️ طباعة فاتورة</button>
