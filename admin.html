@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#0a0c10">
-  <link rel="stylesheet" href="/css/style.css?v=202612251950">
-  <link rel="stylesheet" href="/css/admin.css?v=202612251950">
+  <link rel="stylesheet" href="/css/style.css?v=202612260932">
+  <link rel="stylesheet" href="/css/admin.css?v=202612260932">
 <style>
   #report-view{display:none}
   body.report-open > *:not(#report-view){display:none !important}
@@ -114,13 +114,13 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=202612251950"></script>
-  <script src="/js/i18n.js?v=202612251950"></script>
-  <script src="/js/app.js?v=202612251950"></script>
-  <script src="/js/admin-ui.js?v=202612251950"></script>
-  <script src="/js/admin-pages.js?v=202612251950"></script>
-  <script src="/js/admin-wa.js?v=202612251950"></script>
-  <script src="/js/admin-team.js?v=202612251950"></script>
+  <script src="/js/config.js?v=202612260932"></script>
+  <script src="/js/i18n.js?v=202612260932"></script>
+  <script src="/js/app.js?v=202612260932"></script>
+  <script src="/js/admin-ui.js?v=202612260932"></script>
+  <script src="/js/admin-pages.js?v=202612260932"></script>
+  <script src="/js/admin-wa.js?v=202612260932"></script>
+  <script src="/js/admin-team.js?v=202612260932"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -4614,7 +4614,7 @@ ${items}
     /* ==================== 🧩 اكسسوارات وكلبس (بالطلب) ==================== */
     // قسم مستقل عن كتالوج قطع الغيار: ليه منتجاته وطلباته وحساب انستاباي بتاعه.
     // الدفع انستاباي بس، والطلب مابيدخلش التنفيذ غير لما الفلوس تتأكد من هنا.
-    let accState = { products: [], orders: [], settings: {}, view: 'orders', editing: null, filter: 'all' };
+    let accState = { products: [], orders: [], settings: {}, view: 'orders', editing: null, filter: 'all', q: '', oq: '' };
     const ACC_STATUS = {
       awaiting_payment: ['⏳ بانتظار الدفع', 'wait'],
       confirmed: ['✅ اتأكد — جاري التنفيذ', 'ok'],
@@ -4634,6 +4634,7 @@ ${items}
           api('/accessories?action=settings', { headers: authHeaders() })
         ]);
         accState.products = (pr && pr.products) || [];
+        accHayCache.clear();
         accState.orders = Array.isArray(or) ? or : [];
         accState.settings = st || {};
       } catch (e) {
@@ -4679,15 +4680,29 @@ ${items}
 
       // حفظ / حذف / تعديل القطعة
       document.getElementById('acc-save')?.addEventListener('click', accSaveProduct);
-      box.querySelectorAll('[data-acc-del]').forEach((b) => b.addEventListener('click', async () => {
-        if (!(await uiAsk('تحذف القطعة دي نهائياً؟'))) return;
-        try { await api('/accessories?id=' + encodeURIComponent(b.dataset.accDel), { method: 'DELETE', headers: authHeaders() }); toast('اتحذفت ✓'); loadAcc(); }
-        catch (e) { toast('⚠️ ' + e.message); }
-      }));
-      box.querySelectorAll('[data-acc-edit]').forEach((b) => b.addEventListener('click', () => {
-        accState.editing = accState.products.find((p) => p.id === b.dataset.accEdit) || {};
-        accState.view = 'edit'; drawAcc();
-      }));
+      bindAccProductRows(box);
+      // 🔎 بحث فوري في القطع: بيرشّح وإنت بتكتب، من غير ما تحتاج تدوس زرار
+      const qEl = document.getElementById('acc-q');
+      if (qEl) {
+        const refresh = () => {
+          accState.q = qEl.value;
+          const wrap = document.getElementById('acc-plist');
+          if (wrap) { wrap.innerHTML = accProductsTable(); bindAccProductRows(wrap); }
+          const c = document.getElementById('acc-q-count');
+          if (c) c.textContent = `بيعرض ${accFilteredProducts().length} من ${accState.products.length} قطعة`;
+        };
+        qEl.addEventListener('input', refresh);
+        document.getElementById('acc-q-clear')?.addEventListener('click', () => { qEl.value = ''; refresh(); qEl.focus(); });
+      }
+      // 🔎 بحث فوري في الطلبات (رقم الطلب / العميل / الموبايل / القطعة)
+      const oqEl = document.getElementById('acc-oq');
+      if (oqEl) oqEl.addEventListener('input', () => {
+        accState.oq = oqEl.value;
+        const pos = oqEl.selectionStart;
+        drawAcc();
+        const again = document.getElementById('acc-oq');
+        if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (_) {} }
+      });
       document.getElementById('acc-new')?.addEventListener('click', () => { accState.editing = {}; accState.view = 'edit'; drawAcc(); });
       document.getElementById('acc-cancel')?.addEventListener('click', () => { accState.view = 'products'; accState.editing = null; drawAcc(); });
 
@@ -4787,7 +4802,7 @@ ${items}
     }
 
     function accOrdersHtml(pend) {
-      const list = accState.orders.slice();
+      const list = accOrdersFiltered();
       const rows = list.map((o) => {
         const st = ACC_STATUS[o.status] || [o.status, ''];
         const opts = ['confirmed', 'in_production', 'shipped', 'delivered', 'cancelled']
@@ -4818,15 +4833,68 @@ ${items}
           <h3 style="margin:0;">📦 طلبات اكسسوار وكلبس</h3>
           <small class="muted">الطلب مابيتنفّذش غير بعد «الفلوس وصلت» — دي القاعدة اللي السيرفر بيفرضها.</small>
         </div>
-        ${accState.orders.length ? `<div class="table-wrap"><table class="table">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+          <input id="acc-oq" value="${esc(accState.oq || '')}" placeholder="🔎 دوّر: رقم الطلب · اسم العميل · الموبايل · القطعة" style="flex:1;min-width:260px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;">
+          <small class="muted">بيعرض ${list.length} من ${accState.orders.length} طلب</small>
+        </div>
+        ${!accState.orders.length ? `<div class="empty-state"><span class="icon">📭</span>لسه مفيش طلبات اكسسوار</div>`
+          : !list.length ? `<div class="empty-state"><span class="icon">🔎</span>مفيش نتائج لـ«${esc(accState.oq)}»</div>`
+          : `<div class="table-wrap"><table class="table">
           <tr><th>الطلب</th><th>العميل</th><th>القطع</th><th>التسليم</th><th>الإجمالي</th><th>الحالة</th><th>إجراءات</th><th>تغيير الحالة</th></tr>
           ${rows}
-        </table></div>` : `<div class="empty-state"><span class="icon">📭</span>لسه مفيش طلبات اكسسوار</div>`}
+        </table></div>`}
       </div>`;
     }
 
-    function accProductsHtml() {
-      const rows = accState.products.map((p) => `<tr>
+    // 🔤 توحيد النص للبحث: شيل التشكيل والتطويل، وحّد الألف/الياء/التاء المربوطة، حوّل الأرقام العربي
+    const accNorm = (v) => String(v == null ? '' : v)
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا').replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و').replace(/ة/g, 'ه')
+      .replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+      .replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+      .toLowerCase().replace(/\s+/g, ' ').trim();
+    const accYears = (p) => {
+      const a = Number(p.yearFrom) || 0, b = Number(p.yearTo) || 0;
+      return [a || '', b || '', a && b && a !== b ? `${a} ${b}` : ''].join(' ');
+    };
+    const accHayCache = new Map();   // نص البحث بيتحسب مرة لكل قطعة (٩٤٦ قطعة) عشان الكتابة تبقى فورية
+    const accHay = (p) => {
+      const key = p.id || '';
+      let h = accHayCache.get(key);
+      if (h == null) { h = accNorm([p.name, p.nameEn, p.carMake, p.carModel, (p.chassis || []).join(' '), p.oem, p.sku, p.fitLocation, accYears(p)].join(' ')); accHayCache.set(key, h); }
+      return h;
+    };
+    function accFilteredProducts() {
+      const q = accNorm(accState.q);
+      if (!q) return accState.products;
+      const toks = q.split(' ').filter(Boolean);
+      return accState.products.filter((p) => { const h = accHay(p); return toks.every((t) => h.includes(t)); });
+    }
+    function accOrdersFiltered() {
+      const q = accNorm(accState.oq);
+      if (!q) return accState.orders;
+      const toks = q.split(' ').filter(Boolean);
+      return accState.orders.filter((o) => {
+        const h = accNorm([o.number, o.customer && o.customer.name, o.customer && o.customer.phone, o.customer && o.customer.governorate, (o.items || []).map((i) => i.name).join(' ')].join(' '));
+        return toks.every((t) => h.includes(t));
+      });
+    }
+    function bindAccProductRows(root) {
+      root.querySelectorAll('[data-acc-del]').forEach((b) => b.addEventListener('click', async () => {
+        if (!(await uiAsk('تحذف القطعة دي نهائياً؟'))) return;
+        try { await api('/accessories?id=' + encodeURIComponent(b.dataset.accDel), { method: 'DELETE', headers: authHeaders() }); toast('اتحذفت ✓'); loadAcc(); }
+        catch (e) { toast('⚠️ ' + e.message); }
+      }));
+      root.querySelectorAll('[data-acc-edit]').forEach((b) => b.addEventListener('click', () => {
+        accState.editing = accState.products.find((p) => p.id === b.dataset.accEdit) || {};
+        accState.view = 'edit'; drawAcc();
+      }));
+    }
+    function accProductsTable() {
+      const list = accFilteredProducts();
+      if (!accState.products.length) return `<div class="empty-state"><span class="icon">🧩</span>لسه مفيش قطع — اضغط «ضيف قطعة»</div>`;
+      if (!list.length) return `<div class="empty-state"><span class="icon">🔎</span>مفيش نتائج لـ«${esc(accState.q)}»</div>`;
+      const rows = list.map((p) => `<tr>
         <td><img src="${esc(p.imagePrinted || p.imageInPlace || '/assets/favicon.png')}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);"></td>
         <td><b>${esc(p.name)}</b>${p.demo ? ' <span class="badge" style="background:#fff7e6;color:#8a5a00;">عيّنة</span>' : ''}<br><small class="muted">${esc(p.description || '').slice(0, 70)}</small></td>
         <td><b>${esc(p.carMake || '')}</b>${p.carModel ? ` · <bdi>${esc(p.carModel)}</bdi>` : ''}<br><small class="muted" dir="ltr">${(p.chassis || []).join(' · ') || '—'}</small></td>
@@ -4837,15 +4905,23 @@ ${items}
         <td><button class="btn btn-sm btn-outline" data-acc-edit="${esc(p.id)}">تعديل</button>
           <button class="btn btn-sm btn-danger" data-acc-del="${esc(p.id)}">حذف</button></td>
       </tr>`).join('');
+      return `<div class="table-wrap"><table class="table">
+          <tr><th>الصورة</th><th>الاسم</th><th>العربية</th><th>السنوات</th><th>OEM</th><th>السعر</th><th>الحالة</th><th></th></tr>${rows}
+        </table></div>`;
+    }
+    function accProductsHtml() {
       return `<div class="admin-card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
           <h3 style="margin:0;">🧩 القطع</h3>
           <button class="btn btn-sm" id="acc-new">➕ ضيف قطعة</button>
         </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+          <input id="acc-q" value="${esc(accState.q || '')}" placeholder="🔎 دوّر: اسم عربي أو إنجليزي · ماركة · موديل · سنة · شاسيه · OEM" style="flex:1;min-width:260px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;">
+          <button class="btn btn-sm btn-outline" id="acc-q-clear">✕ مسح</button>
+          <small class="muted" id="acc-q-count">بيعرض ${accFilteredProducts().length} من ${accState.products.length} قطعة</small>
+        </div>
         <div class="note" style="margin-bottom:10px;">كل قطعة ليها صورة على الأقل: صورة القطعة البديلة و/أو صورتها في مكانها في العربية. السعر 0 معناه إن القطعة بتظهر «السعر عند الطلب» ومحدش يقدر يطلبها لحد ما تحدده.</div>
-        ${accState.products.length ? `<div class="table-wrap"><table class="table">
-          <tr><th>الصورة</th><th>الاسم</th><th>العربية</th><th>السنوات</th><th>OEM</th><th>السعر</th><th>الحالة</th><th></th></tr>${rows}
-        </table></div>` : `<div class="empty-state"><span class="icon">🧩</span>لسه مفيش قطع — اضغط «ضيف قطعة»</div>`}
+        <div id="acc-plist">${accProductsTable()}</div>
       </div>`;
     }
 
