@@ -423,6 +423,8 @@ function cleanProduct(b, before = {}) {
     offline: b.offline === true,
     demo: before.demo === true ? b.demo === true : b.demo === true,
     sort: Math.round(num(b.sort)),
+    // 🌟 تظهر في الصفحة الأولى؟ (الافتراضي: أيوه لكل قطعة معروضة)
+    featured: b.featured !== false,
     createdAt: before.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
@@ -497,8 +499,10 @@ export default async function handler(req, res) {
       }
       const isAdmin = admin(req);
       if (req.query.all && !isAdmin) return res.status(401).json({ error: 'للمالك بس' });
+      // 🌟 اللي عليه سويتش «الصفحة الأولى» بييجي الأول، وبعدين ترتيب العرض (الأصغر الأول)
+      const featRank = (p) => (p.featured === false ? 1 : 0);
       const list = (req.query.all ? products : products.filter((p) => p.active !== false && !(offlineInfo(p) || {}).hidden))
-        .slice().sort((a, b) => (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name)));
+        .slice().sort((a, b) => featRank(a) - featRank(b) || (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name)));
       const s = await loadSettings();
       // hiddenNow = مخفية عن العميل دلوقتي (من غير صورة) — للعرض في اللوحة بس
       const pub = isAdmin ? list.map((p) => ((offlineInfo(p) || {}).hidden ? { ...p, hiddenNow: true } : p)) : list.map((p) => publicProduct(withPhoto(p)));
@@ -533,6 +537,31 @@ export default async function handler(req, res) {
       await setKV(KEY_PRODUCTS, products);
       await logActivity('product', `🧩 تعديل قطعة: ${products[i].name} — ${products[i].price} ج.م`, (req.adminWho && req.adminWho.name) || 'المالك');
       return res.status(200).json(products[i]);
+    }
+
+    /* 🔀 ترتيب القطع بالسحب: بيتبعت الترتيب الجديد كله مرة واحدة، وكل قطعة تاخد رقم (١٠، ٢٠، ٣٠…) */
+    if (action === 'reorder' && req.method === 'PUT') {
+      if (!requireAdmin(req, res, 'products')) return;
+      const ids = Array.isArray(req.body && req.body.ids) ? req.body.ids.map(String) : [];
+      if (!ids.length) return res.status(400).json({ error: 'مفيش ترتيب' });
+      const products = await loadProducts();
+      // اللي اتبعت ترتيبه بياخد الأول (١٠، ٢٠، ٣٠…) والباقي بعدهم بنفس ترتيبه القديم — عشان السحب لفوق يطلع لفوق فعلاً
+      const sent = new Set(ids);
+      const rest = products.filter((p) => !sent.has(p.id)).sort((a, b) => (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name)));
+      const pos = new Map();
+      let v = 0;
+      for (const id of ids) pos.set(id, (++v) * 10);
+      for (const p of rest) pos.set(p.id, (++v) * 10);
+      let n = 0;
+      for (const p of products) {
+        const v = pos.get(p.id);
+        if (v == null) continue;
+        if (Number(p.sort) !== v) { p.sort = v; n++; }
+        if (p.featured === undefined) p.featured = true;
+      }
+      await setKV(KEY_PRODUCTS, products);
+      await logActivity('product', `🔀 ترتيب ${ids.length} قطعة اكسسوار (${n} اتغيّروا)`, (req.adminWho && req.adminWho.name) || 'المالك');
+      return res.status(200).json({ ok: true, changed: n, ordered: ids.length });
     }
 
     if (!action && req.method === 'DELETE') {

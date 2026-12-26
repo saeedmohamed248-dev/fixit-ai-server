@@ -10,14 +10,25 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#0a0c10">
-  <link rel="stylesheet" href="/css/style.css?v=202612260932">
-  <link rel="stylesheet" href="/css/admin.css?v=202612260932">
+  <link rel="stylesheet" href="/css/style.css?v=202612261152">
+  <link rel="stylesheet" href="/css/admin.css?v=202612261152">
 <style>
   #report-view{display:none}
   body.report-open > *:not(#report-view){display:none !important}
   body.report-open{background:#fff !important}
   body.report-open #report-view{display:block;position:relative;z-index:9999}
   @media print{ #report-view .bar{display:none !important} }
+.acc-sw{position:relative;display:inline-block;width:44px;height:24px;vertical-align:middle;cursor:pointer;}
+.acc-sw input{position:absolute;opacity:0;width:0;height:0;}
+.acc-sw span{position:absolute;inset:0;background:#cbd5e1;border-radius:999px;transition:.15s;}
+.acc-sw span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2);}
+.acc-sw input:checked + span{background:#16a34a;}
+.acc-sw input:checked + span:before{transform:translateX(20px);}
+tr[data-acc-row]{cursor:grab;}
+tr[data-acc-row].dragging{opacity:.45;}
+tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
+.acc-drag{color:#94a3b8;font-size:18px;cursor:grab;user-select:none;}
+.acc-sortin{width:76px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;text-align:center;font:inherit;}
 </style>
   <link rel="manifest" href="/admin-manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -114,13 +125,13 @@
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=202612260932"></script>
-  <script src="/js/i18n.js?v=202612260932"></script>
-  <script src="/js/app.js?v=202612260932"></script>
-  <script src="/js/admin-ui.js?v=202612260932"></script>
-  <script src="/js/admin-pages.js?v=202612260932"></script>
-  <script src="/js/admin-wa.js?v=202612260932"></script>
-  <script src="/js/admin-team.js?v=202612260932"></script>
+  <script src="/js/config.js?v=202612261152"></script>
+  <script src="/js/i18n.js?v=202612261152"></script>
+  <script src="/js/app.js?v=202612261152"></script>
+  <script src="/js/admin-ui.js?v=202612261152"></script>
+  <script src="/js/admin-pages.js?v=202612261152"></script>
+  <script src="/js/admin-wa.js?v=202612261152"></script>
+  <script src="/js/admin-team.js?v=202612261152"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -4879,7 +4890,54 @@ ${items}
         return toks.every((t) => h.includes(t));
       });
     }
+    // 💾 حفظ فوري لأي تعديل في الترتيب أو سويتش «الصفحة الأولى»
+    async function accPatch(id, patch) {
+      try {
+        const r = await api('/accessories', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id, ...patch }) });
+        const p = accState.products.find((x) => x.id === id);
+        if (p && r) { if ('sort' in patch) p.sort = r.sort; if ('featured' in patch) p.featured = r.featured; }
+        toast('اتحفظ ✓');
+        return true;
+      } catch (e) { toast('⚠️ ' + e.message); return false; }
+    }
+    // 🔀 سحب وترتيب: الترتيب الجديد بيتبعت للسيرفر مرة واحدة
+    function bindAccDrag(root) {
+      let dragId = null;
+      root.querySelectorAll('tr[data-acc-row][draggable="true"]').forEach((tr) => {
+        tr.addEventListener('dragstart', (e) => { dragId = tr.dataset.accRow; tr.classList.add('dragging'); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); } catch (_) {} });
+        tr.addEventListener('dragend', () => { tr.classList.remove('dragging'); root.querySelectorAll('tr').forEach((x) => x.classList.remove('over')); });
+        tr.addEventListener('dragover', (e) => { e.preventDefault(); tr.classList.add('over'); });
+        tr.addEventListener('dragleave', () => tr.classList.remove('over'));
+        tr.addEventListener('drop', async (e) => {
+          e.preventDefault(); tr.classList.remove('over');
+          const from = dragId, to = tr.dataset.accRow;
+          if (!from || !to || from === to) return;
+          const ids = [...root.querySelectorAll('tr[data-acc-row]')].map((x) => x.dataset.accRow);
+          const fi = ids.indexOf(from), ti = ids.indexOf(to);
+          if (fi < 0 || ti < 0) return;
+          ids.splice(ti, 0, ids.splice(fi, 1)[0]);
+          accState.products.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+          accState.products.forEach((p, i) => { p.sort = (i + 1) * 10; });
+          const wrap = document.getElementById('acc-plist');
+          if (wrap) { wrap.innerHTML = accProductsTable(); bindAccProductRows(wrap); }
+          try { await api('/accessories?action=reorder', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ ids }) }); toast('اتحفظ الترتيب ✓'); }
+          catch (err) { toast('⚠️ ' + err.message); }
+        });
+      });
+    }
     function bindAccProductRows(root) {
+      bindAccDrag(root);
+      root.querySelectorAll('[data-acc-sort]').forEach((inp) => {
+        const save = () => { const v = Math.round(Number(inp.value) || 0); if (v !== Number((accState.products.find((p) => p.id === inp.dataset.accSort) || {}).sort || 0)) accPatch(inp.dataset.accSort, { sort: v }); };
+        inp.addEventListener('change', save);
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+      });
+      root.querySelectorAll('[data-acc-feat]').forEach((chk) => {
+        chk.addEventListener('change', async () => {
+          const ok = await accPatch(chk.dataset.accFeat, { featured: chk.checked });
+          if (!ok) chk.checked = !chk.checked;
+        });
+      });
       root.querySelectorAll('[data-acc-del]').forEach((b) => b.addEventListener('click', async () => {
         if (!(await uiAsk('تحذف القطعة دي نهائياً؟'))) return;
         try { await api('/accessories?id=' + encodeURIComponent(b.dataset.accDel), { method: 'DELETE', headers: authHeaders() }); toast('اتحذفت ✓'); loadAcc(); }
@@ -4894,7 +4952,9 @@ ${items}
       const list = accFilteredProducts();
       if (!accState.products.length) return `<div class="empty-state"><span class="icon">🧩</span>لسه مفيش قطع — اضغط «ضيف قطعة»</div>`;
       if (!list.length) return `<div class="empty-state"><span class="icon">🔎</span>مفيش نتائج لـ«${esc(accState.q)}»</div>`;
-      const rows = list.map((p) => `<tr>
+      const dragOn = !String(accState.q || '').trim();   // السحب بيشتغل بس لما مفيش بحث (عشان الترتيب يبقى واضح)
+      const rows = list.map((p) => `<tr data-acc-row="${esc(p.id)}" ${dragOn ? 'draggable="true"' : ''}>
+        <td class="acc-drag" title="${dragOn ? 'اسحب عشان ترتّب' : 'امسح البحث الأول عشان ترتّب'}">⠿</td>
         <td><img src="${esc(p.imagePrinted || p.imageInPlace || '/assets/favicon.png')}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);"></td>
         <td><b>${esc(p.name)}</b>${p.demo ? ' <span class="badge" style="background:#fff7e6;color:#8a5a00;">عيّنة</span>' : ''}<br><small class="muted">${esc(p.description || '').slice(0, 70)}</small></td>
         <td><b>${esc(p.carMake || '')}</b>${p.carModel ? ` · <bdi>${esc(p.carModel)}</bdi>` : ''}<br><small class="muted" dir="ltr">${(p.chassis || []).join(' · ') || '—'}</small></td>
@@ -4902,11 +4962,13 @@ ${items}
         <td dir="ltr">${esc(p.oem || '—')}</td>
         <td>${Number(p.price) > 0 ? `<b>${accMoney(p.price)}</b>` : '<span class="status-pill st-new">عند الطلب</span>'}</td>
         <td>${p.active === false ? '<span class="status-pill st-cancelled">مخفية</span>' : '<span class="status-pill st-confirmed">معروضة</span>'}</td>
+        <td><input class="acc-sortin" type="number" step="10" data-acc-sort="${esc(p.id)}" value="${Number(p.sort) || 0}" title="ترتيب العرض — الأصغر يظهر الأول"></td>
+        <td><label class="acc-sw" title="تظهر في الصفحة الأولى؟"><input type="checkbox" data-acc-feat="${esc(p.id)}" ${p.featured === false ? '' : 'checked'}><span></span></label></td>
         <td><button class="btn btn-sm btn-outline" data-acc-edit="${esc(p.id)}">تعديل</button>
           <button class="btn btn-sm btn-danger" data-acc-del="${esc(p.id)}">حذف</button></td>
       </tr>`).join('');
       return `<div class="table-wrap"><table class="table">
-          <tr><th>الصورة</th><th>الاسم</th><th>العربية</th><th>السنوات</th><th>OEM</th><th>السعر</th><th>الحالة</th><th></th></tr>${rows}
+          <tr><th></th><th>الصورة</th><th>الاسم</th><th>العربية</th><th>السنوات</th><th>OEM</th><th>السعر</th><th>الحالة</th><th>ترتيب العرض</th><th>الصفحة الأولى</th><th></th></tr>${rows}
         </table></div>`;
     }
     function accProductsHtml() {
@@ -4920,6 +4982,7 @@ ${items}
           <button class="btn btn-sm btn-outline" id="acc-q-clear">✕ مسح</button>
           <small class="muted" id="acc-q-count">بيعرض ${accFilteredProducts().length} من ${accState.products.length} قطعة</small>
         </div>
+        <div class="note" style="margin-bottom:10px;">الترتيب: رقم أصغر = يظهر الأول · سويتش «الصفحة الأولى» بيطلّع القطعة قبل الباقي · ومسك ⠿ وتسحب الصف يغيّر الترتيب على طول (امسح البحث الأول).</div>
         <div class="note" style="margin-bottom:10px;">كل قطعة ليها صورة على الأقل: صورة القطعة البديلة و/أو صورتها في مكانها في العربية. السعر 0 معناه إن القطعة بتظهر «السعر عند الطلب» ومحدش يقدر يطلبها لحد ما تحدده.</div>
         <div id="acc-plist">${accProductsTable()}</div>
       </div>`;
