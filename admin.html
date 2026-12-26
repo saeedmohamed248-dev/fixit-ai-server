@@ -4698,7 +4698,7 @@ ${items}
       const kpis = `<div class="kp-wrap" style="margin-bottom:16px;"><div class="kp-grid">
         <div class="kp"><small>⏳ مستنيين دفع</small><b>${pend.length}</b><small class="muted">${pendProof.length} منهم بعتوا سكرين</small></div>
         <div class="kp"><small>✅ طلبات مدفوعة</small><b>${paidOrders.length}</b><small class="muted">إجمالي ${accMoney(sales)}</small></div>
-        <div class="kp"><small>🧩 قطع معروضة</small><b>${accState.products.filter((p) => p.active !== false).length}</b><small class="muted">${accState.products.filter((p) => p.demo).length} عيّنة تجريبية</small></div>
+        <div class="kp"><small>🧩 ظاهرة للعملاء</small><b>${accState.products.filter((p) => accVis(p) === 'shown').length}</b><small class="muted">${accState.products.filter((p) => accVis(p) === 'photo').length} مخفية بسبب الصورة</small></div>
       </div></div>`;
 
       let body = '';
@@ -4728,7 +4728,8 @@ ${items}
         };
         let qT = 0;
         qEl.addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(refresh, 120); });
-        document.getElementById('acc-q-clear')?.addEventListener('click', () => { qEl.value = ''; refresh(); qEl.focus(); });
+        document.getElementById('acc-q-clear')?.addEventListener('click', () => { qEl.value = ''; accState.vis = ''; const vs = document.getElementById('acc-vis'); if (vs) vs.value = ''; refresh(); qEl.focus(); });
+        document.getElementById('acc-vis')?.addEventListener('change', (e) => { accState.vis = e.target.value; refresh(); });
       }
       // 🔎 بحث فوري في الطلبات (رقم الطلب / العميل / الموبايل / القطعة)
       const oqEl = document.getElementById('acc-oq');
@@ -4900,11 +4901,28 @@ ${items}
       if (h == null) { h = accNorm([p.name, p.nameEn, p.carMake, p.carModel, (p.chassis || []).join(' '), p.oem, p.sku, p.fitLocation, accYears(p)].join(' ')); accHayCache.set(key, h); }
       return h;
     };
+    // 👁️ حالة القطعة زي ما العميل بيشوفها: shown ظاهرة · photo مخفية بسبب الصورة · other سبب تاني · off مقفولة من اللوحة
+    const ACC_HIDE_WHY = {
+      clutter: 'حاجات تانية باينة في الصورة', table: 'متصوّرة على ترابيزة', light: 'إضاءة ضعيفة', brand: 'لوجو أو اسم براند في الصورة', hand: 'إيد باينة في الصورة',
+      render: 'رسم كمبيوتر مش صورة', small: 'صورة صغيرة', unclear: 'صورة مش واضحة', nophoto: 'من غير صورة', 'no-image': 'مفيش صورة مناسبة', 'bad-image': 'صورة ضعيفة', duplicate: 'مكررة', licence: 'ترخيص التصميم', manual: 'متوقفة يدوي'
+    };
+    const accVis = (p) => (p.active === false ? 'off' : p.hiddenNow ? (p.hiddenPhoto ? 'photo' : 'other') : 'shown');
+    const accWhy = (p) => ACC_HIDE_WHY[p.hiddenReason] || 'مخفية مؤقتاً';
+    const accVisOk = (p) => { const f = accState.vis || ''; if (!f) return true; const [v, why] = f.split(':'); return accVis(p) === v && (!why || p.hiddenReason === why); };
+    function accVisSelect() {
+      const n = (v) => accState.products.filter((p) => accVis(p) === v).length;
+      const why = {}; accState.products.forEach((p) => { if (accVis(p) === 'photo') why[p.hiddenReason] = (why[p.hiddenReason] || 0) + 1; });
+      const opts = [['', `كل القطع (${accState.products.length})`], ['shown', `ظاهرة للعملاء (${n('shown')})`], ['photo', `مخفية بسبب الصورة (${n('photo')})`],
+        ...Object.entries(why).sort((a, b) => b[1] - a[1]).map(([k, c]) => ['photo:' + k, `— ${ACC_HIDE_WHY[k] || k} (${c})`]),
+        ...(n('other') ? [['other', `مخفية لسبب تاني (${n('other')})`]] : []), ...(n('off') ? [['off', `مقفولة من اللوحة (${n('off')})`]] : [])];
+      if (!opts.some(([v]) => v === (accState.vis || ''))) accState.vis = '';
+      return `<select id="acc-vis" autocomplete="off" title="القطعة ظاهرة للعملاء ولا لأ" style="width:auto;max-width:100%;padding:10px 12px;">${opts.map(([v, l]) => `<option value="${esc(v)}" ${(accState.vis || '') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+    }
     function accFilteredProducts() {
       const q = accNorm(accState.q);
-      if (!q) return accState.products;
+      if (!q && !accState.vis) return accState.products;
       const toks = q.split(' ').filter(Boolean);
-      return accState.products.filter((p) => { const h = accHay(p); return toks.every((t) => h.includes(t)); });
+      return accState.products.filter((p) => { if (!accVisOk(p)) return false; const h = accHay(p); return toks.every((t) => h.includes(t)); });
     }
     function accOrdersFiltered() {
       const q = accNorm(accState.oq);
@@ -5057,20 +5075,20 @@ ${items}
     }
     function accRowsHtml(from, to) {
       const list = accFilteredProducts();
-      const dragOn = !String(accState.q || '').trim();   // السحب بيشتغل بس لما مفيش بحث (عشان الترتيب يبقى واضح)
+      const dragOn = !String(accState.q || '').trim() && !accState.vis;   // السحب بيشتغل بس لما مفيش بحث ولا فلتر (عشان الترتيب يبقى واضح)
       // 🔢 رقم الترتيب الظاهر (١، ٢، ٣…) = مكان القطعة في القايمة كلها — بيتحدّث لوحده بعد أي ⬆️⬇️
       const rank = new Map(accState.products.map((p, i) => [p.id, i + 1]));
       return list.slice(from, to).map((p, k) => { const idx = from + k; return `<tr data-acc-row="${esc(p.id)}" ${dragOn ? 'draggable="true"' : ''}>
-        <td class="acc-drag" title="${dragOn ? 'اسحب عشان ترتّب' : 'امسح البحث الأول عشان ترتّب'}">⠿</td>
+        <td class="acc-drag" title="${dragOn ? 'اسحب عشان ترتّب' : 'امسح البحث والفلتر الأول عشان ترتّب'}">⠿</td>
         <td><img src="${esc(imgSized(p.imagePrinted || p.imageInPlace || '/assets/favicon.png', 128))}" alt="" loading="lazy" style="width:64px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);"></td>
         <td><b>${esc(p.name)}</b>${p.demo ? ' <span class="badge" style="background:#fff7e6;color:#8a5a00;">عيّنة</span>' : ''}<br><small class="muted">${esc(p.description || '').slice(0, 70)}</small></td>
         <td><b>${esc(p.carMake || '')}</b>${p.carModel ? ` · <bdi>${esc(p.carModel)}</bdi>` : ''}<br><small class="muted" dir="ltr">${(p.chassis || []).join(' · ') || '—'}</small></td>
         <td>${(Number(p.yearFrom) || Number(p.yearTo)) ? `<span dir="ltr">${Number(p.yearFrom) || ''}${Number(p.yearFrom) && Number(p.yearTo) && Number(p.yearFrom) !== Number(p.yearTo) ? ' – ' : ''}${Number(p.yearFrom) === Number(p.yearTo) ? '' : (Number(p.yearTo) || '')}</span>` : '<span class="muted">—</span>'}</td>
         <td dir="ltr">${esc(p.oem || '—')}</td>
         <td>${Number(p.price) > 0 ? `<b>${accMoney(p.price)}</b>` : '<span class="status-pill st-new">عند الطلب</span>'}</td>
-        <td>${p.active === false ? '<span class="status-pill st-cancelled">مخفية</span>' : '<span class="status-pill st-confirmed">معروضة</span>'}</td>
+        <td>${{ off: '<span class="status-pill st-cancelled">مقفولة</span>', shown: '<span class="status-pill st-confirmed">معروضة</span>', photo: `<span class="status-pill st-new">مخفية بسبب الصورة</span><br><small class="muted">${esc(accWhy(p))}</small>`, other: `<span class="status-pill st-cancelled">مخفية</span><br><small class="muted">${esc(accWhy(p))}</small>` }[accVis(p)]}</td>
         <td><span class="acc-rank" data-acc-rank="${esc(p.id)}" title="دوس على الرقم واكتب مكان جديد">${rank.get(p.id) || (idx + 1)}</span></td>
-        <td style="white-space:nowrap;"><button class="btn btn-sm btn-outline" data-acc-up="${esc(p.id)}" ${idx === 0 || !dragOn ? 'disabled' : ''} title="${dragOn ? 'طلّعها مكان اللي فوقها' : 'امسح البحث الأول'}">⬆️</button> <button class="btn btn-sm btn-outline" data-acc-down="${esc(p.id)}" ${idx === list.length - 1 || !dragOn ? 'disabled' : ''} title="${dragOn ? 'نزّلها خطوة واحدة' : 'امسح البحث الأول'}">⬇️</button> <button class="btn btn-sm" data-acc-last="${esc(p.id)}" ${idx === list.length - 1 || !dragOn ? 'disabled' : ''} title="${dragOn ? 'انقلها لآخر القايمة كلها (آخر صفحة)' : 'امسح البحث الأول'}" style="background:#eef2ff;color:#1d4ed8;border:1px solid #c7d2fe;">⤓ للآخر</button></td>
+        <td style="white-space:nowrap;"><button class="btn btn-sm btn-outline" data-acc-up="${esc(p.id)}" ${idx === 0 || !dragOn ? 'disabled' : ''} title="${dragOn ? 'طلّعها مكان اللي فوقها' : 'امسح البحث والفلتر الأول'}">⬆️</button> <button class="btn btn-sm btn-outline" data-acc-down="${esc(p.id)}" ${idx === list.length - 1 || !dragOn ? 'disabled' : ''} title="${dragOn ? 'نزّلها خطوة واحدة' : 'امسح البحث والفلتر الأول'}">⬇️</button> <button class="btn btn-sm" data-acc-last="${esc(p.id)}" ${idx === list.length - 1 || !dragOn ? 'disabled' : ''} title="${dragOn ? 'انقلها لآخر القايمة كلها (آخر صفحة)' : 'امسح البحث والفلتر الأول'}" style="background:#eef2ff;color:#1d4ed8;border:1px solid #c7d2fe;">⤓ للآخر</button></td>
         <td><label class="acc-sw" title="تظهر في الصفحة الأولى؟"><input type="checkbox" data-acc-feat="${esc(p.id)}" ${p.featured === false ? '' : 'checked'}><span></span></label></td>
         <td><button class="btn btn-sm btn-outline" data-acc-edit="${esc(p.id)}">تعديل</button>
           <button class="btn btn-sm btn-danger" data-acc-del="${esc(p.id)}">حذف</button></td>
@@ -5079,7 +5097,7 @@ ${items}
     function accProductsTable() {
       const list = accFilteredProducts();
       if (!accState.products.length) return `<div class="empty-state"><span class="icon">🧩</span>لسه مفيش قطع — اضغط «ضيف قطعة»</div>`;
-      if (!list.length) return `<div class="empty-state"><span class="icon">🔎</span>مفيش نتائج لـ«${esc(accState.q)}»</div>`;
+      if (!list.length) return `<div class="empty-state"><span class="icon">🔎</span>${accState.q ? `مفيش نتائج لـ«${esc(accState.q)}»` : 'مفيش قطع بالحالة دي'}</div>`;
       return `<div class="table-wrap"><table class="table">
           <tr><th></th><th>الصورة</th><th>الاسم</th><th>العربية</th><th>السنوات</th><th>OEM</th><th>السعر</th><th>الحالة</th><th>ترتيب العرض</th><th>⬆️⬇️</th><th>الصفحة الأولى</th><th></th></tr>${accRowsHtml(0, accShow)}
         </table></div><div id="acc-more" style="text-align:center;padding:14px;">${accMoreHtml(list.length - accShow)}</div>`;
@@ -5092,10 +5110,11 @@ ${items}
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
           <input id="acc-q" value="${esc(accState.q || '')}" placeholder="🔎 دوّر: اسم عربي أو إنجليزي · ماركة · موديل · سنة · شاسيه · OEM" style="flex:1;min-width:260px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;">
+          ${accVisSelect()}
           <button class="btn btn-sm btn-outline" id="acc-q-clear">✕ مسح</button>
           <small class="muted" id="acc-q-count">بيعرض ${accFilteredProducts().length} من ${accState.products.length} قطعة</small>
         </div>
-        <div class="note" style="margin-bottom:10px;">الترتيب: دوس على الرقم في عمود «ترتيب العرض» واكتب المكان الجديد وEnter (الباقي بيتزحزح لوحده) · ⬇️ بتنزّل خطوة واحدة، و«⤓ للآخر» بتنقلها آخر القايمة كلها · دوس ⬆️ أو ⬇️ في القطعة تطلع/تنزل مكان اللي جنبها، أو امسك ⠿ واسحب الصف — الترتيب بيتحفظ لوحده على طول · سويتش «الصفحة الأولى» بيطلّع القطعة قبل الباقي (امسح البحث الأول عشان ترتّب).</div>
+        <div class="note" style="margin-bottom:10px;">الترتيب: دوس على الرقم في عمود «ترتيب العرض» واكتب المكان الجديد وEnter (الباقي بيتزحزح لوحده) · ⬇️ بتنزّل خطوة واحدة، و«⤓ للآخر» بتنقلها آخر القايمة كلها · دوس ⬆️ أو ⬇️ في القطعة تطلع/تنزل مكان اللي جنبها، أو امسك ⠿ واسحب الصف — الترتيب بيتحفظ لوحده على طول · سويتش «الصفحة الأولى» بيطلّع القطعة قبل الباقي (امسح البحث والفلتر الأول عشان ترتّب).</div>
         <div class="note" style="margin-bottom:10px;">كل قطعة ليها صورة على الأقل: صورة القطعة البديلة و/أو صورتها في مكانها في العربية. السعر 0 معناه إن القطعة بتظهر «السعر عند الطلب» ومحدش يقدر يطلبها لحد ما تحدده.</div>
         <div id="acc-plist">${accProductsTable()}</div>
       </div>`;

@@ -504,8 +504,8 @@ export default async function handler(req, res) {
       const list = (req.query.all ? products : products.filter((p) => p.active !== false && !(offlineInfo(p) || {}).hidden))
         .slice().sort((a, b) => featRank(a) - featRank(b) || (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name)));
       const s = await loadSettings();
-      // hiddenNow = مخفية عن العميل دلوقتي (من غير صورة) — للعرض في اللوحة بس
-      const pub = isAdmin ? list.map((p) => ((offlineInfo(p) || {}).hidden ? { ...p, hiddenNow: true } : p)) : list.map((p) => publicProduct(withPhoto(p)));
+      // hiddenNow = مخفية عن العميل دلوقتي، و hiddenReason/hiddenPhoto = ليه — للعرض في اللوحة بس
+      const pub = isAdmin ? list.map((p) => { const off = offlineInfo(p); return off && off.hidden ? { ...p, hiddenNow: true, hiddenReason: off.reason || '', hiddenPhoto: Boolean(off.photoHide || off.reason === 'bad-image' || off.reason === 'no-image') } : p; }) : list.map((p) => publicProduct(withPhoto(p)));
       return res.status(200).json({ products: pub, settings: publicSettings(s), count: pub.length });
     }
 
@@ -530,7 +530,7 @@ export default async function handler(req, res) {
       const products = await loadProducts();
       const i = products.findIndex((p) => p.id === b.id);
       if (i === -1) return res.status(404).json({ error: 'المنتج غير موجود' });
-      delete b.hiddenNow;
+      delete b.hiddenNow; delete b.hiddenReason; delete b.hiddenPhoto;
       products[i] = cleanProduct({ ...products[i], ...b }, products[i]);
       if (!products[i].imageInPlace && !products[i].imagePrinted) return res.status(400).json({ error: 'لازم صورة واحدة على الأقل' });
       if (('carModel' in b || 'chassis' in b || 'models' in b) && (!products[i].carModel || !products[i].chassis.length)) return res.status(400).json({ error: 'موديل العربية وكود الشاسيه مطلوبين' });
