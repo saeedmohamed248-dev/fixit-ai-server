@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#0a0c10">
-  <link rel="stylesheet" href="/css/style.css?v=202612261244">
-  <link rel="stylesheet" href="/css/admin.css?v=202612261244">
+  <link rel="stylesheet" href="/css/style.css?v=202612261245">
+  <link rel="stylesheet" href="/css/admin.css?v=202612261245">
 <style>
   #report-view{display:none}
   body.report-open > *:not(#report-view){display:none !important}
@@ -127,13 +127,13 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=202612261244"></script>
-  <script src="/js/i18n.js?v=202612261244"></script>
-  <script src="/js/app.js?v=202612261244"></script>
-  <script src="/js/admin-ui.js?v=202612261244"></script>
-  <script src="/js/admin-pages.js?v=202612261244"></script>
-  <script src="/js/admin-wa.js?v=202612261244"></script>
-  <script src="/js/admin-team.js?v=202612261244"></script>
+  <script src="/js/config.js?v=202612261245"></script>
+  <script src="/js/i18n.js?v=202612261245"></script>
+  <script src="/js/app.js?v=202612261245"></script>
+  <script src="/js/admin-ui.js?v=202612261245"></script>
+  <script src="/js/admin-pages.js?v=202612261245"></script>
+  <script src="/js/admin-wa.js?v=202612261245"></script>
+  <script src="/js/admin-team.js?v=202612261245"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -4975,6 +4975,16 @@ ${items}
       }));
       root.querySelectorAll('[data-acc-up]').forEach((b) => b.addEventListener('click', () => move(b.dataset.accUp, -1)));
       root.querySelectorAll('[data-acc-down]').forEach((b) => b.addEventListener('click', () => move(b.dataset.accDown, +1)));
+      // ⤓ للآخر: تنقل القطعة لآخر القايمة كلها (آخر صفحة) — مش زي ⬇️ اللي بتنزل خطوة واحدة
+      root.querySelectorAll('[data-acc-last]').forEach((b) => b.addEventListener('click', () => {
+        const ids = [...root.querySelectorAll('tr[data-acc-row]')].map((x) => x.dataset.accRow);
+        const i = ids.indexOf(b.dataset.accLast);
+        if (i < 0 || i === ids.length - 1) return;
+        ids.splice(i, 1);
+        ids.push(b.dataset.accLast);
+        accApplyOrder(ids);
+        toast('راحت آخر القايمة ⤓');
+      }));
       root.querySelectorAll('[data-acc-feat]').forEach((chk) => {
         chk.addEventListener('change', async () => {
           const ok = await accPatch(chk.dataset.accFeat, { featured: chk.checked });
@@ -5008,7 +5018,7 @@ ${items}
         <td>${Number(p.price) > 0 ? `<b>${accMoney(p.price)}</b>` : '<span class="status-pill st-new">عند الطلب</span>'}</td>
         <td>${p.active === false ? '<span class="status-pill st-cancelled">مخفية</span>' : '<span class="status-pill st-confirmed">معروضة</span>'}</td>
         <td><span class="acc-rank" data-acc-rank="${esc(p.id)}" title="دوس على الرقم واكتب مكان جديد">${rank.get(p.id) || (idx + 1)}</span></td>
-        <td style="white-space:nowrap;"><button class="btn btn-sm btn-outline" data-acc-up="${esc(p.id)}" ${idx === 0 || !dragOn ? 'disabled' : ''} title="${dragOn ? 'طلّعها مكان اللي فوقها' : 'امسح البحث الأول'}">⬆️</button> <button class="btn btn-sm btn-outline" data-acc-down="${esc(p.id)}" ${idx === list.length - 1 || !dragOn ? 'disabled' : ''} title="${dragOn ? 'نزّلها مكان اللي تحتها' : 'امسح البحث الأول'}">⬇️</button></td>
+        <td style="white-space:nowrap;"><button class="btn btn-sm btn-outline" data-acc-up="${esc(p.id)}" ${idx === 0 || !dragOn ? 'disabled' : ''} title="${dragOn ? 'طلّعها مكان اللي فوقها' : 'امسح البحث الأول'}">⬆️</button> <button class="btn btn-sm btn-outline" data-acc-down="${esc(p.id)}" ${idx === list.length - 1 || !dragOn ? 'disabled' : ''} title="${dragOn ? 'نزّلها خطوة واحدة' : 'امسح البحث الأول'}">⬇️</button> <button class="btn btn-sm" data-acc-last="${esc(p.id)}" ${idx === list.length - 1 || !dragOn ? 'disabled' : ''} title="${dragOn ? 'انقلها لآخر القايمة كلها (آخر صفحة)' : 'امسح البحث الأول'}" style="background:#eef2ff;color:#1d4ed8;border:1px solid #c7d2fe;">⤓ للآخر</button></td>
         <td><label class="acc-sw" title="تظهر في الصفحة الأولى؟"><input type="checkbox" data-acc-feat="${esc(p.id)}" ${p.featured === false ? '' : 'checked'}><span></span></label></td>
         <td><button class="btn btn-sm btn-outline" data-acc-edit="${esc(p.id)}">تعديل</button>
           <button class="btn btn-sm btn-danger" data-acc-del="${esc(p.id)}">حذف</button></td>
@@ -5028,7 +5038,7 @@ ${items}
           <button class="btn btn-sm btn-outline" id="acc-q-clear">✕ مسح</button>
           <small class="muted" id="acc-q-count">بيعرض ${accFilteredProducts().length} من ${accState.products.length} قطعة</small>
         </div>
-        <div class="note" style="margin-bottom:10px;">الترتيب: دوس على الرقم في عمود «ترتيب العرض» واكتب المكان الجديد وEnter (الباقي بيتزحزح لوحده) · دوس ⬆️ أو ⬇️ في القطعة تطلع/تنزل مكان اللي جنبها، أو امسك ⠿ واسحب الصف — الترتيب بيتحفظ لوحده على طول · سويتش «الصفحة الأولى» بيطلّع القطعة قبل الباقي (امسح البحث الأول عشان ترتّب).</div>
+        <div class="note" style="margin-bottom:10px;">الترتيب: دوس على الرقم في عمود «ترتيب العرض» واكتب المكان الجديد وEnter (الباقي بيتزحزح لوحده) · ⬇️ بتنزّل خطوة واحدة، و«⤓ للآخر» بتنقلها آخر القايمة كلها · دوس ⬆️ أو ⬇️ في القطعة تطلع/تنزل مكان اللي جنبها، أو امسك ⠿ واسحب الصف — الترتيب بيتحفظ لوحده على طول · سويتش «الصفحة الأولى» بيطلّع القطعة قبل الباقي (امسح البحث الأول عشان ترتّب).</div>
         <div class="note" style="margin-bottom:10px;">كل قطعة ليها صورة على الأقل: صورة القطعة البديلة و/أو صورتها في مكانها في العربية. السعر 0 معناه إن القطعة بتظهر «السعر عند الطلب» ومحدش يقدر يطلبها لحد ما تحدده.</div>
         <div id="acc-plist">${accProductsTable()}</div>
       </div>`;
