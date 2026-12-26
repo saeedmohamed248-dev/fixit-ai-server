@@ -4715,17 +4715,19 @@ ${items}
       // حفظ / حذف / تعديل القطعة
       document.getElementById('acc-save')?.addEventListener('click', accSaveProduct);
       bindAccProductRows(box);
+      accWatchMore();
       // 🔎 بحث فوري في القطع: بيرشّح وإنت بتكتب، من غير ما تحتاج تدوس زرار
       const qEl = document.getElementById('acc-q');
       if (qEl) {
         const refresh = () => {
           accState.q = qEl.value;
-          const wrap = document.getElementById('acc-plist');
-          if (wrap) { wrap.innerHTML = accProductsTable(); bindAccProductRows(wrap); }
+          accShow = ACC_PAGE;
+          accPaint();
           const c = document.getElementById('acc-q-count');
           if (c) c.textContent = `بيعرض ${accFilteredProducts().length} من ${accState.products.length} قطعة`;
         };
-        qEl.addEventListener('input', refresh);
+        let qT = 0;
+        qEl.addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(refresh, 120); });
         document.getElementById('acc-q-clear')?.addEventListener('click', () => { qEl.value = ''; refresh(); qEl.focus(); });
       }
       // 🔎 بحث فوري في الطلبات (رقم الطلب / العميل / الموبايل / القطعة)
@@ -4923,12 +4925,44 @@ ${items}
         return true;
       } catch (e) { toast('⚠️ ' + e.message); return false; }
     }
+    // ⚡ بنرسم أول ٤٠ صف ونزوّد مع السكرول بدل ٩٠٠+ مرة واحدة (الصفحة كانت بتهنّج).
+    //    ⚠️ الترتيب دايماً بيتحسب من القايمة الكاملة (accAllIds) مش من الصفوف المرسومة.
+    const ACC_PAGE = 40;
+    let accShow = ACC_PAGE, accIO = null, accDragId = null;
+    const accAllIds = () => accState.products.map((p) => String(p.id));
+    function accPaint() {
+      const wrap = document.getElementById('acc-plist');
+      if (!wrap) return;
+      wrap.innerHTML = accProductsTable(); bindAccProductRows(wrap); accWatchMore();
+    }
+    function accMoreHtml(left) { return left > 0 ? `<button type="button" class="btn btn-sm btn-outline">اعرض كمان (باقي ${left})</button>` : ''; }
+    function accDrawMore() {
+      const tb = document.querySelector('#acc-plist table'), more = document.getElementById('acc-more');
+      if (!tb || !more) return;
+      const total = accFilteredProducts().length;
+      if (accShow >= total) return;
+      const body = document.createElement('tbody');
+      body.innerHTML = accRowsHtml(accShow, accShow + ACC_PAGE);
+      bindAccProductRows(body);
+      tb.append(body);
+      accShow += ACC_PAGE;
+      more.innerHTML = accMoreHtml(total - accShow);
+      more.firstElementChild?.addEventListener('click', accDrawMore);
+    }
+    function accWatchMore() {
+      accIO?.disconnect();
+      const more = document.getElementById('acc-more');
+      if (!more) return;
+      more.firstElementChild?.addEventListener('click', accDrawMore);
+      accIO = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { accDrawMore(); accIO.unobserve(more); if (more.firstElementChild) accIO.observe(more); } }, { rootMargin: '600px' });
+      accIO.observe(more);
+    }
     // 🔀 تطبيق ترتيب جديد: يتحدّث على الشاشة فورًا ويتحفظ على السيرفر مرة واحدة
     async function accApplyOrder(ids) {
-      accState.products.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+      const at = new Map(ids.map((id, i) => [id, i]));
+      accState.products.sort((a, b) => at.get(String(a.id)) - at.get(String(b.id)));
       accState.products.forEach((p, i) => { p.sort = (i + 1) * 10; });
-      const wrap = document.getElementById('acc-plist');
-      if (wrap) { wrap.innerHTML = accProductsTable(); bindAccProductRows(wrap); }
+      accPaint();
       try {
         await api('/accessories?action=reorder', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ ids }) });
         toast('اتحفظ الترتيب ✓');
@@ -4936,17 +4970,16 @@ ${items}
     }
     // 🔀 سحب وترتيب: الترتيب الجديد بيتبعت للسيرفر مرة واحدة
     function bindAccDrag(root) {
-      let dragId = null;
       root.querySelectorAll('tr[data-acc-row][draggable="true"]').forEach((tr) => {
-        tr.addEventListener('dragstart', (e) => { dragId = tr.dataset.accRow; tr.classList.add('dragging'); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); } catch (_) {} });
-        tr.addEventListener('dragend', () => { tr.classList.remove('dragging'); root.querySelectorAll('tr').forEach((x) => x.classList.remove('over')); });
+        tr.addEventListener('dragstart', (e) => { accDragId = tr.dataset.accRow; tr.classList.add('dragging'); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', accDragId); } catch (_) {} });
+        tr.addEventListener('dragend', () => { tr.classList.remove('dragging'); document.querySelectorAll('#acc-plist tr.over').forEach((x) => x.classList.remove('over')); });
         tr.addEventListener('dragover', (e) => { e.preventDefault(); tr.classList.add('over'); });
         tr.addEventListener('dragleave', () => tr.classList.remove('over'));
         tr.addEventListener('drop', async (e) => {
           e.preventDefault(); tr.classList.remove('over');
-          const from = dragId, to = tr.dataset.accRow;
+          const from = accDragId, to = tr.dataset.accRow;
           if (!from || !to || from === to) return;
-          const ids = [...root.querySelectorAll('tr[data-acc-row]')].map((x) => x.dataset.accRow);
+          const ids = accAllIds();
           const fi = ids.indexOf(from), ti = ids.indexOf(to);
           if (fi < 0 || ti < 0) return;
           ids.splice(ti, 0, ids.splice(fi, 1)[0]);
@@ -4958,7 +4991,7 @@ ${items}
       bindAccDrag(root);
       // ⬆️⬇️ زرارين لكل صف: القطعة تطلع/تنزل مكان اللي جنبها والترتيب يتخزن لوحده (من غير أرقام)
       const move = (id, dir) => {
-        const ids = [...root.querySelectorAll('tr[data-acc-row]')].map((x) => x.dataset.accRow);
+        const ids = accAllIds();
         const i = ids.indexOf(id);
         const j = i + dir;
         if (i < 0 || j < 0 || j >= ids.length) return;
@@ -4980,8 +5013,8 @@ ${items}
         const finish = (apply) => {
           if (done) return; done = true;
           const v = Math.max(1, Math.min(accState.products.length, Math.round(Number(inp.value) || 0)));
-          if (!apply || !v || v === Number(oldVal)) { const wrap = document.getElementById('acc-plist'); if (wrap) { wrap.innerHTML = accProductsTable(); bindAccProductRows(wrap); } return; }
-          const ids = [...document.querySelectorAll('#acc-plist tr[data-acc-row]')].map((x) => x.dataset.accRow);
+          if (!apply || !v || v === Number(oldVal)) { accPaint(); return; }
+          const ids = accAllIds();
           const i = ids.indexOf(id);
           if (i < 0) return;
           ids.splice(i, 1);
@@ -4998,7 +5031,7 @@ ${items}
       root.querySelectorAll('[data-acc-down]').forEach((b) => b.addEventListener('click', () => move(b.dataset.accDown, +1)));
       // ⤓ للآخر: تنقل القطعة لآخر القايمة كلها (آخر صفحة) — مش زي ⬇️ اللي بتنزل خطوة واحدة
       root.querySelectorAll('[data-acc-last]').forEach((b) => b.addEventListener('click', () => {
-        const ids = [...root.querySelectorAll('tr[data-acc-row]')].map((x) => x.dataset.accRow);
+        const ids = accAllIds();
         const i = ids.indexOf(b.dataset.accLast);
         if (i < 0 || i === ids.length - 1) return;
         ids.splice(i, 1);
@@ -5022,16 +5055,14 @@ ${items}
         accState.view = 'edit'; drawAcc();
       }));
     }
-    function accProductsTable() {
+    function accRowsHtml(from, to) {
       const list = accFilteredProducts();
-      if (!accState.products.length) return `<div class="empty-state"><span class="icon">🧩</span>لسه مفيش قطع — اضغط «ضيف قطعة»</div>`;
-      if (!list.length) return `<div class="empty-state"><span class="icon">🔎</span>مفيش نتائج لـ«${esc(accState.q)}»</div>`;
       const dragOn = !String(accState.q || '').trim();   // السحب بيشتغل بس لما مفيش بحث (عشان الترتيب يبقى واضح)
       // 🔢 رقم الترتيب الظاهر (١، ٢، ٣…) = مكان القطعة في القايمة كلها — بيتحدّث لوحده بعد أي ⬆️⬇️
       const rank = new Map(accState.products.map((p, i) => [p.id, i + 1]));
-      const rows = list.map((p, idx) => `<tr data-acc-row="${esc(p.id)}" ${dragOn ? 'draggable="true"' : ''}>
+      return list.slice(from, to).map((p, k) => { const idx = from + k; return `<tr data-acc-row="${esc(p.id)}" ${dragOn ? 'draggable="true"' : ''}>
         <td class="acc-drag" title="${dragOn ? 'اسحب عشان ترتّب' : 'امسح البحث الأول عشان ترتّب'}">⠿</td>
-        <td><img src="${esc(p.imagePrinted || p.imageInPlace || '/assets/favicon.png')}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);"></td>
+        <td><img src="${esc(imgSized(p.imagePrinted || p.imageInPlace || '/assets/favicon.png', 128))}" alt="" loading="lazy" style="width:64px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);"></td>
         <td><b>${esc(p.name)}</b>${p.demo ? ' <span class="badge" style="background:#fff7e6;color:#8a5a00;">عيّنة</span>' : ''}<br><small class="muted">${esc(p.description || '').slice(0, 70)}</small></td>
         <td><b>${esc(p.carMake || '')}</b>${p.carModel ? ` · <bdi>${esc(p.carModel)}</bdi>` : ''}<br><small class="muted" dir="ltr">${(p.chassis || []).join(' · ') || '—'}</small></td>
         <td>${(Number(p.yearFrom) || Number(p.yearTo)) ? `<span dir="ltr">${Number(p.yearFrom) || ''}${Number(p.yearFrom) && Number(p.yearTo) && Number(p.yearFrom) !== Number(p.yearTo) ? ' – ' : ''}${Number(p.yearFrom) === Number(p.yearTo) ? '' : (Number(p.yearTo) || '')}</span>` : '<span class="muted">—</span>'}</td>
@@ -5043,10 +5074,15 @@ ${items}
         <td><label class="acc-sw" title="تظهر في الصفحة الأولى؟"><input type="checkbox" data-acc-feat="${esc(p.id)}" ${p.featured === false ? '' : 'checked'}><span></span></label></td>
         <td><button class="btn btn-sm btn-outline" data-acc-edit="${esc(p.id)}">تعديل</button>
           <button class="btn btn-sm btn-danger" data-acc-del="${esc(p.id)}">حذف</button></td>
-      </tr>`).join('');
+      </tr>`; }).join('');
+    }
+    function accProductsTable() {
+      const list = accFilteredProducts();
+      if (!accState.products.length) return `<div class="empty-state"><span class="icon">🧩</span>لسه مفيش قطع — اضغط «ضيف قطعة»</div>`;
+      if (!list.length) return `<div class="empty-state"><span class="icon">🔎</span>مفيش نتائج لـ«${esc(accState.q)}»</div>`;
       return `<div class="table-wrap"><table class="table">
-          <tr><th></th><th>الصورة</th><th>الاسم</th><th>العربية</th><th>السنوات</th><th>OEM</th><th>السعر</th><th>الحالة</th><th>ترتيب العرض</th><th>⬆️⬇️</th><th>الصفحة الأولى</th><th></th></tr>${rows}
-        </table></div>`;
+          <tr><th></th><th>الصورة</th><th>الاسم</th><th>العربية</th><th>السنوات</th><th>OEM</th><th>السعر</th><th>الحالة</th><th>ترتيب العرض</th><th>⬆️⬇️</th><th>الصفحة الأولى</th><th></th></tr>${accRowsHtml(0, accShow)}
+        </table></div><div id="acc-more" style="text-align:center;padding:14px;">${accMoreHtml(list.length - accShow)}</div>`;
     }
     function accProductsHtml() {
       return `<div class="admin-card">
