@@ -357,6 +357,31 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
     /* ==================== ⚡ الفلاش سيل — زرار يحوّل الموقع كله لمهرجان خصومات ==================== */
     let flashTick = null;
     // 📚 سجل العروض: لوحة لكل مهرجان اتعمل — باع إيه وبكام ونوعه إيه — علشان نعرف أنهي عرض أحسن
+    // 💳 «ابعتله بيانات الدفع»: رسالة واتساب جاهزة بالمبلغ ورقم انستاباي وفودافون كاش لعميل لسه مادفعش
+    // رسوم الفيزا بتتشال لو هيحوّل — نفس قاعدة السيرفر
+    const cardFeeOff = (o, via) => (o.payment === 'card' && via !== 'card' ? Number(o.cardFee) || 0 : 0);
+    function payDue(o) {
+      if (o.paid || o.status === 'cancelled' || o.fullyReturned || o.proofAt) return 0;
+      const total = (Number(o.total) || 0) - cardFeeOff(o, 'instapay');
+      if (o.payment !== 'deposit') return Math.max(0, total);
+      return Math.max(0, o.depositPaidAt ? Number(o.balanceDue) || 0 : Number(o.deposit) || 0);
+    }
+    function payRemindMsg(o) {
+      const acc = o.kind === 'acc' || /^ACC-/.test(o.number || ''), S = acc ? accState.settings || {} : {};
+      const po = o.payOffer, live = po && !po.appliedAt && Date.now() < Date.parse(po.expiresAt);
+      const due = Math.max(0, payDue(o) - (live ? Number(po.amount) || 0 : 0));
+      const handle = acc ? S.instapayHandle || S.instapayPhone || SITE.instapay : SITE.instapay;
+      const link = (acc && S.instapayLink) || SITE.instapayLink || '';
+      const what = o.payment === 'deposit' ? (o.depositPaidAt ? 'باقي الحساب' : 'العربون') : 'المبلغ المطلوب';
+      return [`أهلاً ${(o.customer.name || '').trim().split(/\s+/)[0]} 👋`, `طلبك رقم ${o.number} من ${SITE.name} مستني الدفع ⏳`, '',
+        `💰 ${what}: *${money(due)}*${live ? ` بعد خصم ${money(po.amount)} لحد ${new Date(po.expiresAt).toLocaleString('ar-EG-u-nu-latn', { weekday: 'long', hour: 'numeric', minute: '2-digit' })}` : ''}`, '',
+        'تقدر تدفع بالطريقة اللي تريحك:',
+        ...(handle ? [`🏦 انستاباي: ${handle}${acc && S.instapayName ? ` (باسم ${S.instapayName})` : ''}`] : []),
+        ...(link ? [`⚡ أو بضغطة من هنا: ${link}`] : []),
+        ...(SITE.wallet ? [`📱 فودافون كاش: ${SITE.wallet}`] : []), '',
+        live ? `📸 بعد التحويل ارفع السكرين هنا عشان الخصم يتحسب:\n${location.origin}/pay-order.html?t=${po.token}` : '📸 بعد التحويل ابعتلنا السكرين هنا وهنأكدلك على طول 🙏'].join('\n');
+    }
+    function sendPayRemind(o) { window.open(`https://wa.me/${waTel(o.customer.phone)}?text=${encodeURIComponent(payRemindMsg(o))}`, '_blank'); }
     // ✅ تأكيد إن فلوس التحويل وصلت: مدفوع + مؤكد + رسالة واتساب جاهزة للعميل
     document.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-markpaid]'); if (!b) return;
@@ -2008,6 +2033,7 @@ ${items}
            href="https://wa.me/${waTel(o.customer.phone)}?text=${encodeURIComponent('أهلاً ' + o.customer.name + '، بخصوص طلبك رقم ' + o.number + ' من ' + SITE.name)}">
            💬 كلم العميل</a>
         <button class="btn btn-green btn-sm" id="om-notify">📣 إبلاغه بالحالة</button>
+        ${payDue(o) > 0 ? `<button class="btn btn-green btn-sm" id="om-payremind">💳 ابعتله بيانات الدفع${o.payAskedAt ? ` (اتبعتت ${esc(ago(o.payAskedAt))})` : ''}</button>` : ''}
         <button class="btn btn-outline btn-sm" onclick='openWaStaff([ordersCache.find((x) => x.id === ${JSON.stringify(o.id)})])'>📤 ابعته للموظف</button>
         ${o.status === 'delivered' ? `<button class="btn btn-outline btn-sm" id="om-review">⭐ اطلب تقييم${o.reviewAskedAt ? ' (اتطلب ✓)' : ''}</button>` : ''}
         <button class="btn btn-outline btn-sm" id="om-print">🖨️ طباعة فاتورة</button>
@@ -2032,10 +2058,16 @@ ${items}
       });
 
       document.getElementById('om-print').addEventListener('click', () => printInvoice(o));
+      document.getElementById('om-payremind')?.addEventListener('click', (e) => {
+        sendPayRemind(o);
+        const btn = e.currentTarget;
+        api('/orders', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, followup: 'pay' }) })
+          .then(() => { o.payAskedAt = new Date().toISOString(); btn.textContent = '💳 ابعتله بيانات الدفع (اتبعتت دلوقتي)'; }).catch((err) => toast('⚠️ ' + err.message));
+      });
       // 💳 أزرار الدفع جوه الطلب
       body.querySelectorAll('[data-om-pay]').forEach((b) => b.addEventListener('click', async () => {
         const k = b.dataset.omPay;
-        const amt = k === 'deposit' ? Number(o.deposit) || 0 : k === 'full' && o.payment === 'deposit' ? Number(o.balanceDue) || 0 : Number(o.total) || 0;
+        const amt = k === 'deposit' ? Number(o.deposit) || 0 : k === 'full' && o.payment === 'deposit' ? Number(o.balanceDue) || 0 : (Number(o.total) || 0) - cardFeeOff(o, b.dataset.via || document.getElementById('om-via')?.value);
         if (k === 'undo' ? !(await uiAsk('تلغي تأكيد الدفع للطلب ده؟')) : !(await uiAsk(`اتأكدت إن ${money(amt)} وصلوا فعلاً${o.payment === 'cod' || b.dataset.via === 'courier' ? ' (المندوب سلّمهم)' : ' (من تطبيق البنك)'}؟`))) return;
         b.disabled = true;
         try {
@@ -4812,6 +4844,7 @@ ${items}
       }));
 
       // واتساب للعميل
+      box.querySelectorAll('[data-acc-payremind]').forEach((b) => b.addEventListener('click', () => { const o = accState.orders.find((x) => x.id === b.dataset.accPayremind); if (o) sendPayRemind(o); }));
       box.querySelectorAll('[data-acc-wa]').forEach((b) => b.addEventListener('click', () => {
         const o = accState.orders.find((x) => x.id === b.dataset.accWa); if (!o) return;
         const ph = String(o.customer.phone || '').replace(/\D/g, '').replace(/^0/, '20');
@@ -4858,6 +4891,7 @@ ${items}
             ${o.proofAt ? `<button class="btn btn-sm btn-outline" data-acc-proof="${esc(o.number)}" style="margin-top:4px;">📸 السكرين</button>` : `<small class="muted" style="display:block;margin-top:4px;">لسه مفيش سكرين</small>`}
             ${o.paymentRef ? `<small class="muted" style="display:block;" dir="ltr">🔢 ${esc(o.paymentRef)}</small>` : ''}
             ${o.paid ? `<button class="btn btn-sm btn-outline" data-acc-unpay="${esc(o.id)}" style="margin-top:4px;">↩️ تراجع عن الدفع</button>` : ''}
+            ${payDue(o) > 0 ? `<button class="btn btn-sm btn-green" data-acc-payremind="${esc(o.id)}" style="margin-top:4px;">💳 ابعتله بيانات الدفع</button>` : ''}
             <button class="btn btn-sm btn-outline" data-acc-wa="${esc(o.id)}" style="margin-top:4px;">💬 واتساب</button>
             ${o.status !== 'cancelled' ? `<button class="btn btn-sm btn-outline" data-acc-cancel="${esc(o.id)}" style="margin-top:4px;">🚫 إلغاء الطلب</button>` : ''}
           </td>
