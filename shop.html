@@ -243,7 +243,32 @@
     }
     window.onGarageChange = () => { renderLayout('shop'); const g = getGarage(); const mSel = document.getElementById('f-model'); if (g) { if (![...mSel.options].some((o) => o.value === g.model)) mSel.add(new Option(g.model, g.model)); mSel.value = g.model; } else mSel.value = ''; load(); };
 
+    // ⚡ الكتالوج المتاح كله بيتحمّل مرة، والفلاتر بتتطبّق عليه في المتصفح فوراً — كان كل فلتر بيستنى السيرفر ثانية ونص.
+    //    البحث بالاسم بس بيروح للسيرفر (ترتيب ذكي). بعد دقيقتين بنجيب نسخة جديدة.
+    let catalogP = null, catalogAt = 0;
+    function getCatalog() {
+      if (!catalogP || Date.now() - catalogAt > 120000) {
+        catalogAt = Date.now();
+        const p = catalogP = api('/products');
+        p.catch(() => { if (catalogP === p) catalogP = null; });
+      }
+      return catalogP;
+    }
+    // نفس فلاتر وترتيب ‎/api/products بالظبط (routes/products.js)
+    function filterCatalog(all, qs) {
+      const b = qs.get('brand'), c = qs.get('category'), cd = qs.get('condition'), m = (qs.get('model') || '').toUpperCase(), so = qs.get('sort');
+      const list = all.filter((p) => (!b || (b === 'OTHER' ? !['BMW', 'MINI'].includes(p.brand) : p.brand === b))
+        && (!c || p.category === c) && (!cd || p.condition === cd) && (!m || (p.fits || []).includes(m)));
+      if (so === 'price_asc') list.sort((x, y) => x.price - y.price);
+      else if (so === 'price_desc') list.sort((x, y) => y.price - x.price);
+      else if (so === 'best') list.sort((x, y) => (y.sold || 0) - (x.sold || 0));
+      else if (so === 'rating') list.sort((x, y) => (y.ratingAvg || 0) - (x.ratingAvg || 0));
+      return list;
+    }
+    let loadSeq = 0; // نتيجة قديمة وصلت متأخرة ماتكتبش فوق الجديدة
+
     async function load() {
+      const seq = ++loadSeq;
       grid.innerHTML = skeletonCards(9);
       const qs = new URLSearchParams();
       fields.forEach((f) => {
@@ -254,9 +279,12 @@
       try {
         // 🚫 المتجر بيعرض المتاح في المخزون بس — أي منتج مخزونه صفر مابيظهرش للعميل.
         //    (الـ API بيفلتر stock>0 تلقائياً لما مانبعتش all=1).
-        lastResults = wsCatalogFilter(await api('/products' + (qs.toString() ? '?' + qs : '')));
+        const found = qs.get('q') ? await api('/products?' + qs) : filterCatalog(await getCatalog(), qs);
+        const accAll0 = await accCards();
+        if (seq !== loadSeq) return;
+        lastResults = wsCatalogFilter(found);
         // 🔧 الاكسسوارات بقت جزء من «كل القطع» — بنفلترها بنفس الفلاتر اللي على الصفحة
-        const accs = (await accCards())
+        const accs = accAll0
           .filter((a) => accMatches(a, qs.get('q') || ''))
           .filter((a) => !qs.get('brand') || a.brand === qs.get('brand'))
           .filter((a) => !qs.get('model') || (a.models || []).includes(qs.get('model')))
@@ -317,13 +345,14 @@
         if (qs.get('q')) trackSearch(qs.get('q'), lastResults[0] && lastResults[0]._near ? 0 : lastResults.length); // 📈 يظهر في "بحث بدون نتائج" لو مفيش
         renderPage();
       } catch (e) {
+        if (seq !== loadSeq) return;
         grid.innerHTML = `<div class="spinner">${esc(e.message)}</div>`;
       }
     }
 
     // قوائم الموديلات والفئات من المتاح في المخزون بس — عشان الفلاتر مايظهروش
     // موديل/فئة نتيجتها فاضية (كل قطعها مخزونها صفر ومخفية عن العميل).
-    Promise.all([api('/products'), accCards()]).then(([all, accAll]) => {
+    Promise.all([getCatalog(), accCards()]).then(([all, accAll]) => {
       const products = wsCatalogFilter(all);
       const accsAll = (accAll || []).filter((a) => a.brand);
       const models = [...new Set([...products.flatMap((p) => p.fits || []), ...accsAll.flatMap((a) => a.fits || [])])].sort();

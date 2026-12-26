@@ -22,10 +22,11 @@ const brandOk = (rec, p) => {
   return false;
 };
 
-export async function applyPartsPhotos() {
+// loaded: قايمة القطع لو مقروءة خلاص — علشان مانقراش نفس الداتا من Redis تاني
+export async function applyPartsPhotos(loaded) {
   const entries = Object.entries(PHOTOS || {});
   if (!entries.length) return { applied: 0, skipped: 0 };
-  const products = await getProducts();
+  const products = loaded || await getProducts();
   const counts = new Map();
   for (const p of products) {
     const k = norm(p && p.sku);

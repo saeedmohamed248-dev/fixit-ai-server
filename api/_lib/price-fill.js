@@ -33,10 +33,10 @@ export function fill(list, map) {
 }
 
 // قطع الغيار: بتتنادى من /api/products جانب applyPartsPhotos
-export async function applyPartsPrices() {
+export async function applyPartsPrices(loaded) {
   const map = PARTS_PRICES || {};
   if (!Object.keys(map).length) return { applied: 0 };
-  const products = await getProducts();
+  const products = loaded || await getProducts();
   const { applied, skipped } = fill(products, map);
   if (applied.length) {
     await saveProducts(products);

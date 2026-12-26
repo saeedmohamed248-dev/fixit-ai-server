@@ -32,18 +32,21 @@ export default async function handler(req, res) {
   if (cors(req, res)) return;
 
   try {
-    // 🖼️ صور القطع الناقصة (دفعات المصادر) — بتتطبق مرة واحدة لكل SKU جديد، وبتكتب image/imageSource بس
-    try { await applyPartsPhotos(); } catch (e) { console.log('[parts-photos] failed', e && e.message); }
-    // 💲 تسعير القطع اللي كانت من غير سعر — بيحط سعر للصفوف اللي سعرها صفر بس
-    try { await applyPartsPrices(); } catch (e) { console.log('[price-fill] failed', e && e.message); }
+    // ⚡ قراية واحدة من Redis بدل ٣: الصور والتسعير بيشتغلوا على نفس القايمة المقروءة.
+    //    الإعدادات بتتقرا بالتوازي (للـ GET بس) بدل ما تستنى القطع.
+    const settingsP = req.method === 'GET' ? getSettings().catch(() => null) : null;
     const products = await getProducts();
+    // 🖼️ صور القطع الناقصة (دفعات المصادر) — بتتطبق مرة واحدة لكل SKU جديد، وبتكتب image/imageSource بس
+    try { await applyPartsPhotos(products); } catch (e) { console.log('[parts-photos] failed', e && e.message); }
+    // 💲 تسعير القطع اللي كانت من غير سعر — بيحط سعر للصفوف اللي سعرها صفر بس
+    try { await applyPartsPrices(products); } catch (e) { console.log('[price-fill] failed', e && e.message); }
 
     if (req.method === 'GET') {
       const { id, q, brand, category, condition, model, sort, all } = req.query;
       // ⚡ الفلاش سيل: السعر المخفّض بيتحسب هنا (مش بيتحفظ) — والإدارة (?all=1) بتشوف السعر الأصلي
       let fcfg = null;
       let tcfg = null;
-      try { const st0 = await getSettings(); fcfg = flashConfig(st0); tcfg = tierConfig(st0); } catch {}
+      try { const st0 = await settingsP; if (st0) { fcfg = flashConfig(st0); tcfg = tierConfig(st0); } } catch {}
       // 🔒 تكلفة القطعة سرّية — بتظهر للإدارة بس
       const isAdm = (() => { try { return Boolean(adminIdentity(req)); } catch { return false; } })();
       const fx = (p) => { const q = fcfg && !all ? withTier(withFlash(p, fcfg), tcfg) : p; if (isAdm || !('cost' in q)) return q; const { cost, ...rest } = q; return rest; };
@@ -101,10 +104,10 @@ export default async function handler(req, res) {
       else if (sort === 'best') list = [...list].sort((a, b) => (b.sold || 0) - (a.sold || 0));
       else if (sort === 'rating') list = [...list].sort((a, b) => (b.ratingAvg || 0) - (a.ratingAvg || 0));
 
-      // ⚡ القائمة العامة بتتكاش على Vercel Edge دقيقة (وبتتقدّم قديمة لحد 5 دقايق وهي بتتحدّث في الخلفية)
+      // ⚡ القائمة العامة بتتكاش على Vercel Edge دقيقة (وبتتقدّم قديمة لحد نص ساعة وهي بتتحدّث في الخلفية — السعر والمخزون بيتراجعوا وقت الطلب)
       //    بدل ما كل زيارة تستنى السيرفر + Redis. لوحة التحكم (?all=1) مش بتتكاش.
       // وقت الفلاش سيل الكاش بيبقى قصير جداً علشان البداية والنهاية تظهر في ثواني
-      if (!all) res.setHeader('Cache-Control', fcfg && fcfg.active ? 'public, max-age=0, s-maxage=10, stale-while-revalidate=15' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+      if (!all) res.setHeader('Cache-Control', fcfg && fcfg.active ? 'public, max-age=0, s-maxage=10, stale-while-revalidate=15' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=1800');
       return res.status(200).json(list);
     }
 
