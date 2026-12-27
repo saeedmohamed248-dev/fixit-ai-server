@@ -823,7 +823,7 @@ export const ARTICLES = [
 <li><b>FixIt غير مسؤولة</b> عن أي عطل أو ضرر ينتج عن تنزيله أو تركيبه. التعديل ممكن يوقف الشاشة تمامًا، والقرار والتنفيذ على مسؤوليتك.</li></ul></div>
 <div data-guide-car="nbt"></div>
 <!-- VIDEO:START --><h2 id="video">شاهد الشرح كامل (4 دقايق ونص)</h2>
-<video controls playsinline preload="none" poster="/assets/guide/nbt-carplay-ar.jpg" width="1920" height="1080" style="width:100%;height:auto;border-radius:16px;background:#000;display:block"><source src="/assets/guide/nbt-carplay-ar.mp4" type="video/mp4"><track kind="captions" src="/assets/guide/nbt-carplay-ar.vtt" srclang="ar" label="العربية"></video>
+<video controls playsinline preload="none" poster="/assets/guide/nbt-carplay-ar.jpg" width="1920" height="1080" style="width:100%;height:auto;border-radius:16px;background:#000;display:block"><source src="/assets/guide/nbt-carplay-ar.mp4?v=2" type="video/mp4"><track kind="captions" src="/assets/guide/nbt-carplay-ar.vtt?v=2" srclang="ar" label="العربية"></video>
 <p class="cap">فيديو تعليمي عن مشروع مجتمعي غير رسمي. FixIt غير مسؤولة عن استخدامه.</p><!-- VIDEO:END -->
 <div data-guide-rest>
 <svg viewBox="0 0 760 300" role="img" aria-label="رسم توضيحي: موبايل متوصل بشاشة العربية العريضة وعليها خريطة ومشغل صوت">
