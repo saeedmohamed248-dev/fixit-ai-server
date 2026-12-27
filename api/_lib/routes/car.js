@@ -20,6 +20,8 @@ export const CARS = {
     F56: ['Hatch', '2014+'], F55: ['5-door', '2014+'], F54: ['Clubman', '2015+'], F60: ['Countryman', '2017+'],
   },
 };
+// 📱 موديلات متجرّبة بشاشة NBT الأصلية → لينك دليل CarPlay
+const NBT_CARS = ['F30', 'F20', 'F10', 'F01', 'F02', 'F25', 'F15', 'F16', 'F56'];
 const CAT_SLUG = { 'فرامل': 'brakes', 'فلاتر وصيانة': 'filters', 'عفشة وتعليق': 'suspension', 'كهرباء وإشعال': 'electrical', 'تبريد': 'cooling', 'وقود': 'fuel', 'محرك': 'engine', 'هيكل وإكسسوارات': 'body' };
 export function carPartsCount(products, code) {
   return products.filter((p) => Number(p.stock) > 0 && inEgypt(p) && carCodes(p).includes(code)).length;
@@ -79,6 +81,7 @@ export default async function handler(req, res) {
       <div class="car-hero-btns">
         <button class="btn" type="button" id="save-car">🚗 دي عربيتي — احفظها</button>
         <a class="btn btn-outline" href="/request.html?q=${encodeURIComponent(brand + ' ' + code)}">🔎 مش لاقي قطعتك؟ اطلبها</a>
+        ${NBT_CARS.includes(code) ? '<a class="btn btn-outline" href="/guide/bmw-nbt-carplay-android-auto">📱 CarPlay على شاشتك الأصلية؟</a>' : ''}
       </div>
       <div class="car-cats">${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<a href="${CAT_SLUG[c] ? `/parts/${CAT_SLUG[c]}/${code.toLowerCase()}` : `/shop.html?model=${code}&category=${encodeURIComponent(c)}`}">${esc(c)} <b>${n}</b></a>`).join('')}${accN ? `<a href="/accessories/${brand.toLowerCase()}/${code.toLowerCase()}">🧩 اكسسوارات وكلبس <b>${accN}</b></a>` : ''}</div>
     </div>

@@ -83,6 +83,18 @@
       </div>
     </section>
 
+    <!-- 📱 دليل CarPlay -->
+    <section class="ds-sec" id="carplay-tile">
+      <div class="container">
+        <a class="ds-tile ds-tile-dark" href="/guide/bmw-nbt-carplay-android-auto" style="min-height:170px">
+          <span class="ds-tile-k">دليل مجاني · مشروع غير رسمي</span>
+          <b>CarPlay على شاشة BMW الأصلية؟</b>
+          <span>اختار عربيتك واعرف في ثواني ينفع ليها ولا لأ</span>
+          <i>جرّب على عربيتك ←</i>
+        </a>
+      </div>
+    </section>
+
     <!-- عروض -->
     <!-- 🚚 جاية قريب: قطع في الشحنة الجاية تتحجز من دلوقتي -->
     <section class="ds-sec pre-sec" style="display: none;" id="incoming-section">
@@ -200,6 +212,7 @@
   <script>
     renderLayout('home');
     document.title = t('title_home');
+    if (LANG === 'en' || window.Capacitor) document.getElementById('carplay-tile').remove(); // الدليل عربي وعلى الموقع بس
     document.getElementById('cta-wa').href = waLink(t('wa_part'));
     document.getElementById('cta-call').href = telLink();
     document.getElementById('cta-call-num').textContent = phoneDisplay();

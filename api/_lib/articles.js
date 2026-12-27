@@ -792,4 +792,155 @@ export const ARTICLES = [
 <h2>4. التشويش</h2><p>أحيانًا في أماكن فيها أبراج أو أجهزة، الريموت بيضعف. جرّب في مكان تاني.</p>
 <h2>5. محتاج مفتاح جديد؟</h2><p>المفتاح الجديد لازم يتبرمج على العربية عند متخصص أو توكيل.</p>`,
   },
+  {
+    slug: 'bmw-nbt-carplay-android-auto', date: '2026-12-27',
+    title: 'CarPlay و Android Auto على شاشة BMW NBT الأصلية: الدليل الصريح', cars: ['F30', 'F10', 'F20', 'F25', 'F15', 'F56', 'E90', 'E60', 'E70'], cats: ['electrical'],
+    desc: 'تشغيل Apple CarPlay و Android Auto على شاشة BMW NBT (iDrive 4) بمشروع مجتمعي غير رسمي: العربيات المتوافقة، الفلاشة ولا كابل ENET، خطوات التثبيت، والمخاطر، والحل للعربيات قبل 2012.',
+    kw: ['nbt', 'mmi', 'carplay', 'idrive'],
+    body: `
+<style>
+.nbt a{color:var(--accent)}.nbt a.btn{color:#fff}.nbt a.btn-outline{color:var(--accent)}
+.nbt .lead{font-size:18px;margin:10px 0 14px}
+.nbt h2{font-size:22px;margin:34px 0 8px;scroll-margin-top:90px}.nbt h3{font-size:17px;margin:16px 0 4px}
+.nbt ul,.nbt ol{padding-inline-start:22px;margin:8px 0}.nbt li{margin:5px 0}
+.nbt svg{display:block;width:100%;height:auto;border-radius:16px;margin:14px 0 6px}
+.nbt .cap{font-size:13px;color:var(--muted);margin-bottom:12px}
+.nbt .nb-box{color:var(--text);border-radius:14px;padding:14px 16px;margin:14px 0;background:var(--accent-soft)}
+.nbt .nb-warn{background:#fff1f0;color:#5f1412}
+.nbt table{width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.7;margin:12px 0;background:#fff}
+.nbt th,.nbt td{padding:9px 10px;text-align:start;vertical-align:top;border-bottom:1px solid var(--line)}
+.nbt thead th{background:var(--dark);color:#fff}.nbt tbody th{font-weight:700;width:27%}
+.nbt .yes{color:#067647;font-weight:700}.nbt .part{color:#93500a;font-weight:700}.nbt .no{color:#b42318;font-weight:700}
+.nbt bdi{unicode-bidi:isolate;direction:ltr}
+.nbt .nb-faq{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0}.nbt summary{font-weight:700;cursor:pointer;min-height:32px}
+@media(max-width:560px){.nbt table{font-size:13px}.nbt th,.nbt td{padding:8px 6px}}
+</style>
+<div class="nbt">
+<p class="lead">لو عربيتك BMW فئة F وشاشتها <bdi>NBT</bdi> الأصلية، فيه مشروع مجتمعي مجاني بيشغّل عليها <bdi>Apple CarPlay</bdi> و <bdi>Android Auto</bdi> بالسوفتوير، من غير ما تغيّر الشاشة. الدليل ده بيقولك ينفع لعربيتك ولا لأ، ومحتاج إيه، وإيه اللي ممكن يغلط. ولو عربيتك أقدم من 2012، ليها <a href="#old">قسم لوحدها</a>.</p>
+<div class="nb-box nb-warn"><b>مهم جدًا قبل ما تكمّل:</b>
+<ul><li><b>ده مش سوفتوير رسمي.</b> مش من BMW ولا Apple ولا Google، ومش معتمد منهم. <bdi>F30</bdi> بشاشة <bdi>NBT (iDrive 4)</bdi> مافيهاش CarPlay رسمي من المصنع، بعكس عربيات <bdi>NBT Evo</bdi> اللي بعضها بيدعمه.</li>
+<li><b>المشروع مش بتاعنا.</b> ده مشروع مجتمعي منشور على GitHub: <a href="https://github.com/valinet/nbt-aacp" target="_blank" rel="noopener"><bdi>github.com/valinet/nbt-aacp</bdi></a>. FixIt بتشرحه بس، ومش بتبيعه ولا بتركّبه ولا بتقدّم دعم فني ليه.</li>
+<li><b>FixIt غير مسؤولة</b> عن أي عطل أو ضرر ينتج عن تنزيله أو تركيبه. التعديل ممكن يوقف الشاشة تمامًا، والقرار والتنفيذ على مسؤوليتك.</li></ul></div>
+<div data-guide-car="nbt"></div>
+<div data-guide-ad></div>
+<div data-guide-rest>
+<svg viewBox="0 0 760 300" role="img" aria-label="رسم توضيحي: موبايل متوصل بشاشة العربية العريضة وعليها خريطة ومشغل صوت">
+<rect width="760" height="300" fill="#0b1030"/><path d="M0 236Q380 176 760 236V300H0Z" fill="#141a44"/>
+<rect x="196" y="42" width="520" height="190" rx="16" fill="#05070f"/><rect x="208" y="54" width="496" height="166" rx="8" fill="#dfe6f5"/>
+<path d="M208 176L330 130L420 160L540 84L704 110M300 54L352 220M470 54L452 220M208 92L560 220" stroke="#fff" stroke-width="11" fill="none"/>
+<path d="M330 220L352 158L420 160L500 109L540 84L610 95" stroke="#2f33bf" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/><circle cx="610" cy="95" r="11" fill="#ef4444"/>
+<rect x="540" y="136" width="152" height="72" rx="10" fill="#fff"/><rect x="552" y="148" width="48" height="48" rx="8" fill="#2f33bf"/><path d="M569 160v24l18-12z" fill="#fff"/><path d="M614 160h62M614 174h44M614 190h62" stroke="#616a86" stroke-width="5" stroke-linecap="round"/>
+<rect x="208" y="54" width="42" height="166" rx="8" fill="#0d1230"/><circle cx="229" cy="80" r="10" fill="#12b76a"/><circle cx="229" cy="112" r="10" fill="#f59e0b"/><circle cx="229" cy="144" r="10" fill="#5b8def"/>
+<path d="M92 214C92 272 456 288 456 234" stroke="#8f9bd6" stroke-width="5" fill="none"/><rect x="50" y="72" width="84" height="144" rx="14" fill="#05070f" stroke="#8f9bd6" stroke-width="3"/><rect x="58" y="84" width="68" height="120" rx="6" fill="#dfe6f5"/><path d="M66 190L88 142L118 100" stroke="#2f33bf" stroke-width="6" fill="none" stroke-linecap="round"/>
+</svg>
+<p class="cap">رسم توضيحي للفكرة، مش صورة من الشاشة الفعلية.</p>
+<!-- VIDEO:START --><!-- VIDEO:END -->
+
+<h2 id="how">الفكرة ببساطة</h2>
+<p>المشروع اسمه <a href="https://github.com/valinet/nbt-aacp" target="_blank" rel="noopener"><bdi>nbt-aacp</bdi></a>، وكوده منشور على GitHub. بيضيف صفحة جديدة جوه iDrive نفسه، تفتحها بضغطة طويلة على زرار <bdi>BACK</bdi>. التحكم من بكرة iDrive، والصوت من سماعات العربية، وباقي قوايم iDrive بتفضل مكانها. التوصيل بالكابل، أو لاسلكي بقطعة USB Wi-Fi متوافقة.</p>
+
+<h3>كلمات هتقابلك في الشرح</h3>
+<table><tbody>
+<tr><th><bdi>NBT</bdi></th><td>اسم كمبيوتر الشاشة نفسه (<bdi>iDrive 4</bdi>)، مش اسم موديل العربية.</td></tr>
+<tr><th>كودينج</th><td>تغيير إعدادات مخفية في كمبيوتر العربية ببرنامج زي <bdi>E-Sys</bdi>. هنا المطلوب إعدادين: <bdi>REMOTE_HMI</bdi> و <bdi>TERMINAL_UI</bdi>، ومن غيرهم الصفحة الجديدة مش هتظهر.</td></tr>
+<tr><th><bdi>SRM</bdi></th><td>اختيار في برنامج التثبيت بيغني عن الكودينج، ولسه تجريبي.</td></tr>
+<tr><th><bdi>ENET</bdi></th><td>كابل بيوصل اللابتوب بفيشة OBD تحت الدركسيون.</td></tr>
+<tr><th><bdi>SSH</bdi></th><td>طريقة دخول اللابتوب على نظام الشاشة. مقفولة من المصنع، ومش محتاجها مع الفلاشة.</td></tr>
+<tr><th><bdi>FAT32</bdi></th><td>نوع الفورمات اللي لازم تكون عليه الفلاشة.</td></tr>
+</tbody></table>
+
+<h2 id="check">هل شاشتك NBT الأصلية؟</h2>
+<p>موديل العربية لوحده مش كفاية، لأن نفس الـ <bdi>F30</bdi> نزلت بأكتر من نظام شاشة. اتأكد من جوه العربية:</p>
+<ol><li>افتح <bdi>MENU</bdi> ثم <bdi>Navigation</bdi>.</li><li>دوس <bdi>OPTION</bdi> وانزل لـ <bdi>Navigation system version</bdi>.</li><li>لازم اسم الخريطة يكون فيه كلمة <bdi>NEXT</bdi>، وآخر سطر يبدأ بـ <bdi>NBT_</bdi>.</li><li>أول رقمين بعد الحرف هما سنة الوحدة: <bdi>NBT_O16255A</bdi> يعني 2016.</li></ol>
+<table><thead><tr><th>نظام الشاشة</th><th>النتيجة</th><th>ملاحظات</th></tr></thead><tbody>
+<tr><th><bdi>NBT</bdi> من 2013 لـ 2016</th><td class="yes">شغال</td><td>في وحدات 2013 ممكن الصوت يحتاج تغيير إعداد. وفيه <bdi>X5 F15</bdi> بوحدة 2014 لسه من غير موسيقى.</td></tr>
+<tr><th><bdi>NBT</bdi> سنة 2012</th><td class="part">جزئي</td><td>الصورة والمكالمات شغالين، لكن مفيش موسيقى من الموبايل، والبكرة محتاجة تعديل يدوي.</td></tr>
+<tr><th><bdi>CIC (iDrive 3)</bdi></th><td class="no">مش مدعوم</td><td rowspan="4">ماتجربش ملفات NBT عليها. عربيتك قبل 2012؟ <a href="#old">شوف الحل بتاعها</a>.</td></tr>
+<tr><th><bdi>NBT Evo (iDrive 5/6)</bdi></th><td class="no">مش مدعوم</td></tr>
+<tr><th><bdi>EntryNav</bdi> والأحدث</th><td class="no">مش مدعوم</td></tr>
+<tr><th><bdi>MINI R56 (CHAMP2)</bdi></th><td class="no">مش مدعوم</td></tr>
+</tbody></table>
+<h3>عربيات أصحابها جرّبوه عليها بشاشة NBT الأصلية</h3>
+<p><b>BMW:</b> <bdi>F01, F02, F06, F07, F10, F11, F13, F15, F16, F18, F20, F22, F25, F26, F30, F31, F32, F33, F34, F35, F36, F45, F80, F82, F85</bdi> و <bdi>i3 (I01)</bdi>.<br><b>MINI:</b> <bdi>F56</bdi>.</p>
+<p>القايمة من <a href="https://github.com/valinet/nbt-aacp/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener">تقارير المستخدمين في المشروع</a> بتاريخ 27 ديسمبر 2026. وجود موديلك فيها مؤشر كويس، مش ضمان.</p>
+
+<h2 id="methods">الفلاشة ولا كابل ENET؟</h2>
+<p>الطريقتين بيوصلوا لنفس النتيجة، والفرق في التجهيز:</p>
+<table><thead><tr><th></th><th>فلاشة USB</th><th>كابل ENET (SSH)</th></tr></thead><tbody>
+<tr><th>لابتوب في العربية</th><td>لأ، بتجهّز الفلاشة برّه على ويندوز</td><td>أيوه، متوصل بفيشة OBD</td></tr>
+<tr><th>فتح صلاحية SSH</th><td>مش مطلوب</td><td>مطلوب مرة واحدة</td></tr>
+<tr><th>لو حصل خطأ</th><td>مش هيظهرلك تفصيل وقت التثبيت</td><td>الرسايل بتظهر قدامك على اللابتوب</td></tr>
+<tr><th>اتجرّبت قد إيه</th><td>جديدة من إصدار <bdi>2026.12.24</bdi>، وعلى عربيات قليلة</td><td>الطريقة المعتادة من أول إصدار</td></tr>
+<tr><th>مناسبة لمين</th><td>اللي معندوش كابل ENET وفاهم إنها لسه جديدة</td><td>اللي عنده خبرة برمجة أو معاه فني</td></tr>
+</tbody></table>
+<h3>المطلوب في الحالتين</h3>
+<ul><li><b>كودينج الشاشة:</b> تفعيل <bdi>REMOTE_HMI</bdi> و <bdi>TERMINAL_UI</bdi> في <bdi>HU_NBT</bdi> ببرنامج زي <bdi>E-Sys</bdi>. فيه اختيار جديد اسمه <bdi>SRM</bdi> بيغني عن الكودينج، ولسه تجريبي.</li>
+<li><b>كابل بيانات كويس وقصير</b> للموبايل. كابل الشحن بس مش هينفع.</li>
+<li><b>بطارية عربية مشحونة كويس.</b></li>
+<li><b>للفلاشة:</b> فلاشة <bdi>FAT32</bdi> فاضية، لأن التجهيز ممكن يمسح اللي عليها.</li>
+<li><b>لكابل ENET:</b> الكابل، ولابتوب، وصلاحية <bdi>SSH</bdi> وكلمة سر الـ root للوحدة.</li></ul>
+
+<h2 id="usb">طريقة الفلاشة خطوة بخطوة</h2>
+<p>دي الأسهل لأنها من غير لابتوب في العربية ومن غير فتح SSH. اقرا <a href="#risks">المخاطر</a> الأول، وابدأ والعربية راكنة وبطاريتها مشحونة.</p>
+<ol>
+<li>من كمبيوتر ويندوز، نزّل برنامج التثبيت (ملف <bdi>.exe</bdi>) من <a href="https://github.com/valinet/nbt-aacp/releases" target="_blank" rel="noopener">صفحة الإصدارات الأصلية</a> بس.</li>
+<li>افتحه، وفي <bdi>Method</bdi> اختار <bdi>USB stick</bdi>، واختار الفلاشة بتاعتك. سيب <bdi>Slot</bdi> زي ما هو.</li>
+<li>لو الشاشة مش متعملها كودينج، علّم على <bdi>Install with SRM</bdi>. الاختيار ده لسه تجريبي.</li>
+<li>دوس <bdi>Write USB update</bdi>. هتلاقي على الفلاشة ملف اسمه <bdi>UPD12345.BIN</bdi>. لو اخترت الفورمات، كل اللي على الفلاشة هيتمسح.</li>
+<li>في العربية، ركّب الفلاشة وافتح <bdi>MENU</bdi> ثم <bdi>Settings</bdi> ثم <bdi>Software update</bdi>. هتظهر رسالة خطأ زي <bdi>Operation currently not available</bdi>، وده متوقع.</li>
+<li>شيل الفلاشة، واقفل العربية وابعد المفتاح عنها من 10 لـ 30 دقيقة، لحد ما نور زرار التشغيل ومفتاح النور ينطفي.</li>
+<li>افتح الكونتاكت وسيبه دقيقتين، لحد ما المربع اللي تحت في الشاشة يبقى أخضر.</li>
+<li>وصّل الموبايل، ودوس <bdi>BACK</bdi> ضغطة طويلة، وبعدها <bdi>OPTION</bdi> ثم <bdi>Settings</bdi> ثم <bdi>Connections</bdi>، وعلّم على موبايلك. أول اتصال ممكن ياخد 3 دقايق.</li>
+</ol>
+<p>الخطوات دي حسب نسخة المشروع يوم 27 ديسمبر 2026 وممكن تتغير، فراجع <a href="https://github.com/valinet/nbt-aacp#install" target="_blank" rel="noopener">دليل التثبيت الأصلي</a> قبل ما تبدأ. وخطوات كابل ENET موجودة هناك كمان.</p>
+
+<h2 id="wireless">عايزه لاسلكي؟ نوع القطعة بيفرق</h2>
+<p>المشروع بيدعم 6 قطع USB Wi-Fi بالاسم، وبتتساب في فتحة USB بتاعة العربية:</p>
+<table><thead><tr><th>القطعة</th><th>USB ID</th><th>ملاحظة</th></tr></thead><tbody>
+<tr><th><bdi>TP-Link Archer T3U</bdi></th><td><bdi>2357:012d</bdi></td><td>سريعة</td></tr>
+<tr><th><bdi>TP-Link Archer T3U Nano</bdi></th><td><bdi>2357:012e</bdi></td><td>سريعة وصغيرة</td></tr>
+<tr><th><bdi>Mercusys MA30N</bdi></th><td><bdi>2c4e:010a</bdi></td><td>سريعة وصغيرة</td></tr>
+<tr><th><bdi>TP-Link Archer T2U Nano</bdi></th><td><bdi>2357:011e</bdi></td><td>أبطأ لكن كفاية، والأكتر استخدامًا</td></tr>
+<tr><th><bdi>TP-Link Archer T2U v3</bdi></th><td><bdi>2357:011f</bdi></td><td>نفس شريحة T2U Nano</td></tr>
+<tr><th><bdi>TP-Link Archer T2U Plus</bdi></th><td><bdi>2357:0120</bdi></td><td>نفس الشريحة، بإريال</td></tr>
+</tbody></table>
+<p>راجع الـ <bdi>USB ID</bdi> قبل ما تعتمد على الاسم، لأن المصنّع ممكن يغيّر الشريحة من غير ما يغيّر الاسم. و<b>بوكسات «CarPlay لاسلكي» الجاهزة</b> زي <bdi>Carlinkit</bdi> و <bdi>Ottocast</bdi> مش بتشغّل CarPlay مع المشروع ده.</p>
+
+<div data-guide-ad></div>
+<h2 id="risks">المخاطر: اقراها قبل ما تبدأ</h2>
+<div class="nb-box nb-warn"><b>التعديل ممكن يوقف الشاشة عن العمل تمامًا.</b> إصلاحها ساعتها ممكن يحتاج متخصص وتكلفة كبيرة.</div>
+<ul><li><b>تهنيج أو إعادة تشغيل مفاجئة</b>، أو صوت مش شغال، أو اتصال بيفصل.</li>
+<li><b>كاميرا الرجوع وحساسات الركن ممكن تتأثر</b> أو تتأخر. ماتعتمدش عليها لوحدها، وبُص حواليك بنفسك.</li>
+<li><b>البطارية الضعيفة سبب كافي إنك ماتبدأش.</b> لو عندك شاحن أو باور سبلاي للعربية، وصّله.</li>
+<li><b>الضمان:</b> التعديل ممكن يأثر على ضمان العربية أو الشاشة.</li>
+<li><b>الأمان:</b> فتح صلاحية root بيغيّر حماية الوحدة الأصلية.</li>
+<li><b>التثبيت والإعداد والتجربة والعربية راكنة بس.</b> ممنوع تلمس الإعدادات وانت سايق.</li></ul>
+<h3>لو قررت تكمل، قلّل المخاطرة</h3>
+<ul><li>صوّر صفحة إصدار النظام والكودينج الأصلي، واحتفظ بنسخة منه.</li><li>بعد أول تشغيل سيب الكونتاكت مفتوح دقيقتين لحد ما الفحص الذاتي يخلص.</li><li>اعرف طريق الرجوع قبل ما تبدأ: المشروع فيه <bdi>Uninstall</bdi>، وفيه <a href="https://github.com/valinet/nbt-aacp/blob/main/installer/README.md#slots-and-the-usb-stick" target="_blank" rel="noopener">فلاشة طوارئ</a> بتمنع تحميله لو iDrive ماقامش صح.</li></ul>
+<div class="nb-box"><b>إخلاء مسؤولية:</b> الصفحة دي للتوعية فقط. FixIt مش طرف في المشروع، ومش بتقدّم تثبيته ولا دعم فني ليه، ومش مسؤولة عن أي ضرر أو عطل أو سوء استخدام ينتج عن تنزيله أو تركيبه. القرار والتنفيذ على مسؤوليتك، وده مايأثرش على حقوقك القانونية ولا على ضمان أي قطعة بتشتريها مننا.</div>
+
+<h2 id="old">عربيتك قبل 2012؟ (نظام CIC وما قبله)</h2>
+<p>العربيات دي زي <bdi>E90</bdi> و <bdi>E60</bdi> و <bdi>E70</bdi> وأوائل <bdi>F10</bdi> غالبًا شاشتها <bdi>CIC (iDrive 3)</bdi>، والأقدم من 2009 تقريبًا <bdi>CCC</bdi>. فلاشة NBT اللي فوق <b>مش بتاعتها</b>. قدامك طريقين:</p>
+<table><thead><tr><th></th><th>وحدة MMI</th><th>فلاشة CIC</th></tr></thead><tbody>
+<tr><th>الفكرة</th><td>قطعة بتتركب ورا الشاشة وتضيف CarPlay و Android Auto</td><td>مشروع مجتمعي تاني خاص بـ CIC، بيتثبت من فلاشة</td></tr>
+<tr><th>الشاشات</th><td>فيه أنواع لـ <bdi>CIC</bdi> و <bdi>CCC</bdi>، حسب المقاس والفيشة</td><td><bdi>CIC HIGH</bdi> بس: شاشة عريضة 8.8 أو 10.2 بوصة. شاشة 6.5 و <bdi>CCC</bdi> لأ</td></tr>
+<tr><th>كودينج</th><td>حسب النوع</td><td><bdi>REMOTE_HMI</bdi> لازم، و <bdi>SVS</bdi> لصوت المكالمات في CarPlay</td></tr>
+<tr><th>العقبة</th><td>تمن القطعة والتركيب</td><td>CarPlay محتاج ملفات شهادة <bdi>Apple MFi</bdi> المشروع مش بيوفرها، ومن غيرها الآيفون مش هيتصل</td></tr>
+<tr><th>الأنسب لمين</th><td>أغلب أصحاب العربيات القديمة</td><td>الهاوي اللي فاهم المخاطرة</td></tr>
+</tbody></table>
+<div class="nb-box"><b>رأينا:</b> لو عربيتك قبل 2012، وحدة MMI هي الحل العملي. فلاشة CIC لسه للتجربة، وكمان دعمها بيتحدد بإصدار سوفتوير الشاشة نفسه، مش بالموديل.</div>
+<p>عايز تقرا عن فلاشة CIC من مصدرها؟ <a href="https://github.com/wdijahah/bmw-cic-mmi" target="_blank" rel="noopener"><bdi>bmw-cic-mmi</bdi></a> لـ CarPlay، و <a href="https://github.com/josemalm32/bmw-cic-androidauto" target="_blank" rel="noopener"><bdi>bmw-cic-androidauto</bdi></a> لـ Android Auto بالكابل. الاتنين غير رسميين، وكل المخاطر اللي فوق بتنطبق عليهم، وFixIt مش بتركّبهم.</p>
+
+<h2 id="faq">أسئلة سريعة</h2>
+<details class="nb-faq"><summary>ده تفعيل رسمي من BMW؟</summary><p>لأ. ده مشروع مجتمعي مستقل، وشاشة NBT الأصلية مافيهاش CarPlay رسمي من المصنع.</p></details>
+<details class="nb-faq"><summary>FixIt بتركّبه؟</summary><p>لأ. رخصة المشروع بتمنع الاستخدام التجاري، فإحنا بنشرح ونوجّهك للمصدر. اللي بنقدّمه هو قطع غيار BMW و MINI.</p></details>
+<details class="nb-faq"><summary>المشروع بفلوس؟</summary><p>لأ، مجاني للاستخدام الشخصي. لو حد بيبيعهولك، ارجع للمصدر الأصلي.</p></details>
+<details class="nb-faq"><summary>ينفع أشيله بعد كده؟</summary><p>المشروع فيه خيار إزالة وبعدها إعادة تشغيل للوحدة. لكن ده مش ضمان إن كل حاجة ترجع زي الأول لو حصلت مشكلة وقت التعديل.</p></details>
+
+<h2 id="source">المصدر والحقوق</h2>
+<p>المشروع: <a href="https://github.com/valinet/nbt-aacp" target="_blank" rel="noopener"><bdi>valinet/nbt-aacp</bdi></a>، ومبني على شغل <bdi>JayJay3071</bdi> و <bdi>nanaisu (NBT-AAD)</bdi> ومساهمين تانيين. الرخصة: <a href="https://github.com/valinet/nbt-aacp/blob/main/LICENSE" target="_blank" rel="noopener"><bdi>PolyForm Noncommercial 1.0.0</bdi></a>، وأجزاء منه <bdi>GPLv3</bdi> حسب <a href="https://github.com/valinet/nbt-aacp/blob/main/NOTICE.md" target="_blank" rel="noopener"><bdi>NOTICE</bdi></a>. مشروع <bdi>bmw-cic-androidauto</bdi> برضه <bdi>PolyForm Noncommercial</bdi>، و <bdi>bmw-cic-mmi</bdi> خليط من <bdi>GPLv3</bdi> وأجزاء غير تجارية. الشرح هنا من كتابة FixIt، ومفيش أي ملفات من المشاريع دي مستضافة عندنا. <bdi>BMW</bdi> و <bdi>MINI</bdi> و <bdi>iDrive</bdi> و <bdi>CarPlay</bdi> و <bdi>Android Auto</bdi> علامات تجارية لأصحابها.</p>
+<p class="cap">آخر مراجعة للمعلومات: 27 ديسمبر 2026.</p>
+</div>
+</div>`,
+  },
 ];

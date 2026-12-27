@@ -36,10 +36,16 @@ async function get(url, query = {}) {
 }
 const lds = (h) => [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1]));
 
+const { ARTICLES: GUIDES } = await import('../api/_lib/articles.js');
+for (const g of GUIDES) {
+  const { status, body } = await get('/guide/' + g.slug, { s: g.slug });
+  const n = (re) => (body.match(re) || []).length;
+  check('guide-car ' + g.slug, status === 200 && n(/<div data-guide-car/g) === 1 && n(/<div data-guide-ad>/g) >= 1 && n(/guide-car\.js/g) === 1);
+}
 const acc = await publicAccessories();
 const accId = acc.find((a) => (a.chassis || []).includes('F30')).id;
 const pages = [['/bmw', '/bmw'], ['/mini', '/mini'], ['/bmw/f30', '/bmw/f30'], ['/parts/brakes', '/parts/brakes'], ['/parts/cooling/f30', '/parts/cooling/f30'],
-  ['/p/a1', '/p/a1'], ['/en/p/a1', '/en/p/a1'], ['/oem/11518635089', '/oem/11518635089'], ['/guide', '/guide'], ['/guide/bmw-overheating', '/guide/bmw-overheating'],
+  ['/p/a1', '/p/a1'], ['/en/p/a1', '/en/p/a1'], ['/oem/11518635089', '/oem/11518635089'], ['/guide', '/guide'], ['/guide/bmw-overheating', '/guide/bmw-overheating'], ['/guide/bmw-nbt-carplay-android-auto', '/guide/bmw-nbt-carplay-android-auto'],
   ['/accessories', '/accessories'], ['/accessories/bmw/f30', '/accessories/bmw/f30'], ['/accessories/' + accId, '/accessories/' + accId]];
 const titles = new Set();
 for (const [u, canon] of pages) {
