@@ -5,7 +5,7 @@ import { inEgypt } from './feed.js';
 import { CARS } from './car.js';
 import { CATS } from './category.js';
 import { ARTICLES } from '../articles.js';
-import { esc, img, hostOf, page, sendHtml, cardsHtml } from '../page.js';
+import { ASSET_V, esc, img, hostOf, page, sendHtml, cardsHtml } from '../page.js';
 
 // 🗂️ تقسيم صفحة الدليل لمجموعات (أي مقال جديد مش متحط هنا بيظهر في "مقالات تانية")
 const GROUPS = [
@@ -13,11 +13,24 @@ const GROUPS = [
   ['engine', 'المحرك', '⚙️', ['bmw-check-engine-light', 'bmw-wont-start', 'bmw-oil-leak', 'bmw-oil-filter-housing-gasket', 'bmw-valve-cover-gasket', 'bmw-n20-timing-chain', 'bmw-vanos-solenoid', 'bmw-spark-plugs-ignition-coils', 'bmw-turbo-problems', 'bmw-high-fuel-consumption', 'bmw-engine-mounts', 'mini-clutch-problems', 'bmw-oxygen-sensors', 'bmw-crankcase-vent-pcv', 'bmw-fuel-pump']],
   ['cooling', 'التبريد والتكييف', '❄️', ['bmw-overheating', 'bmw-electric-water-pump', 'bmw-thermostat-symptoms', 'bmw-coolant-guide', 'bmw-ac-not-cooling', 'bmw-radiator-fan', 'bmw-expansion-tank']],
   ['chassis', 'العفشة والفرامل والدركسيون', '🛞', ['bmw-suspension-noises', 'bmw-front-control-arm-bushings', 'bmw-shock-absorbers', 'bmw-sway-bar-links', 'bmw-wheel-bearing-noise', 'bmw-steering-problems', 'mini-power-steering-pump', 'bmw-brake-pads-guide', 'bmw-brake-fluid', 'bmw-abs-dsc-warning', 'bmw-tire-pressure-warning']],
-  ['electrical', 'الكهربا والبودي', '⚡', ['bmw-battery-registration', 'bmw-alternator', 'bmw-key-not-detected', 'bmw-start-stop-not-working', 'bmw-headlights-problems', 'bmw-window-regulator', 'bmw-parking-sensors-pdc']],
+  ['electrical', 'الكهربا والبودي', '⚡', ['bmw-battery-registration', 'bmw-alternator', 'bmw-key-not-detected', 'bmw-start-stop-not-working', 'bmw-headlights-problems', 'bmw-window-regulator', 'bmw-parking-sensors-pdc', 'bmw-nbt-carplay-android-auto']],
   ['maintenance', 'الصيانة والشراء', '🧰', ['how-to-order-right-bmw-part', 'bmw-chassis-codes-explained', 'bmw-maintenance-schedule', 'bmw-engine-oil-guide', 'bmw-automatic-gearbox-oil', 'bmw-summer-care-egypt', 'bmw-original-vs-aftermarket', 'used-vs-new-bmw-parts', 'buying-used-bmw-checklist']],
 ];
 const brandOf = (c) => Object.keys(CARS).find((b) => CARS[b][c]);
 const carLink = (c) => `<a href="/${brandOf(c).toLowerCase()}/${c.toLowerCase()}">${brandOf(c)} ${c}</a>`;
+
+// 🚗 شريط «عربيتك إيه؟» فوق كل مقال + إعلان قطع متغيّر قبل تاني عنوان (js/guide-car.js)
+//    مقال CarPlay حاطط أماكنهم بنفسه عشان ليه حكم مخصوص. المقال نفسه بيفضل ظاهر كامل لجوجل وللقارئ.
+const CAR_GUIDES = Object.fromEntries(GROUPS[0][3].map((sl) => ARTICLES.find((x) => x.slug === sl)).filter(Boolean).reverse().flatMap((x) => x.cars.map((c) => [c, [x.slug, x.title]])));
+function withCar(a, html) {
+  const js = `<script defer src="/js/guide-car.js?${ASSET_V}"></script>`;
+  if (html.includes('data-guide-car')) return html + js;
+  const at = (v) => esc(JSON.stringify(v));
+  const ad = '<div data-guide-ad></div>';
+  const i = html.indexOf('<h2', html.indexOf('<h2') + 3);
+  const mid = html.indexOf('<h2') >= 0 && i > 0 ? html.slice(0, i) + ad + html.slice(i) : html + ad;
+  return `<div data-guide-car data-kw="${at(a.kw)}" data-cars="${at(a.cars)}" data-guides="${at(CAR_GUIDES)}"></div>${mid}${js}`;
+}
 
 export default async function handler(req, res) {
   try {
@@ -52,7 +65,7 @@ export default async function handler(req, res) {
     };
     const related = kw.length ? all.map((p) => [score(p), p]).filter(([s]) => s > 0).sort((x, y) => y[0] - x[0]).slice(0, 8).map(([, p]) => p) : [];
     const carsAll = Object.entries(CARS).flatMap(([b, m]) => Object.keys(m)).map(carLink).join(' · ');
-    const html = a.body.replace('__CARS__', carsAll);
+    const html = withCar(a, a.body.replace('__CARS__', carsAll));
     const links = [
       ...a.cats.flatMap((c) => [`<a href="/parts/${c}">${esc(CATS[c][0])}</a>`, ...a.cars.slice(0, 3).map((m) => `<a href="/parts/${c}/${m.toLowerCase()}">${esc(CATS[c][0])} ${m}</a>`)]),
       ...a.cars.map(carLink),
