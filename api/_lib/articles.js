@@ -822,7 +822,9 @@ export const ARTICLES = [
 <li><b>المشروع مش بتاعنا.</b> ده مشروع مجتمعي منشور على GitHub: <a href="https://github.com/valinet/nbt-aacp" target="_blank" rel="noopener"><bdi>github.com/valinet/nbt-aacp</bdi></a>. FixIt بتشرحه بس، ومش بتبيعه ولا بتركّبه ولا بتقدّم دعم فني ليه.</li>
 <li><b>FixIt غير مسؤولة</b> عن أي عطل أو ضرر ينتج عن تنزيله أو تركيبه. التعديل ممكن يوقف الشاشة تمامًا، والقرار والتنفيذ على مسؤوليتك.</li></ul></div>
 <div data-guide-car="nbt"></div>
-<div data-guide-ad></div>
+<!-- VIDEO:START --><h2 id="video">شاهد الشرح كامل (4 دقايق ونص)</h2>
+<video controls playsinline preload="none" poster="/assets/guide/nbt-carplay-ar.jpg" width="1920" height="1080" style="width:100%;height:auto;border-radius:16px;background:#000;display:block"><source src="/assets/guide/nbt-carplay-ar.mp4" type="video/mp4"><track kind="captions" src="/assets/guide/nbt-carplay-ar.vtt" srclang="ar" label="العربية"></video>
+<p class="cap">فيديو تعليمي عن مشروع مجتمعي غير رسمي. FixIt غير مسؤولة عن استخدامه.</p><!-- VIDEO:END -->
 <div data-guide-rest>
 <svg viewBox="0 0 760 300" role="img" aria-label="رسم توضيحي: موبايل متوصل بشاشة العربية العريضة وعليها خريطة ومشغل صوت">
 <rect width="760" height="300" fill="#0b1030"/><path d="M0 236Q380 176 760 236V300H0Z" fill="#141a44"/>
@@ -834,9 +836,7 @@ export const ARTICLES = [
 <path d="M92 214C92 272 456 288 456 234" stroke="#8f9bd6" stroke-width="5" fill="none"/><rect x="50" y="72" width="84" height="144" rx="14" fill="#05070f" stroke="#8f9bd6" stroke-width="3"/><rect x="58" y="84" width="68" height="120" rx="6" fill="#dfe6f5"/><path d="M66 190L88 142L118 100" stroke="#2f33bf" stroke-width="6" fill="none" stroke-linecap="round"/>
 </svg>
 <p class="cap">رسم توضيحي للفكرة، مش صورة من الشاشة الفعلية.</p>
-<!-- VIDEO:START --><h2 id="video">شاهد الشرح كامل (4 دقايق ونص)</h2>
-<video controls playsinline preload="none" poster="/assets/guide/nbt-carplay-ar.jpg" width="1920" height="1080" style="width:100%;height:auto;border-radius:16px;background:#000;display:block"><source src="/assets/guide/nbt-carplay-ar.mp4" type="video/mp4"><track kind="captions" src="/assets/guide/nbt-carplay-ar.vtt" srclang="ar" label="العربية"></video>
-<p class="cap">فيديو تعليمي عن مشروع مجتمعي غير رسمي. FixIt غير مسؤولة عن استخدامه.</p><!-- VIDEO:END -->
+
 
 <h2 id="how">الفكرة ببساطة</h2>
 <p>المشروع اسمه <a href="https://github.com/valinet/nbt-aacp" target="_blank" rel="noopener"><bdi>nbt-aacp</bdi></a>، وكوده منشور على GitHub. بيضيف صفحة جديدة جوه iDrive نفسه، تفتحها بضغطة طويلة على زرار <bdi>BACK</bdi>. التحكم من بكرة iDrive، والصوت من سماعات العربية، وباقي قوايم iDrive بتفضل مكانها. التوصيل بالكابل، أو لاسلكي بقطعة USB Wi-Fi متوافقة.</p>
