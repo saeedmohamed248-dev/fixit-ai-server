@@ -22,7 +22,7 @@
   <meta name="theme-color" content="#101828">
   <!-- 🇪🇬 الرئيسية = قطاعي مصر. تاجر جملة مسجّل بس هو اللي بيتحوّل لمكتب التجارة؛ أي حد تاني بيرجع للقطاعي -->
   <script>try{if(localStorage.getItem('mode')==='wholesale'){var u=JSON.parse(localStorage.getItem('user')||'null');if(u&&u.account==='wholesale')location.replace('/trade.html');else localStorage.setItem('mode','retail');}}catch(e){}</script>
-  <link rel="stylesheet" href="/css/style.css?v=202612270209">
+  <link rel="stylesheet" href="/css/style.css?v=202612271345">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"AutoPartsStore","name":"Fixit Spare Parts","alternateName":"FixIt","url":"https://www.fixitauto.parts/","telephone":"+201125157767","address":{"@type":"PostalAddress","streetAddress":"الحي العاشر، مدينة نصر","addressLocality":"Nasr City","addressRegion":"Cairo","addressCountry":"EG"},"hasMap":"https://share.google/InODxiIyOGIAOBHaM","priceRange":"$$","logo":"https://www.fixitauto.parts/assets/fixit-logo-square.png","image":["https://www.fixitauto.parts/assets/fixit-logo-official.jpg"],"areaServed":{"@type":"Country","name":"Egypt"},"currenciesAccepted":"EGP","openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],"opens":"12:00","closes":"23:00"}],"brand":[{"@type":"Brand","name":"BMW"},{"@type":"Brand","name":"MINI"}],"@id":"https://www.fixitauto.parts/#store","hasMerchantReturnPolicy":{"@type":"MerchantReturnPolicy","merchantReturnLink":"https://www.fixitauto.parts/policies.html"}}</script>
   <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebSite", "name": "FixIt", "url": "https://www.fixitauto.parts/", "inLanguage": ["ar", "en"], "alternateName": ["فيكس إت", "FixIt Auto Parts"]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "منين أشتري قطع غيار BMW أصلية في مصر؟", "acceptedAnswer": {"@type": "Answer", "text": "FixIt متخصص في قطع غيار BMW وميني كوبر بس — جديد ومستعمل وارد أوروبا وأمريكا، كل قطعة بتتفحص قبل البيع وعليها ضمان، ومحلنا في الحي العاشر بمدينة نصر بالقاهرة مع شحن لكل المحافظات."}}, {"@type": "Question", "name": "هل قطع الغيار المستعملة عليها ضمان؟", "acceptedAnswer": {"@type": "Answer", "text": "أيوه، القطع المستعملة الوارد بتتفحص وبتتباع بضمان. تفاصيل مدة الضمان والاستبدال موجودة في صفحة السياسات."}}, {"@type": "Question", "name": "إزاي أعرف القطعة المناسبة لعربيتي؟", "acceptedAnswer": {"@type": "Answer", "text": "اختار موديل عربيتك (زي F30 أو E90 أو R56) من “عربيتي”، أو ابعتلنا رقم الشاسيه (VIN) على واتساب ونحدد لك رقم القطعة الصح."}}, {"@type": "Question", "name": "لو القطعة مش موجودة على الموقع أعمل إيه؟", "acceptedAnswer": {"@type": "Answer", "text": "اطلبها من صفحة “اطلب قطعتك” بالاسم أو رقم القطعة، وهنكلمك خلال ٥ دقايق في مواعيد العمل (١٢ الظهر – ١١ بالليل) بالسعر والمدة."}}, {"@type": "Question", "name": "بتشحنوا لكل محافظات مصر؟ والتوصيل بياخد قد إيه؟", "acceptedAnswer": {"@type": "Answer", "text": "أيوه، بنوصّل لكل المحافظات. القاهرة والجيزة: في نفس اليوم للطلبات اللي بتتأكد قبل ٦ مساءً، وباقي المحافظات في نفس اليوم أو تاني يوم. وممكن كمان تستلم من المحل في مدينة نصر."}}, {"@type": "Question", "name": "إيه موديلات BMW وميني اللي بتوفروا قطعها؟", "acceptedAnswer": {"@type": "Answer", "text": "كل فئات BMW (الفئة 1 و3 و5 و7 و X1 و X3 و X5 و X6) من E36 لحد G20 و G30، وميني كوبر R56 و R55 و R60 و F56 و F55 و F54 و F60."}}]}]</script>
   <link rel="manifest" href="/manifest.json">
@@ -83,15 +83,35 @@
       </div>
     </section>
 
-    <!-- 📱 دليل CarPlay -->
-    <section class="ds-sec" id="carplay-tile">
+    <!-- 📖 دليل FixIt: المقالات والفيديو -->
+    <section class="ds-sec" id="guide-sec">
+      <style>
+        .hg-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+        .hg-head h2{margin:0 0 4px}.hg-head p{margin:0;color:var(--muted);font-size:15px}
+        .hg{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+        .hg a{text-decoration:none;color:var(--ink)}
+        .hg-v{background:#0b1030;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+        .hg-v .im{position:relative;display:block;aspect-ratio:16/9;background:#05070f}.hg-v img{width:100%;height:100%;object-fit:cover;display:block}
+        .hg-v .pl{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 8px 26px rgba(0,0,0,.4)}
+        .hg-v .tx{padding:16px 18px 18px;color:#fff;display:block}.hg-v b{display:block;font-size:20px;line-height:1.5}.hg-v small{color:#b7bfdd;font-size:14px}
+        .hg-l{display:grid;gap:10px}
+        .hg-l a{background:var(--card2);border-radius:16px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;transition:background .2s}
+        .hg-l a:hover{background:#e9ebf2}.hg-l b{display:block;font-size:16px;line-height:1.5}.hg-l small{color:var(--muted);font-size:13.5px}.hg-l i{font-style:normal;color:var(--accent);font-size:20px;flex:none}
+        @media(max-width:800px){.hg{grid-template-columns:minmax(0,1fr)}.hg-head .btn{width:100%;text-align:center}}
+      </style>
       <div class="container">
-        <a class="ds-tile ds-tile-dark" href="/guide/bmw-nbt-carplay-android-auto" style="min-height:170px">
-          <span class="ds-tile-k">دليل مجاني · مشروع غير رسمي</span>
-          <b>CarPlay على شاشة BMW الأصلية؟</b>
-          <span>اختار عربيتك واعرف في ثواني ينفع ليها ولا لأ</span>
-          <i>جرّب على عربيتك ←</i>
-        </a>
+        <div class="hg-head"><div><h2>دليل BMW و MINI</h2><p>أعطال كل موديل، ونصايح الصيانة، وشرح بالفيديو</p></div><a class="btn" href="/guide">شوف كل المقالات</a></div>
+        <div class="hg">
+          <a class="hg-v" href="/guide/bmw-nbt-carplay-android-auto"><span class="im"><img src="/assets/guide/nbt-carplay-ar.jpg" alt="" loading="lazy" width="1280" height="720"><span class="pl"><svg width="24" height="24" viewBox="0 0 24 24" fill="#2f33bf" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></span></span>
+            <span class="tx"><b>CarPlay على شاشة BMW الأصلية</b><small>فيديو 4 دقايق ونص · مشروع مجتمعي غير رسمي</small></span></a>
+          <div class="hg-l">
+            <a href="/guide/bmw-f30-common-problems"><span><b>أعطال BMW F30</b><small>المشهور منها وإزاي تكتشفه بدري</small></span><i>←</i></a>
+            <a href="/guide/bmw-e90-common-problems"><span><b>أعطال BMW E90</b><small>إيه اللي تاخد بالك منه</small></span><i>←</i></a>
+            <a href="/guide/bmw-check-engine-light"><span><b>لمبة المكنة نوّرت؟</b><small>معناها إيه وتعمل إيه</small></span><i>←</i></a>
+            <a href="/guide/bmw-overheating"><span><b>العربية بتسخن؟</b><small>الأسباب والتصرف الصح</small></span><i>←</i></a>
+            <a href="/guide/how-to-order-right-bmw-part"><span><b>تطلب القطعة الصح إزاي</b><small>من غير ما ترجّعها</small></span><i>←</i></a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -206,13 +226,13 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=202612270209"></script>
-  <script src="/js/i18n.js?v=202612270209"></script>
-  <script src="/js/app.js?v=202612270209"></script>
+  <script src="/js/config.js?v=202612271345"></script>
+  <script src="/js/i18n.js?v=202612271345"></script>
+  <script src="/js/app.js?v=202612271345"></script>
   <script>
     renderLayout('home');
     document.title = t('title_home');
-    if (LANG === 'en' || window.Capacitor) document.getElementById('carplay-tile').remove(); // الدليل عربي وعلى الموقع بس
+    if (LANG === 'en' || window.Capacitor) document.getElementById('guide-sec').remove(); // الدليل عربي وعلى الموقع بس
     document.getElementById('cta-wa').href = waLink(t('wa_part'));
     document.getElementById('cta-call').href = telLink();
     document.getElementById('cta-call-num').textContent = phoneDisplay();

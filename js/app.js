@@ -1934,16 +1934,17 @@ function renderLayout(active = '') {
           ` : `
           <a href="/" class="${active === 'home' ? 'active' : ''}">${t('nav_home')}</a>
           <a href="/sale.html" class="nav-sale ${active === 'sale' ? 'active' : ''}">${!flashLiveNow() && tierState() !== 'off' ? '🎯 ' + esc((window.TIERS && TIERS.title) || (LANG === 'en' ? 'Pick your deal' : 'اختار عرضك')) : flashLiveNow() ? (isCashFest() ? '💰 ' + (LANG === 'en' ? `${FLASH.pct}% cashback` : `كاش باك ${FLASH.pct}%`) : '⚡ ' + (LANG === 'en' ? `Flash sale ${FLASH.pct}%` : `خصم ${FLASH.pct}%`)) : '🏷️ ' + (LANG === 'en' ? 'Deals' : 'العروض')}</a>
+          ${window.Capacitor || LANG === 'en' ? '' : `<a href="/guide" class="nav-prio ${/^\/guide(\/|$)/.test(location.pathname) ? 'active' : ''}">📖 دليل BMW</a>`}
           ${isWholesale() ? '' : `<a href="/care.html" class="${active === 'care' ? 'active' : ''}">🧑‍🔧 ${LANG === 'en' ? 'Workshop rep' : 'مندوبك في الورشة'}</a>`}
-          <a href="/shop.html" class="${active === 'shop' ? 'active' : ''}">${t('nav_shop')}</a>
+          <a href="/shop.html" class="${active === 'shop' && !/^\/guide(\/|$)/.test(location.pathname) ? 'active' : ''}">${t('nav_shop')}</a>
           <a href="${window.Capacitor ? '/accessories.html' : '/accessories'}" class="nav-acc ${active === 'acc' ? 'active' : ''}">${LANG === 'en' ? 'Accessories & clips' : 'اكسسوارات وكلبس'}</a>
           <a href="/shop.html?brand=BMW" class="nav-prio">BMW</a>
           <a href="/shop.html?brand=MINI" class="nav-prio">MINI</a>
           <a href="/shop.html?brand=OTHER">${t('nav_all_makes')}</a>
+          <a href="/track.html" class="${active === 'track' ? 'active' : ''}">${t('nav_track')}</a>
           <a href="/shop.html?condition=used">${t('nav_used')}</a>
           <a href="/shop.html?condition=new">${t('nav_new')}</a>
           <a href="/savings.html" class="nav-savings ${active === 'savings' ? 'active' : ''}">${t('nav_savings')}</a>
-          <a href="/track.html" class="${active === 'track' ? 'active' : ''}">${t('nav_track')}</a>
           <a href="/assistant.html" class="${active === 'assistant' ? 'active' : ''}">${t('nav_expert')}</a>
           `}
         </div>
