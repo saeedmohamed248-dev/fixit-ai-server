@@ -145,7 +145,7 @@
   function lazyAds() {
     if (lazy) lazy.disconnect();
     lazy = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { lazy.disconnect(); loadAds(null); } }, { rootMargin: '500px' });
-    ads.forEach((b) => lazy.observe(b));
+    [...ads, document.querySelector('.nbt video')].forEach((b) => b && lazy.observe(b));
   }
   async function loadAds(g) {
     if (lazy) lazy.disconnect();
@@ -235,7 +235,7 @@
   const inView = new Set();
   try { dockOff = sessionStorage.getItem('gd_off') === '1'; } catch {}
   function shown(el, v) { v ? inView.add(el) : inView.delete(el); dockState(); }
-  const past = () => { const a = ads[0]; return !!a && a.getBoundingClientRect().bottom < 0; };
+  const past = () => { const a = document.getElementById('gv-shelf') || ads[0]; return !!a && a.getBoundingClientRect().bottom < 0; };
   function dockState() { if (dock) dock.classList.toggle('up', !dockOff && !inView.size && past() && !document.querySelector('.modal-overlay.open')); }
   addEventListener('scroll', dockState, { passive: true });
   function mountDock(list, fit) {
@@ -262,5 +262,5 @@
   const g0 = getGarage();
   if (g0 && rowOf(g0.model)) showResult(g0);
   else if (!NBT) showResult(null);
-  else { if (rest && !location.hash) rest.classList.add('gc-shut'); pickCar(); }
+  else { if (rest && !location.hash) rest.classList.add('gc-shut'); pickCar(); lazyAds(); } // الكروت بتظهر حتى قبل اختيار العربية
 })();

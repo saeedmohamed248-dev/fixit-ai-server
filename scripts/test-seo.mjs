@@ -40,7 +40,7 @@ const { ARTICLES: GUIDES } = await import('../api/_lib/articles.js');
 for (const g of GUIDES) {
   const { status, body } = await get('/guide/' + g.slug, { s: g.slug });
   const n = (re) => (body.match(re) || []).length;
-  check('guide-car ' + g.slug, status === 200 && n(/<div data-guide-car/g) === 1 && n(/<div data-guide-ad>/g) >= 1 && n(/guide-car\.js/g) === 1);
+  check('guide-car ' + g.slug, status === 200 && n(/<div data-guide-car/g) === 1 && n(/<div data-guide-ad>/g) >= 1 && n(/guide-car\.js/g) === 1 && body.includes("__MODE='retail'"));
 }
 const acc = await publicAccessories();
 const accId = acc.find((a) => (a.chassis || []).includes('F30')).id;
