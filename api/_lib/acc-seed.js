@@ -24746,7 +24746,7 @@ export const ACC_SEED = [
   "yearFrom": null,
   "yearTo": null,
   "oem": "",
-  "price": 400,
+  "price": 200,
   "description": "ريشة ضبط فتحة التكييف. بتتركب في فتحة التهوية في التابلوه، وبتختار الشكل اللي يعجبك من قايمة الأشكال قبل ما تطلب.",
   "fitLocation": "فتحة التهوية في التابلوه",
   "sizeMm": "",
