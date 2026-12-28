@@ -1677,10 +1677,20 @@ function accCards() {
   }
   return _accCardsPromise;
 }
+// 🔤 توحيد عربي للبحث: شيل التشكيل، وّحد أ/ا وى/ي وة/ه، وحوّل الأرقام العربي
+function arNorm(v) {
+  return String(v == null ? '' : v)
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و').replace(/ة/g, 'ه')
+    .replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .toLowerCase().replace(/\s+/g, ' ').trim();
+}
 function accMatches(a, q) {
-  const t2 = String(q || '').trim().toLowerCase();
+  const t2 = arNorm(q);
   if (!t2) return true;
-  return [a.name, a.nameEn, a.oem, a.brand, ...(a.models || [])].join(' ').toLowerCase().includes(t2);
+  const hay = arNorm([a.name, a.nameEn, a.oem, a.brand, ...(a.models || [])].join(' '));
+  return t2.split(' ').filter(Boolean).every((w) => hay.includes(w));
 }
 
 // ❤️ زرار المفضلة على كارت القطعة

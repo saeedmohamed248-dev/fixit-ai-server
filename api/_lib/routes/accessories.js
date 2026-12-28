@@ -463,6 +463,8 @@ export default async function handler(req, res) {
     /* 🃏 كروت الاكسسوارات لصفحة «كل القطع» والبحث — شكل مختصر للعرض بس */
     if (action === 'cards' && req.method === 'GET') {
       const q = String((req.query && req.query.q) || '').trim().toLowerCase();
+      // 🔤 نفس توحيد البحث العربي (ة/ه · أ/ا · ى/ي · تشكيل · أرقام عربي)
+      const arq = (v) => String(v == null ? '' : v).replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و').replace(/ة/g, 'ه').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase().replace(/\s+/g, ' ').trim();
       const all = await publicAccessories();
       const cards = all.map((p) => ({
         kind: 'accessory',
@@ -480,8 +482,9 @@ export default async function handler(req, res) {
         createdAt: ACC_ADDED[p.id] || p.createdAt || '',
         sort: p.sort || 0,
       })).filter((c) => c.image);
-      const hit = q
-        ? cards.filter((c) => [c.name, c.nameEn, c.oem, c.brand, ...(c.models || [])].join(' ').toLowerCase().includes(q))
+      const nq = arq(q);
+      const hit = nq
+        ? cards.filter((c) => { const hay = arq([c.name, c.nameEn, c.oem, c.brand, ...(c.models || [])].join(' ')); return nq.split(' ').filter(Boolean).every((w) => hay.includes(w)); })
         : cards;
       return res.status(200).json({ cards: hit, count: hit.length });
     }
