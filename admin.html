@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#0a0c10">
-  <link rel="stylesheet" href="/css/style.css?v=202612281950">
-  <link rel="stylesheet" href="/css/admin.css?v=202612281950">
+  <link rel="stylesheet" href="/css/style.css?v=202612282352">
+  <link rel="stylesheet" href="/css/admin.css?v=202612282352">
 <style>
   #report-view{display:none}
   body.report-open > *:not(#report-view){display:none !important}
@@ -127,13 +127,13 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=202612281950"></script>
-  <script src="/js/i18n.js?v=202612281950"></script>
-  <script src="/js/app.js?v=202612281950"></script>
-  <script src="/js/admin-ui.js?v=202612281950"></script>
-  <script src="/js/admin-pages.js?v=202612281950"></script>
-  <script src="/js/admin-wa.js?v=202612281950"></script>
-  <script src="/js/admin-team.js?v=202612281950"></script>
+  <script src="/js/config.js?v=202612282352"></script>
+  <script src="/js/i18n.js?v=202612282352"></script>
+  <script src="/js/app.js?v=202612282352"></script>
+  <script src="/js/admin-ui.js?v=202612282352"></script>
+  <script src="/js/admin-pages.js?v=202612282352"></script>
+  <script src="/js/admin-wa.js?v=202612282352"></script>
+  <script src="/js/admin-team.js?v=202612282352"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -488,6 +488,10 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
       const offer = (p, lv) => { const price = Number(p.price) || 0, fl = floorOf(p); const dp = Math.min(price, Math.max(Math.round(price * (1 - lv.disc / 100)), fl, 1)); const ca = Math.max(0, Math.min(Math.round(price * lv.cash / 100), fl ? price - fl : Infinity)); return { dp, ca, clipped: fl && (dp > Math.round(price * (1 - lv.disc / 100)) || ca < Math.round(price * lv.cash / 100)) }; };
       // مستوى القطعة (نفس منطق السيرفر): المتحدد بالإيد، وإلا التلقائي، و'X' = متشالة
       const lvOf = (p) => { const v = T.map[p.id]; if (v === 'X') return ''; if (v) return v; if (!T.autoLevel || !(Number(p.price) > 0)) return ''; if (T.autoCond && (T.autoCond === 'used' ? p.condition !== 'used' : p.condition === 'used')) return ''; return T.autoLevel; };
+      // حالة العرض الحقيقية زي ما العميل بيشوفها: off / soon / live / over (خلص وقته)
+      let dirty = false;
+      const trEnd = (t) => { const s = Date.parse(t.startsAt || '') || 0; const es = ['disc', 'cash'].map((k) => t[k + 'Cond'] || {}).filter((c) => !c.off).map((c) => { const e = Date.parse(c.endsAt || '') || 0; return e && !(s && e <= s) ? e : Date.parse(t.endsAt || '') || 0; }); return !es.length || es.includes(0) ? 0 : Math.max(...es); };
+      const trState = (t) => { if (!t.active) return 'off'; const n = Date.now(), e = trEnd(t); if (e && n > e) return 'over'; return n < (Date.parse(t.startsAt || '') || 0) ? 'soon' : 'live'; };
       const matches = () => prods.filter((p) => {
         const hay = [p.name, p.sku, p.oem, ...(p.models || [])].join(' ').toLowerCase();
         return Number(p.price) > 0 && (flt.stock !== '1' || p.stock > 0)
@@ -497,8 +501,11 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
           && (!flt.q || flt.q.toLowerCase().split(/\s+/).every((w) => hay.includes(w)))
           && (flt.lv === 'all' || (flt.lv === 'none' ? !lvOf(p) : lvOf(p) === flt.lv));
       });
-      async function save(msg, extra = {}) {
-        try { const r = await api('/settings', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ tiers: { ...T, ...extra } }) }); T = r.tiers; toast(msg); draw(); }
+      async function save(msg, extra = {}, keep = false) {
+        const next = { ...T, ...extra };
+        // معاد خلص = العرض مش هيظهر، فنقولها بدل «اتحفظ» (إلا لو بيوزّع قطع بس)
+        if (!keep && trState(next) === 'over') { toast('⚠️ ماتحفظش: معاد نهاية العرض فات. غيّر «يخلص» أو دوس «ابدأ دلوقتي لمدة»'); return; }
+        try { const r = await api('/settings', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ tiers: next }) }); T = r.tiers; dirty = false; toast(msg); draw(); }
         catch (e) { toast('❌ ' + e.message); }
       }
       async function stats() {
@@ -521,11 +528,12 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
       function draw() {
         const cnt = (id) => prods.filter((p) => lvOf(p) === id).length;
         const inDeal = () => prods.filter((p) => lvOf(p)).length;
-        const live = T.active && Date.now() >= (Date.parse(T.startsAt || 0) || 0) && (!T.endsAt || Date.now() <= Date.parse(T.endsAt));
+        const tst = trState(T), live = tst === 'live', when = (x) => new Date(x).toLocaleString('ar-EG-u-nu-latn', { weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' });
         const list = matches();
         box.innerHTML = `
-          <div class="tr-status ${live ? 'on' : T.active ? 'soon' : ''}">${live ? `🟢 العرض شغّال${T.endsAt ? ' لحد ' + new Date(T.endsAt).toLocaleString('ar-EG-u-nu-latn', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''} — على ${inDeal()} قطعة` : T.active ? '⏳ متجهّز وهيبدأ في المعاد' : '⚪ العرض مقفول'}
+          <div class="tr-status ${live ? 'on' : T.active ? 'soon' : ''}">${live ? `🟢 العرض شغّال${trEnd(T) ? ' لحد ' + when(trEnd(T)) : ''} — على ${inDeal()} قطعة` : tst === 'soon' ? `⏳ هيبدأ ${when(T.startsAt)}` : tst === 'over' ? `🔴 وقت العرض خلص ${when(trEnd(T))} — مش ظاهر للعملاء` : '⚪ العرض مقفول'}
             <button class="btn btn-sm ${T.active ? 'btn-outline' : 'btn-primary'}" id="tr-toggle">${T.active ? '⏹ وقّف العرض' : '▶️ شغّل العرض'}</button></div>
+          ${live ? '' : `<div class="tr-presets">⚡ ابدأ دلوقتي لمدة: ${[1, 3, 6, 12, 24, 48].map((h) => `<button type="button" class="pf-chip" data-now="${h}">${h < 24 ? h + ' ساعة' : h / 24 + ' يوم'}</button>`).join('')}</div>`}
 
           <h3 style="margin:16px 0 8px;">1️⃣ المستويات</h3>
           <div class="tr-presets">قوالب سريعة: ${[[40, 60], [30, 50], [20, 40], [10, 50]].map(([d, c]) => `<button class="pf-chip" data-pre="${d},${c}">خصم ${d}% أو ${c}% كاش</button>`).join('')}</div>
@@ -569,7 +577,7 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
             <div class="tc-sum">${(() => { const x = []; if (c.off) return '⛔ مقفول'; if (c.endsAt) x.push('⏳ لحد ' + new Date(c.endsAt).toLocaleString('ar-EG-u-nu-latn', { weekday: 'short', hour: 'numeric', minute: '2-digit' })); if (c.minTotal) x.push('طلب فوق ' + money(c.minTotal)); if (c.cond) x.push(c.cond === 'used' ? 'استيراد' : 'جديد'); if ((c.pays || []).length) x.push(c.pays.length + ' طرق دفع'); if (c.login) x.push('مسجلين'); if (c.first) x.push('أول طلب'); return x.length ? '📋 ' + x.join(' · ') : '✅ مفتوح لكل الناس طول العرض'; })()}</div>
           </div>`; }).join('')}</div>
           <div class="tr-sim" id="tr-sim"></div>
-          <button class="btn btn-primary" id="tr-save" style="margin-top:10px;">💾 احفظ الإعدادات</button>
+          <button class="btn btn-primary" id="tr-save" style="margin-top:10px;">${dirty ? '💾 احفظ — فيه تعديلات لسه ماتطبقتش' : '💾 احفظ الإعدادات'}</button>
 
           <h3 style="margin:20px 0 8px;">4️⃣ حط القطع في المستويات</h3>
           <div class="pf-bar">
@@ -614,7 +622,7 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
         const readRules = () => ({ title: document.getElementById('tr-title').value.trim(), startsAt: document.getElementById('tr-start').value ? new Date(document.getElementById('tr-start').value).toISOString() : '', endsAt: document.getElementById('tr-end').value ? new Date(document.getElementById('tr-end').value).toISOString() : '',
           discCond: readCond('disc'), cashCond: readCond('cash'),
           cashSplit: num('tr-split') || 3, cashMult: num('tr-mult') || 2, cashDays: num('tr-days') || 90, maxCash: num('tr-max'), useOn: document.getElementById('tr-use').value, minMargin: num('tr-margin'), payOnly: document.getElementById('tr-pay').value === '1', payMins: num('tr-paymins') || 10, autoLevel: document.getElementById('tr-auto').value, autoCond: document.getElementById('tr-autocond').value, hold: document.getElementById('tr-hold').value === '1', refundHours: num('tr-refund') || 24, fitDays: num('tr-fit') });
-        box.querySelectorAll('[data-lv]').forEach((el) => el.addEventListener('change', () => { const l = T.levels[el.dataset.lv]; l[el.dataset.k] = el.dataset.k === 'name' ? el.value : Number(el.value) || 0; Object.assign(T, readRules()); draw(); }));
+        box.querySelectorAll('[data-lv]').forEach((el) => el.addEventListener('change', () => { const l = T.levels[el.dataset.lv]; l[el.dataset.k] = el.dataset.k === 'name' ? el.value : Number(el.value) || 0; Object.assign(T, readRules()); dirty = true; draw(); }));
         box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => { const l = T.levels[b.dataset.del]; if (cnt(l.id) && !(await uiAsk(`فيه ${cnt(l.id)} قطعة في المستوى ده — هيتشالوا من العرض. متأكد؟`))) return; T.levels.splice(b.dataset.del, 1); for (const k of Object.keys(T.map)) if (T.map[k] === l.id) delete T.map[k]; draw(); }));
         document.getElementById('tr-add')?.addEventListener('click', () => { const id = ['A', 'B', 'C', 'D', 'E', 'F'].find((x) => !T.levels.some((l) => l.id === x)); T.levels.push({ id, name: '', disc: 15, cash: 40 }); draw(); });
         box.querySelectorAll('[data-pre]').forEach((b) => b.addEventListener('click', () => { const [d, c] = b.dataset.pre.split(',').map(Number); const id = ['A', 'B', 'C', 'D', 'E', 'F'].find((x) => !T.levels.some((l) => l.id === x)); if (!id) return toast('أقصى 6 مستويات'); T.levels.push({ id, name: '', disc: d, cash: c }); draw(); }));
@@ -626,6 +634,15 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
           Object.assign(T, readRules()); toast('⏳ اتظبط — اضغط «احفظ» علشان يتطبّق');
         }));
         box.querySelectorAll('[data-c],[data-cp]').forEach((el) => el.addEventListener('change', () => { Object.assign(T, readRules()); }));
+        const markDirty = () => { dirty = true; const b = document.getElementById('tr-save'); if (b) b.textContent = '💾 احفظ — فيه تعديلات لسه ماتطبقتش'; };
+        box.querySelectorAll('[data-lv],[id^="tr-"],[data-c],[data-cp]').forEach((el) => el.addEventListener('change', markDirty));
+        box.querySelectorAll('[data-ch],[data-pre],[data-del],#tr-add').forEach((el) => el.addEventListener('click', markDirty));
+        box.querySelectorAll('[data-now]').forEach((b) => b.addEventListener('click', async () => {
+          if (!inDeal()) return toast('⚠️ حط قطع في المستويات الأول');
+          const h = Number(b.dataset.now), r = readRules(), s = Date.now();
+          if (!(await uiAsk(`العرض هيشتغل دلوقتي على ${inDeal()} قطعة لمدة ${h < 24 ? h + ' ساعة' : h / 24 + ' يوم'} (الخصم والكاش باك مع بعض)؟`))) return;
+          save('🎯 العرض اشتغل!', { ...r, active: true, startsAt: new Date(s).toISOString(), endsAt: new Date(s + h * 36e5).toISOString(), discCond: { ...r.discCond, startsAt: '', endsAt: '' }, cashCond: { ...r.cashCond, startsAt: '', endsAt: '' } });
+        }));
         document.getElementById('tr-save').addEventListener('click', () => save('✅ اتحفظ', readRules()));
         document.getElementById('tr-toggle').addEventListener('click', async () => {
           const r = readRules();
@@ -646,9 +663,9 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
           if (!ids.length) return;
           if (ids.length > 20 && !(await uiAsk(lv ? `تحط ${ids.length} قطعة في مستوى ${lv}؟` : `تشيل ${ids.length} قطعة من العرض؟`))) return;
           ids.forEach((id) => { if (lv) T.map[id] = lv; else if (T.autoLevel) T.map[id] = 'X'; else delete T.map[id]; });
-          save(lv ? `✅ ${ids.length} قطعة في مستوى ${lv}` : `🚫 اتشالت ${ids.length} قطعة`, readRules());
+          save(lv ? `✅ ${ids.length} قطعة في مستوى ${lv}` : `🚫 اتشالت ${ids.length} قطعة`, readRules(), true);
         }));
-        box.querySelectorAll('[data-one]').forEach((s2) => s2.addEventListener('change', () => { if (s2.value) T.map[s2.dataset.one] = s2.value; else if (T.autoLevel) T.map[s2.dataset.one] = 'X'; else delete T.map[s2.dataset.one]; save('✅ اتعدّل', readRules()); }));
+        box.querySelectorAll('[data-one]').forEach((s2) => s2.addEventListener('change', () => { if (s2.value) T.map[s2.dataset.one] = s2.value; else if (T.autoLevel) T.map[s2.dataset.one] = 'X'; else delete T.map[s2.dataset.one]; save('✅ اتعدّل', readRules(), true); }));
         stats();
       }
       draw();
