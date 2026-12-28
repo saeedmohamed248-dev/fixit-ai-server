@@ -1655,17 +1655,25 @@ function productCard(p) {
 // 🔧 كارت الاكسسوار في «كل القطع» والبحث — بيفتح صفحة الاكسسوار نفسها
 function accUrl(a) { return '/accessories/' + encodeURIComponent(a.id); }
 function accPrice(a) { return Number(a.price) > 0 ? money(Number(a.price)) : t('price_request'); }
+// 🎯 سعر وعلامة العرض على الاكسسوار
+function accPriceHtml(a) {
+  return a.accDeal && a.oldPrice > a.price ? `<b>${money(a.price)}</b> <del class="muted" style="font-size:.8em;font-weight:500;">${money(a.oldPrice)}</del>` : `<b>${accPrice(a)}</b>`;
+}
+function accDealTag(a) {
+  const en = LANG === 'en';
+  return a.accDeal ? `<span class="discount-tag">-${a.accDeal.pct}%</span>` : a.accSoon ? `<span class="discount-tag">⏳ -${a.accSoon.pct}% ${en ? 'soon' : 'قريب'}</span>` : '';
+}
 function accessoryCard(a) {
   const en = LANG === 'en';
   const name = en && a.nameEn ? a.nameEn : a.name;
   return `
   <a class="card" href="${accUrl(a)}">
-    <div class="card-img-wrap"><img src="${esc(a.image)}" alt="${esc(name)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;"></div>
+    <div class="card-img-wrap"><img src="${esc(a.image)}" alt="${esc(name)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;">${accDealTag(a)}</div>
     <div class="card-body">
       <div class="card-badges"><span class="badge badge-brand">${esc(a.brand || '')}</span><span class="badge badge-new">${en ? 'Accessory' : 'اكسسوار'}</span></div>
       <h3 class="card-title">${esc(name)}</h3>
       <div class="card-models">${(a.models || []).slice(0, 6).map((m) => esc(m)).join(' • ')}</div>
-      <div class="card-footer"><div class="card-price"><b>${accPrice(a)}</b></div></div>
+      <div class="card-footer"><div class="card-price">${accPriceHtml(a)}</div></div>
     </div>
   </a>`;
 }
