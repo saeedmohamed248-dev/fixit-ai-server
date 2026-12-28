@@ -17,7 +17,8 @@ function cleanCond(c = {}) {
 }
 export function optLive(c, cfg, now = Date.now(), grace = 0) {
   if (c.off) return false;
-  const s = Date.parse(c.startsAt || cfg.startsAt || '') || 0;
+  // الاختيار مايبدأش قبل العرض نفسه
+  const s = Math.max(Date.parse(c.startsAt || '') || 0, Date.parse(cfg.startsAt || '') || 0);
   const eRaw = c.endsAt || cfg.endsAt;
   const e = eRaw ? Date.parse(eRaw) || 0 : 0;
   return now >= s && (!e || now <= e + grace);
@@ -29,6 +30,11 @@ export function condFail(c, ctx) {
   if (c.first && ctx.hasOrders) return 'لأول طلب بس';
   if (c.pays.length && ctx.payment && !c.pays.includes(ctx.payment)) return 'طريقة الدفع دي مش متاحة مع الاختيار ده';
   return '';
+}
+// 🧹 مواعيد اختيار من عرض قديم (خلصت قبل ما العرض الحالي يبدأ) = مالهاش معنى → يمشي مع العرض
+function freshCond(c, startsAt) {
+  const s = Date.parse(startsAt || '') || 0, e = Date.parse(c.endsAt || '') || 0;
+  return s && e && e <= s ? { ...c, startsAt: '', endsAt: '' } : c;
 }
 export function tierConfig(settings = {}) {
   const t = (settings && settings.tiers) || {};
@@ -64,8 +70,8 @@ export function tierConfig(settings = {}) {
     // ➕ أي قطعة مش متحددة (زي القطع اللي لسه نازلة) بتدخل لوحدها في المستوى ده
     autoLevel: ids.includes(t.autoLevel) ? t.autoLevel : '',
     autoCond: ['used', 'new'].includes(t.autoCond) ? t.autoCond : '',
-    discCond: cleanCond(t.discCond),
-    cashCond: cleanCond(t.cashCond),
+    discCond: freshCond(cleanCond(t.discCond), t.startsAt),
+    cashCond: freshCond(cleanCond(t.cashCond), t.startsAt),
   };
 }
 // العرض شغّال لو أي اختيار من الاتنين شغّال

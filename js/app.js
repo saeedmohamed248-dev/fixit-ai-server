@@ -788,9 +788,10 @@ function tierLine(p) {
 }
 // ⚡ «كأنها عليك بـ» = السعر − الرصيد اللي هيرجعلك — دايماً معاها نجمة ولينك للشروط
 function tierNet(p, o) {
+  // span مش <a>: الكارت كله لينك، ولينك جوه لينك بيكسر شكل الكروت
   if (!o || !o.cash || !o.cashAmt) return '';
   const en = LANG === 'en';
-  return `<a class="tl-net" href="/sale.html#cash-how" onclick="event.stopPropagation()">⚡ ${en ? 'Feels like' : 'كأنها عليك بـ'} <b>${money(p.price - o.cashAmt)}</b><sup>*</sup></a>`;
+  return `<span class="tl-net" role="link" onclick="event.preventDefault();event.stopPropagation();location.href='/sale.html#cash-how'">⚡ ${en ? 'Feels like' : 'كأنها عليك بـ'} <b>${money(p.price - o.cashAmt)}</b><sup>*</sup></span>`;
 }
 // 💡 شرح الكاش باك بمثال بالأرقام + الشروط واضحة (صفحة العرض)
 function tierCashExplain() {
