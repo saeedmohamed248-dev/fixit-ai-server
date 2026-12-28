@@ -10,4 +10,6 @@ export const ACC_REMOVED = [
   'bmw-air-scoop-oem-51747390255',
   // نفس حامل SafeDrive ماج سيف بتاع bmw-i3-safedrive-magsafe-mount — اتدمج فيه (صور جوه العربية أحسن)
   'bmw-i3-safedrive-magsafe',
+  // كلام صاحب المحل ٢٨ ديسمبر: الريشة القديمة اتشالت وحلّت مكانها «ريشة تكييف ٩٠» بالأشكال والأسعار
+  'bmw-e90-ac-vent-adjuster',
 ];

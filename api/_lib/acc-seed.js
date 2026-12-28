@@ -24730,6 +24730,52 @@ export const ACC_SEED = [
   "sort": 1401,
   "createdAt": "2026-12-25T03:39:53+02:00"
 },
+{
+  "id": "bmw-e90-ac-vent-blade-90",
+  "name": "ريشة تكييف ٩٠",
+  "nameEn": "A/C Vent Blade 90",
+  "carMake": "BMW",
+  "carModel": "3 Series (E90, E92) · 5 Series (E60) · 1 Series (E87) · X1 (E84)",
+  "chassis": [
+    "E90",
+    "E60",
+    "E87",
+    "E92",
+    "E84"
+  ],
+  "yearFrom": null,
+  "yearTo": null,
+  "oem": "",
+  "price": 400,
+  "description": "ريشة ضبط فتحة التكييف. بتتركب في فتحة التهوية في التابلوه، وبتختار الشكل اللي يعجبك من قايمة الأشكال قبل ما تطلب.",
+  "fitLocation": "فتحة التهوية في التابلوه",
+  "sizeMm": "",
+  "condition": "",
+  "material": "",
+  "imagePrinted": "https://res.cloudinary.com/gbooxyif/image/upload/v1798485944/vw2jnkxlqaj9gccylx7t.jpg",
+  "imageInPlace": "",
+  "sourceUrl": "",
+  "madeToOrder": true,
+  "active": true,
+  "demo": false,
+  "sort": 0,
+  "createdAt": "2026-12-28T00:00:00.000Z",
+  "spin": {
+    "frames": [
+      "https://res.cloudinary.com/gbooxyif/image/upload/v1798485944/vw2jnkxlqaj9gccylx7t.jpg",
+      "https://res.cloudinary.com/gbooxyif/image/upload/v1798485943/tfdl39jlrgqpntim4gej.jpg",
+      "https://res.cloudinary.com/gbooxyif/image/upload/v1798485942/vuiwblzmmdy4b0kxgkdb.jpg",
+      "https://res.cloudinary.com/gbooxyif/image/upload/v1798485942/eebgcbumwbbxcroociof.jpg",
+      "https://res.cloudinary.com/gbooxyif/image/upload/v1798485941/enmjtxfk5taitmbehak8.jpg",
+      "https://res.cloudinary.com/gbooxyif/image/upload/v1798485941/t52yxghi8uwwc2hhzant.jpg",
+      "https://res.cloudinary.com/gbooxyif/image/upload/v1798485940/niu71ov0lutc7ekznixy.jpg",
+      "https://res.cloudinary.com/gbooxyif/image/upload/v1798485940/j3bc9xogjxlpde6uhxeo.jpg",
+      "https://res.cloudinary.com/gbooxyif/image/upload/v1798485939/ecflsd616tn1hzcsnn2k.jpg",
+      "https://res.cloudinary.com/gbooxyif/image/upload/v1798485944/t7gx6hcofktufw3bufp7.jpg",
+      "https://res.cloudinary.com/gbooxyif/image/upload/v1798485945/r3ozrecnbongfmvgbcs7.jpg"
+    ]
+  }
+}
 ];
 
 // ✏️ تصحيح أسماء اتكرر فيها كلمة مرتين — للصفوف الموجودة في قاعدة البيانات كمان

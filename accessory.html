@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=202612271356">
-  <link rel="stylesheet" href="/css/acc.css?v=202612271356">
+  <link rel="stylesheet" href="/css/style.css?v=202612281926">
+  <link rel="stylesheet" href="/css/acc.css?v=202612281926">
   <link rel="manifest" href="/manifest.json">
   <!-- 🔗 على الويب: الرابط القديم /accessory.html?id=… يتحوّل للرابط الرسمي /accessories/<id> (التطبيق بيفضل على القديم) -->
   <script>
@@ -44,9 +44,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=202612271356"></script>
-  <script src="/js/i18n.js?v=202612271356"></script>
-  <script src="/js/app.js?v=202612271356"></script>
+  <script src="/js/config.js?v=202612281926"></script>
+  <script src="/js/i18n.js?v=202612281926"></script>
+  <script src="/js/app.js?v=202612281926"></script>
   <script>
     renderLayout('acc');
     const L = (ar, en) => (LANG === 'en' ? en : ar);
@@ -181,7 +181,7 @@
           ${specHtml}
           ${descLong ? `<p class="acc-longdesc">${esc(descLong)}</p>` : ''}
           ${Number(P.price) > 0
-            ? `<div class="price-row"><b>${money2(P.price)}</b><small>${L('سعر القطعة', 'per part')}</small></div>`
+            ? `<div class="price-row"><b id="acc-unit-price">${money2(P.price)}</b><small>${L('سعر القطعة', 'per part')}</small></div>`
             : `<div class="price-row"><b class="muted" style="font-size:22px;">${L('السعر عند الطلب', 'Price on request')}</b></div>
                <div class="acc-warn" style="margin-bottom:10px;">${L('السعر لسه ما اتحددش للقطعة دي — كلّمنا على واتساب ونقولك السعر ونكمّل الطلب.', 'The price for this part is not set yet — message us on WhatsApp and we will quote it and take the order.')}</div>`}
 
@@ -207,7 +207,7 @@
               <label for="f-variant">${L('النسخة', 'Version')}</label>
               <select id="f-variant" required>
                 <option value="">${L('اختار النسخة اللي على مقاس عربيتك', 'Choose the version that fits your car')}</option>
-                ${P.variants.map((v) => `<option value="${esc(v.id)}">${esc(L(v.ar, v.en))}</option>`).join('')}
+                ${P.variants.map((v) => `<option value="${esc(v.id)}">${esc(L(v.ar, v.en))}${Number(v.price) > 0 ? ' — ' + money2(v.price) : ''}</option>`).join('')}
               </select>
             </div>` : ''}
             <div>
@@ -289,9 +289,16 @@
         }
       }));
 
-      // الكمية والإجمالي
+      // الكمية والإجمالي — سعر الاختيار بيغلب سعر القطعة (كل شكل ليه سعره)
+      const unitPrice = () => {
+        const sel = $('f-variant') ? $('f-variant').value : '';
+        const v = (Array.isArray(P.variants) ? P.variants : []).find((x) => x.id === sel);
+        return Number(v && v.price) > 0 ? Number(v.price) : Number(P.price) || 0;
+      };
       const upd = () => {
-        const sub = Number(P.price) * qty;
+        const up = $('acc-unit-price');
+        if (up) up.textContent = money2(unitPrice());
+        const sub = unitPrice() * qty;
         const shipFee = document.querySelector('input[name="ful"]:checked')?.value === 'shipping' ? (Number(S.shippingFee) || 0) : 0;
         $('f-qty').value = qty;
         $('f-total').textContent = money2(sub + shipFee);
@@ -303,6 +310,7 @@
       }));
       $('f-qty').addEventListener('input', (e) => { qty = Math.max(1, Math.min(20, Math.floor(Number(e.target.value) || 1))); upd(); });
       document.querySelectorAll('input[name="ful"]').forEach((r) => r.addEventListener('change', upd));
+      if ($('f-variant')) $('f-variant').addEventListener('change', upd);
       upd();
 
       // استرجاع المسودة (لو رجع للصفحة)
