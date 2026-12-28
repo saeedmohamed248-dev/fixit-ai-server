@@ -24732,8 +24732,8 @@ export const ACC_SEED = [
 },
 {
   "id": "bmw-e90-ac-vent-blade-90",
-  "name": "ريشة تكييف ٩٠",
-  "nameEn": "A/C Vent Blade 90",
+  "name": "ريشة تكييف",
+  "nameEn": "A/C Vent Blade",
   "carMake": "BMW",
   "carModel": "3 Series (E90, E92) · 5 Series (E60) · 1 Series (E87) · X1 (E84)",
   "chassis": [
