@@ -26,15 +26,22 @@ async function kvSet(key, value) {
   if (!r.ok) throw new Error(`KV set failed: ${r.status} ${(await r.text().catch(() => '')).slice(0, 200)}`);
 }
 
+// 🏷️ SKU مثبّت من صاحب المحل (product-sku.js) — بيتطبّق على القراءة، ومابيغيّرش أي حقل تاني
+import { PRODUCT_SKU_OVERRIDE } from './product-sku.js';
+const withSkuOverride = (list) => (Array.isArray(list) ? list.map((p) => {
+  const v = p && PRODUCT_SKU_OVERRIDE[p.id];
+  return v && p.sku !== v ? { ...p, sku: v } : p;
+}) : list);
+
 export async function getProducts() {
   if (hasPersistence) {
     const stored = await kvGet('products');
-    if (stored) return stored;
+    if (stored) return withSkuOverride(stored);
     await kvSet('products', SEED_PRODUCTS);
-    return structuredClone(SEED_PRODUCTS);
+    return withSkuOverride(structuredClone(SEED_PRODUCTS));
   }
   if (!memory.products) memory.products = structuredClone(SEED_PRODUCTS);
-  return memory.products;
+  return withSkuOverride(memory.products);
 }
 
 export async function saveProducts(products) {
