@@ -16,7 +16,9 @@
 // GET    /api/accessories?action=orders        → كل الطلبات (إدارة)
 // GET    /api/accessories?action=orders&proof=ACC-123456 → سكرين التحويل (إدارة)
 // PUT    /api/accessories?action=order         → تأكيد الدفع / تغيير الحالة (إدارة)
-import { getKV, setKV, logActivity } from '../db.js';
+import { getKV, setKV, logActivity, getSettings } from '../db.js';
+import { tierConfig, accOffer, accDealPrice, withAccOffer } from '../tiers.js';
+import { FLASH_GRACE_MS } from '../flash.js';
 import { ensureAccMigration, loadAccOrders, saveAccOrders } from '../acc-store.js';
 import { ACC_OFFLINE } from '../acc-offline.js';
 import { ACC_PHOTO_HIDDEN, ACC_LICENCE_BLOCKED } from '../acc-photo-hide.js';
@@ -452,6 +454,10 @@ const STATUS_AR = {
 export async function publicAccessories() {
   return (await loadProducts()).filter((p) => p && p.active !== false && !(offlineInfo(p) || {}).hidden).map((p) => publicProduct(withPhoto(p)));
 }
+// 🎯 «اختار عرضك» على الاكسسوارات (لو الإعدادات ماتقرتش = السعر العادي)
+async function currentOffer(grace = 0) {
+  try { return accOffer(tierConfig(await getSettings()), Date.now(), grace); } catch { return null; }
+}
 export const publicAccSettings = async () => publicSettings(await loadSettings());
 
 export default async function handler(req, res) {
@@ -465,13 +471,15 @@ export default async function handler(req, res) {
       const q = String((req.query && req.query.q) || '').trim().toLowerCase();
       // 🔤 نفس توحيد البحث العربي (ة/ه · أ/ا · ى/ي · تشكيل · أرقام عربي)
       const arq = (v) => String(v == null ? '' : v).replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و').replace(/ة/g, 'ه').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase().replace(/\s+/g, ' ').trim();
-      const all = await publicAccessories();
+      const deal = await currentOffer();
+      const all = (await publicAccessories()).map((p) => withAccOffer(p, deal));
       const cards = all.map((p) => ({
         kind: 'accessory',
         id: p.id,
         name: p.name || '',
         nameEn: p.nameEn || '',
         price: Number(p.price) || 0,
+        oldPrice: p.oldPrice, accDeal: p.accDeal, accSoon: p.accSoon,
         image: p.imageInPlace || p.imagePrinted || '',
         brand: p.carMake || '',
         models: [p.carModel, ...(p.chassis || [])].filter(Boolean),
@@ -498,7 +506,7 @@ export default async function handler(req, res) {
         const off = offlineInfo(p);
         if (off && off.hidden && !admin(req)) return res.status(404).json({ error: 'غير متاح مؤقتا', offline: true, reason: off.reason });
         const s = await loadSettings();
-        return res.status(200).json({ product: admin(req) ? { ...p, offline: Boolean(off && off.hidden), offlineReason: off ? off.reason : '' } : publicProduct(withPhoto(p)), settings: publicSettings(s) });
+        return res.status(200).json({ product: admin(req) ? { ...p, offline: Boolean(off && off.hidden), offlineReason: off ? off.reason : '' } : withAccOffer(publicProduct(withPhoto(p)), await currentOffer()), settings: publicSettings(s) });
       }
       const isAdmin = admin(req);
       if (req.query.all && !isAdmin) return res.status(401).json({ error: 'للمالك بس' });
@@ -508,7 +516,7 @@ export default async function handler(req, res) {
         .slice().sort((a, b) => featRank(a) - featRank(b) || (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name)));
       const s = await loadSettings();
       // hiddenNow = مخفية عن العميل دلوقتي، و hiddenReason/hiddenPhoto = ليه — للعرض في اللوحة بس
-      const pub = isAdmin ? list.map((p) => { const off = offlineInfo(p); return off && off.hidden ? { ...p, hiddenNow: true, hiddenReason: off.reason || '', hiddenPhoto: Boolean(off.photoHide || off.reason === 'bad-image' || off.reason === 'no-image') } : p; }) : list.map((p) => publicProduct(withPhoto(p)));
+      const pub = isAdmin ? list.map((p) => { const off = offlineInfo(p); return off && off.hidden ? { ...p, hiddenNow: true, hiddenReason: off.reason || '', hiddenPhoto: Boolean(off.photoHide || off.reason === 'bad-image' || off.reason === 'no-image') } : p; }) : ((deal) => list.map((p) => withAccOffer(publicProduct(withPhoto(p)), deal)))(await currentOffer());
       return res.status(200).json({ products: pub, settings: publicSettings(s), count: pub.length });
     }
 
@@ -612,6 +620,12 @@ export default async function handler(req, res) {
       const products = await loadProducts();
       const settings = await loadSettings();
 
+      // 🎯 سعر العرض بيتحسب هنا بس (بدقيقتين سماح للي كان بيأكد لما العداد خلص)
+      const deal = await currentOffer(FLASH_GRACE_MS);
+      if (deal && deal.state === 'soon') {
+        const mins = Math.max(1, Math.ceil((Date.parse(deal.startsAt) - Date.now()) / 6e4));
+        return res.status(409).json({ error: `العرض بيبدأ بعد ${mins} دقيقة وهتاخد القطعة بخصم ${deal.pct}% — استنى العداد وأكّد طلبك 🎯` });
+      }
       const items = [];
       for (const raw of (Array.isArray(b.items) ? b.items : []).slice(0, 20)) {
         const p = products.find((x) => x.id === raw.id);
@@ -630,6 +644,7 @@ export default async function handler(req, res) {
           // 💰 كل اختيار ليه سعره (ألوان ٤٠٠ / أسود ١٢٥) — السعر بيتحدد من السيرفر مش من الصفحة
           if (Number(v.price) > 0) item.price = Math.max(0, Math.round(Number(v.price)));
         }
+        if (deal) { item.fullPrice = item.price; item.price = accDealPrice(item.price, deal); item.offerPct = deal.pct; }
         items.push(item);
       }
       if (!items.length) return res.status(400).json({ error: 'الطلب فاضي — اختار قطعة الأول' });
@@ -646,6 +661,8 @@ export default async function handler(req, res) {
         if (address.length < 10) return res.status(400).json({ error: 'اكتب العنوان بالتفصيل (شارع، رقم عمارة، علامة مميزة)' });
       }
       const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+      // السعر اللي العميل شايفه أقل من الحقيقي (العرض خلص والصفحة مفتوحة) → نقوله قبل ما نسجّل
+      if (Number(b.expect) > 0 && subtotal > Number(b.expect)) return res.status(409).json({ error: `العرض خلص والسعر بقى ${subtotal} ج.م — حدّث الصفحة وأكّد لو مناسبك`, priceChanged: true });
       const shipping = fulfillment === 'shipping' ? Math.max(0, Math.round(num(settings.shippingFee))) : 0;
       const total = subtotal + shipping;
 

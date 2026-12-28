@@ -71,8 +71,30 @@ export function tierConfig(settings = {}) {
     autoLevel: ids.includes(t.autoLevel) ? t.autoLevel : '',
     autoCond: ['used', 'new'].includes(t.autoCond) ? t.autoCond : '',
     discCond: freshCond(cleanCond(t.discCond), t.startsAt),
+    // 🧩 الاكسسوارات: خصم فوري بس (من غير كاش باك) بنفس مواعيد الخصم. accDisc = 0 → نفس خصم المستوى التلقائي
+    accOn: t.accOn !== false,
+    accDisc: Math.min(90, Math.max(0, Number(t.accDisc) || 0)),
     cashCond: freshCond(cleanCond(t.cashCond), t.startsAt),
   };
+}
+// 🧩 عرض الاكسسوارات دلوقتي: { state: 'live' | 'soon', pct, startsAt, endsAt } أو null
+export function accOffer(cfg, now = Date.now(), grace = 0) {
+  if (!cfg || !cfg.active || !cfg.accOn || cfg.discCond.off) return null;
+  const lv = cfg.levels.find((l) => l.id === cfg.autoLevel);
+  const pct = cfg.accDisc || (lv ? lv.disc : 0);
+  if (!(pct > 0)) return null;
+  const startsAt = [cfg.startsAt, cfg.discCond.startsAt].filter(Boolean).sort((a, b) => Date.parse(b) - Date.parse(a))[0] || '';
+  const endsAt = cfg.discCond.endsAt || cfg.endsAt || '';
+  if (optLive(cfg.discCond, cfg, now, grace)) return { state: 'live', pct, startsAt, endsAt };
+  return tierHold(cfg, now) ? { state: 'soon', pct, startsAt, endsAt } : null;
+}
+export const accDealPrice = (price, o) => (o && Number(price) > 0 ? Math.max(1, Math.round(Number(price) * (1 - o.pct / 100))) : Number(price) || 0);
+// نسخة العميل من الاكسسوار بسعر العرض (القطعة واختياراتها)
+export function withAccOffer(p, o) {
+  if (!o || !(Number(p.price) > 0 || (p.variants || []).some((v) => v.price > 0))) return p;
+  if (o.state === 'soon') return { ...p, accSoon: { pct: o.pct, startsAt: o.startsAt, price: accDealPrice(p.price, o) } };
+  return { ...p, price: accDealPrice(p.price, o), oldPrice: Number(p.price) || 0, accDeal: { pct: o.pct, endsAt: o.endsAt },
+    ...(p.variants ? { variants: p.variants.map((v) => ({ ...v, price: accDealPrice(v.price, o), oldPrice: v.price })) } : {}) };
 }
 // العرض شغّال لو أي اختيار من الاتنين شغّال
 export function tierLive(cfg, now = Date.now(), grace = 0) {
