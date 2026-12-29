@@ -51,11 +51,10 @@ export default async function handler(req, res) {
       const isAdm = Boolean(adminIdentity(req));
       if (!isAdm) { delete out.monthGoal; out.flash = { ...out.flash, minMargin: undefined }; out.tiers = { ...out.tiers, minMargin: undefined }; }
       // ⚡ كاش على Vercel CDN للزوار (بوت إعلانات Meta كان بيشغّل السيرفر مع كل فتحة صفحة).
-      //    الإدارة (توكن أو أي query غير path بتاع الراوتر) مابتتكاشش أبداً. وقت عرض شغال أو قرّب الكاش ١٠ ثواني بس.
+      //    الإدارة (توكن أو أي query غير path بتاع الراوتر وبارامترات Vercel) مابتتكاشش أبداً. وقت عرض شغال أو قرّب الكاش ١٠ ثواني بس.
       //    الموقع بيصحّح serverNow بهيدر Age علشان العداد التنازلي يفضل مظبوط.
       res.setHeader('Vary', 'Authorization');
-      res.setHeader('X-Cache-Why', `adm=${isAdm ? 1 : 0};auth=${req.headers.authorization ? 1 : 0};q=${Object.keys(req.query || {}).join(',')}`);
-      if (isAdm || req.headers.authorization || Object.keys(req.query || {}).some((k) => k !== 'path')) res.setHeader('Cache-Control', 'private, no-store');
+      if (isAdm || req.headers.authorization || Object.keys(req.query || {}).some((k) => !/^(\.\.\.)?path$|^_vercel/.test(k))) res.setHeader('Cache-Control', 'private, no-store');
       else res.setHeader('Cache-Control', offerNear(s) ? 'public, max-age=0, s-maxage=10, stale-while-revalidate=20' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
       return res.status(200).json(out);
     }
