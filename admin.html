@@ -1196,7 +1196,7 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
             ? (o.proofAt ? '<br><span class="status-pill st-confirmed">📸 السكرين في تاب الإكسسوار</span>' : '')
             : (o.proofAt ? `<br><button class="status-pill st-confirmed" data-proof="${esc(o.number)}" style="border:0;cursor:pointer;">📸 السكرين وصل — شوفه</button>` : (o.payBy && !o.paid && o.status === 'new' ? `<br><span class="status-pill ${Date.now() > Date.parse(o.payBy) ? 'st-cancelled' : 'st-processing'}">🎯 ${Date.now() > Date.parse(o.payBy) ? 'مهلة الدفع خلصت' : 'مستني السكرين'}</span>` : ''));
           const retCell = isAcc ? '' : (o.returnRequest && o.returnRequest.status === 'pending' ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ إرجاع مطلوب</span>' : o.fullyReturned ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ مرتجع كامل</span>' : Number(o.returnedAmount) > 0 || (o.returns || []).some((r) => r.status === 'approved') ? '<br><span class="status-pill" style="margin-top: 4px; display: inline-block;">↩️ مرتجع جزئي</span>' : '');
-          return `<tr class="order-row" ${isAcc ? '' : `data-open-order="${esc(o.id)}"`} style="cursor: ${isAcc ? 'default' : 'pointer'};">
+          return `<tr class="order-row" data-open-order="${esc(o.id)}" style="cursor: pointer;">
             <td><input type="checkbox" class="ord-pick" data-pick="${esc(o.id)}" ${waPicked.has(o.id) ? 'checked' : ''} style="width:20px;height:20px;margin-inline-end:6px;vertical-align:middle;"><b dir="ltr">${esc(o.number)}</b>${o.coupon ? `<br><small style="color: var(--green);">🎟️ ${esc(o.coupon)}</small>` : ''}</td>
             <td title="${new Date(o.createdAt).toLocaleString('ar-EG-u-nu-latn')}">${o.status === 'new' && Date.now() - Date.parse(o.createdAt) > 2 * 36e5 ? `<span class="late">${ago(o.createdAt)}</span>` : ago(o.createdAt)}</td>
             <td>${esc(o.customer.name)}<br><small style="color: var(--muted);" dir="ltr">${esc(o.customer.phone)}</small></td>
@@ -1878,6 +1878,8 @@ ${items}
     function openOrder(id) {
       const o = ordersCache.find((x) => x.id === id);
       if (!o) return;
+      // 🧩 طلبات «اكسسوار وكلبس» ليها شاشة إجراءاتها هي (دفع/حالة/إلغاء/سكرين) — مش شاشة طلبات المتجر
+      if (o.kind === 'acc' || /^ACC-/.test(o.number || '')) return openAccOrder(o.id);
       const modal = document.getElementById('order-modal');
       const body = document.getElementById('order-modal-body');
       body.innerHTML = `
@@ -2229,6 +2231,112 @@ ${items}
         const url = `https://wa.me/${waTel(o.customer.phone)}?text=${encodeURIComponent(msg)}`;
         if (win) win.location = url; else window.open(url, '_blank');
         api('/orders', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, followup: 'review' }) }).then(() => { o.reviewAskedAt = new Date().toISOString(); }).catch(() => {});
+      });
+    }
+
+    /* ==================== 🧩 طلب اكسسوار — عرض وإجراءات من تاب الطلبات ==================== */
+    // طلبات ACC- كانت بتتعرض في جدول الطلبات من غير ما تفتح (الصفوف مالهاش data-open-order)،
+    // فلما صاحب المحل يدوس عليها مفيش حاجة بتحصل. دلوقتي بتفتح هنا بنفس إجراءات تاب «اكسسوار وكلبس».
+    const ACC_ORD_ST = {
+      awaiting_payment: '⏳ بانتظار الدفع', confirmed: '✅ اتأكد — جاري التنفيذ', in_production: '🛠️ جاري التجهيز',
+      shipped: '🚚 في الشحن', delivered: '📦 تم التسليم', cancelled: '🚫 ملغي / متروك',
+    };
+    async function openAccOrder(id) {
+      const o = ordersCache.find((x) => x.id === id);
+      if (!o) return;
+      const modal = document.getElementById('order-modal');
+      const body = document.getElementById('order-modal-body');
+      const c = o.customer || {};
+      const ph = String(c.phone || '').replace(/\D/g, '');
+      const waLink = ph ? `https://wa.me/${waTel(ph)}?text=${encodeURIComponent(`أهلاً ${c.name || ''} 👋 بخصوص طلبك ${o.number} من ${SITE.name}`)}` : '';
+      const items = o.items || [];
+      const stOptions = ['awaiting_payment', 'confirmed', 'in_production', 'shipped', 'delivered', 'cancelled']
+        .filter((s) => o.paid || s === 'cancelled' || s === 'awaiting_payment' || s === o.status)
+        .map((s) => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${ACC_ORD_ST[s] || s}</option>`).join('');
+      body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <h3>🧩 طلب اكسسوار ${esc(o.number)}</h3>
+        <button class="btn btn-outline btn-sm" id="aom-close">✕ إغلاق</button>
+      </div>
+      <div style="color:var(--muted);font-size:13px;margin-bottom:12px;">
+        ${new Date(o.createdAt).toLocaleString('ar-EG-u-nu-latn')} · ${o.fulfillment === 'shipping' ? '🚚 شحن' : '🏬 استلام من الفرع'} · <span class="status-pill st-new">${esc(ACC_ORD_ST[o.status] || o.status)}</span>
+      </div>
+      <div class="order-card" style="margin-bottom:12px;">
+        <b>👤 ${esc(c.name || '')}</b>
+        <div style="font-size:14px;color:var(--muted);margin-top:4px;">
+          📱 <span dir="ltr">${esc(c.phone || '')}</span>
+          ${(c.city || c.governorate || c.address) ? `<br>📍 ${esc([c.city || c.governorate, c.address].filter(Boolean).join(' — '))}` : ''}
+          ${o.notes ? `<br>📝 ${esc(o.notes)}` : ''}
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-bottom:12px;"><table class="table" style="min-width:auto;">
+        <tr><th>القطعة</th><th>النسخة</th><th>سعر</th><th>كمية</th><th>إجمالي</th></tr>
+        ${items.map((i) => `<tr><td>${esc(i.name || '')}</td><td>${esc(i.variantAr || '—')}</td><td>${money(i.price)}</td><td>${i.qty}</td><td><b>${money((Number(i.price) || 0) * (Number(i.qty) || 1))}</b></td></tr>`).join('')}
+      </table></div>
+      <div style="display:flex;justify-content:space-between;font-size:15px;border-top:1px solid var(--line);padding-top:8px;margin-bottom:12px;">
+        <span>الإجمالي</span><b style="color:var(--accent-dark);">${money(o.total)}</b>
+      </div>
+      <div class="om-pay ${o.paid ? 'ok' : 'wait'}" style="margin-bottom:12px;">
+        <div class="omp-st">${o.paid
+          ? `✅ <b>اتدفع ${money(o.paidAmount || o.total)}</b><small>${o.paidAt ? new Date(o.paidAt).toLocaleString('ar-EG-u-nu-latn') : ''}</small>`
+          : `⏳ <b>لسه ماتأكدش إن ${money(o.total)} وصلوا</b><small>${o.proofAt ? '📸 العميل بعت سكرين التحويل — راجعه قبل ما تأكّد' : 'الدفع ' + (PAY_AR[o.payment] || o.payment || '')}</small>`}</div>
+        <div class="omp-btns">
+          ${!o.paid && o.status !== 'cancelled' ? '<button class="btn btn-sm btn-green" id="aom-paid">✅ الفلوس وصلت</button>' : ''}
+          ${o.paid ? '<button class="btn btn-sm btn-outline" id="aom-unpaid">↩️ تراجع عن الدفع</button>' : ''}
+          ${o.proofAt ? '<button class="btn btn-sm btn-outline" id="aom-proof">📸 شوف السكرين</button>' : ''}
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label>حالة الطلب</label>
+        <select id="aom-status">${stOptions}</select>
+        ${!o.paid ? '<small class="muted">لازم «الفلوس وصلت» الأول قبل التنفيذ.</small>' : ''}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${waLink ? `<a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="${waLink}">💬 كلم العميل</a>` : ''}
+        ${o.status !== 'cancelled' ? '<button class="btn btn-outline btn-sm" id="aom-cancel">🚫 إلغاء الطلب</button>' : ''}
+        <button class="btn btn-outline btn-sm" id="aom-tab">🧩 افتحه في تاب «اكسسوار وكلبس»</button>
+      </div>`;
+      modal.classList.add('open');
+
+      const put = (payload) => api('/accessories?action=order', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, ...payload }) });
+      const done = (msg) => { toast(msg); modal.classList.remove('open'); loadOrders(); };
+      document.getElementById('aom-close').addEventListener('click', () => modal.classList.remove('open'));
+      document.getElementById('aom-paid')?.addEventListener('click', async (e) => {
+        if (!(await uiAsk(`اتأكدت من تطبيق انستاباي إن ${money(o.total)} وصلوا من ${c.name || ''}؟\n\nالطلب ${o.number} هيتعلّم مدفوع ويبدأ تنفيذه.`))) return;
+        const b = e.currentTarget; b.disabled = true;
+        try { const r = await put({ markPaid: true }); if (r && r.id) Object.assign(o, r); done('✅ اتعلّم مدفوع والطلب اتأكد'); }
+        catch (err) { b.disabled = false; toast('⚠️ ' + err.message); }
+      });
+      document.getElementById('aom-unpaid')?.addEventListener('click', async () => {
+        if (!(await uiAsk('ترجع تأكيد الدفع؟ الطلب هيرجع «بانتظار الدفع».'))) return;
+        try { const r = await put({ unmarkPaid: true }); if (r && r.id) Object.assign(o, r); done('↩️ رجع بانتظار الدفع'); }
+        catch (err) { toast('⚠️ ' + err.message); }
+      });
+      document.getElementById('aom-status')?.addEventListener('change', async (e) => {
+        const st = e.target.value;
+        try { const r = await put({ status: st }); if (r && r.id) Object.assign(o, r); done('اتحدّثت الحالة ✓'); }
+        catch (err) { toast('⚠️ ' + err.message); e.target.value = o.status; }
+      });
+      document.getElementById('aom-cancel')?.addEventListener('click', async () => {
+        if (!(await uiAsk(`تقفل الطلب ${o.number} كـ«ملغي / متروك»؟\n\nالطلب مش هيتحذف — بيتقفل بس.`))) return;
+        try { const r = await put({ status: 'cancelled' }); if (r && r.id) Object.assign(o, r); done('اتقفل كـ ملغي / متروك ✓'); }
+        catch (err) { toast('⚠️ ' + err.message); }
+      });
+      document.getElementById('aom-proof')?.addEventListener('click', async () => {
+        try {
+          const r = await api('/accessories?action=orders&proof=' + encodeURIComponent(o.number), { headers: authHeaders() });
+          const w = document.createElement('div');
+          w.style.cssText = 'position:fixed;inset:0;background:#000c;z-index:9999;display:grid;place-items:center;padding:16px;cursor:zoom-out;';
+          w.innerHTML = `<div style="text-align:center;color:#fff;"><img src="${r.image}" style="max-width:94vw;max-height:84vh;border-radius:12px;"><div style="margin-top:8px;">📸 ${esc(o.number)} · ${new Date(r.at).toLocaleString('ar-EG-u-nu-latn')}</div></div>`;
+          w.addEventListener('click', () => w.remove());
+          document.body.appendChild(w);
+        } catch (err) { toast('❌ ' + err.message); }
+      });
+      document.getElementById('aom-tab')?.addEventListener('click', () => {
+        modal.classList.remove('open');
+        accState.oq = o.number;
+        location.hash = 'accessories';
+        if (typeof loadAcc === 'function') loadAcc();
       });
     }
 
