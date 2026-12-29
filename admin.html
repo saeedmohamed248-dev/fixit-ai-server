@@ -359,10 +359,25 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
     // 📚 سجل العروض: لوحة لكل مهرجان اتعمل — باع إيه وبكام ونوعه إيه — علشان نعرف أنهي عرض أحسن
     // 💳 «ابعتله بيانات الدفع»: رسالة واتساب جاهزة بالمبلغ ورقم انستاباي وفودافون كاش لعميل لسه مادفعش
     // رسوم الفيزا بتتشال لو هيحوّل — نفس قاعدة السيرفر
+    // ↩️ المرتجع: نفس قاعدة السيرفر (api/_lib/returns.js) — الفلوس اللي رجعت + القطع اللي رجعت من غير فلوس (رفضها قبل ما يدفع)
+    function retShareOf(o, val) {
+      const base = (o.items || []).reduce((s2, i) => s2 + (Number(i.price) || 0) * (Number(i.qty) || 0), 0) || 1;
+      return Math.round(Math.max(0, (Number(o.total) || 0) - (Number(o.shipping) || 0) - (Number(o.cardFee) || 0)) * Math.min(1, (Number(val) || 0) / base));
+    }
+    function retOff(o) {
+      if (!o) return 0;
+      let cut = 0;
+      for (const r of [...(o.returns || []), o.returnRequest]) {
+        if (!r || r.status !== 'approved' || (r.kind && r.kind !== 'refund') || r.method === 'credit' || Number(r.refunded) > 0 || Number(r.offDue) > 0) continue;
+        cut += retShareOf(o, r.amount);
+      }
+      return Math.min(Number(o.total) || 0, (Number(o.returnedAmount) || 0) + cut);
+    }
+    const netTotal = (o) => Math.max(0, (Number(o && o.total) || 0) - retOff(o));
     const cardFeeOff = (o, via) => (o.payment === 'card' && via !== 'card' ? Number(o.cardFee) || 0 : 0);
     function payDue(o) {
       if (o.paid || o.status === 'cancelled' || o.fullyReturned || o.proofAt) return 0;
-      const total = (Number(o.total) || 0) - cardFeeOff(o, 'instapay');
+      const total = netTotal(o) - cardFeeOff(o, 'instapay');
       if (o.payment !== 'deposit') return Math.max(0, total);
       return Math.max(0, o.depositPaidAt ? Number(o.balanceDue) || 0 : Number(o.deposit) || 0);
     }
@@ -387,7 +402,7 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
       const b = e.target.closest('[data-markpaid]'); if (!b) return;
       e.preventDefault(); e.stopPropagation();
       const o = (ordersCache || []).find((x) => x.id === b.dataset.markpaid); if (!o) return;
-      const amt = o.payment === 'deposit' ? Number(o.deposit) || 0 : Number(o.total) || 0;
+      const amt = o.payment === 'deposit' ? Number(o.deposit) || 0 : netTotal(o);
       if (!(await uiAsk(`اتأكدت من تطبيق البنك/انستاباي إن ${money(amt)} وصلوا من ${o.customer.name}؟\n\nالطلب ${o.number} هيتعلّم مدفوع ويبقى مؤكد.`))) return;
       b.disabled = true;
       try {
@@ -430,7 +445,7 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
         const all = orders.filter((o) => { const t = Date.parse(o.createdAt); return t >= from && t <= to + 2 * 6e4; });
         const ok = all.filter((o) => o.status !== 'cancelled');
         const items = ok.flatMap((o) => o.items || []);
-        const rev = ok.reduce((s, o) => s + (Number(o.total) || 0), 0);
+        const rev = ok.reduce((s, o) => s + netTotal(o), 0);
         const hours = Math.max(0.25, (to - from) / 36e5);
         const byCond = { used: 0, new: 0 }; items.forEach((i) => { byCond[i.condition === 'used' ? 'used' : 'new'] += (Number(i.price) || 0) * (i.qty || 1); });
         const byCat = {}; items.forEach((i) => { byCat[CAT(i.category)] = (byCat[CAT(i.category)] || 0) + (Number(i.price) || 0) * (i.qty || 1); });
@@ -865,7 +880,7 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
           const el = document.getElementById('fl-stats'); if (!el) return;
           el.innerHTML = `<h3 style="margin-bottom:8px;">📈 نتيجة المهرجان لحد دلوقتي</h3><div class="kp-grid">
             <div class="kp"><small>🛒 طلبات</small><b>${inF.length}</b></div>
-            <div class="kp"><small>💰 مبيعات</small><b>${money(inF.reduce((s2, o) => s2 + (Number(o.total) || 0), 0))}</b></div>
+            <div class="kp"><small>💰 مبيعات</small><b>${money(inF.reduce((s2, o) => s2 + netTotal(o), 0))}</b></div>
             ${f.mode === 'cashback' ? `<div class="kp"><small>💰 رصيد كاش باك اتدى</small><b>${money(inF.reduce((s2, o) => s2 + (Number(o.cashbackEarned) || 0), 0))}</b></div>` : `<div class="kp"><small>⚡ قطع بسعر المهرجان</small><b>${flashItems.reduce((s2, i) => s2 + (i.qty || 1), 0)}</b></div>`}</div>`;
         }).catch(() => {});
       }
@@ -1195,14 +1210,14 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
           const proofCell = isAcc
             ? (o.proofAt ? '<br><span class="status-pill st-confirmed">📸 السكرين في تاب الإكسسوار</span>' : '')
             : (o.proofAt ? `<br><button class="status-pill st-confirmed" data-proof="${esc(o.number)}" style="border:0;cursor:pointer;">📸 السكرين وصل — شوفه</button>` : (o.payBy && !o.paid && o.status === 'new' ? `<br><span class="status-pill ${Date.now() > Date.parse(o.payBy) ? 'st-cancelled' : 'st-processing'}">🎯 ${Date.now() > Date.parse(o.payBy) ? 'مهلة الدفع خلصت' : 'مستني السكرين'}</span>` : ''));
-          const retCell = isAcc ? '' : (o.returnRequest && o.returnRequest.status === 'pending' ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ إرجاع مطلوب</span>' : o.fullyReturned ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ مرتجع كامل</span>' : Number(o.returnedAmount) > 0 || (o.returns || []).some((r) => r.status === 'approved') ? '<br><span class="status-pill" style="margin-top: 4px; display: inline-block;">↩️ مرتجع جزئي</span>' : '');
+          const retCell = isAcc ? '' : (o.returnRequest && o.returnRequest.status === 'pending' ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ إرجاع مطلوب</span>' : o.fullyReturned ? '<br><span class="status-pill st-cancelled" style="margin-top: 4px; display: inline-block;">↩️ مرتجع كامل</span>' : retOff(o) > 0 || (o.returns || []).some((r) => r.status === 'approved') ? '<br><span class="status-pill" style="margin-top: 4px; display: inline-block;">↩️ مرتجع جزئي</span>' : '');
           return `<tr class="order-row" data-open-order="${esc(o.id)}" style="cursor: pointer;">
             <td><input type="checkbox" class="ord-pick" data-pick="${esc(o.id)}" ${waPicked.has(o.id) ? 'checked' : ''} style="width:20px;height:20px;margin-inline-end:6px;vertical-align:middle;"><b dir="ltr">${esc(o.number)}</b>${o.coupon ? `<br><small style="color: var(--green);">🎟️ ${esc(o.coupon)}</small>` : ''}</td>
             <td title="${new Date(o.createdAt).toLocaleString('ar-EG-u-nu-latn')}">${o.status === 'new' && Date.now() - Date.parse(o.createdAt) > 2 * 36e5 ? `<span class="late">${ago(o.createdAt)}</span>` : ago(o.createdAt)}</td>
             <td>${esc(o.customer.name)}<br><small style="color: var(--muted);" dir="ltr">${esc(o.customer.phone)}</small></td>
             <td class="o-it">${esc((o.items[0] || {}).name || '')}${o.items.length > 1 ? `<br><small class="muted">و${cntAr(o.items.length - 1, 'قطعة كمان', 'قطعتين كمان', 'قطع كمان', 'قطعة كمان')}</small>` : ''}</td>
             <td>${PAY_AR[o.payment] || '💵'}${o.payment === 'deposit' ? `<br><small>عربون ${Number(o.deposit) || 0} · الباقي ${Number(o.balanceDue) || 0}</small>` : ''}${o.paid ? '<br><span class="status-pill st-confirmed">✓ مدفوع</span>' : ''}${payBtn}${o.payment === 'deposit' && o.depositPaidAt && !o.paid ? '<br><span class="status-pill st-processing">💵 العربون وصل</span>' : ''}${o.paid && o.paidBy ? `<br><small class="muted">اتأكد بواسطة ${esc(o.paidBy)}</small>` : ''}${proofCell}</td>
-            <td><b>${money(o.total)}</b></td>
+            <td>${retOff(o) > 0 ? `<b>${money(netTotal(o))}</b><br><small class="muted"><s>${money(o.total)}</s> قبل المرتجع</small>` : `<b>${money(o.total)}</b>`}</td>
             <td><span class="status-pill st-${esc(stKey)}">${esc(stTxt)}</span>${retCell}</td>
             <td>${isAcc ? '🧩 اكسسوار' : '🛒 متجر'}</td>
           </tr>`;
@@ -1882,6 +1897,10 @@ ${items}
       if (o.kind === 'acc' || /^ACC-/.test(o.number || '')) return openAccOrder(o.id);
       const modal = document.getElementById('order-modal');
       const body = document.getElementById('order-modal-body');
+      // ↩️ كام قطعة رجعت من كل بند + قيمة المرتجع اللي بتتشال من الفاتورة
+      const retQ = {};
+      for (const r of [...(o.returns || []), o.returnRequest]) if (r && r.status === 'approved' && Array.isArray(r.items)) r.items.forEach((i) => { retQ[i.idx] = (retQ[i.idx] || 0) + (Number(i.qty) || 0); });
+      const retOffV = retOff(o), retCount = Object.values(retQ).reduce((a, b) => a + b, 0);
       body.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
         <h3>طلب ${esc(o.number)}</h3>
@@ -1893,9 +1912,9 @@ ${items}
 
       <div class="table-wrap" style="margin-bottom: 14px;"><table class="table" style="min-width: auto;">
         <tr><th>القطعة</th><th>SKU</th><th>سعر</th><th>كمية</th><th>إجمالي</th></tr>
-        ${o.items.map((i) => `<tr>
+        ${o.items.map((i, idx) => `<tr>
           <td>${i.id ? `<a href="/p/${encodeURIComponent(i.id)}" target="_blank" rel="noopener" style="color:var(--accent-dark);font-weight:700;">${esc(i.name)} ↗</a>` : esc(i.name)}${i.variantAr ? `<br><small class="muted">النسخة: ${esc(i.variantAr)}</small>` : ''}${i.positions ? `<br><b style="color:var(--accent-dark);">↔️ ${esc(posMapText(i.positions))}</b>` : ''}${i.partNumber ? `<br><small>🔢 <span dir="ltr">${esc(i.partNumber)}</span></small>` : ''}</td><td dir="ltr">${esc(i.sku)}</td>
-          <td>${money(i.price)}</td><td>${i.qty}</td><td><b>${money(i.price * i.qty)}</b></td>
+          <td>${money(i.price)}</td><td>${i.qty}${retQ[idx] ? `<br><small style="color:var(--red);">↩️ رجع ${retQ[idx]}</small>` : ''}</td><td><b>${money(i.price * i.qty)}</b></td>
         </tr>`).join('')}
       </table></div>
 
@@ -1921,7 +1940,9 @@ ${items}
               + (Number(o.shipping) > 0 ? `<div style="display: flex; justify-content: space-between; color: var(--muted);"><span>🚚 شحن</span><b>+ ${money(o.shipping)}</b></div>` : '')
               + (fee > 0 ? `<div style="display: flex; justify-content: space-between; color: #b54708;"><span>💳 رسوم فيزا ${Number(o.cardFeePct) || ''}%</span><b>+ ${money(fee)}</b></div>` : '');
           })()}
-          <div style="display: flex; justify-content: space-between; font-size: 17px; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px;"><span>المطلوب</span><b style="color: var(--accent-dark);">${money(o.total)}</b></div>
+          <div style="display: flex; justify-content: space-between; font-size: ${retOffV ? 14 : 17}px; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px;"><span>${retOffV ? 'الفاتورة قبل المرتجع' : 'المطلوب'}</span><b style="color: ${retOffV ? 'var(--muted)' : 'var(--accent-dark)'};">${money(o.total)}</b></div>
+          ${retOffV ? `<div style="display: flex; justify-content: space-between; color: var(--red);"><span>↩️ مرتجع (${cntAr(retCount, 'قطعة', 'قطعتين', 'قطع', 'قطعة')})</span><b>- ${money(retOffV)}</b></div>
+          <div style="display: flex; justify-content: space-between; font-size: 17px; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px;"><span>${o.paid ? 'الصافي بعد المرتجع' : 'المطلوب بعد المرتجع'}</span><b style="color: var(--accent-dark);">${money(netTotal(o))}</b></div>` : ''}
         </div>
       </div>
 
@@ -1930,7 +1951,7 @@ ${items}
         const VIA_AR = { instapay: 'انستاباي', wallet: 'محفظة', card: 'فيزا', cash: 'كاش', courier: 'المندوب (تحصيل)', bank: 'تحويل بنكي' };
         const dt = (s) => new Date(s).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
         const dep = o.payment === 'deposit';
-        const total = Number(o.total) || 0, depAmt = Number(o.deposit) || 0, bal = Number(o.balanceDue) || Math.max(0, total - depAmt);
+        const total = netTotal(o), depAmt = Number(o.deposit) || 0, bal = Math.max(0, (Number(o.balanceDue) || Math.max(0, (Number(o.total) || 0) - depAmt)) - retOff(o));
         const cancelled = o.status === 'cancelled';
         let state, cls, btns = '';
         if (o.paid) {
@@ -1985,7 +2006,7 @@ ${items}
         <div class="om-box"><h4>👤 العميل</h4>${(() => {
           const ph = String(o.customer.phone || '').replace(/\D/g, '');
           const mine = ordersCache.filter((x) => x.id !== o.id && x.status !== 'cancelled' && (o.userId ? x.userId === o.userId : String((x.customer || {}).phone || '').replace(/\D/g, '') === ph));
-          const spent = mine.reduce((s, x) => s + (Number(x.total) || 0), 0);
+          const spent = mine.reduce((s, x) => s + netTotal(x), 0);
           const canc = ordersCache.filter((x) => x.status === 'cancelled' && String((x.customer || {}).phone || '').replace(/\D/g, '') === ph).length;
           return `<div class="om-cust">${mine.length ? `🔁 <b>عميل راجع</b> — ${mine.length} طلب قبل كده بـ ${money(spent)}` : '🆕 <b>أول طلب ليه</b>'}${canc ? `<br>⚠️ لغى ${canc} طلب قبل كده` : ''}${o.attr && o.attr.src ? `<br>📣 جه من: ${esc(o.attr.src)}${o.attr.camp ? ' · ' + esc(o.attr.camp) : ''}` : ''}</div>
             ${o.userId ? `<button class="btn btn-sm btn-outline" id="om-cust" style="margin-top:6px;">🗂️ افتح ملف العميل</button>` : '<small class="muted">طلب من غير حساب</small>'}`;
@@ -2087,7 +2108,7 @@ ${items}
       // 💳 أزرار الدفع جوه الطلب
       body.querySelectorAll('[data-om-pay]').forEach((b) => b.addEventListener('click', async () => {
         const k = b.dataset.omPay;
-        const amt = k === 'deposit' ? Number(o.deposit) || 0 : k === 'full' && o.payment === 'deposit' ? Number(o.balanceDue) || 0 : (Number(o.total) || 0) - cardFeeOff(o, b.dataset.via || document.getElementById('om-via')?.value);
+        const amt = k === 'deposit' ? Number(o.deposit) || 0 : k === 'full' && o.payment === 'deposit' ? Number(o.balanceDue) || 0 : netTotal(o) - cardFeeOff(o, b.dataset.via || document.getElementById('om-via')?.value);
         if (k === 'undo' ? !(await uiAsk('تلغي تأكيد الدفع للطلب ده؟')) : !(await uiAsk(`اتأكدت إن ${money(amt)} وصلوا فعلاً${o.payment === 'cod' || b.dataset.via === 'courier' ? ' (المندوب سلّمهم)' : ' (من تطبيق البنك)'}؟`))) return;
         b.disabled = true;
         try {
@@ -2130,14 +2151,15 @@ ${items}
         const el = document.getElementById('om-profit'); if (!el) return;
         try { if (!window._admProds) window._admProds = await api('/products?all=1', { headers: authHeaders() }); } catch { window._admProds = []; }
         const byId = Object.fromEntries((window._admProds || []).map((p) => [p.id, p]));
-        const net = (Number(o.total) || 0) + (Number(o.creditUsed) || 0) - (Number(o.shipping) || 0) - (Number(o.cardFee) || 0);
+        // ↩️ المرتجع بيتشال من اللي دخل، والقطع اللي رجعت للمخزون مالهاش تكلفة
+        const net = (Number(o.total) || 0) + (Number(o.creditUsed) || 0) - (Number(o.shipping) || 0) - (Number(o.cardFee) || 0) - retOff(o);
         let cost = 0; const miss = [];
-        o.items.forEach((i) => { const c = Number(i.cost) || Number((byId[i.id] || {}).cost) || 0; if (c > 0) cost += c * i.qty; else miss.push(i); });
-        const cb = Number(o.cashbackEarned) || 0;
-        if (miss.length === o.items.length) { el.innerHTML = `<div class="om-cust">❓ القطع دي مالهاش تكلفة متسجلة — مش هقدر أحسب المكسب.</div>${miss.map((i) => `<button class="btn btn-sm btn-outline" data-om-cost="${esc(i.id)}" style="margin-top:4px;">✏️ سجّل تكلفة «${esc(i.name).slice(0, 24)}»</button>`).join('')}`; }
+        o.items.forEach((i, idx) => { const q = Math.max(0, (Number(i.qty) || 0) - (Number((o.restockedQty || {})[idx]) || 0)); if (!q) return; const c = Number(i.cost) || Number((byId[i.id] || {}).cost) || 0; if (c > 0) cost += c * q; else miss.push(i); });
+        const cb = Math.round((Number(o.cashbackEarned) || 0) * (1 - Math.min(1, Number(o.retShare) || 0)));
+        if (miss.length && !cost) { el.innerHTML = `<div class="om-cust">❓ القطع دي مالهاش تكلفة متسجلة — مش هقدر أحسب المكسب.</div>${miss.map((i) => `<button class="btn btn-sm btn-outline" data-om-cost="${esc(i.id)}" style="margin-top:4px;">✏️ سجّل تكلفة «${esc(i.name).slice(0, 24)}»</button>`).join('')}`; }
         else {
           const prof = net - cost - cb;
-          el.innerHTML = `<div class="om-prof"><span>صافي اللي دخل</span><b>${money(net)}</b><span>تكلفة القطع</span><b>−${money(cost)}</b>${cb ? `<span>كاش باك اتوعد بيه</span><b>−${money(cb)}</b>` : ''}<span class="tot">المكسب</span><b class="tot" style="color:${prof >= 0 ? '#067647' : '#b42318'}">${money(prof)} <small>(${net ? Math.round(prof / net * 100) : 0}%)</small></b></div>${miss.length ? `<small class="muted">⚠️ ${miss.length} قطعة مالهاش تكلفة — الرقم ده ناقص</small>` : ''}`;
+          el.innerHTML = `<div class="om-prof"><span>صافي اللي دخل${retOff(o) ? ' (بعد المرتجع)' : ''}</span><b>${money(net)}</b><span>تكلفة القطع</span><b>−${money(cost)}</b>${cb ? `<span>كاش باك اتوعد بيه</span><b>−${money(cb)}</b>` : ''}<span class="tot">المكسب</span><b class="tot" style="color:${prof >= 0 ? '#067647' : '#b42318'}">${money(prof)} <small>(${net ? Math.round(prof / net * 100) : 0}%)</small></b></div>${miss.length ? `<small class="muted">⚠️ ${miss.length} قطعة مالهاش تكلفة — الرقم ده ناقص</small>` : ''}`;
         }
         el.querySelectorAll('[data-om-cost]').forEach((b) => b.addEventListener('click', async () => {
           const v = Number((await uiAsk('تكلفة القطعة دي عليك', { fields: [{ label: 'التكلفة (ج.م)', type: 'number', attrs: 'min="1" step="any" inputmode="decimal" required' }] }) || [])[0]); if (!(v > 0)) return;
@@ -2361,7 +2383,8 @@ ${items}
       ${o.items.map((i) => `<tr><td>${esc(i.name)}${i.positions ? ' — ' + esc(posMapText(i.positions)) : ''}${i.partNumber ? ' (' + esc(i.partNumber) + ')' : ''}</td><td>${esc(i.sku)}</td><td>${Number(i.price)}</td><td>${Number(i.qty)}</td><td>${i.price * i.qty}</td></tr>`).join('')}
       </table>
       ${o.discount ? `<p style="text-align: left;">خصم (${esc(o.coupon)}): -${Number(o.discount)} ج.م</p>` : ''}
-      <p class="total">الإجمالي المطلوب: ${Number(o.total)} ج.م — ${PAY_AR[o.payment] || ''}${o.payment === 'deposit' ? ` (عربون ${Number(o.deposit) || 0} ج.م — الباقي ${Number(o.balanceDue) || 0} ج.م يتحصّل عند الاستلام)` : ''}</p>
+      ${retOff(o) ? `<p style="text-align: left;">↩️ مرتجع: -${retOff(o)} ج.م</p>` : ''}
+      <p class="total">الإجمالي المطلوب: ${netTotal(o)} ج.م — ${PAY_AR[o.payment] || ''}${o.payment === 'deposit' ? ` (عربون ${Number(o.deposit) || 0} ج.م — الباقي ${Number(o.balanceDue) || 0} ج.م يتحصّل عند الاستلام)` : ''}</p>
       <p class="muted">شكراً لتعاملك مع ${SITE.name} 🧡</p>
       <script>window.print();<\/script></body></html>`);
       win.document.close();
@@ -3432,7 +3455,7 @@ ${items}
       function draw() {
         const u = d.user, car = u.car || {}, log = u.carLog || [];
         const ok = d.orders.filter((o) => o.status !== 'cancelled');
-        const spentFx = ok.reduce((s2, o) => s2 + (Number(o.total) || 0), 0);
+        const spentFx = ok.reduce((s2, o) => s2 + netTotal(o), 0);
         const spentOut = log.reduce((s2, e) => s2 + (Number(e.cost) || 0), 0);
         const openIss = log.filter((e) => e.type === 'issue' && e.status === 'open');
         // خط زمني لكل تصرفات العميل
@@ -3484,7 +3507,7 @@ ${items}
           const rets = d.orders.filter((o) => o.returnRequest).length;
           const lastAt = okO.length ? Math.max(...okO.map((o) => Date.parse(o.createdAt))) : 0;
           const since = lastAt ? Math.floor((nowI - lastAt) / DAY) : null;
-          const spent = okO.reduce((s2, o) => s2 + (Number(o.total) || 0), 0);
+          const spent = okO.reduce((s2, o) => s2 + netTotal(o), 0);
           const aov = okO.length ? Math.round(spent / okO.length) : 0;
           // 1️⃣ التقييم (RFM مبسّط)
           let seg, segC, segWhy;
@@ -3639,7 +3662,7 @@ ${items}
         const statsFor = (u) => {
           const theirs = orders.filter((o) => o.userId === u.id || o.customer.phone === u.phone);
           const ok = theirs.filter((o) => o.status !== 'cancelled'), last = ok.reduce((m, o) => (o.createdAt > m ? o.createdAt : m), '');
-          const s = { count: ok.length, total: ok.reduce((x, o) => x + (Number(o.total) || 0), 0), last }; s.seg = custSeg(s); return s;
+          const s = { count: ok.length, total: ok.reduce((x, o) => x + netTotal(o), 0), last }; s.seg = custSeg(s); return s;
         };
         // 🔥 تقييم تجار الجملة حسب تصرفاتهم في الموقع
         const traders = customers.filter((u) => u.account === 'wholesale');

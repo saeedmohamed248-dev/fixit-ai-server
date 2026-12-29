@@ -2,6 +2,7 @@
 // المصدر: هاش 'an:d:<تاريخ>' اللي بيتكتب من /api/track + قايمة الطلبات الموحدة + كتالوج المنتجات.
 import { redis } from './whatsapp.js';
 import { getOrders, getProducts } from './db.js';
+import { totalAfterReturns } from './returns.js';
 
 const DAY = 864e5;
 const cairoDay = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
@@ -100,7 +101,7 @@ export async function pendingReport() {
     .filter((o) => now - (Date.parse(o.createdAt) || now) > 24 * 36e5)
     .map((o) => ({
       number: o.number, kind: o.kind === 'acc' ? 'acc' : 'shop', name: (o.customer && o.customer.name) || '',
-      phone: (o.customer && o.customer.phone) || '', total: num(o.total), payment: o.payment || '',
+      phone: (o.customer && o.customer.phone) || '', total: totalAfterReturns(o), payment: o.payment || '',
       createdAt: o.createdAt, ageH: Math.round((now - (Date.parse(o.createdAt) || now)) / 36e5), status: o.status,
     }))
     .sort((a, b) => b.ageH - a.ageH);
@@ -147,7 +148,7 @@ export async function repeatReport(d = 0) {
     const ph = String((o.customer && o.customer.phone) || '').replace(/\D/g, '');
     if (!ph) continue;
     const e = by[ph] || (by[ph] = { phone: ph, name: '', orders: 0, value: 0, lastAt: '', firstAt: '' });
-    e.orders++; e.value += num(o.total);
+    e.orders++; e.value += totalAfterReturns(o);
     const at = o.createdAt || '';
     if (!e.lastAt || Date.parse(at) > Date.parse(e.lastAt)) e.lastAt = at;
     if (!e.firstAt || Date.parse(at) < Date.parse(e.firstAt)) e.firstAt = at;
@@ -181,7 +182,7 @@ export async function branchesReport(d = 30) {
       ? (pickup ? 'استلام من الفرع — ' + o.branch : 'شحن — ' + o.branch)
       : (pickup ? 'استلام من الفرع' : (o.fulfillment === 'shipping' ? 'شحن' : 'أونلاين — شحن'));
     const e = by[branch] || (by[branch] = { branch, orders: 0, sales: 0, pickup: 0, shipping: 0, acc: 0, shop: 0 });
-    e.orders++; e.sales += num(o.total);
+    e.orders++; e.sales += totalAfterReturns(o);
     if (pickup) e.pickup++; else e.shipping++;
     if (acc) e.acc++; else e.shop++;
   }

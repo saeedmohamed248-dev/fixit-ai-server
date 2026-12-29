@@ -1,5 +1,6 @@
 // 🏢 إدارة الشركة: 💰 المحاسب · 🚨 مسؤول المشاكل · 🎧 مسؤول خدمة العملاء
 import { getKV, setKV, getOrders, getProducts, hasPersistence } from './db.js';
+import { returnedOff } from './returns.js';
 import { aiEnabled } from './ai.js';
 import { mousstecReady } from './mousstec.js';
 import { aiReady, aiUsage, botAI } from './walearn.js';
@@ -53,7 +54,7 @@ export async function account(month = cairo().slice(0, 7)) {
   let sales = 0, goods = 0, missing = 0, count = 0;
   for (const o of orders) {
     if (o.status !== 'delivered' || cairo(Date.parse(o.deliveredAt || o.updatedAt || o.createdAt)).slice(0, 7) !== month) continue;
-    count++; sales += (Number(o.total) || 0) - (Number(o.returnedAmount) || 0);
+    count++; sales += (Number(o.total) || 0) - returnedOff(o);
     if (o.caseRef) { const c = byRef.get(o.caseRef); if (c) goods += c; else missing++; continue; }
     for (const [idx, it] of (o.items || []).entries()) { const q = Math.max(0, (Number(it.qty) || 0) - ((o.restockedQty || {})[idx] || 0)), c = cost.get(it.id) || 0; if (c) goods += c * q; else if (q) missing++; }
   }

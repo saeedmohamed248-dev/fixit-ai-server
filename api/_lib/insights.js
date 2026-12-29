@@ -2,6 +2,7 @@
 // المكسب الصافي · التزامات الكاش باك · ذكاء المخزون · سرعة التنفيذ · الموظفين · مصادر الطلبات · رجوع العملاء · هدف الشهر
 import { getOrders, getProducts, getSettings, getActivity } from './db.js';
 import { getLedger } from './routes/cashback.js';
+import { returnedOff } from './returns.js';
 
 const DAY = 864e5;
 const cairoDate = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
@@ -11,8 +12,8 @@ const normPhone = (p) => String(p || '').replace(/\D/g, '').replace(/^20(?=1\d{9
 
 // صافي اللي دخل من الطلب (من غير الشحن)
 // رسوم الفيزا بتروح لبوابة الدفع — مش إيراد
-// والمرتجعات (فلوس أو رصيد رجع للعميل) بتتخصم
-const netRevenue = (o) => num(o.total) + num(o.creditUsed) - num(o.shipping) - num(o.cardFee) - num(o.returnedAmount);
+// والمرتجعات بتتخصم (فلوس أو رصيد رجع للعميل، أو قطع رجعت من غير فلوس)
+const netRevenue = (o) => num(o.total) + num(o.creditUsed) - num(o.shipping) - num(o.cardFee) - returnedOff(o);
 
 export async function buildInsights({ from, to } = {}) {
   const now = Date.now();
