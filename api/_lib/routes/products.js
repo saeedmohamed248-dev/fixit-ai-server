@@ -106,8 +106,8 @@ export default async function handler(req, res) {
 
       // ⚡ القائمة العامة بتتكاش على Vercel Edge دقيقة (وبتتقدّم قديمة لحد نص ساعة وهي بتتحدّث في الخلفية — السعر والمخزون بيتراجعوا وقت الطلب)
       //    بدل ما كل زيارة تستنى السيرفر + Redis. لوحة التحكم (?all=1) مش بتتكاش.
-      // وقت الفلاش سيل الكاش بيبقى قصير جداً علشان البداية والنهاية تظهر في ثواني
-      if (!all) res.setHeader('Cache-Control', fcfg && fcfg.active ? 'public, max-age=0, s-maxage=10, stale-while-revalidate=15' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=1800');
+      // وقت الفلاش سيل أو «اختار عرضك» الكاش بيبقى قصير جداً علشان البداية والنهاية تظهر في ثواني
+      if (!all) res.setHeader('Cache-Control', (fcfg && fcfg.active) || (tcfg && tcfg.active) ? 'public, max-age=0, s-maxage=10, stale-while-revalidate=15' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=1800');
       return res.status(200).json(list);
     }
 
