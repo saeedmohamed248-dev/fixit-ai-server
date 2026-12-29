@@ -12,6 +12,13 @@ import { waReady, chatReady, waSettings } from '../whatsapp.js';
 import { tick, background } from '../wateam.js';
 let lastTick = 0;
 
+// 🕒 عرض (فلاش أو «اختار عرضك») شغال دلوقتي أو هيبدأ/خلص من قريب → كاش قصير
+export function offerNear(s, now = Date.now()) {
+  const fl = flashConfig(s || {}), tc = tierConfig(s || {});
+  const near = (live, cfg) => cfg && cfg.active && [0, 15 * 60e3, -10 * 60e3].some((d) => live(cfg, now + d));
+  return near(flashLive, fl) || near(tierLive, tc);
+}
+
 // المفاتيح المسموح تعديلها من اللوحة
 const KEYS = [
   'storeName', 'accent', 'whatsapp', 'phoneDisplay',
@@ -41,7 +48,14 @@ export default async function handler(req, res) {
       // وقت السيرفر علشان العداد التنازلي عند العميل يبقى مظبوط حتى لو ساعة موبايله غلط
       const out = { pickupBranch: s.pickupBranch || 'مدينة نصر', pickupOn: s.pickupOn !== false, ...s, waUpdates: waReady() && (await waSettings()).on, loyalty: loyaltyConfig(s), flash: fl, flashLive: flashLive(fl), tiers: (() => { const tc = tierConfig(s); return { ...tc, map: undefined, live: tierLive(tc) }; })(), serverNow: Date.now(), capi: capiEnabled(s.metaPixel) };
       // 🔒 هدف الشهر وأقل هامش مكسب أرقام داخلية — للّوحة بس، مش لأي حد يفتح اللينك
-      if (!adminIdentity(req)) { delete out.monthGoal; out.flash = { ...out.flash, minMargin: undefined }; out.tiers = { ...out.tiers, minMargin: undefined }; }
+      const isAdm = Boolean(adminIdentity(req));
+      if (!isAdm) { delete out.monthGoal; out.flash = { ...out.flash, minMargin: undefined }; out.tiers = { ...out.tiers, minMargin: undefined }; }
+      // ⚡ كاش على Vercel CDN للزوار (بوت إعلانات Meta كان بيشغّل السيرفر مع كل فتحة صفحة).
+      //    الإدارة (توكن أو أي query) مابتتكاشش أبداً. وقت عرض شغال أو قرّب الكاش ١٠ ثواني بس.
+      //    الموقع بيصحّح serverNow بهيدر Age علشان العداد التنازلي يفضل مظبوط.
+      res.setHeader('Vary', 'Authorization');
+      if (isAdm || req.headers.authorization || String(req.url || '').includes('?')) res.setHeader('Cache-Control', 'private, no-store');
+      else res.setHeader('Cache-Control', offerNear(s) ? 'public, max-age=0, s-maxage=10, stale-while-revalidate=20' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
       return res.status(200).json(out);
     }
 

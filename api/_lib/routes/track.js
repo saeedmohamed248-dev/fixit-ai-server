@@ -400,6 +400,8 @@ export default async function handler(req, res) {
   if (cors(req, res)) return;
   try {
     if (req.method === 'POST') {
+      // 🤖 البوتات (زي بوت إعلانات Meta) مابتتحسبش أصلاً — نرد فوراً من غير Redis ولا مهام أوتوماتيك
+      if (BOT_RE.test(String(req.headers['user-agent'] || ''))) return res.status(200).json({ ok: true });
       if (!rateLimit(req, res, 'track', 150)) return;
       const body = req.body || {};
       if (body.t === 'pwa') await recordPwa(req, body); else await record(req, body);

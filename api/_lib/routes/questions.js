@@ -15,6 +15,8 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const { productId } = req.query;
       const list = productId ? questions.filter((q) => q.productId === productId) : questions;
+      // ⚡ أسئلة القطعة عامة → كاش دقيقتين (لوحة التحكم بتطلب من غير productId فمش بتتكاش)
+      if (productId && !req.headers.authorization) res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=120, stale-while-revalidate=600');
       return res.status(200).json([...list].reverse());
     }
 

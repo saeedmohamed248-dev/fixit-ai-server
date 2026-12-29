@@ -431,10 +431,11 @@ function applySettings(s) {
 // نطبق نسخة متخزنة فوراً (من غير وميض)، وبعدين نحدّث من السيرفر
 try { applySettings(JSON.parse(localStorage.getItem('site_settings'))); } catch {}
 fetch(API + '/settings')
-  .then((r) => r.json())
+  .then((r) => { const age = Number(r.headers.get('age')) || 0; return r.json().then((s) => { if (s && s.serverNow && age > 0) s.serverNow += age * 1000; return s; }); })
   .then((s) => {
     localStorage.setItem('site_settings', JSON.stringify(s));
-    if (s && s.serverNow) window.CLOCK_SKEW = s.serverNow - Date.now(); // ⏱️ فرق ساعة الجهاز عن السيرفر
+    // ⏱️ فرق ساعة الجهاز عن السيرفر (النسخة ممكن تكون من الكاش — اتصحّحت بهيدر Age فوق)
+    if (s && s.serverNow) window.CLOCK_SKEW = s.serverNow - Date.now();
     applySettings(s);
     if (window._layoutRendered) renderLayout(window._active || '');
   })
@@ -491,7 +492,9 @@ function sendLeave() {
 function traderTag() {
   try { const u = currentUser(); return u && u.account === 'wholesale' && userToken() ? { tk: userToken() } : {}; } catch { return {}; }
 }
+const IS_BOT = /bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit|meta-external/i.test(navigator.userAgent || '');
 function track(type, data = {}) {
+  if (IS_BOT) return; // 🤖 بوت إعلانات Meta وغيره: مفيش داعي نشغّل السيرفر
   try {
     if (localStorage.getItem('admin_token')) return; // زيارات صاحب المتجر مش بتتحسب
   } catch {}
