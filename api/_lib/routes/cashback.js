@@ -301,6 +301,8 @@ export default async function handler(req, res) {
         id: c.id, name: c.name, start: c.start, end: c.end, productIds: c.productIds || [], minPrice: c.minPrice, condition: c.condition || '', market: c.market || '',
         amountType: c.amountType, value: c.value, per: c.per, maxPerOrder: c.maxPerOrder, multiplier: c.multiplier, validDays: c.validDays,
       }));
+      // ⚡ العروض واحدة لكل الزوار → كاش دقيقتين على Vercel CDN (بدل تشغيل السيرفر مع كل صفحة)
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=120, stale-while-revalidate=600');
       return res.status(200).json(list);
     }
 

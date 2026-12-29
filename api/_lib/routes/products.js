@@ -5,8 +5,8 @@
 // PUT    /api/products            → تعديل منتج (إدارة)
 // DELETE /api/products?id=p1      → حذف منتج (إدارة)
 import { mousstecReady, sendToMousstec } from '../mousstec.js';
-import { flashConfig, withFlash } from '../flash.js';
-import { tierConfig, withTier } from '../tiers.js';
+import { flashConfig, withFlash, flashLive } from '../flash.js';
+import { tierConfig, withTier, tierLive } from '../tiers.js';
 import { getSettings, getProducts, saveProducts, logActivity, getNotify, getUsers, getOrders } from '../db.js';
 import { autoPush } from '../autopush.js';
 import { adminIdentity, cors, requireAdmin, productCategory, productBrand, productSupplier, searchScore, carCodes, PRIORITY_MAKES, isInternalCode } from '../util.js';
@@ -49,13 +49,18 @@ export default async function handler(req, res) {
       try { const st0 = await settingsP; if (st0) { fcfg = flashConfig(st0); tcfg = tierConfig(st0); } } catch {}
       // 🔒 تكلفة القطعة سرّية — بتظهر للإدارة بس
       const isAdm = (() => { try { return Boolean(adminIdentity(req)); } catch { return false; } })();
+      // 🕒 عرض شغال أو هيبدأ/خلص من قريب (مش مجرد «مفعّل» — «اختار عرضك» بيفضل active بعد ما يخلص)
+      const tNow = Date.now();
+      const near = (live, cfg) => Boolean(cfg && cfg.active && [0, 15 * 60e3, -10 * 60e3].some((d) => live(cfg, tNow + d)));
+      const offerNear = near(flashLive, fcfg) || near(tierLive, tcfg);
       const fx = (p) => { const q = fcfg && !all ? withTier(withFlash(p, fcfg), tcfg) : p; if (isAdm || !('cost' in q)) return q; const { cost, ...rest } = q; return rest; };
 
       if (id) {
         const product = products.find((p) => p.id === id);
         if (!product) return res.status(404).json({ error: 'المنتج غير موجود' });
         // نضمن الحقول المشتقّة (منتجات موس تك بتوصل من غير فئة ونوع عربية صحيح)
-        if ((fcfg && fcfg.active) || (tcfg && tcfg.active)) res.setHeader('Cache-Control', 'no-store');
+        if (offerNear) res.setHeader('Cache-Control', 'no-store');
+        else if (!isAdm && !req.headers.authorization) res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=600');
         return res.status(200).json(fx(withDerived(product)));
       }
 
@@ -107,7 +112,8 @@ export default async function handler(req, res) {
       // ⚡ القائمة العامة بتتكاش على Vercel Edge دقيقة (وبتتقدّم قديمة لحد نص ساعة وهي بتتحدّث في الخلفية — السعر والمخزون بيتراجعوا وقت الطلب)
       //    بدل ما كل زيارة تستنى السيرفر + Redis. لوحة التحكم (?all=1) مش بتتكاش.
       // وقت الفلاش سيل الكاش بيبقى قصير جداً علشان البداية والنهاية تظهر في ثواني
-      if (!all) res.setHeader('Cache-Control', fcfg && fcfg.active ? 'public, max-age=0, s-maxage=10, stale-while-revalidate=15' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=1800');
+      //    (القائمة العادية دقيقتين بدل دقيقة: بوت إعلانات Meta كان بيلف على فروع الكاش ويشغّل السيرفر)
+      if (!all) res.setHeader('Cache-Control', offerNear || (fcfg && fcfg.active) ? 'public, max-age=0, s-maxage=10, stale-while-revalidate=15' : 'public, max-age=0, s-maxage=120, stale-while-revalidate=1800');
       return res.status(200).json(list);
     }
 
