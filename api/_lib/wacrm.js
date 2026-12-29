@@ -1,5 +1,6 @@
 // 👥 سجل العملاء + 📊 كسبنا ولا خسرنا
 import { getOrders, getRequests, getUsers, getAbandonedCarts, getProducts } from './db.js';
+import { returnedOff } from './returns.js';
 import { isFb } from './messenger.js';
 import { WHY } from './brain.js';
 import { redis, waPhone, localPhone, listThreads, getStats } from './whatsapp.js';
@@ -46,11 +47,11 @@ export const returnsOf = (o) => [...(o.returns || []), o.returnRequest].filter(B
   order: o.number, at: Date.parse(r.at || r.decidedAt || o.createdAt), kind: KIND[r.kind] || 'استرجاع', items: clip((r.items || []).map((i) => `${i.name}${i.qty > 1 ? ' ×' + i.qty : ''}`).join('، '), 160) || 'الطلب كله',
   code: r.reasonKind || '', why: clip(r.reason || RET[r.reasonKind] || 'السبب مش متسجل', 160), status: r.status || 'pending', money: num(r.credit) + num(r.refunded), from: r.msRef ? 'موس تك' : '' }));
 // دفع كام فعلاً: اتسلّم أو اتأكد دفعه، والعربون لوحده لو لسه
-const paidOf = (o) => (o.status === 'cancelled' ? 0 : o.paid || o.status === 'delivered' ? num(o.total) - num(o.returnedAmount) : o.depositPaidAt ? num(o.deposit) : 0);
+const paidOf = (o) => (o.status === 'cancelled' ? 0 : o.paid || o.status === 'delivered' ? num(o.total) - returnedOff(o) : o.depositPaidAt ? num(o.deposit) : 0);
 // مكسب الطلب من غير الشحن ورسوم الفيزا — null = التكلفة مش متسجلة
 function profitOf(o, cost, caseCost) {
   if (!(o.paid || o.status === 'delivered') || o.status === 'cancelled') return 0;
-  const net = num(o.total) + num(o.creditUsed) - num(o.shipping) - num(o.cardFee) - num(o.returnedAmount);
+  const net = num(o.total) + num(o.creditUsed) - num(o.shipping) - num(o.cardFee) - returnedOff(o);
   if (o.caseRef) { const c = caseCost.get(o.caseRef); if (!c) return null; const q = num((o.items || [])[0] && o.items[0].qty) || 1, back = num((o.restockedQty || {})[0]); return net - c * Math.max(0, q - back) / q; }
   let t = 0; for (const [i, it] of (o.items || []).entries()) { const q = Math.max(0, num(it.qty) - num((o.restockedQty || {})[i])); if (!q) continue; const c = num(it.cost) || cost.get(it.id) || 0; if (!c) return null; t += c * q; }
   return net - t;
@@ -88,9 +89,9 @@ export async function customers() {
   const cs = new Map(); // آخر طلب قطعة لكل رقم
   for (const o of [...orders].reverse()) {
     const c = get(waPhone(o.customer && o.customer.phone), o.customer && o.customer.name); if (!c) continue; seen(c, Date.parse(o.createdAt)); if (!c.src) c.src = sourceOf(o.attr);
-    const rs = returnsOf(o); c.rets.push(...rs); if (rs.some((r) => r.status !== 'rejected')) c.returns++; c.returned += num(o.returnedAmount);
+    const rs = returnsOf(o); c.rets.push(...rs); if (rs.some((r) => r.status !== 'rejected')) c.returns++; c.returned += returnedOff(o);
     if (['new', 'confirmed', 'shipped'].includes(o.status)) c.open = o.number; c.city = c.city || o.customer.city || '';
-    if (o.status === 'cancelled') c.cancelled++; else { c.orders++; c.spent += num(o.total) - num(o.returnedAmount); }
+    if (o.status === 'cancelled') c.cancelled++; else { c.orders++; c.spent += num(o.total) - returnedOff(o); }
     const pay = paidOf(o), p = profitOf(o, cost, caseCost); c.paid += pay; if (p === null) c.noCost++; else c.profit += p;
     c.hist.push({ number: o.number, at: Date.parse(o.createdAt), status: o.status, total: num(o.total), paid: Math.round(pay), profit: p === null ? null : Math.round(p), items: clip((o.items || []).map((i) => `${i.name}${i.qty > 1 ? ' ×' + i.qty : ''}`).join('، '), 200) });
   }
@@ -142,7 +143,7 @@ export async function results(days = 30) {
   const since = Date.now() - days * 864e5, list = (await listCases()).filter((c) => c.createdAt > since), orders = await getOrders();
   const sold = list.filter((c) => c.stage === 'ordered'), quoted = list.filter((c) => c.quotedAt || ['quoted', 'won', 'ordered'].includes(c.stage)), won = list.filter((c) => ['won', 'ordered'].includes(c.stage)), lost = quoted.filter((c) => c.stage === 'closed');
   // المبيعات = الطلبات اللي اتعملت من واتساب ومااتلغتش
-  const made = orders.filter((o) => o.caseRef && o.status !== 'cancelled' && Date.parse(o.createdAt) > since), sum = made.reduce((a, o) => a + (Number(o.total) || 0) - (Number(o.returnedAmount) || 0), 0);
+  const made = orders.filter((o) => o.caseRef && o.status !== 'cancelled' && Date.parse(o.createdAt) > since), sum = made.reduce((a, o) => a + (Number(o.total) || 0) - returnedOff(o), 0);
   const cost = new Map(list.map((c) => [c.id, c.inHouse ? 0 : Number(c.cost) || 0])), profit = made.reduce((a, o) => a + (cost.get(o.caseRef) ? (Number(o.total) || 0) - cost.get(o.caseRef) : 0), 0);
   const st = await getStats(days), frN = st.reduce((a, d) => a + d.frN, 0), frS = st.reduce((a, d) => a + d.frSum, 0);
   return { days, asked: list.length, quoted: quoted.length, won: won.length, ordered: sold.length, lost: lost.length, stuck: list.filter((c) => c.stage === 'stuck').length, sales: Math.round(sum), profit: Math.round(profit), saved: list.reduce((a, c) => a + (c.saved || 0), 0), firstReply: frN ? Math.round(frS / frN) : null, skipped: st.reduce((a, d) => a + d.skipped, 0) };

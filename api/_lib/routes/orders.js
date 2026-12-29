@@ -6,6 +6,7 @@ import crypto from 'crypto';
 // PUT  /api/orders                          → تغيير حالة طلب (إدارة)
 import { getProducts, saveProducts, getOrders, saveOrders, getUsers, saveUsers, logActivity, getSettings, getKV, setKV } from '../db.js';
 import { getUser } from '../auth.js';
+import { returnedOff, totalAfterReturns } from '../returns.js';
 import { findCoupon, calcDiscount, markCouponUsed, unmarkCouponUsed } from './coupons.js';
 import { generateFromOrder } from './maintenance.js';
 import { markRecovered } from './carts.js';
@@ -169,7 +170,7 @@ export async function applyMousstecReturn(b) {
     }
   }
   if (!items.length) return { code: 409, error: 'القطع دي مش في الطلب أو اترجعت قبل كده' };
-  const amount = Math.max(0, Math.min(Number(b.amount) || 0, (Number(order.total) || 0) - (Number(order.returnedAmount) || 0))), refund = Math.max(0, Math.min(Number(b.refund) || 0, amount));
+  const amount = Math.max(0, Math.min(Number(b.amount) || 0, (Number(order.total) || 0) - returnedOff(order))), refund = Math.max(0, Math.min(Number(b.refund) || 0, amount));
   const entry = pend || { kind: 'refund', reason: '', at: new Date().toISOString(), admin: true };
   Object.assign(entry, { items, amount: items.reduce((a, i) => a + i.price * i.qty, 0), status: 'approved', msRef: ref }); if (!entry.reason) entry.reason = String(b.reason || '').trim().slice(0, 300) || 'مرتجع اتسجّل في موس تك';
   await applyReturn(order, entry, { method: 'cash', amount, restock: false, by: 'موس تك' });
@@ -915,7 +916,8 @@ export default async function handler(req, res) {
           // 💳 كان مختار فيزا ودفع بطريقة تانية → نشيل رسوم الفيزا (نفس قاعدة لينك الدفع)
           if (order.payment === 'card' && via !== 'card' && Number(order.cardFee) > 0) { order.total = Math.max(0, (Number(order.total) || 0) - Number(order.cardFee)); order.cardFee = undefined; order.cardFeePct = undefined; }
           order.paid = true; order.paidAt = at; order.paidBy = who; order.paidVia = via;
-          order.paidAmount = Number(order.total) || 0;
+          // القطع اللي رجعت قبل الدفع (رفضها عند الاستلام) مش داخلة في المبلغ اللي اتحصّل
+          order.paidAmount = totalAfterReturns(order);
           order.timeline = (order.timeline || []).concat({ s: 'paid', at, by: who, amt: order.paidAmount }).slice(-20);
           await logActivity('order', `✅ تأكيد دفع ${order.number} — ${order.paidAmount} ج.م (${via}) بواسطة ${who}`, who);
         }
