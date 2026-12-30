@@ -30,7 +30,8 @@ export default async function handler(req, res) {
     const head = ['id', 'title', 'description', 'availability', 'condition', 'price', 'sale_price', 'sale_price_effective_date', 'link', 'image_link', 'additional_image_link',
       'brand', 'mpn', 'identifier_exists', 'google_product_category', 'product_type',
       // 🎯 تقسيم الإعلانات: 0 = الكتالوج (new/used) · 1 = أكواد الشاسيه · 2 = شريحة السعر
-      'custom_label_0', 'custom_label_1', 'custom_label_2'];
+      // 3 = own-photo (صورة القطعة من عندنا) / ref-photo (صورة مرجعية من موقع تاني — ماتدخلش الإعلانات)
+      'custom_label_0', 'custom_label_1', 'custom_label_2', 'custom_label_3'];
     const rows = list.map((p) => {
       const fits = carCodes(p);
       const title = (p.name || p.nameEn || p.sku || '').slice(0, 150);
@@ -50,6 +51,7 @@ export default async function handler(req, res) {
         p.oem || p.sku || '', p.oem ? 'yes' : 'no',
         'Vehicles & Parts > Vehicle Parts & Accessories', [productBrand(p) || 'BMW', p.category].filter(Boolean).join(' > '),
         p.condition === 'used' ? 'used' : 'new', fits.join(' ').slice(0, 100), priceBand(Number(p.price)),
+        /^https?:/i.test(p.imageSource || '') ? 'ref-photo' : 'own-photo',
       ].map(cell).join(',');
     });
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
