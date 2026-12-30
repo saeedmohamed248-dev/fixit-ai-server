@@ -110,6 +110,12 @@ export default async function handler(req, res) {
       if ('gaId' in body) current.gaId = String(body.gaId || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
       if ('metaPixel' in body) current.metaPixel = String(body.metaPixel || '').replace(/\D/g, '').slice(0, 20);
       if ('heroProducts' in body) current.heroProducts = (Array.isArray(body.heroProducts) ? body.heroProducts : []).map(String).slice(0, 40);
+      // 🗂️ منتجات كتالوجات الرئيسية: { new, used, acc: [ids بالترتيب], only: اختياراتي بس, rotate }
+      if (body.homeCats && typeof body.homeCats === 'object') {
+        const ids = (v) => [...new Set((Array.isArray(v) ? v : []).map((x) => String(x).slice(0, 80)))].slice(0, 24);
+        const h = body.homeCats;
+        current.homeCats = { new: ids(h.new), used: ids(h.used), acc: ids(h.acc), only: h.only === true, rotate: h.rotate !== false };
+      }
       if (body.heroRotate && typeof body.heroRotate === 'object') current.heroRotate = { on: body.heroRotate.on !== false, secs: Math.min(60, Math.max(2, Number(body.heroRotate.secs) || 4)), mode: body.heroRotate.mode === 'picked' ? 'picked' : 'all' };
       if ('loyalty' in body) current.loyalty = loyaltyConfig({ loyalty: body.loyalty });
       // 📱 تطبيق أندرويد على Google Play بدل الـ PWA (على أندرويد بس — الآيفون بيفضل على الـ PWA)

@@ -430,7 +430,7 @@ function applySettings(s) {
 
 // نطبق نسخة متخزنة فوراً (من غير وميض)، وبعدين نحدّث من السيرفر
 try { applySettings(JSON.parse(localStorage.getItem('site_settings'))); } catch {}
-fetch(API + '/settings')
+window.SETTINGS_READY = fetch(API + '/settings')
   .then((r) => { const age = Number(r.headers.get('age')) || 0; return r.json().then((s) => { if (s && s.serverNow && age > 0) s.serverNow += age * 1000; return s; }); })
   .then((s) => {
     localStorage.setItem('site_settings', JSON.stringify(s));
