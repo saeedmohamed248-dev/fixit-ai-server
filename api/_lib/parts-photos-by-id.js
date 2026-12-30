@@ -17,5 +17,13 @@ export const PARTS_PHOTOS_BY_ID = {
     brandMatch: 'type-match',
     typeKey: 'موبينه سودة',
     replace: true
+  },
+  // موبينه B48 (YOUPARTS، OEM 12138643360) — صورة سعيد بنفسه، مربعة ١٥٠٠×١٥٠٠ على خلفية بيضا
+  'p1789649577940yim': {
+    image: 'https://res.cloudinary.com/gbooxyif/image/upload/v1798622154/n1otlldujllibi1hhd6u.jpg',
+    imageSource: 'photo by owner (Saied) — 2026-12-30',
+    brandMatch: 'type-match',
+    typeKey: 'موبينه سودة',
+    replace: true
   }
 };
