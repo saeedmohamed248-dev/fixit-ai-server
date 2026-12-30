@@ -190,7 +190,7 @@
           <div class="acc-box">
             <ul>
               <li>🏬 ${L(`استلام من ${esc(S.pickupBranch || 'فرع مدينة نصر')} خلال`, `Pickup from ${esc(S.pickupBranch || 'our Nasr City branch')} within`)} <b>${Number(S.pickupHours) || 48} ${L('ساعة', 'hours')}</b></li>
-              <li>🚚 ${L('أو شحن لأي محافظة في مصر خلال', 'Or delivery anywhere in Egypt within')} <b>${Number(S.shipDays) || 3} ${L('أيام', 'days')}</b>${ship > 0 ? ` — ${L('الشحن', 'shipping')} ${money2(ship)}` : ` — ${L('الشحن مجاني', 'shipping free')}`}</li>
+              <li>🚚 ${L('أو شحن لأي محافظة في مصر خلال', 'Or delivery anywhere in Egypt within')} <b>${Number(S.shipDays) || 3} ${L('أيام', 'days')}</b>${ship > 0 ? ` — ${L('الشحن', 'shipping')} ${money2(ship)}` : ` — ${L('مصاريف الشحن على العميل وبتتحدد عند تأكيد الطلب', 'shipping is paid by the customer and confirmed with the order')}`}</li>
             </ul>
           </div>
 
@@ -232,6 +232,7 @@
             </div>
             <div><label for="f-notes">${L('ملاحظات (اختياري)', 'Notes (optional)')}</label><input id="f-notes" placeholder="${L('مثال: عربيتي F30 موديل ٢٠١٤', 'e.g. my car is a 2014 F30')}"></div>
             <div class="acc-total"><span>${L('الإجمالي', 'Total')}</span><b id="f-total">${money2(P.price)}</b></div>
+            <div id="f-ship-note" class="muted" style="display:none;font-size:13px;">🚚 ${L('الإجمالي من غير مصاريف الشحن — هنبلّغك بيها عند تأكيد الطلب.', 'Total excludes shipping — we tell you the cost when confirming the order.')}</div>
             <div class="acc-err" id="f-err"></div>
             <button class="btn btn-lg" id="f-submit" type="submit">${L('احجز القطعة', 'Order this part')}</button>
             <small class="muted" style="font-size:12px;">${L('هتتحوّل لخطوة الدفع بانستاباي بعد كده — الطلب مش بيتأكد غير بعد ما نتأكد من التحويل.', 'Next you pay by InstaPay — the order is confirmed only after we verify the transfer.')}</small>
@@ -314,6 +315,7 @@
         const shipFee = document.querySelector('input[name="ful"]:checked')?.value === 'shipping' ? (Number(S.shippingFee) || 0) : 0;
         $('f-qty').value = qty;
         $('f-total').textContent = money2(sub + shipFee);
+        $('f-ship-note').style.display = (document.querySelector('input[name="ful"]:checked')?.value === 'shipping' && !(Number(S.shippingFee) > 0)) ? '' : 'none';
         $('ship-box').style.display = document.querySelector('input[name="ful"]:checked')?.value === 'shipping' ? '' : 'none';
       };
       document.querySelectorAll('.acc-qty [data-q]').forEach((b) => b.addEventListener('click', () => {

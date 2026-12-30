@@ -53,7 +53,7 @@ export const ACC_SETTINGS_DEFAULTS = {
   pickupBranch: 'فرع مدينة نصر (الحي العاشر)',
   pickupHours: 48,   // جاهز للاستلام خلال ٤٨ ساعة من فرع مدينة نصر
   shipDays: 3,       // أو شحن لأي محافظة خلال ٣ أيام
-  shippingFee: 0,    // سعر الشحن (0 = مجاني)
+  shippingFee: 0,    // سعر الشحن (0 = على العميل وبيتحدد عند التأكيد)
   payWindowHours: 24 // بعد كده الطلب اللي مادفعش بيتلغي
 };
 
