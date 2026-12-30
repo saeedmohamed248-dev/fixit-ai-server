@@ -4,6 +4,7 @@
 // لو الـ SKU مش موجود، أو موجود أكتر من مرة، القطعة بتتخطى وبتتسجل في اللوج — مفيش تخمين.
 // الملف parts-photos-data.js هو اللي بيتولّد من دفعات المصادر (scripts/build-parts-photos.mjs).
 // مفيش رقم نسخة ثابت: أي مفتاح جديد في الملف بيتطبق تلقائيًا أول مرة، والقديم مش بيتكرر.
+// 🔁 replace: true = السطر ده بيستبدل صورة موجودة (قرار صاحب الموقع إن الصورة القديمة غلط). من غيره أي صف عنده صورة بيتخطى.
 // 🧹 parts-photos-removals.js فيه الصور اللي اتطبقت واترفضت بعد الفحص — بتمسح الصورة بس لو هي نفسها المسجلة.
 import { getProducts, saveProducts, logActivity } from './db.js';
 import { PARTS_PHOTOS as PHOTOS } from './parts-photos-data.js';
@@ -40,7 +41,7 @@ export async function applyPartsPhotos(loaded) {
     if (n !== 1) { skipped.push([sku, n ? 'duplicate-sku' : 'no-sku']); continue; }
     const p = products.find((x) => norm(x && x.sku) === k);
     if (!p || !rec || !rec.image) { skipped.push([sku, 'no-record']); continue; }
-    if (String(p.image || '').trim()) { skipped.push([sku, 'already-has-image']); continue; }
+    if (String(p.image || '').trim() && !rec.replace) { skipped.push([sku, 'already-has-image']); continue; }
     if (!brandOk(rec, p)) { skipped.push([sku, 'brand-mismatch:' + norm(rec.brandMatch)]); continue; }
     p.image = String(rec.image);
     p.imageSource = String(rec.imageSource || '');
@@ -52,7 +53,7 @@ export async function applyPartsPhotos(loaded) {
   for (const [id, rec] of Object.entries(PHOTOS_BY_ID || {})) {
     const p = products.find((x) => String((x && x.id) || '') === String(id));
     if (!p || !rec || !rec.image) { skipped.push([id, 'id:no-record']); continue; }
-    if (String(p.image || '').trim()) { skipped.push([id, 'id:already-has-image']); continue; }
+    if (String(p.image || '').trim() && !rec.replace) { skipped.push([id, 'id:already-has-image']); continue; }
     if (!brandOk(rec, p)) { skipped.push([id, 'id:brand-mismatch:' + norm(rec.brandMatch)]); continue; }
     p.image = String(rec.image);
     p.imageSource = String(rec.imageSource || '');
