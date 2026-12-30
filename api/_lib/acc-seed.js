@@ -24775,7 +24775,117 @@ export const ACC_SEED = [
       "https://res.cloudinary.com/gbooxyif/image/upload/v1798485945/r3ozrecnbongfmvgbcs7.jpg"
     ]
   }
-}
+},
+{
+  "id": "bmw-e90-lci-headlight-washer-covers",
+  "name": "طقم غطا رشاش فانوس E90 / E91 فيس ليفت - جديد",
+  "nameEn": "BMW E90/E91 LCI Headlight Washer Covers (Pair)",
+  "carMake": "BMW",
+  "carModel": "3 Series (E90, E91)",
+  "chassis": [
+    "E90",
+    "E91"
+  ],
+  "yearFrom": null,
+  "yearTo": null,
+  "oem": "",
+  "price": 175,
+  "description": "طقم غطيين (يمين وشمال) لرشاش غسيل الفوانيس في الإكصدام الأمامي لـ BMW E90 وE91 فيس ليفت. جديد، لون أسود وقابل للرش بلون العربية.",
+  "fitLocation": "الإكصدام الأمامي - فتحة رشاش الفانوس",
+  "sizeMm": "",
+  "condition": "",
+  "material": "",
+  "imagePrinted": "",
+  "imageInPlace": "",
+  "sourceUrl": "https://makerworld.com/en/models/3023248",
+  "madeToOrder": true,
+  "active": true,
+  "demo": false,
+  "sort": 1402,
+  "createdAt": "2026-12-30T00:00:00.000Z"
+},
+{
+  "id": "e46-steptronic-shift-boot-frame",
+  "name": "فريم جلدة الفتيس فقط E46 أوتوماتيك - جديد",
+  "nameEn": "BMW E46 Steptronic Shift Boot Frame (Frame Only)",
+  "carMake": "BMW",
+  "carModel": "3 Series (E46)",
+  "chassis": [
+    "E46"
+  ],
+  "yearFrom": null,
+  "yearTo": null,
+  "oem": "51167060677",
+  "price": 550,
+  "description": "الفريم البلاستيك اللي بيمسك جلدة الفتيس في BMW E46 أوتوماتيك (Steptronic). ده الفريم بس: من غير الجلدة ومن غير عصاية الفتيس. جديد، لون أسود، عليه علامات PRND و4 كلبسات تثبيت. متوافق مع رقم 51167060677.",
+  "fitLocation": "الكونسول الوسطاني - حوالين جلدة الفتيس",
+  "sizeMm": "",
+  "condition": "",
+  "material": "",
+  "imagePrinted": "",
+  "imageInPlace": "",
+  "sourceUrl": "",
+  "madeToOrder": true,
+  "active": true,
+  "demo": false,
+  "sort": 1403,
+  "createdAt": "2026-12-30T00:00:00.000Z",
+  "ownMake": true
+},
+{
+  "id": "bmw-e90-headlight-access-cover",
+  "name": "غطا فتحة الوصول للفانوس E90 - جديد",
+  "nameEn": "BMW E90 Headlight Access Cover",
+  "carMake": "BMW",
+  "carModel": "3 Series (E90)",
+  "chassis": [
+    "E90"
+  ],
+  "yearFrom": null,
+  "yearTo": null,
+  "oem": "",
+  "price": 350,
+  "description": "غطا فتحة الوصول للفانوس في BMW E90 ومعاه 2 قفل تثبيت. جديد، لون أسود، بيركب مكان الغطا المكسور أو الضايع. السعر للغطا الواحد بأقفاله.",
+  "fitLocation": "فتحة الوصول للفانوس الأمامي",
+  "sizeMm": "",
+  "condition": "",
+  "material": "",
+  "imagePrinted": "",
+  "imageInPlace": "",
+  "sourceUrl": "https://makerworld.com/en/models/1620836",
+  "madeToOrder": true,
+  "active": true,
+  "demo": false,
+  "sort": 1404,
+  "createdAt": "2026-12-30T00:00:00.000Z"
+},
+{
+  "id": "bmw-e60-vent-cup-holder",
+  "name": "حامل أكواب مكان هواية التابلوه E60 - جديد",
+  "nameEn": "BMW E60 Dashboard Vent Cup Holder",
+  "carMake": "BMW",
+  "carModel": "5 Series (E60)",
+  "chassis": [
+    "E60"
+  ],
+  "yearFrom": null,
+  "yearTo": null,
+  "oem": "",
+  "price": 1500,
+  "description": "حامل أكواب لـ BMW E60 بيركب مكان هواية التكييف في التابلوه: بتتشال الهواية الأصلية من مكانها ويدخل الحامل في نفس الفتحة. جديد، لون أسود. السعر للطقم كامل (8 قطع بتتجمع مع بعض).",
+  "fitLocation": "التابلوه - مكان هواية التكييف",
+  "sizeMm": "",
+  "condition": "",
+  "material": "",
+  "imagePrinted": "",
+  "imageInPlace": "",
+  "sourceUrl": "https://makerworld.com/en/models/3480864",
+  "madeToOrder": true,
+  "active": true,
+  "demo": false,
+  "sort": 1405,
+  "createdAt": "2026-12-30T00:00:00.000Z"
+},
 ];
 
 // ✏️ تصحيح أسماء اتكرر فيها كلمة مرتين — للصفوف الموجودة في قاعدة البيانات كمان

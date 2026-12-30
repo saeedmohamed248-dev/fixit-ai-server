@@ -925,4 +925,8 @@ export const ACC_ADDED = {
   "bmw-z4-zflip-phone-mount": "2026-12-25T03:33+02:00",
   "mini-r56-gauge-pod-mount": "2026-12-25T03:33+02:00",
   "mini-whisker-clip": "2026-12-25T03:39+02:00",
+  "bmw-e90-lci-headlight-washer-covers": "2026-12-30T12:00+02:00",
+  "e46-steptronic-shift-boot-frame": "2026-12-30T12:00+02:00",
+  "bmw-e90-headlight-access-cover": "2026-12-30T12:00+02:00",
+  "bmw-e60-vent-cup-holder": "2026-12-30T12:00+02:00",
 };

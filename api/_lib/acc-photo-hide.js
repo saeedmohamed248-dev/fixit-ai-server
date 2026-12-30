@@ -10,6 +10,10 @@
 export const ACC_PHOTO_HIDDEN = {
   updatedAt: '2026-12-29',
   products: {
+    'bmw-e90-lci-headlight-washer-covers': { reason: 'nophoto' },
+    'e46-steptronic-shift-boot-frame': { reason: 'nophoto' },
+    'bmw-e90-headlight-access-cover': { reason: 'nophoto' },
+    'bmw-e60-vent-cup-holder': { reason: 'nophoto' },
     '114-hitch-cover-mini-cooper-pl1844801': { reason: 'brand' },
     '17mm-hex-bmw-wheelbolt-capcover-pl528654': { reason: 'brand' },
     '25-mm-watertight-terminal-repair-shells': { reason: 'table' },
