@@ -22,7 +22,7 @@
   <meta name="theme-color" content="#101828">
   <!-- 🇪🇬 الرئيسية = قطاعي مصر. تاجر جملة مسجّل بس هو اللي بيتحوّل لمكتب التجارة؛ أي حد تاني بيرجع للقطاعي -->
   <script>try{if(localStorage.getItem('mode')==='wholesale'){var u=JSON.parse(localStorage.getItem('user')||'null');if(u&&u.account==='wholesale')location.replace('/trade.html');else localStorage.setItem('mode','retail');}}catch(e){}</script>
-  <link rel="stylesheet" href="/css/style.css?v=202612300828">
+  <link rel="stylesheet" href="/css/style.css?v=202612300834">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"AutoPartsStore","name":"Fixit Spare Parts","alternateName":"FixIt","url":"https://www.fixitauto.parts/","telephone":"+201125157767","address":{"@type":"PostalAddress","streetAddress":"الحي العاشر، مدينة نصر","addressLocality":"Nasr City","addressRegion":"Cairo","addressCountry":"EG"},"hasMap":"https://share.google/InODxiIyOGIAOBHaM","priceRange":"$$","logo":"https://www.fixitauto.parts/assets/fixit-logo-square.png","image":["https://www.fixitauto.parts/assets/fixit-logo-official.jpg"],"areaServed":{"@type":"Country","name":"Egypt"},"currenciesAccepted":"EGP","openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],"opens":"12:00","closes":"23:00"}],"brand":[{"@type":"Brand","name":"BMW"},{"@type":"Brand","name":"MINI"}],"@id":"https://www.fixitauto.parts/#store","hasMerchantReturnPolicy":{"@type":"MerchantReturnPolicy","merchantReturnLink":"https://www.fixitauto.parts/policies.html"}}</script>
   <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebSite", "name": "FixIt", "url": "https://www.fixitauto.parts/", "inLanguage": ["ar", "en"], "alternateName": ["فيكس إت", "FixIt Auto Parts"]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "منين أشتري قطع غيار BMW أصلية في مصر؟", "acceptedAnswer": {"@type": "Answer", "text": "FixIt متخصص في قطع غيار BMW وميني كوبر بس — جديد ومستعمل وارد أوروبا وأمريكا، كل قطعة بتتفحص قبل البيع وعليها ضمان، ومحلنا في الحي العاشر بمدينة نصر بالقاهرة مع شحن لكل المحافظات."}}, {"@type": "Question", "name": "هل قطع الغيار المستعملة عليها ضمان؟", "acceptedAnswer": {"@type": "Answer", "text": "أيوه، القطع المستعملة الوارد بتتفحص وبتتباع بضمان. تفاصيل مدة الضمان والاستبدال موجودة في صفحة السياسات."}}, {"@type": "Question", "name": "إزاي أعرف القطعة المناسبة لعربيتي؟", "acceptedAnswer": {"@type": "Answer", "text": "اختار موديل عربيتك (زي F30 أو E90 أو R56) من “عربيتي”، أو ابعتلنا رقم الشاسيه (VIN) على واتساب ونحدد لك رقم القطعة الصح."}}, {"@type": "Question", "name": "لو القطعة مش موجودة على الموقع أعمل إيه؟", "acceptedAnswer": {"@type": "Answer", "text": "اطلبها من صفحة “اطلب قطعتك” بالاسم أو رقم القطعة، وهنكلمك خلال ٥ دقايق في مواعيد العمل (١٢ الظهر – ١١ بالليل) بالسعر والمدة."}}, {"@type": "Question", "name": "بتشحنوا لكل محافظات مصر؟ والتوصيل بياخد قد إيه؟", "acceptedAnswer": {"@type": "Answer", "text": "أيوه، بنوصّل لكل المحافظات. القاهرة والجيزة: في نفس اليوم للطلبات اللي بتتأكد قبل ٦ مساءً، وباقي المحافظات في نفس اليوم أو تاني يوم. وممكن كمان تستلم من المحل في مدينة نصر."}}, {"@type": "Question", "name": "إيه موديلات BMW وميني اللي بتوفروا قطعها؟", "acceptedAnswer": {"@type": "Answer", "text": "كل فئات BMW (الفئة 1 و3 و5 و7 و X1 و X3 و X5 و X6) من E36 لحد G20 و G30، وميني كوبر R56 و R55 و R60 و F56 و F55 و F54 و F60."}}]}]</script>
   <link rel="manifest" href="/manifest.json">
@@ -67,19 +67,39 @@
       <div class="container ds-trust-row" id="ds-trust"></div>
     </section>
 
-    <!-- الفئات -->
-    <section class="ds-sec">
+    <!-- 🗂️ كتالوجات FixIt: جديد · استيراد · اكسسوارات (الصور والأعداد من المخزون الحقيقي) -->
+    <section class="ds-sec" id="catalogs">
       <div class="container">
-        <div class="section-head"><h2 data-i18n="sec_cats">تسوّق حسب الفئة</h2><a href="/shop.html" data-i18n="view_all">عرض الكل ←</a></div>
-        <div class="ds-cats" id="cats-grid"><a class="ds-cat" href="/parts/brakes"><span class="ds-cat-w"></span><span class="ds-cat-n">فرامل</span></a><a class="ds-cat" href="/parts/suspension"><span class="ds-cat-w"></span><span class="ds-cat-n">عفشة وتعليق</span></a><a class="ds-cat" href="/parts/engine"><span class="ds-cat-w"></span><span class="ds-cat-n">محرك</span></a><a class="ds-cat" href="/parts/electrical"><span class="ds-cat-w"></span><span class="ds-cat-n">كهرباء وإشعال</span></a><a class="ds-cat" href="/parts/cooling"><span class="ds-cat-w"></span><span class="ds-cat-n">تبريد</span></a><a class="ds-cat" href="/parts/fuel"><span class="ds-cat-w"></span><span class="ds-cat-n">وقود</span></a><a class="ds-cat" href="/parts/filters"><span class="ds-cat-w"></span><span class="ds-cat-n">فلاتر وصيانة</span></a><a class="ds-cat" href="/parts/body"><span class="ds-cat-w"></span><span class="ds-cat-n">هيكل وإكسسوارات</span></a></div>
-      </div>
-    </section>
-
-    <!-- الموديلات -->
-    <section class="ds-sec">
-      <div class="container">
-        <div class="section-head"><h2 data-i18n="ds_models_t">تسوّق حسب موديل عربيتك</h2><a href="/bmw" data-i18n="view_all">عرض الكل ←</a></div>
-        <div class="ds-models" id="ds-models"><a class="ds-model" href="/bmw/f30"><small>BMW</small><b>F30</b><span>الفئة الثالثة</span><em>2012–2019</em></a><a class="ds-model" href="/bmw/g20"><small>BMW</small><b>G20</b><span>الفئة الثالثة</span><em>2019+</em></a><a class="ds-model" href="/bmw/e90"><small>BMW</small><b>E90</b><span>الفئة الثالثة</span><em>2005–2012</em></a><a class="ds-model" href="/bmw/f10"><small>BMW</small><b>F10</b><span>الفئة الخامسة</span><em>2010–2017</em></a><a class="ds-model" href="/bmw/e60"><small>BMW</small><b>E60</b><span>الفئة الخامسة</span><em>2003–2010</em></a><a class="ds-model" href="/bmw/e46"><small>BMW</small><b>E46</b><span>الفئة الثالثة</span><em>1998–2006</em></a><a class="ds-model" href="/mini/r56"><small>MINI</small><b>R56</b><span>MINI Cooper</span><em>2006–2013</em></a><a class="ds-model" href="/mini/f56"><small>MINI</small><b>F56</b><span>MINI Cooper</span><em>2014+</em></a></div>
+        <div class="cat3-head"><h2 data-en="Choose your catalogue">اختار الكتالوج بتاعك</h2><a href="/bmw" data-en="Browse by car model →">تصفّح بموديل عربيتك ←</a></div>
+        <div class="cat3">
+          <article class="c3 c3-new">
+            <a class="c3-main" href="/shop.html?condition=new" data-cat="new">
+              <span class="c3-pics" id="c3-new"><i></i><i></i><i></i></span>
+              <span class="c3-t"><b data-en="New parts">قطع غيار جديدة</b><em data-n="new"></em></span>
+              <span class="c3-d" data-en="Trusted brands, new in box">ماركات معروفة، جديدة بالكرتونة</span>
+            </a>
+            <nav class="c3-links" aria-label="أقسام القطع الجديدة"><a href="/shop.html?condition=new&amp;category=%D8%B9%D9%81%D8%B4%D8%A9%20%D9%88%D8%AA%D8%B9%D9%84%D9%8A%D9%82" data-en="Suspension">عفشة وتعليق</a><a href="/shop.html?condition=new&amp;category=%D8%AA%D8%A8%D8%B1%D9%8A%D8%AF" data-en="Cooling">تبريد</a><a href="/shop.html?condition=new&amp;category=%D9%85%D8%AD%D8%B1%D9%83" data-en="Engine">محرك</a><a href="/shop.html?condition=new&amp;category=%D9%81%D9%84%D8%A7%D8%AA%D8%B1%20%D9%88%D8%B5%D9%8A%D8%A7%D9%86%D8%A9" data-en="Filters">فلاتر وصيانة</a></nav>
+            <a class="c3-go" href="/shop.html?condition=new" data-en="Open new parts">افتح كتالوج الجديد</a>
+          </article>
+          <article class="c3 c3-used">
+            <a class="c3-main" href="/shop.html?condition=used" data-cat="used">
+              <span class="c3-pics" id="c3-used"><i></i><i></i><i></i></span>
+              <span class="c3-t"><b data-en="Imported used parts">استيراد مستعمل</b><em data-n="used"></em></span>
+              <span class="c3-d" data-en="Genuine parts from Europe, inspected before sale">قطع أصلية وارد أوروبا، متفحصة قبل البيع</span>
+            </a>
+            <nav class="c3-links" aria-label="أقسام الاستيراد"><a href="/shop.html?condition=used&amp;category=%D9%83%D9%87%D8%B1%D8%A8%D8%A7%D8%A1%20%D9%88%D8%A5%D8%B4%D8%B9%D8%A7%D9%84" data-en="Electrical">كهرباء وإشعال</a><a href="/shop.html?condition=used&amp;category=%D9%87%D9%8A%D9%83%D9%84%20%D9%88%D8%A5%D9%83%D8%B3%D8%B3%D9%88%D8%A7%D8%B1%D8%A7%D8%AA" data-en="Body">هيكل</a><a href="/shop.html?condition=used&amp;category=%D9%81%D8%B1%D8%A7%D9%85%D9%84" data-en="Brakes">فرامل</a><a href="/shop.html?condition=used&amp;category=%D9%85%D8%AD%D8%B1%D9%83" data-en="Engine">محرك</a></nav>
+            <a class="c3-go" href="/shop.html?condition=used" data-en="Open imported parts">افتح كتالوج الاستيراد</a>
+          </article>
+          <article class="c3 c3-acc">
+            <a class="c3-main" href="/accessories" data-cat="acc">
+              <span class="c3-pics"><i><img src="/assets/acc/bmw-f25-wireless-charging-tray/car-01.jpg" alt="صينية شحن لاسلكي في كنسول BMW X3" loading="lazy" width="1100" height="825"></i><i><img src="/assets/acc/bmw-e46-ashtray-cupholder/car-02.jpg" alt="حامل كوباية في كنسول BMW E46" loading="lazy" width="748" height="1000"></i><i><img src="/assets/acc/bmw-z4-key-holder/car-02.jpg" alt="حامل مفتاح في كنسول BMW Z4" loading="lazy" width="725" height="1200"></i></span>
+              <span class="c3-t"><b data-en="Accessories &amp; clips">اكسسوارات وكلبس</b><em data-n="acc"></em></span>
+              <span class="c3-d" data-en="Organisers, holders and trim made for your car">منظمات وحوامل وأغطية معمولة على مقاس عربيتك</span>
+            </a>
+            <nav class="c3-links" aria-label="اكسسوارات حسب الموديل"><a href="/accessories/bmw/e46" data-en="E46">E46</a><a href="/accessories/bmw/e90" data-en="E90">E90</a><a href="/accessories/bmw/f30" data-en="F30">F30</a><a href="/accessories/mini/r56" data-en="MINI R56">MINI R56</a></nav>
+            <a class="c3-go" href="/accessories" data-en="Open accessories">افتح كتالوج الاكسسوارات</a>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -129,24 +149,6 @@
       <div class="container">
         <div class="section-head"><h2 data-i18n="sec_deals">عروض وخصومات</h2><a href="/shop.html" data-i18n="view_all">عرض الكل ←</a></div>
         <div class="hscroll ds-rail" id="deals-grid"></div>
-      </div>
-    </section>
-
-    <!-- جديد / مستعمل -->
-    <section class="ds-sec">
-      <div class="container ds-duo">
-        <a class="ds-tile" href="/shop.html?condition=new">
-          <span class="ds-tile-k" data-i18n="chip_new">جديد أصلي</span>
-          <b data-i18n="ds_new_t">قطع جديدة بالكرتونة</b>
-          <span data-i18n="ds_new_d">أصلي وOEM بضمان الوكيل</span>
-          <i data-i18n="ds_shop_now">تسوّق دلوقتي ←</i>
-        </a>
-        <a class="ds-tile ds-tile-dark" href="/shop.html?condition=used">
-          <span class="ds-tile-k" data-i18n="chip_used">مستعمل وارد</span>
-          <b data-i18n="ds_used_t">وارد أوروبا — مفحوص</b>
-          <span data-i18n="ds_used_d">نفس الأصلي بسعر أقل، ومتجرّب قبل البيع</span>
-          <i data-i18n="ds_shop_now">تسوّق دلوقتي ←</i>
-        </a>
       </div>
     </section>
 
@@ -226,9 +228,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=202612300828"></script>
-  <script src="/js/i18n.js?v=202612300828"></script>
-  <script src="/js/app.js?v=202612300828"></script>
+  <script src="/js/config.js?v=202612300834"></script>
+  <script src="/js/i18n.js?v=202612300834"></script>
+  <script src="/js/app.js?v=202612300834"></script>
   <script>
     renderLayout('home');
     document.title = t('title_home');
@@ -314,30 +316,24 @@
         </a>`).join('');
     }).catch(() => {});
 
-    // 🗂️ الفئات
-    const CATS = ['فرامل', 'عفشة وتعليق', 'محرك', 'كهرباء وإشعال', 'تبريد', 'وقود', 'فلاتر وصيانة', 'هيكل وإكسسوارات'];
-    const CAT_SLUGS = { 'فرامل': 'brakes', 'عفشة وتعليق': 'suspension', 'محرك': 'engine', 'كهرباء وإشعال': 'electrical', 'تبريد': 'cooling', 'وقود': 'fuel', 'فلاتر وصيانة': 'filters', 'هيكل وإكسسوارات': 'body' };
-    document.getElementById('cats-grid').innerHTML = CATS.map((c) => `
-      <a class="ds-cat" href="${window.Capacitor ? '/shop.html?category=' + encodeURIComponent(c) : '/parts/' + CAT_SLUGS[c]}">
-        <span class="ds-cat-w">${catSvg(c)}</span>
-        <span class="ds-cat-n">${catName(c)}</span>
-      </a>`).join('');
-
-    // 🚘 الموديلات
-    const MODELS = [
-      ['BMW', 'F30', EN ? '3 Series' : 'الفئة الثالثة', '2012–2019'],
-      ['BMW', 'G20', EN ? '3 Series' : 'الفئة الثالثة', '2019+'],
-      ['BMW', 'E90', EN ? '3 Series' : 'الفئة الثالثة', '2005–2012'],
-      ['BMW', 'F10', EN ? '5 Series' : 'الفئة الخامسة', '2010–2017'],
-      ['BMW', 'E60', EN ? '5 Series' : 'الفئة الخامسة', '2003–2010'],
-      ['BMW', 'E46', EN ? '3 Series' : 'الفئة الثالثة', '1998–2006'],
-      ['MINI', 'R56', 'MINI Cooper', '2006–2013'],
-      ['MINI', 'F56', 'MINI Cooper', '2014+'],
-    ];
-    document.getElementById('ds-models').innerHTML = MODELS.map(([b, m, n, y]) => `
-      <a class="ds-model" href="${window.Capacitor ? `/shop.html?brand=${b}&model=${m}` : `/${b}/${m}`.toLowerCase()}">
-        <small>${b}</small><b>${m}</b><span>${n}</span><em>${y}</em>
-      </a>`).join('');
+    // 🗂️ الكتالوجات
+    const c3 = document.getElementById('catalogs');
+    if (EN) c3.querySelectorAll('[data-en]').forEach((el) => { el.textContent = el.dataset.en; });
+    // جوه التطبيق مفيش صفحات /accessories/... الجاهزة → نفتح نفس النتيجة بالبحث
+    if (window.Capacitor) c3.querySelectorAll('a').forEach((x) => { const h = x.getAttribute('href'); if (h.startsWith('/accessories')) { const m = h.split('/')[3]; x.href = '/accessories.html' + (m ? '?q=' + m : ''); } else if (h === '/bmw') x.href = '/shop.html'; });
+    const c3Count = (k, n) => { const el = c3.querySelector(`[data-n="${k}"]`); if (el && n > 0) el.textContent = n.toLocaleString(EN ? 'en-US' : 'ar-EG') + (EN ? ' parts' : ' قطعة'); };
+    // صور حقيقية من المخزون: قطعة مميزة لكل مكان، وكل صورة مختلفة
+    const C3_PICK = { new: [/مساعد/, /طنابير|طنبور|ديسك/, /طلمب[هة] مياه/], used: [/شورت بلوك|موتور كامل/, /طابلوه|تابلوه/, /تيربو|فانوس/] };
+    function fillCatalog(k, products) {
+      const L0 = products.filter((p) => p.condition === k && p.stock > 0);
+      c3Count(k, L0.length);
+      const pool = L0.filter(firstImage).sort((x, y) => y.price - x.price), seen = new Set(), out = [];
+      const take = (p) => { if (p && out.length < 3 && !seen.has(firstImage(p))) { seen.add(firstImage(p)); out.push(p); } };
+      C3_PICK[k].forEach((re) => take(pool.find((p) => re.test(p.name) && !seen.has(firstImage(p)))));
+      pool.forEach(take);
+      document.querySelectorAll(`#c3-${k} i`).forEach((el, i) => { if (out[i]) el.innerHTML = productImage(out[i], 'c3-img'); });
+    }
+    api('/accessories?action=cards').then((d) => c3Count('acc', ((d && d.cards) || []).length)).catch(() => {});
 
     // 🚚 جاية قريب
     api('/products?incoming=1').then((list) => {
@@ -351,6 +347,7 @@
     }).catch(() => {});
     api('/products').then((products) => {
       products = wsCatalogFilter(products);
+      fillCatalog('new', products); fillCatalog('used', products);
       // 🖼️ موزاييك الهيرو: قطع حقيقية بصورها (من اختيار الأدمن، وإلا الأكثر مبيعاً اللي ليها صور)
       (function mosaic() {
         // 🎯 وقت «اختار عرضك»: قطع العرض بصورها الأول
