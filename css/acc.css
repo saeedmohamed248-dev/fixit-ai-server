@@ -281,3 +281,15 @@
   .acc-search { margin-bottom: 8px; }
   .acc-qinfo { font-size: 13px; margin-bottom: 12px; }
 }
+
+/* 🚗 الفلتر بخطوتين: صف الفئات وتحته أكواد الشاسيه */
+.acc-filter { flex-direction: column; flex-wrap: nowrap; align-items: center; }
+.acc-frow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.acc-frow.sub { background: #f3f5fb; border-radius: 18px; padding: 10px 14px; }
+@media (max-width: 760px) {
+  .acc-fbar.open .acc-filter { display: flex; align-items: stretch; gap: 14px; }
+  .acc-fbar.open .acc-filter::before { order: -2; flex: none; margin: 0 auto; }
+  .acc-frow { display: grid; grid-template-columns: 1fr 1fr; flex: none; }
+  .acc-frow.sub { order: -1; grid-template-columns: repeat(3, 1fr); padding: 10px; }
+  .acc-frow.sub [data-sub=""] { grid-column: 1 / -1; }
+}
