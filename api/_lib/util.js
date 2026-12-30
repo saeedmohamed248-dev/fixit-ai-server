@@ -40,11 +40,11 @@ export const DEPOSIT_DEFAULTS = { pct: 20, min: 300 };
 // 🚚 سعر شحن لكل محافظة (بالجنيه) — فاضي = مفيش رسوم شحن بتتضاف (بتتحدد عند التأكيد).
 //    لو حطيت أسعار لازم تطابق SITE.shippingRates في js/config.js. مثال: { 'القاهرة': 75 }
 export const SHIPPING_RATES = {};
-// رسوم الشحن: مجاني فوق حد الشحن المجاني (من الإعدادات، الافتراضي 5000)، و null لو المحافظة مش معروفة
+// رسوم الشحن: مجاني فوق حد الشحن المجاني (من الإعدادات، الافتراضي مقفول)، و null لو المحافظة مش معروفة
 export function shippingFee(gov, net, settings = {}) {
   const fee = SHIPPING_RATES[String(gov || '').trim()];
   if (fee === undefined) return null;
-  const free = settings.freeShippingOver === undefined || settings.freeShippingOver === '' ? 5000 : Number(settings.freeShippingOver);
+  const free = ((settings.freeShipOff === true && !(settings.freeShipOffUntil && Date.now() > Date.parse(settings.freeShipOffUntil + 'T23:59:59+02:00'))) || settings.freeShippingOver === undefined || settings.freeShippingOver === '') ? 0 : Number(settings.freeShippingOver);
   return free > 0 && net >= free ? 0 : fee;
 }
 

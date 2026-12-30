@@ -82,7 +82,7 @@ export const ACC_OFFLINE = {
     'e46-steering-wheel-hole-cap': { carImage: '/assets/acc/e46-steering-wheel-hole-cap/car-01-location.jpg', solo: true },
     'e46-touring-hatch-carpet-panel-repair-clips': { image: '/assets/acc/e46-touring-hatch-carpet-panel-repair-clips/e46-touring-hatch-carpet-panel-repair-clips-2.jpg', carImage: '/assets/acc/e46-touring-hatch-carpet-panel-repair-clips/e46-touring-hatch-carpet-panel-repair-clips.jpg', solo: true },
     'e60-dashboard-trim-spring-clip': { reason: 'no-image' },
-    'e60-headlamp-upper-mounting-tab-repair': { carImage: '/assets/acc/e60-headlamp-upper-mounting-tab-repair/car-01-location.jpg', solo: true },
+    'e60-headlamp-upper-mounting-tab-repair': { image: '/assets/acc/e60-headlamp-upper-mounting-tab-repair/wb-01.jpg', carImage: '/assets/acc/e60-headlamp-upper-mounting-tab-repair/car-01-location.jpg', solo: true },
     'e84-air-filter-housing-retainer-repair-set': { image: '/assets/acc/e84-air-filter-housing-retainer-repair-set/e84-air-filter-housing-retainer-repair-set.jpg', carImage: '/assets/acc/e84-air-filter-housing-retainer-repair-set/car-01-location.jpg', solo: true },
     'e92-seat-belt-presenter-extension-hook': { carImage: '/assets/acc/e92-seat-belt-presenter-extension-hook/car-01-location.jpg', solo: true },
     'e9x-m3-manual-shifter-boot-retaining-clips': { carImage: '/assets/acc/e9x-m3-manual-shifter-boot-retaining-clips/car-01-location.jpg', solo: true },
