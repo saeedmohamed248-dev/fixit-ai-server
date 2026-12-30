@@ -30,7 +30,6 @@ export const ACC_PRICE_OVERRIDE = {
   'bmw-g26-roof-seal-clip': 20,
   'bmw-i3-rex-grommet-clip-pl1447769': 20,
   'bmw-i3-seatbelt-clip': 20,
-  'bmw-mini-door-panel-clips-51418224768': 20,
   'bmw-mini-push-twist-clip-pl908802': 20,
   'bmw-parking-brake-cable-clip': 20,
   'bmw-pipe-hose-holder-bracket-clip-pl1208703': 20,
@@ -83,4 +82,15 @@ export const ACC_PRICE_OVERRIDE = {
   'rear-window-sunshade-clips': 20,
   'wiper-clip': 20,
   'wiring-clip-63121364431': 20,
+  // أسعار صاحب المحل ٣٠ ديسمبر ٢٠٢٦
+  'e60-headlamp-upper-mounting-tab-repair': 100,
+  'bmw-e90-e91-headlight-washer-cover': 150,
+  'bmw-e90-lci-headlight-washer-covers': 175,
+  'bmw-e9x-bumper-tow-hook-cover': 150,
+  'bmw-e90-obd-port-cover': 250,
+  'bmw-e90-f30-isofix-cover': 250,
+  'e46-steptronic-shift-boot-frame': 550,
+  'bmw-e90-headlight-access-cover': 350,
+  'bmw-e60-vent-cup-holder': 1500,
+  'bmw-mini-door-panel-clips-51418224768': 100,
 };
