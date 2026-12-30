@@ -5196,7 +5196,7 @@ ${items}
       d.style.cssText = 'margin:auto;border:0;border-radius:14px;padding:20px;width:min(520px,92vw);direction:rtl;';
       d.innerHTML = `<h3 style="margin:0 0 6px;">إذن المصمم</h3><p style="margin:0 0 10px;"><b>${esc(p.name)}</b></p>
         ${p.sourceUrl ? `<p style="margin:0 0 10px;"><a href="${esc(p.sourceUrl)}" target="_blank" rel="noopener">صفحة التصميم ↗</a></p>` : ''}
-        <label for="acc-perm-t">الزق رد المصمم اللي بيسمح بالبيع، أو لينك الرد</label>
+        <label for="acc-perm-t">الزق إذن البيع أو اللينك بتاعه</label>
         <textarea id="acc-perm-t" rows="5" dir="auto" style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;">${esc(has ? has.text : '')}</textarea>
         ${has ? `<small class="muted">اتسجل ${esc(new Date(has.at).toLocaleString('ar-EG'))} — ${esc(has.by || '')}</small>` : ''}
         <div data-err style="color:#b42318;min-height:20px;font-size:14px;"></div>
