@@ -10,10 +10,6 @@
 export const ACC_PHOTO_HIDDEN = {
   updatedAt: '2026-12-29',
   products: {
-    'bmw-e90-lci-headlight-washer-covers': { reason: 'nophoto' },
-    'e46-steptronic-shift-boot-frame': { reason: 'nophoto' },
-    'bmw-e90-headlight-access-cover': { reason: 'nophoto' },
-    'bmw-e60-vent-cup-holder': { reason: 'nophoto' },
     '114-hitch-cover-mini-cooper-pl1844801': { reason: 'brand' },
     '17mm-hex-bmw-wheelbolt-capcover-pl528654': { reason: 'brand' },
     '25-mm-watertight-terminal-repair-shells': { reason: 'table' },
@@ -129,8 +125,6 @@ export const ACC_PHOTO_HIDDEN = {
     'bmw-e87-parcel-shelf-screw-cover': { reason: 'render' },
     'bmw-e87-vent-gauge-pod': { reason: 'brand' },
     'bmw-e90-cupholder': { reason: 'brand' },
-    'bmw-e90-e91-headlight-washer-cover': { reason: 'brand' },
-    'bmw-e90-f30-isofix-cover': { reason: 'clutter' },
     'bmw-e90-grille-insert-set': { reason: 'brand' },
     'bmw-e90-headlight-dust-cover': { reason: 'hand' },
     'bmw-e90-intake-adapter': { reason: 'table' },
@@ -138,7 +132,6 @@ export const ACC_PHOTO_HIDDEN = {
     'bmw-e90-xdrive-transfer-case-mount-insert-pl1360693': { reason: 'hand' },
     'bmw-e91-wiper-cap': { reason: 'light' },
     'bmw-e92-e93-rear-console-slider': { reason: 'table' },
-    'bmw-e9x-bumper-tow-hook-cover': { reason: 'brand' },
     'bmw-ev-charger-holder': { reason: 'clutter' },
     'bmw-f-series-digital-gauge-pod': { reason: 'light' },
     'bmw-f10-ashtray-replacement': { reason: 'clutter' },
@@ -238,7 +231,6 @@ export const ACC_PHOTO_HIDDEN = {
     'bmw-jacking-pad-replacement': { reason: 'clutter' },
     'bmw-key-cover': { reason: 'table' },
     'bmw-m2-brake-cooling-scoop': { reason: 'clutter' },
-    'bmw-mini-door-panel-clips-51418224768': { reason: 'light' },
     'bmw-mini-push-twist-clip-pl908802': { reason: 'clutter' },
     'bmw-oil-filter-wrench': { reason: 'clutter' },
     'bmw-parking-brake-cable-clip': { reason: 'table' },
@@ -479,4 +471,11 @@ export const ACC_LICENCE_BLOCKED = {
   'bmw-f30-magsafe-wireless-charger': 'CC BY-NC-ND',
   // MakerWorld 1986163 — Standard Digital File License
   'bmw-f20-magsafe-charger-keytray': 'Standard Digital File License',
+  // مستنية إذن بيع مكتوب من المصمم — أول ما الإذن يوصل امسح سطر القطعة وهتظهر بصورها وسعرها
+  'bmw-e90-e91-headlight-washer-cover': 'Waiting for designer permission',
+  'bmw-e90-lci-headlight-washer-covers': 'Waiting for designer permission',
+  'bmw-e90-f30-isofix-cover': 'Waiting for designer permission',
+  'bmw-e90-headlight-access-cover': 'Waiting for designer permission',
+  'bmw-e60-vent-cup-holder': 'Waiting for designer permission',
+  'bmw-mini-door-panel-clips-51418224768': 'Waiting for designer permission',
 };

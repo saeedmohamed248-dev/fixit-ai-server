@@ -177,4 +177,5 @@ export const ACC_CREDIT = {
   "mini-r57-headliner-hook": { designer: "Ebonix", license: "CC BY-SA 4.0", source: "https://www.thingiverse.com/thing:7377870" },
   "mini-r60-rail-magsafe-holder": { designer: "lebionick", license: "Creative Commons — Public Domain", source: "https://www.printables.com/model/1234314" },
   "e60-headlamp-upper-mounting-tab-repair": { designer: "Mariusz Szafranski", license: "CC BY", source: "https://www.printables.com/model/1416372" },
+  "bmw-e9x-bumper-tow-hook-cover": { designer: "pemcionn_", license: "CC BY-ND 4.0", source: "https://makerworld.com/en/models/3416081" },
 };
