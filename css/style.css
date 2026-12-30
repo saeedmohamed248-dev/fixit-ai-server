@@ -3018,14 +3018,22 @@ body.fest-tier .nav-sale{color:#ea580c!important;font-weight:800}
 .c3-acc { background: #e4e8fb; }
 .c3 a { color: inherit; text-decoration: none; }
 .c3-main { display: block; }
-.c3-pics { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; height: 290px; }
-.c3-pics i { display: block; position: relative; overflow: hidden; border-radius: 14px; background: #fff; min-width: 0; min-height: 0; }
-.c3-used .c3-pics i { background: #1c2547; }
-.c3-pics i:first-child { grid-row: 1 / 3; }
-.c3-pics img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
-.c3-new .c3-pics img { object-fit: contain; padding: 10px; }
-.c3-main:hover .c3-pics img { transform: scale(1.04); }
-.c3-t { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 18px 6px 2px; }
+.c3-feat { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 2px; }
+.c3-feat > i { display: block; aspect-ratio: 1 / 1.32; border-radius: 16px; background: rgba(125, 135, 170, .16); }
+.c3-p { display: flex; flex-direction: column; min-width: 0; background: #fff; border-radius: 16px; padding: 8px 8px 12px; }
+.c3 .c3-p { color: #0b0f1f; }
+.c3-im { position: relative; display: block; aspect-ratio: 1; border-radius: 11px; overflow: hidden; background: #f4f5f8; }
+.c3-im img, .c3-im .c3-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+.c3-new .c3-im { background: #fff; }
+.c3-new .c3-im img { object-fit: contain; }
+.c3-p:hover .c3-im img { transform: scale(1.05); }
+.c3-nm { font-size: 14px; font-weight: 600; line-height: 1.55; min-height: 3.1em; margin: 9px 4px 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.c3-pr { margin: auto 4px 0; font-size: 13px; }
+.c3-pr b { font-size: 16px; font-weight: 700; }
+.c3-pr del { color: #6b7280; }
+.c3-in { animation: c3in .5s ease; }
+@keyframes c3in { from { opacity: 0; } }
+.c3-t { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 6px 6px 2px; }
 .c3-t b { font-size: clamp(21px, 2vw, 27px); font-weight: 700; line-height: 1.35; letter-spacing: -.3px; }
 .c3-t em { font-style: normal; font-size: 14px; font-weight: 600; opacity: .75; white-space: nowrap; }
 .c3-d { display: block; margin: 0 6px; font-size: 15px; line-height: 1.7; opacity: .8; }
@@ -3037,5 +3045,5 @@ body.fest-tier .nav-sale{color:#ea580c!important;font-weight:800}
 .c3-used .c3-go { background: #fff; color: #0b0f1f; }
 .c3-acc .c3-go { background: var(--accent); }
 .c3 a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 14px; }
-@media (max-width: 980px) { .cat3 { grid-template-columns: minmax(0, 1fr); gap: 14px; } .c3-pics { height: 230px; } }
-@media (prefers-reduced-motion: reduce) { .c3-pics img { transition: none; } }
+@media (max-width: 980px) { .cat3 { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
+@media (prefers-reduced-motion: reduce) { .c3-im img { transition: none; } .c3-in { animation: none; } }
