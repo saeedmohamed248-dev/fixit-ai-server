@@ -564,7 +564,7 @@ export default async function handler(req, res) {
       if (b.revoke === true) delete p.permission;
       else {
         const text = txt(b.text, 2000);
-        if (text.length < 10) return res.status(400).json({ error: 'الزق رد المصمم أو لينك الرد' });
+        if (text.length < 10) return res.status(400).json({ error: 'الزق إذن البيع أو اللينك بتاعه' });
         p.permission = { text, at: new Date().toISOString(), by: who };
       }
       await setKV(KEY_PRODUCTS, products);
