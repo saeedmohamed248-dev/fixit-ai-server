@@ -279,8 +279,8 @@ const OFFLINE = (ACC_OFFLINE && ACC_OFFLINE.products) || {};
 const PHOTO_HIDDEN = (ACC_PHOTO_HIDDEN && ACC_PHOTO_HIDDEN.products) || {};
 const LICENCE_BLOCKED = (ACC_LICENCE_BLOCKED && typeof ACC_LICENCE_BLOCKED === 'object') ? ACC_LICENCE_BLOCKED : {};
 const offlineInfo = (p) => {
-  // ✅ «الإذن وصل» من اللوحة: رد المصمم محفوظ على القطعة نفسها وبيفتحها
-  if (LICENCE_BLOCKED[p.id] && !(p.permission && p.permission.text)) return { reason: 'licence', hidden: true, licence: LICENCE_BLOCKED[p.id] };
+  // ✅ «الإذن وصل» من اللوحة: متسجل على القطعة نفسها وبيفتحها
+  if (LICENCE_BLOCKED[p.id] && !(p.permission)) return { reason: 'licence', hidden: true, licence: LICENCE_BLOCKED[p.id] };
   const ph = PHOTO_HIDDEN[p.id] || PHOTO_HIDDEN[p.slug];
   if (ph) return { reason: (ph && ph.reason) || 'photo', hidden: true, photoHide: true };
   const entry = OFFLINE[p.id] || OFFLINE[p.slug];
@@ -392,7 +392,7 @@ export function publicProduct(p) {
     }
   }
   delete out.condition;
-  delete out.permission; // 🔒 رد المصمم للوحة بس
+  delete out.permission; // 🔒 للوحة بس
   return out;
 }
 
@@ -552,7 +552,7 @@ export default async function handler(req, res) {
       return res.status(200).json(products[i]);
     }
 
-    /* ✅ إذن المصمم: { id, text } بيفتح القطعة، و { id, revoke: true } بيخفيها تاني */
+    /* ✅ إذن المصمم: { id } بيفتح القطعة، و { id, revoke: true } بيخفيها تاني */
     if (action === 'permission' && req.method === 'PUT') {
       if (!requireAdmin(req, res, 'products')) return;
       const b = req.body || {};
@@ -563,9 +563,7 @@ export default async function handler(req, res) {
       const who = (req.adminWho && req.adminWho.name) || 'المالك';
       if (b.revoke === true) delete p.permission;
       else {
-        const text = txt(b.text, 2000);
-        if (text.length < 10) return res.status(400).json({ error: 'الزق إذن البيع أو اللينك بتاعه' });
-        p.permission = { text, at: new Date().toISOString(), by: who };
+        p.permission = { ok: true, at: new Date().toISOString(), by: who };
       }
       await setKV(KEY_PRODUCTS, products);
       await logActivity('product', p.permission ? `✅ إذن المصمم وصل: ${p.name}` : `🔒 إلغاء إذن المصمم: ${p.name}`, who);

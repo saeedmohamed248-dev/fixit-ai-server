@@ -5157,7 +5157,7 @@ ${items}
     // 👁️ حالة القطعة زي ما العميل بيشوفها: shown ظاهرة · photo مخفية بسبب الصورة · other سبب تاني · off مقفولة من اللوحة
     const ACC_HIDE_WHY = {
       clutter: 'حاجات تانية باينة في الصورة', table: 'متصوّرة على ترابيزة', light: 'إضاءة ضعيفة', brand: 'لوجو أو اسم براند في الصورة', hand: 'إيد باينة في الصورة',
-      render: 'رسم كمبيوتر مش صورة', small: 'صورة صغيرة', unclear: 'صورة مش واضحة', nophoto: 'من غير صورة', 'no-image': 'مفيش صورة مناسبة', 'bad-image': 'صورة ضعيفة', duplicate: 'مكررة', licence: 'مستنية إذن المصمم', manual: 'متوقفة يدوي'
+      render: 'رسم كمبيوتر مش صورة', small: 'صورة صغيرة', unclear: 'صورة مش واضحة', nophoto: 'من غير صورة', 'no-image': 'مفيش صورة مناسبة', 'bad-image': 'صورة ضعيفة', duplicate: 'مكررة', licence: 'مستنية الإذن', manual: 'متوقفة يدوي'
     };
     const accVis = (p) => (p.active === false ? 'off' : p.hiddenNow ? (p.hiddenPhoto ? 'photo' : 'other') : 'shown');
     const accWhy = (p) => ACC_HIDE_WHY[p.hiddenReason] || 'مخفية مؤقتاً';
@@ -5167,7 +5167,7 @@ ${items}
       const why = {}; accState.products.forEach((p) => { if (accVis(p) === 'photo') why[p.hiddenReason] = (why[p.hiddenReason] || 0) + 1; });
       const opts = [['', `كل القطع (${accState.products.length})`], ['shown', `ظاهرة للعملاء (${n('shown')})`], ['photo', `مخفية بسبب الصورة (${n('photo')})`],
         ...Object.entries(why).sort((a, b) => b[1] - a[1]).map(([k, c]) => ['photo:' + k, `— ${ACC_HIDE_WHY[k] || k} (${c})`]),
-        ['perm', `محتاجة إذن المصمم (${accState.products.filter((p) => p.needsPermission).length})`],
+        ['perm', `محتاجة إذن (${accState.products.filter((p) => p.needsPermission).length})`],
         ...(n('other') ? [['other', `مخفية لسبب تاني (${n('other')})`]] : []), ...(n('off') ? [['off', `مقفولة من اللوحة (${n('off')})`]] : [])];
       if (!opts.some(([v]) => v === (accState.vis || ''))) accState.vis = '';
       return `<select id="acc-vis" autocomplete="off" title="القطعة ظاهرة للعملاء ولا لأ" style="width:auto;max-width:100%;padding:10px 12px;">${opts.map(([v, l]) => `<option value="${esc(v)}" ${(accState.vis || '') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
@@ -5187,37 +5187,16 @@ ${items}
         return toks.every((t) => h.includes(t));
       });
     }
-    // ✅ إذن المصمم: بتلزق رده والقطعة تظهر للعملاء، والرد يفضل محفوظ
-    function accPermission(id) {
+    // ✅ «الإذن وصل»: دوسة واحدة تظهر القطعة للعملاء، ودوسة تانية تخفيها
+    async function accPermission(id, btn) {
       const p = accState.products.find((x) => x.id === id);
       if (!p) return;
-      const has = p.permission;
-      const d = document.createElement('dialog');
-      d.style.cssText = 'margin:auto;border:0;border-radius:14px;padding:20px;width:min(520px,92vw);direction:rtl;';
-      d.innerHTML = `<h3 style="margin:0 0 6px;">إذن المصمم</h3><p style="margin:0 0 10px;"><b>${esc(p.name)}</b></p>
-        ${p.sourceUrl ? `<p style="margin:0 0 10px;"><a href="${esc(p.sourceUrl)}" target="_blank" rel="noopener">صفحة التصميم ↗</a></p>` : ''}
-        <label for="acc-perm-t">الزق إذن البيع أو اللينك بتاعه</label>
-        <textarea id="acc-perm-t" rows="5" dir="auto" style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;">${esc(has ? has.text : '')}</textarea>
-        ${has ? `<small class="muted">اتسجل ${esc(new Date(has.at).toLocaleString('ar-EG'))} — ${esc(has.by || '')}</small>` : ''}
-        <div data-err style="color:#b42318;min-height:20px;font-size:14px;"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm" data-ok>${has ? 'حفظ' : 'احفظ واظهرها للعملاء'}</button>
-          ${has ? '<button type="button" class="btn btn-sm btn-danger" data-rev>إلغاء الإذن وإخفاء القطعة</button>' : ''}
-          <button type="button" class="btn btn-sm btn-outline" data-x>رجوع</button></div>`;
-      document.body.appendChild(d);
-      d.addEventListener('close', () => d.remove());
-      const send = async (body) => {
-        const btns = d.querySelectorAll('button'); btns.forEach((x) => { x.disabled = true; });
-        try {
-          const r = await api('/accessories?action=permission', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id, ...body }) });
-          p.permission = r.permission; p.hiddenNow = r.hiddenNow; p.hiddenReason = r.hiddenReason; p.hiddenPhoto = false;
-          d.close(); accPaint(); toast(r.hiddenNow ? 'القطعة مخفية دلوقتي' : 'القطعة ظهرت للعملاء ✓');
-        } catch (e) { d.querySelector('[data-err]').textContent = e.message; btns.forEach((x) => { x.disabled = false; }); }
-      };
-      d.querySelector('[data-ok]').onclick = () => send({ text: d.querySelector('textarea').value });
-      if (has) d.querySelector('[data-rev]').onclick = () => send({ revoke: true });
-      d.querySelector('[data-x]').onclick = () => d.close();
-      d.showModal();
+      btn.disabled = true;
+      try {
+        const r = await api('/accessories?action=permission', { method: 'PUT', headers: authHeaders(), body: JSON.stringify(p.permission ? { id, revoke: true } : { id }) });
+        p.permission = r.permission; p.hiddenNow = r.hiddenNow; p.hiddenReason = r.hiddenReason; p.hiddenPhoto = false;
+        accPaint(); toast(r.hiddenNow ? 'القطعة اتخفت' : 'القطعة ظهرت للعملاء ✓');
+      } catch (e) { btn.disabled = false; toast('⚠️ ' + e.message); }
     }
     // 💾 حفظ فوري لأي تعديل في الترتيب أو سويتش «الصفحة الأولى»
     async function accPatch(id, patch) {
@@ -5354,7 +5333,7 @@ ${items}
         try { await api('/accessories?id=' + encodeURIComponent(b.dataset.accDel), { method: 'DELETE', headers: authHeaders() }); toast('اتحذفت ✓'); loadAcc(); }
         catch (e) { toast('⚠️ ' + e.message); }
       }));
-      root.querySelectorAll('[data-acc-perm]').forEach((b) => b.addEventListener('click', () => accPermission(b.dataset.accPerm)));
+      root.querySelectorAll('[data-acc-perm]').forEach((b) => b.addEventListener('click', () => accPermission(b.dataset.accPerm, b)));
       root.querySelectorAll('[data-acc-edit]').forEach((b) => b.addEventListener('click', () => {
         accState.editing = accState.products.find((p) => p.id === b.dataset.accEdit) || {};
         accState.view = 'edit'; drawAcc();
@@ -5373,7 +5352,7 @@ ${items}
         <td>${(Number(p.yearFrom) || Number(p.yearTo)) ? `<span dir="ltr">${Number(p.yearFrom) || ''}${Number(p.yearFrom) && Number(p.yearTo) && Number(p.yearFrom) !== Number(p.yearTo) ? ' – ' : ''}${Number(p.yearFrom) === Number(p.yearTo) ? '' : (Number(p.yearTo) || '')}</span>` : '<span class="muted">—</span>'}</td>
         <td dir="ltr">${esc(p.oem || '—')}</td>
         <td>${Number(p.price) > 0 ? `<b>${accMoney(p.price)}</b>` : '<span class="status-pill st-new">عند الطلب</span>'}</td>
-        <td>${{ off: '<span class="status-pill st-cancelled">مقفولة</span>', shown: '<span class="status-pill st-confirmed">معروضة</span>', photo: `<span class="status-pill st-new">مخفية بسبب الصورة</span><br><small class="muted">${esc(accWhy(p))}</small>`, other: `<span class="status-pill st-cancelled">مخفية</span><br><small class="muted">${esc(accWhy(p))}</small>` }[accVis(p)]}${p.needsPermission ? `<button style="margin-top:6px;" class="btn btn-sm${p.permission ? ' btn-outline' : ''}" data-acc-perm="${esc(p.id)}">${p.permission ? '📄 إذن المصمم' : '✅ الإذن وصل'}</button>` : ''}</td>
+        <td>${{ off: '<span class="status-pill st-cancelled">مقفولة</span>', shown: '<span class="status-pill st-confirmed">معروضة</span>', photo: `<span class="status-pill st-new">مخفية بسبب الصورة</span><br><small class="muted">${esc(accWhy(p))}</small>`, other: `<span class="status-pill st-cancelled">مخفية</span><br><small class="muted">${esc(accWhy(p))}</small>` }[accVis(p)]}${p.needsPermission ? `<button style="margin-top:6px;" class="btn btn-sm${p.permission ? ' btn-outline' : ''}" data-acc-perm="${esc(p.id)}">${p.permission ? 'إخفاء القطعة' : '✅ الإذن وصل'}</button>` : ''}</td>
         <td><span class="acc-rank" data-acc-rank="${esc(p.id)}" title="دوس على الرقم واكتب مكان جديد">${rank.get(p.id) || (idx + 1)}</span></td>
         <td style="white-space:nowrap;"><button class="btn btn-sm btn-outline" data-acc-up="${esc(p.id)}" ${idx === 0 || !dragOn ? 'disabled' : ''} title="${dragOn ? 'طلّعها مكان اللي فوقها' : 'امسح البحث والفلتر الأول'}">⬆️</button> <button class="btn btn-sm btn-outline" data-acc-down="${esc(p.id)}" ${idx === list.length - 1 || !dragOn ? 'disabled' : ''} title="${dragOn ? 'نزّلها خطوة واحدة' : 'امسح البحث والفلتر الأول'}">⬇️</button> <button class="btn btn-sm" data-acc-last="${esc(p.id)}" ${idx === list.length - 1 || !dragOn ? 'disabled' : ''} title="${dragOn ? 'انقلها لآخر القايمة كلها (آخر صفحة)' : 'امسح البحث والفلتر الأول'}" style="background:#eef2ff;color:#1d4ed8;border:1px solid #c7d2fe;">⤓ للآخر</button></td>
         <td><label class="acc-sw" title="تظهر في الصفحة الأولى؟"><input type="checkbox" data-acc-feat="${esc(p.id)}" ${p.featured === false ? '' : 'checked'}><span></span></label></td>
