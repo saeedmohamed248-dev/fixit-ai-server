@@ -3,6 +3,7 @@
 import { getProducts, getSettings } from '../db.js';
 import { flashConfig, flashLive, flashEligible, withFlash } from '../flash.js';
 import { productBrand, carCodes } from '../util.js';
+import { stripPlaceholderLines } from '../clean-copy.js';
 import { fixMediaUrl } from './sync.js';
 import { SITE_ORIGIN } from '../page.js';
 
@@ -14,6 +15,7 @@ export function inEgypt(p) {
   const parts = [p.originBranch, p.originLocation, ...(p.branches || []).flatMap((b) => [b.name, b.location])];
   return !UAE.test(parts.filter(Boolean).join(' | '));
 }
+const priceBand = (n) => (n < 500 ? 'under-500' : n < 1500 ? '500-1500' : n < 5000 ? '1500-5000' : n < 15000 ? '5000-15000' : 'over-15000');
 const cell = (v) => '"' + String(v ?? '').replace(/"/g, '""').replace(/\s+/g, ' ').trim() + '"';
 
 export default async function handler(req, res) {
@@ -26,7 +28,10 @@ export default async function handler(req, res) {
     try { st = await getSettings(); fcfg = flashConfig(st); } catch {}
     const iso = (d) => new Date(d).toISOString().replace(/\.\d{3}Z$/, '+0000');
     const head = ['id', 'title', 'description', 'availability', 'condition', 'price', 'sale_price', 'sale_price_effective_date', 'link', 'image_link', 'additional_image_link',
-      'brand', 'mpn', 'identifier_exists', 'google_product_category', 'product_type'];
+      'brand', 'mpn', 'identifier_exists', 'google_product_category', 'product_type',
+      // 🎯 تقسيم الإعلانات: 0 = الكتالوج (new/used) · 1 = أكواد الشاسيه · 2 = شريحة السعر
+      // 3 = own-photo (صورة القطعة من عندنا) / ref-photo (صورة مرجعية من موقع تاني — ماتدخلش الإعلانات)
+      'custom_label_0', 'custom_label_1', 'custom_label_2', 'custom_label_3'];
     const rows = list.map((p) => {
       const fits = carCodes(p);
       const title = (p.name || p.nameEn || p.sku || '').slice(0, 150);
@@ -45,6 +50,8 @@ export default async function handler(req, res) {
         // قطع الغيار مالهاش باركود GTIN — رقم OEM هو رقم القطعة عند المصنّع
         p.oem || p.sku || '', p.oem ? 'yes' : 'no',
         'Vehicles & Parts > Vehicle Parts & Accessories', [productBrand(p) || 'BMW', p.category].filter(Boolean).join(' > '),
+        p.condition === 'used' ? 'used' : 'new', fits.join(' ').slice(0, 100), priceBand(Number(p.price)),
+        /^https?:/i.test(p.imageSource || '') ? 'ref-photo' : 'own-photo',
       ].map(cell).join(',');
     });
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');

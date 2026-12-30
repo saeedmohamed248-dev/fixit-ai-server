@@ -521,14 +521,17 @@ function trackPageview(extra = {}) {
   const utm = new URLSearchParams(location.search).get('utm_source') || '';
   track('view', { path: location.pathname, q: location.search.slice(0, 80), nv, ns, ref: ns ? document.referrer : '', utm: ns ? utm : '', locked: wsLocked() ? 1 : 0, cart: Object.keys(getCart()).length, ...extra });
 }
+// 🛍️ أرقام القطع لازم تروح مع الشراء علشان إعلانات الكتالوج تعرف إيه اللي اتباع
+const pxIds = (ids) => (ids && ids.length ? { content_ids: ids, content_type: 'product' } : {});
 function trackEvent(ev, extra = {}) {
-  track('event', { ev, ...extra });
+  const { ids, ...rest } = extra;
+  track('event', { ev, ...rest });
   // 📣 نفس الأحداث بتروح لفيسبوك بالأسماء القياسية (للإعلانات والـ Retargeting)
   // begin_checkout = أول ما يبدأ يكتب بياناته في فورم السلة → InitiateCheckout
   // checkout = ضغط «تأكيد الطلب» → AddPaymentInfo · order_placed = الطلب اتسجّل → Purchase
   const map = { add_cart: 'AddToCart', begin_checkout: 'InitiateCheckout', checkout: 'AddPaymentInfo', ws_order: 'Lead', container_request: 'Lead', part_request: 'Lead', savings_lead: 'Lead' };
-  if (ev === 'order_placed') px('Purchase', { value: Number(extra.val) || 0, currency: 'EGP', order_id: extra.ord }, extra.ord);
-  else if (ev === 'begin_checkout') px('InitiateCheckout', { value: Number(extra.val) || 0, currency: extra.cur || 'EGP', num_items: Number(extra.n) || 0 });
+  if (ev === 'order_placed') px('Purchase', { value: Number(extra.val) || 0, currency: 'EGP', order_id: extra.ord, ...pxIds(extra.ids) }, extra.ord);
+  else if (ev === 'begin_checkout') px('InitiateCheckout', { value: Number(extra.val) || 0, currency: extra.cur || 'EGP', num_items: Number(extra.n) || 0, ...pxIds(extra.ids) });
   else if (map[ev]) px(map[ev], extra.pid ? { content_ids: [extra.pid], content_type: 'product' } : {});
   else if (ev === 'wa_click') px('Contact', {});
   try { if (window.gtag) gtag('event', ev === 'order_placed' ? 'purchase' : ev, ev === 'order_placed' ? { value: Number(extra.val) || 0, currency: 'EGP', transaction_id: extra.ord } : {}); } catch {}

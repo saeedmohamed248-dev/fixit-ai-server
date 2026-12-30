@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=202612300839">
+  <link rel="stylesheet" href="/css/style.css?v=202612300847">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,9 +29,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=202612300839"></script>
-  <script src="/js/i18n.js?v=202612300839"></script>
-  <script src="/js/app.js?v=202612300839"></script>
+  <script src="/js/config.js?v=202612300847"></script>
+  <script src="/js/i18n.js?v=202612300847"></script>
+  <script src="/js/app.js?v=202612300847"></script>
   <script>
     renderLayout('cart');
     document.title = t('title_cart');
@@ -118,7 +118,7 @@
       const sig = (isWholesale() ? 'ws:' : 'eg:') + Object.keys(cart).sort().join(',');
       try { if (sessionStorage.getItem('an_bc') === sig) return; sessionStorage.setItem('an_bc', sig); } catch {}
       const val = products.filter((p) => cart[p.id]).reduce((a, p) => a + (isWholesale() ? 0 : p.price * cart[p.id]), 0);
-      trackEvent('begin_checkout', { n: Object.keys(cart).length, val, cur: isWholesale() ? 'USD' : 'EGP', br: isWholesale() ? 'ae' : 'eg' });
+      trackEvent('begin_checkout', { ids: Object.keys(cart), n: Object.keys(cart).length, val, cur: isWholesale() ? 'USD' : 'EGP', br: isWholesale() ? 'ae' : 'eg' });
     });
 
     // 🛒 السلة المتروكة: أول ما يبقى فيه رقم صحيح في الفورم نحفظ السلة (بعد ثانيتين من آخر كتابة)
@@ -926,7 +926,7 @@
               if (!pay || !pay.iframe_url) throw new Error(LANG === 'en' ? 'Payment unavailable' : 'الدفع بالبطاقة مش متاح دلوقتي');
               await careAfterOrder(order);
               // 📣 الطلب اتسجّل → Purchase قبل التحويل لـ Paymob (قبل كده طلبات البطاقة ماكانتش بتتحسب خالص في فيسبوك)
-              trackEvent('order_placed', { ord: order.number, val: order.total });
+              trackEvent('order_placed', { ord: order.number, val: order.total, ids: (order.items || []).map((i) => i.id).filter(Boolean) });
               await new Promise((r) => setTimeout(r, 400));
               window._lastOrderNo = order.number;
               goPay(pay.iframe_url);
@@ -992,7 +992,7 @@
 
     function showSuccess(order) {
       const payPending = (order.payment === 'card' || order.payment === 'installments') && !order.paid;
-      trackEvent('order_placed', { ord: order.number, val: order.total });
+      trackEvent('order_placed', { ord: order.number, val: order.total, ids: (order.items || []).map((i) => i.id).filter(Boolean) });
       const lines = order.items.map((i) => `• ${i.name}${i.positions ? ' — ' + posMapText(i.positions) : ''}${i.partNumber ? ' (' + i.partNumber + ')' : ''} × ${i.qty}`).join('\n');
       const payLabel = { cod: t('pay_cod'), deposit: t('pay_deposit_short'), instapay: t('pay_instapay'), wallet: t('pay_wallet'), card: t('pay_card'), installments: t('pay_installments') }[order.payment];
       const cur = LANG === 'en' ? 'EGP' : 'جنيه';
