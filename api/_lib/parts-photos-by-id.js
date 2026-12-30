@@ -10,9 +10,10 @@ export const PARTS_PHOTOS_BY_ID = {
     typeKey: 'فيشه تيل f30 امامي'
   },
   // موبينه — الصورة القديمة كانت موبينة سيلفر والقطعة اللي بتتباع سودة (قرار سعيد ٣٠ ديسمبر ٢٠٢٦)
+  // الصورة دي صورة سعيد نفسه للقطعة (مربعة ١٥٠٠×١٥٠٠، من غير علامة مائية)
   'p1789649508964d4f': {
-    image: 'https://res.cloudinary.com/gbooxyif/image/upload/v1798621798/usedpuc5r1ny7ax82g4i.jpg',
-    imageSource: 'https://www.ebay.com/itm/163403481560',
+    image: 'https://res.cloudinary.com/gbooxyif/image/upload/v1798622027/qsmvnzhrobvmsh1ufq8g.jpg',
+    imageSource: 'photo by owner (Saied) — 2026-12-30',
     brandMatch: 'type-match',
     typeKey: 'موبينه سودة',
     replace: true
