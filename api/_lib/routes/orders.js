@@ -620,7 +620,7 @@ export default async function handler(req, res) {
         const gov = String(customer.city || '').trim();
         const raw = Object.prototype.hasOwnProperty.call(rates, gov) ? rates[gov] : undefined;
         const fee = raw === undefined || raw === null || raw === '' ? null : Math.max(0, Math.round(Number(raw) || 0));
-        const freeOver = st.freeShippingOver === undefined || st.freeShippingOver === '' ? 5000 : Number(st.freeShippingOver);
+        const freeOver = ((st.freeShipOff === true && !(st.freeShipOffUntil && Date.now() > Date.parse(st.freeShipOffUntil + 'T23:59:59+02:00'))) || st.freeShippingOver === undefined || st.freeShippingOver === '') ? 0 : Number(st.freeShippingOver);
         const freeShip = (freeOver > 0 && order.total >= freeOver) || (flashOn && fcfg.boost.freeShip);
         // محافظة مش متسعّرة = الشحن بيتحدد بعدين (0 دلوقتي، زي ما الواجهة بتقول)
         const finalFee = fee === null ? 0 : (freeShip ? 0 : fee);
