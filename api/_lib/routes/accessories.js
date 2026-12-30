@@ -279,7 +279,8 @@ const OFFLINE = (ACC_OFFLINE && ACC_OFFLINE.products) || {};
 const PHOTO_HIDDEN = (ACC_PHOTO_HIDDEN && ACC_PHOTO_HIDDEN.products) || {};
 const LICENCE_BLOCKED = (ACC_LICENCE_BLOCKED && typeof ACC_LICENCE_BLOCKED === 'object') ? ACC_LICENCE_BLOCKED : {};
 const offlineInfo = (p) => {
-  if (LICENCE_BLOCKED[p.id]) return { reason: 'licence', hidden: true, licence: LICENCE_BLOCKED[p.id] };
+  // ✅ «الإذن وصل» من اللوحة: رد المصمم محفوظ على القطعة نفسها وبيفتحها
+  if (LICENCE_BLOCKED[p.id] && !(p.permission && p.permission.text)) return { reason: 'licence', hidden: true, licence: LICENCE_BLOCKED[p.id] };
   const ph = PHOTO_HIDDEN[p.id] || PHOTO_HIDDEN[p.slug];
   if (ph) return { reason: (ph && ph.reason) || 'photo', hidden: true, photoHide: true };
   const entry = OFFLINE[p.id] || OFFLINE[p.slug];
@@ -391,6 +392,7 @@ export function publicProduct(p) {
     }
   }
   delete out.condition;
+  delete out.permission; // 🔒 رد المصمم للوحة بس
   return out;
 }
 
@@ -516,7 +518,7 @@ export default async function handler(req, res) {
         .slice().sort((a, b) => featRank(a) - featRank(b) || (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name)));
       const s = await loadSettings();
       // hiddenNow = مخفية عن العميل دلوقتي، و hiddenReason/hiddenPhoto = ليه — للعرض في اللوحة بس
-      const pub = isAdmin ? list.map((p) => { const off = offlineInfo(p); return off && off.hidden ? { ...p, hiddenNow: true, hiddenReason: off.reason || '', hiddenPhoto: Boolean(off.photoHide || off.reason === 'bad-image' || off.reason === 'no-image') } : p; }) : ((deal) => list.map((p) => withAccOffer(publicProduct(withPhoto(p)), deal)))(await currentOffer());
+      const pub = isAdmin ? list.map((q) => { const p = LICENCE_BLOCKED[q.id] ? { ...q, needsPermission: true } : q; const off = offlineInfo(p); return off && off.hidden ? { ...p, hiddenNow: true, hiddenReason: off.reason || '', hiddenPhoto: Boolean(off.photoHide || off.reason === 'bad-image' || off.reason === 'no-image') } : p; }) : ((deal) => list.map((p) => withAccOffer(publicProduct(withPhoto(p)), deal)))(await currentOffer());
       return res.status(200).json({ products: pub, settings: publicSettings(s), count: pub.length });
     }
 
@@ -541,13 +543,34 @@ export default async function handler(req, res) {
       const products = await loadProducts();
       const i = products.findIndex((p) => p.id === b.id);
       if (i === -1) return res.status(404).json({ error: 'المنتج غير موجود' });
-      delete b.hiddenNow; delete b.hiddenReason; delete b.hiddenPhoto;
+      delete b.needsPermission; delete b.permission; delete b.hiddenNow; delete b.hiddenReason; delete b.hiddenPhoto;
       products[i] = cleanProduct({ ...products[i], ...b }, products[i]);
       if (!products[i].imageInPlace && !products[i].imagePrinted) return res.status(400).json({ error: 'لازم صورة واحدة على الأقل' });
       if (('carModel' in b || 'chassis' in b || 'models' in b) && (!products[i].carModel || !products[i].chassis.length)) return res.status(400).json({ error: 'موديل العربية وكود الشاسيه مطلوبين' });
       await setKV(KEY_PRODUCTS, products);
       await logActivity('product', `🧩 تعديل قطعة: ${products[i].name} — ${products[i].price} ج.م`, (req.adminWho && req.adminWho.name) || 'المالك');
       return res.status(200).json(products[i]);
+    }
+
+    /* ✅ إذن المصمم: { id, text } بيفتح القطعة، و { id, revoke: true } بيخفيها تاني */
+    if (action === 'permission' && req.method === 'PUT') {
+      if (!requireAdmin(req, res, 'products')) return;
+      const b = req.body || {};
+      const products = await loadProducts();
+      const p = products.find((x) => x && x.id === b.id);
+      if (!p) return res.status(404).json({ error: 'المنتج غير موجود' });
+      if (!LICENCE_BLOCKED[p.id]) return res.status(400).json({ error: 'القطعة دي مش محتاجة إذن' });
+      const who = (req.adminWho && req.adminWho.name) || 'المالك';
+      if (b.revoke === true) delete p.permission;
+      else {
+        const text = txt(b.text, 2000);
+        if (text.length < 10) return res.status(400).json({ error: 'الزق رد المصمم أو لينك الرد' });
+        p.permission = { text, at: new Date().toISOString(), by: who };
+      }
+      await setKV(KEY_PRODUCTS, products);
+      await logActivity('product', p.permission ? `✅ إذن المصمم وصل: ${p.name}` : `🔒 إلغاء إذن المصمم: ${p.name}`, who);
+      const off = offlineInfo(p);
+      return res.status(200).json({ ok: true, permission: p.permission || null, hiddenNow: Boolean(off && off.hidden), hiddenReason: (off && off.reason) || '' });
     }
 
     /* 🔀 ترتيب القطع بالسحب: بيتبعت الترتيب الجديد كله مرة واحدة، وكل قطعة تاخد رقم (١٠، ٢٠، ٣٠…) */
