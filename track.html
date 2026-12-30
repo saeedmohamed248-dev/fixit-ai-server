@@ -20,7 +20,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=202612300847">
+  <link rel="stylesheet" href="/css/style.css?v=202612300945">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -49,9 +49,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=202612300847"></script>
-  <script src="/js/i18n.js?v=202612300847"></script>
-  <script src="/js/app.js?v=202612300847"></script>
+  <script src="/js/config.js?v=202612300945"></script>
+  <script src="/js/i18n.js?v=202612300945"></script>
+  <script src="/js/app.js?v=202612300945"></script>
   <script>
     renderLayout('track');
     document.title = t('title_track');
@@ -78,7 +78,7 @@
           result.innerHTML = `<div class="note">${t('order_cancelled', { n: esc(o.number) })}</div>`;
           return;
         }
-        const currentIndex = STEPS.findIndex((s) => s.key === o.status);
+        const currentIndex = STEPS.findIndex((s) => s.key === ({ awaiting_payment: 'new', in_production: 'confirmed', with_courier: 'shipped' }[o.status] || o.status));
         const payLabel = { cod: t('pay_cod'), deposit: t('pay_deposit_short'), instapay: t('pay_instapay'), wallet: t('pay_wallet'), card: t('pay_card') }[o.payment] || '';
         result.innerHTML = `
         <div class="order-card">

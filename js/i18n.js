@@ -540,6 +540,9 @@ const I18N = {
   st_new: { ar: 'جديد — في انتظار التأكيد', en: 'New — awaiting confirmation' },
   st_confirmed: { ar: 'مؤكد ✓', en: 'Confirmed ✓' },
   st_shipped: { ar: 'في الشحن 🚚', en: 'Shipped 🚚' },
+  st_with_courier: { ar: 'مع المندوب 🛵', en: 'Out for delivery 🛵' },
+  st_awaiting_payment: { ar: 'بانتظار الدفع', en: 'Awaiting payment' },
+  st_in_production: { ar: 'جاري التجهيز 🛠️', en: 'Being prepared 🛠️' },
   st_delivered: { ar: 'تم التسليم 📦', en: 'Delivered 📦' },
   st_cancelled: { ar: 'ملغي', en: 'Cancelled' },
 

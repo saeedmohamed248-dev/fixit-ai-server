@@ -133,7 +133,7 @@ export async function buildInsights({ from, to } = {}) {
     const since = (now - lastChange(o)) / 36e5;
     if (o.status === 'new' && since > 2) late.push({ number: o.number, name: o.customer && o.customer.name, status: o.status, hours: round(since), why: 'لسه ماتأكدش' });
     else if (o.status === 'confirmed' && since > 24) late.push({ number: o.number, name: o.customer && o.customer.name, status: o.status, hours: round(since), why: 'متأكد ولسه ماتشحنش' });
-    else if (o.status === 'shipped' && since > 72) late.push({ number: o.number, name: o.customer && o.customer.name, status: o.status, hours: round(since), why: 'متشحن ولسه ماوصلش' });
+    else if (['shipped', 'with_courier'].includes(o.status) && since > 72) late.push({ number: o.number, name: o.customer && o.customer.name, status: o.status, hours: round(since), why: 'متشحن ولسه ماوصلش' });
   }
   const ops = {
     toConfirm: avg(recent.map((o) => hrs(Date.parse(o.createdAt), T(o, 'confirmed')))),
@@ -160,7 +160,7 @@ export async function buildInsights({ from, to } = {}) {
   const staff = {};
   const bump = (who, k) => { if (!who) return; const s = staff[who] = staff[who] || { name: who, actions: 0, confirmed: 0, shipped: 0, delivered: 0, paid: 0, priceChanges: 0, stockChanges: 0, last: null }; s[k] = (s[k] || 0) + 1; };
   // 🐛 [FIX]: «رحلة الطلب» فيها كمان خطوات العميل (سكرين/طلب إرجاع) وسبب رفض الفيزا مكان الاسم — دول مش موظفين
-  const STAFF_STEPS = ['confirmed', 'processing', 'in_production', 'shipped', 'delivered', 'cancelled', 'new', 'awaiting_payment', 'paid', 'unpaid', 'deposit_paid', 'returned'];
+  const STAFF_STEPS = ['confirmed', 'processing', 'in_production', 'shipped', 'with_courier', 'delivered', 'cancelled', 'new', 'awaiting_payment', 'paid', 'unpaid', 'deposit_paid', 'returned'];
   const NOT_STAFF = ['Paymob', 'النظام'];
   for (const o of live) {
     for (const t of o.timeline || []) {

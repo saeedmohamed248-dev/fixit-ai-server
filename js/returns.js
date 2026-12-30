@@ -40,7 +40,7 @@ const RW = (() => {
     st.retLeft = delivered ? Math.ceil((st.retEnd - Date.now()) / DAY) : null;
     st.returned = returnedQty(o)[idx] || 0;
     st.left = Math.max(0, (Number(i.qty) || 0) - st.returned);
-    st.canReturn = st.left > 0 && (o.status === 'shipped' || (delivered && st.retLeft > 0));
+    st.canReturn = st.left > 0 && (['shipped', 'with_courier'].includes(o.status) || (delivered && st.retLeft > 0));
     st.canWarranty = st.left > 0 && wMonths > 0 && delivered && st.wLeft > 0;
     return st;
   }

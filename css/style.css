@@ -672,7 +672,7 @@ label { font-size: 14px; color: var(--muted); display: block; margin-bottom: 4px
 .status-pill { font-size: 12px; padding: 3px 12px; border-radius: 999px; font-weight: 700; }
 .st-new { background: #eff4ff; color: #1d4ed8; }
 .st-confirmed { background: #ecfdf3; color: #067647; }
-.st-shipped { background: #fffaeb; color: #b54708; }
+.st-shipped, .st-with_courier { background: #fffaeb; color: #b54708; }
 .st-delivered { background: #ecfdf3; color: #067647; }
 .st-cancelled { background: #fef3f2; color: #b42318; }
 

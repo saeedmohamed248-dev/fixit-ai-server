@@ -90,7 +90,7 @@ export async function customers() {
   for (const o of [...orders].reverse()) {
     const c = get(waPhone(o.customer && o.customer.phone), o.customer && o.customer.name); if (!c) continue; seen(c, Date.parse(o.createdAt)); if (!c.src) c.src = sourceOf(o.attr);
     const rs = returnsOf(o); c.rets.push(...rs); if (rs.some((r) => r.status !== 'rejected')) c.returns++; c.returned += returnedOff(o);
-    if (['new', 'confirmed', 'shipped'].includes(o.status)) c.open = o.number; c.city = c.city || o.customer.city || '';
+    if (['new', 'confirmed', 'shipped', 'with_courier'].includes(o.status)) c.open = o.number; c.city = c.city || o.customer.city || '';
     if (o.status === 'cancelled') c.cancelled++; else { c.orders++; c.spent += num(o.total) - returnedOff(o); }
     const pay = paidOf(o), p = profitOf(o, cost, caseCost); c.paid += pay; if (p === null) c.noCost++; else c.profit += p;
     c.hist.push({ number: o.number, at: Date.parse(o.createdAt), status: o.status, total: num(o.total), paid: Math.round(pay), profit: p === null ? null : Math.round(p), items: clip((o.items || []).map((i) => `${i.name}${i.qty > 1 ? ' ×' + i.qty : ''}`).join('، '), 200) });
