@@ -257,7 +257,7 @@ export default async function handler(req, res) {
         const order = orders.find((o) => sameOrder(o, body.number, body.phone));
         if (!order) return res.status(404).json({ error: 'الطلب غير موجود' });
         if (order.returnRequest && order.returnRequest.status === 'pending') return res.status(400).json({ error: 'فيه طلب إرجاع لسه بنراجعه على الطلب ده — هنكلمك قريب' });
-        if (!['delivered', 'shipped'].includes(order.status)) return res.status(400).json({ error: 'الإرجاع بيكون بعد ما الطلب يوصلك' });
+        if (!['delivered', 'shipped', 'with_courier'].includes(order.status)) return res.status(400).json({ error: 'الإرجاع بيكون بعد ما الطلب يوصلك' });
         let st = {};
         try { st = await getSettings(); } catch {}
         const kind = ['refund', 'exchange', 'warranty'].includes(body.kind) ? body.kind : 'refund';

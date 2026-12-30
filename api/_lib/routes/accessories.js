@@ -57,7 +57,7 @@ export const ACC_SETTINGS_DEFAULTS = {
   payWindowHours: 24 // بعد كده الطلب اللي مادفعش بيتلغي
 };
 
-const STATUSES = ['awaiting_payment', 'confirmed', 'in_production', 'shipped', 'delivered', 'cancelled'];
+const STATUSES = ['awaiting_payment', 'confirmed', 'in_production', 'shipped', 'with_courier', 'delivered', 'cancelled'];
 const GOVERNORATES = ['القاهرة', 'الجيزة', 'القليوبية', 'الإسكندرية', 'البحيرة', 'الدقهلية', 'الغربية', 'المنوفية', 'الشرقية',
   'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس', 'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا',
   'الأقصر', 'أسوان', 'البحر الأحمر', 'مطروح', 'الوادي الجديد', 'شمال سيناء', 'جنوب سيناء'];
@@ -447,7 +447,7 @@ const admin = (req) => { try { return Boolean(adminIdentity(req)); } catch { ret
 // 🧾 حالة الطلب بالعربي — بتظهر للعميل وللإدارة
 const STATUS_AR = {
   awaiting_payment: 'بانتظار الدفع', confirmed: 'اتأكد الدفع — جاري التنفيذ', in_production: 'جاري التجهيز',
-  shipped: 'في الشحن', delivered: 'تم التسليم', cancelled: 'ملغي'
+  shipped: 'في الشحن', with_courier: 'مع المندوب', delivered: 'تم التسليم', cancelled: 'ملغي'
 };
 
 // 📤 نفس القايمة اللي العميل بيشوفها — لصفحات الـ SEO والسايت ماب (المخفي مابيطلعش)
@@ -800,7 +800,7 @@ export default async function handler(req, res) {
         if (b.status) {
           if (!STATUSES.includes(b.status)) return res.status(400).json({ error: 'حالة غير صحيحة' });
           // ممنوع نبدأ التنفيذ قبل تأكيد الفلوس
-          if (['confirmed', 'in_production', 'shipped', 'delivered'].includes(b.status) && !order.paid) {
+          if (['confirmed', 'in_production', 'shipped', 'with_courier', 'delivered'].includes(b.status) && !order.paid) {
             return res.status(400).json({ error: 'الطلب ده لسه مادفعش — أكّد استلام الفلوس الأول' });
           }
           order.status = b.status;

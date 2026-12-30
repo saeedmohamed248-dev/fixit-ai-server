@@ -15,7 +15,7 @@ import { tlog } from './wateam.js';
 
 const HUMAN_PAUSE = 12 * 36e5; // لما موظف يرد، البوت بيسكت 12 ساعة في المحادثة دي
 export const HANDOFF_TEXT = 'وصلتني رسالتك 🙏 هخلي حد من الفريق يرد عليك في أقرب وقت.';
-const STATUS_AR = { new: 'جديد (لسه بيتراجع)', confirmed: 'مؤكد وبيتجهّز', shipped: 'خرج للشحن', delivered: 'اتسلّم', cancelled: 'ملغي' };
+const STATUS_AR = { new: 'جديد (لسه بيتراجع)', confirmed: 'مؤكد وبيتجهّز', shipped: 'خرج للشحن', with_courier: 'مع المندوب في الطريق', delivered: 'اتسلّم', cancelled: 'ملغي' };
 
 export const botActive = (s, t) => Boolean(s.bot && !s.paused && !(t && (t.botOff || (t.needs && !t.soft) || t.optOut || (t.humanAt && Date.now() - t.humanAt < HUMAN_PAUSE))));
 

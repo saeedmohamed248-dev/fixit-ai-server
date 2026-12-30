@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#0a0c10">
-  <link rel="stylesheet" href="/css/style.css?v=202612300936">
-  <link rel="stylesheet" href="/css/admin.css?v=202612300936">
+  <link rel="stylesheet" href="/css/style.css?v=202612301034">
+  <link rel="stylesheet" href="/css/admin.css?v=202612301034">
 <style>
   #report-view{display:none}
   body.report-open > *:not(#report-view){display:none !important}
@@ -127,13 +127,13 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=202612300936"></script>
-  <script src="/js/i18n.js?v=202612300936"></script>
-  <script src="/js/app.js?v=202612300936"></script>
-  <script src="/js/admin-ui.js?v=202612300936"></script>
-  <script src="/js/admin-pages.js?v=202612300936"></script>
-  <script src="/js/admin-wa.js?v=202612300936"></script>
-  <script src="/js/admin-team.js?v=202612300936"></script>
+  <script src="/js/config.js?v=202612301034"></script>
+  <script src="/js/i18n.js?v=202612301034"></script>
+  <script src="/js/app.js?v=202612301034"></script>
+  <script src="/js/admin-ui.js?v=202612301034"></script>
+  <script src="/js/admin-pages.js?v=202612301034"></script>
+  <script src="/js/admin-wa.js?v=202612301034"></script>
+  <script src="/js/admin-team.js?v=202612301034"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -1200,7 +1200,7 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
           box.innerHTML = '<div class="empty-state"><span class="icon">📭</span>لا توجد طلبات بعد</div>';
           return;
         }
-        const ACC_ORD_AR = { awaiting_payment: '⏳ بانتظار الدفع', confirmed: '✅ اتأكد — جاري التنفيذ', in_production: '🛠️ جاري التجهيز', shipped: '🚚 في الشحن', delivered: '📦 تم التسليم', cancelled: '🚫 ملغي / متروك' };
+        const ACC_ORD_AR = { awaiting_payment: '⏳ بانتظار الدفع', confirmed: '✅ اتأكد — جاري التنفيذ', in_production: '🛠️ جاري التجهيز', shipped: '🚚 في الشحن', with_courier: '🚚 مع المندوب', delivered: '📦 تم التسليم', cancelled: '🚫 ملغي / متروك' };
         const rowHtml = (o) => {
           const isAcc = o.kind === 'acc';
           const stKey = isAcc ? (o.status === 'awaiting_payment' ? 'new' : o.status) : o.status;
@@ -1991,7 +1991,7 @@ ${items}
 
       <div class="om-grid">
         <div class="om-box"><h4>⏱️ رحلة الطلب</h4><div class="om-tl">${(() => {
-          const S = { new: '📥 اتعمل', confirmed: '✅ اتأكد', processing: '🛠️ بيتجهز', shipped: '🚚 اتشحن', delivered: '🏁 اتسلّم', cancelled: '❌ اتلغى', paid: '💰 الفلوس وصلت', deposit_paid: '💵 العربون وصل', unpaid: '↩️ اتلغى تأكيد الدفع' };
+          const S = { new: '📥 اتعمل', confirmed: '✅ اتأكد', processing: '🛠️ بيتجهز', shipped: '🚚 اتشحن', with_courier: '🚚 مع المندوب', delivered: '🏁 اتسلّم', cancelled: '❌ اتلغى', paid: '💰 الفلوس وصلت', deposit_paid: '💵 العربون وصل', unpaid: '↩️ اتلغى تأكيد الدفع' };
           const ev = [{ s: 'new', at: o.createdAt, by: o.customer.name }].concat(o.timeline || []);
           if (!(o.timeline || []).some((t) => t.s === 'delivered') && o.deliveredAt) ev.push({ s: 'delivered', at: o.deliveredAt });
           if (o.proofAt) ev.push({ s: 'proof', at: o.proofAt, by: o.customer.name });
@@ -2261,8 +2261,18 @@ ${items}
     // فلما صاحب المحل يدوس عليها مفيش حاجة بتحصل. دلوقتي بتفتح هنا بنفس إجراءات تاب «اكسسوار وكلبس».
     const ACC_ORD_ST = {
       awaiting_payment: '⏳ بانتظار الدفع', confirmed: '✅ اتأكد — جاري التنفيذ', in_production: '🛠️ جاري التجهيز',
-      shipped: '🚚 في الشحن', delivered: '📦 تم التسليم', cancelled: '🚫 ملغي / متروك',
+      shipped: '🚚 في الشحن', with_courier: '🚚 مع المندوب', delivered: '📦 تم التسليم', cancelled: '🚫 ملغي / متروك',
     };
+    // قايمة الحالات: الطلب اللي لسه مادفعش بيظهر فيه «أكّد الطلب» (بيأكد الفلوس)، والباقي ظاهر بس مقفول لحد الدفع
+    function accStatusOptions(o, label, withCurrent) {
+      const opt = (v, t, off) => `<option value="${v}" ${withCurrent && o.status === v ? 'selected' : ''} ${off ? 'disabled' : ''}>${t}</option>`;
+      const open = !o.paid && o.status !== 'cancelled';
+      const steps = ['confirmed', 'in_production', 'shipped', 'with_courier', 'delivered'];
+      return (withCurrent || o.status === 'cancelled' ? opt('awaiting_payment', label('awaiting_payment')) : '')
+        + (open ? opt('__paid', '✅ أكّد الطلب (الفلوس وصلت)') : '')
+        + (open ? steps.slice(1) : steps).map((s) => opt(s, label(s) + (o.paid ? '' : ' — بعد تأكيد الفلوس'), !o.paid)).join('')
+        + opt('cancelled', label('cancelled'));
+    }
     async function openAccOrder(id) {
       const o = ordersCache.find((x) => x.id === id);
       if (!o) return;
@@ -2272,9 +2282,7 @@ ${items}
       const ph = String(c.phone || '').replace(/\D/g, '');
       const waLink = ph ? `https://wa.me/${waTel(ph)}?text=${encodeURIComponent(`أهلاً ${c.name || ''} 👋 بخصوص طلبك ${o.number} من ${SITE.name}`)}` : '';
       const items = o.items || [];
-      const stOptions = ['awaiting_payment', 'confirmed', 'in_production', 'shipped', 'delivered', 'cancelled']
-        .filter((s) => o.paid || s === 'cancelled' || s === 'awaiting_payment' || s === o.status)
-        .map((s) => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${ACC_ORD_ST[s] || s}</option>`).join('');
+      const stOptions = accStatusOptions(o, (s) => ACC_ORD_ST[s] || s, true);
       body.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <h3>🧩 طلب اكسسوار ${esc(o.number)}</h3>
@@ -2323,11 +2331,12 @@ ${items}
       const put = (payload) => api('/accessories?action=order', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id: o.id, ...payload }) });
       const done = (msg) => { toast(msg); modal.classList.remove('open'); loadOrders(); };
       document.getElementById('aom-close').addEventListener('click', () => modal.classList.remove('open'));
-      document.getElementById('aom-paid')?.addEventListener('click', async (e) => {
+      document.getElementById('aom-paid')?.addEventListener('click', async () => {
         if (!(await uiAsk(`اتأكدت من تطبيق انستاباي إن ${money(o.total)} وصلوا من ${c.name || ''}؟\n\nالطلب ${o.number} هيتعلّم مدفوع ويبدأ تنفيذه.`))) return;
-        const b = e.currentTarget; b.disabled = true;
+        // ⚠️ الزرار بيتمسك بالـ id: ‏e.currentTarget بيبقى null بعد أي await وكان بيوقّف التأكيد في صمت
+        const b = document.getElementById('aom-paid'); if (b) b.disabled = true;
         try { const r = await put({ markPaid: true }); if (r && r.id) Object.assign(o, r); done('✅ اتعلّم مدفوع والطلب اتأكد'); }
-        catch (err) { b.disabled = false; toast('⚠️ ' + err.message); }
+        catch (err) { if (b) b.disabled = false; toast('⚠️ ' + err.message); }
       });
       document.getElementById('aom-unpaid')?.addEventListener('click', async () => {
         if (!(await uiAsk('ترجع تأكيد الدفع؟ الطلب هيرجع «بانتظار الدفع».'))) return;
@@ -2336,6 +2345,7 @@ ${items}
       });
       document.getElementById('aom-status')?.addEventListener('change', async (e) => {
         const st = e.target.value;
+        if (st === '__paid') { e.target.value = o.status; document.getElementById('aom-paid')?.click(); return; }
         try { const r = await put({ status: st }); if (r && r.id) Object.assign(o, r); done('اتحدّثت الحالة ✓'); }
         catch (err) { toast('⚠️ ' + err.message); e.target.value = o.status; }
       });
@@ -4896,6 +4906,7 @@ ${items}
       confirmed: ['✅ اتأكد — جاري التنفيذ', 'ok'],
       in_production: ['🛠️ جاري التجهيز', 'ok'],
       shipped: ['🚚 في الشحن / جاهز', 'ok'],
+      with_courier: ['🚚 مع المندوب', 'ok'],
       delivered: ['📦 تم التسليم', 'ok'],
       cancelled: ['🚫 ملغي / متروك', 'bad']
     };
@@ -5038,6 +5049,7 @@ ${items}
       box.querySelectorAll('[data-acc-status]').forEach((sel) => sel.addEventListener('change', async () => {
         const id = sel.dataset.accStatus, status = sel.value;
         if (!status) return;
+        if (status === '__paid') { sel.value = ''; sel.closest('tr').querySelector('[data-acc-markpaid]')?.click(); return; }
         try {
           await api('/accessories?action=order', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ id, status }) });
           toast('اتحدّثت الحالة ✓'); loadAcc();
@@ -5085,10 +5097,7 @@ ${items}
       const list = accOrdersFiltered();
       const rows = list.map((o) => {
         const st = ACC_STATUS[o.status] || [o.status, ''];
-        const opts = ['confirmed', 'in_production', 'shipped', 'delivered', 'cancelled']
-          .filter((s) => o.paid || s === 'cancelled');
-        if (o.status === 'cancelled') opts.unshift('awaiting_payment');   // فتح الطلب تاني
-        const canChange = opts.map((s) => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${(ACC_STATUS[s] || [s])[0]}</option>`).join('');
+        const canChange = accStatusOptions(o, (s) => (ACC_STATUS[s] || [s])[0], false);
         return `<tr>
           <td><b dir="ltr">${esc(o.number)}</b><br><small class="muted">${new Date(o.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}</small></td>
           <td>${esc(o.customer.name)}<br><small class="muted" dir="ltr">${esc(o.customer.phone)}</small></td>
