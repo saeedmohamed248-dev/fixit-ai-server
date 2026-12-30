@@ -236,7 +236,7 @@ function mountSettings(box) {
       s.hidden = Boolean(q) && !any; nav.querySelector(`[data-s="${s.id}"]`).hidden = s.hidden;
     });
   });
-  const touched = (e) => { if (!e.target.closest('.set-nav,#hp-q') && !e.target.readOnly) mark(true); };
+  const touched = (e) => { if (!e.target.closest('.set-nav,#hp-q,#set-cats') && !e.target.readOnly) mark(true); };
   box.querySelector('.set-body').addEventListener('input', touched); box.querySelector('.set-body').addEventListener('change', touched);
   box.querySelector('.set-body').addEventListener('click', (e) => { if (e.target.closest('.swatch,#hp-list button')) mark(true); });
   bar.querySelector('#s-undo').addEventListener('click', () => { setDirty = false; loadSettings(); });

@@ -3007,3 +3007,43 @@ body.fest-tier .nav-sale{color:#ea580c!important;font-weight:800}
 /* 🔗 صف الموديلات في الفوتر */
 .ft-models{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.1);font-size:13px}
 .ft-models b{color:#fff;font-weight:700}.ft-models a{color:#98a2b3;text-decoration:none;padding:4px 0}.ft-models a:hover{color:#fff}
+
+/* 🗂️ كتالوجات الرئيسية */
+.cat3-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.cat3-head h2 { font-size: clamp(24px, 3vw, 34px); font-weight: 700; letter-spacing: -.5px; margin: 0; }
+.cat3-head a { color: var(--accent); font-weight: 600; font-size: 15px; }
+.cat3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.c3 { display: flex; flex-direction: column; border-radius: 24px; padding: 14px 14px 18px; background: #f1f2f6; color: #0b0f1f; }
+.c3-used { background: #0f1630; color: #fff; }
+.c3-acc { background: #e4e8fb; }
+.c3 a { color: inherit; text-decoration: none; }
+.c3-main { display: block; }
+.c3-feat { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 2px; }
+.c3-feat > i { display: block; aspect-ratio: 1 / 1.32; border-radius: 16px; background: rgba(125, 135, 170, .16); }
+.c3-p { display: flex; flex-direction: column; min-width: 0; background: #fff; border-radius: 16px; padding: 8px 8px 12px; }
+.c3 .c3-p { color: #0b0f1f; }
+.c3-im { position: relative; display: block; aspect-ratio: 1; border-radius: 11px; overflow: hidden; background: #f4f5f8; }
+.c3-im img, .c3-im .c3-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+.c3-new .c3-im { background: #fff; }
+.c3-new .c3-im img { object-fit: contain; }
+.c3-p:hover .c3-im img { transform: scale(1.05); }
+.c3-nm { font-size: 14px; font-weight: 600; line-height: 1.55; min-height: 3.1em; margin: 9px 4px 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.c3-pr { margin: auto 4px 0; font-size: 13px; }
+.c3-pr b { font-size: 16px; font-weight: 700; }
+.c3-pr del { color: #6b7280; }
+.c3-in { animation: c3in .5s ease; }
+@keyframes c3in { from { opacity: 0; } }
+.c3-t { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 6px 6px 2px; }
+.c3-t b { font-size: clamp(21px, 2vw, 27px); font-weight: 700; line-height: 1.35; letter-spacing: -.3px; }
+.c3-t em { font-style: normal; font-size: 14px; font-weight: 600; opacity: .75; white-space: nowrap; }
+.c3-d { display: block; margin: 0 6px; font-size: 15px; line-height: 1.7; opacity: .8; }
+.c3-links { display: flex; flex-wrap: wrap; gap: 7px; margin: 14px 4px 18px; }
+.c3-links a { font-size: 14px; font-weight: 600; padding: 8px 13px; border-radius: 99px; background: rgba(255, 255, 255, .8); }
+.c3-used .c3-links a { background: rgba(255, 255, 255, .12); }
+.c3-links a:hover { background: #fff; color: #0b0f1f; }
+.c3 .c3-go { margin: auto 4px 0; text-align: center; font-weight: 700; font-size: 16px; padding: 13px; border-radius: 14px; background: #0b0f1f; color: #fff; }
+.c3-used .c3-go { background: #fff; color: #0b0f1f; }
+.c3-acc .c3-go { background: var(--accent); }
+.c3 a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 14px; }
+@media (max-width: 980px) { .cat3 { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
+@media (prefers-reduced-motion: reduce) { .c3-im img { transition: none; } .c3-in { animation: none; } }
