@@ -69,7 +69,8 @@
         </div>
         <div class="acc-filter acc-filter-inline" id="acc-filter"></div>
         <style>
-          .acc-filter-inline{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px;padding:0;}
+          #acc-filter.acc-filter-inline{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px;margin:14px 0 6px;padding:0;width:100%;max-width:none;}
+          #acc-filter.acc-filter-inline .acc-chip{width:auto;flex:0 0 auto;}
           .acc-brandrow{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 10px;margin-bottom:2px;border-bottom:1px dashed var(--line,#e5e7eb);width:100%;}
           .acc-brandrow .acc-chip{background:#eef2ff;border-color:#c7d2fe;font-weight:700;}
           .acc-brandrow .acc-chip.on{background:#1e3a8a;border-color:#1e3a8a;color:#fff;}
