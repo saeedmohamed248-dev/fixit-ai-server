@@ -16,9 +16,7 @@
 // GET    /api/accessories?action=orders        → كل الطلبات (إدارة)
 // GET    /api/accessories?action=orders&proof=ACC-123456 → سكرين التحويل (إدارة)
 // PUT    /api/accessories?action=order         → تأكيد الدفع / تغيير الحالة (إدارة)
-import { getKV, setKV, logActivity, getSettings } from '../db.js';
-import { siteAccOffer, accFits, accDealPrice, withAccOffer } from '../tiers.js';
-import { FLASH_GRACE_MS } from '../flash.js';
+import { getKV, setKV, logActivity } from '../db.js';
 import { ensureAccMigration, loadAccOrders, saveAccOrders } from '../acc-store.js';
 import { ACC_OFFLINE } from '../acc-offline.js';
 import { ACC_PHOTO_HIDDEN, ACC_LICENCE_BLOCKED } from '../acc-photo-hide.js';
@@ -42,7 +40,7 @@ const KEY_PRODUCTS = 'acc_products';
 const KEY_ORDERS = 'acc_orders';
 const KEY_SETTINGS = 'acc_settings';
 const KEY_SEED_VERSION = 'acc_seed_version';
-const SEED_VERSION = 93; // ١ = أول ١٨٢ قطعة، ٢ = +١١٢ قطعة جديدة، ٣ = تصحيح الأسماء المكررة، ٤ = تصحيحات بيانات الدفعة الأولى، ٥ = تصحيحات الأسماء والسنوات والشاسيه ومكان التركيب من ملفات صاحب الموقع، ٦ = صور بطاقة الشبكة تطابق صورة الجاليري، ٧ = تصحيحات الدفعة الرابعة (أسماء ومكان تركيب) + مكان التركيب الناقص من ملفات الدفعات، ٨ = تصحيحات الدفعة الخامسة (مكان تركيب وشاسيه وأسماء)، ٩ = تصحيحات الدفعة السادسة، ١٠ = تصحيحات وصور الدفعة السابعة + شيل القطعة المكررة، ١١ = صور وتصحيحات الدفعات ٨ و٩ و١٠ + شيل كتيفة الموتوسيكل، ١٢ = تصحيح أكواد الشاسيه (شيل «7» و«8» الوهمية + i3 = I01)، ١٣ = أول دفعة توسيع الكتالوج، ١٤ = دفعة التوسيع التانية، ١٥ = دفعة التوسيع التالتة، ١٦ = شيل صورة الشاشة من غطا الفيوزات وشيل قطعة صورتها عليها كتابة، ١٧ = شيل صورة غلط من كتيفة فيشة الجر E60/E61، ١٨ = دفعة التوسيع ١٣ (١٧ قطعة جديدة)، ١٩ = دفعة التوسيع ١٤ (٥ قطع)، ٢٠ = دفعة الوكيل ١٤ (٧ قطع جديدة + صور ٦ قطع موجودة)، ٢١ = دفعة الوكيل ١٥ من MakerWorld (٨ قطع)، ٢٢ = حصاد ١٧ (١٠ قطع)، ٢٣ = دفعة الوكيل ١٦ (٦ قطع)، ٢٤ = حصاد ١٨ (١٠ قطع)، ٢٥ = دفعة الوكيل ١٧ (٢٩ قطعة)، ٢٦ = دفعة الحصّاد الثاني bm01 (٦ قطع)، ٢٧ = تصحيح سنين قطعتين من bm01، ٢٨ = تصحيح لينك المصدر لـ٥١ قطعة، ٢٩ = تصحيحات sourceUrl للتطبيق + دفعة bm02 (١٠ قطع)، ٣٠ = دفعة bm03 (٤ قطع)، ٣١ = دفعة bm04 (١٦ قطعة)، ٣٢ = دفعة ١٩ (٩ قطع) + سنين دفعة ١٨، ٣٣ = دفعة ٢٠ (٥ قطع)، ٣٤ = دفعة ٢١ (٧ قطع)، ٣٥ = دفعة bm05 (٢٦ قطعة) + ضغط الصور وقت الإدخال، ٣٦ = دفعة bm06 (٣٣ قطعة)، ٣٧ = دفعة bm07 (١٥ قطعة)، ٣٨ = دفعة bm08 (٢٢ قطعة)، ٣٩ = دفعة ٢٢ (٧ قطع)، ٤٠ = مكان التركيب الرسمي لقطع دفعة ٢٢، ٤١ = دفعة bm09 (٤٦ قطعة)، ٤٢ = شاسيهات bm09 المصححة + صينية سناب إن من غير أكواد، ٤٣ = شارة «بيتركّب على موديلات كتير» وسنين الصينية اتشالت، ٤٤ = شيل «aftermarket» من خانة OEM لقطع bm09، ٤٥ = صينية سناب إن: موديل BMW من غير سيريس، ٤٦ = دفعة ٢٣ (٨ قطع)، ٤٧ = دفعة bm10 (١٣ قطعة)، ٤٨ = إعادة بناء bm10 بعد مسار الصور، ٤٩ = دمج قطعتين بنفس رقم OEM 51747390255، ٥٠ = دفعة ٢٤ (٥ قطع)، ٥١ = صور حقيقية لحلقة الكالون + مصدر Printables، ٥٢ = دفعة bm11 (٢٦ قطعة)، ٥٣ = دمج حامل SafeDrive المكرر، ٥٤ = دفعات bm12 + bm13 + ٢٥ + bm14 (٦٠ قطعة)، ٥٥ = دفعة ٢٦ (٨ قطع)، ٥٦ = دفعة bm15 (١٦ قطعة)، ٥٧ = دفعة ٢٧ (١٠ قطع) + دفعة bm16 (٩ قطع)، ٥٨ = تفريغ خانة السنين لكل القطع اللي السنين ما كانتش مقروءة من صفحة المصدر، ٥٩ = تفريغ السنين من الكتالوج كله (مفيش سنة مقروءة من صفحة)، ٦٠ = دفعة bm17 (١٣ قطعة) + دفعة bm18 (١٩ قطعة) + فصل ستاند iX، ٦١ = دفعة bm19 (١٨ قطعة)، ٦٢ = منتج سعيد الأول: فريم حصيرة فتيس E90/X1/E92 (١٢ صورة)، ٦٣ = استرجاع سنين ٣ قطع مكتوبة على صفحة المصدر (كلبس فرش الباب E36 1991–1998، إيد الشنطة E90–E93 2004–2013، غطا فيشة ١٢ فولت E91 2005–2013)، ٦٧ = دفعة bm21 (١٦ قطعة)، ٦٨ = دفعة ٢٨ من MakerWorld (٧ قطع)، ٦٩ = دفعة bm22 (١١ قطعة)، ٧٠ = دفعة bm23 (٩ قطع)، ٧١ = دفعة bm24 (٦ قطع)، ٧٢ = دفعة bm26 (١١ قطعة)، ٧٣ = دفعة bm27 (٥ قطع)، ٧٤ = دفعة bm28 (٥ قطع)، ٧٥ = دفعة bm29 (٧ قطع)، ٧٦ = دفعة bm30 (٣ قطع)، ٧٧ = دفعة bm31 (قطعتين)، ٧٨ = دفعة bm32 (٤ قطع)، ٧٩ = دفعة bm33 (٣ قطع)، ٨٠ = دفعة bm34 (قطعتين)، ٨١ = دفعة bm35 (٨ قطع)، ٨٢ = دفعة bm36 (قطعة واحدة)، ٨٣ = تصحيح اسم طبة الإكصدام الأمامي F30 (عربي وإنجليزي) + الوصف، ٨٤ = تصحيح اسم ووصف شاحن ماج سيف F30 (كلام صاحب المحل)، ٨٥ = تحويله لـ«حامل شاحن ماج سيف F30» (الشاحن بيتجاب جاهز)، ٨٦ = أسماء وأوصاف حوامل الشواحن + إخفاء قطعتين ترخيصهم ممنوع (F30 NC-ND، F20 Standard)، ٨٧ = ريشة تكييف ٩٠: ١١ اختيار بأسماء وسعر لكل اختيار + ١١ صورة بالترتيب، وحذف ريشة E90 القديمة، ٨٨ = شيل «٩٠» من اسم الريشة (الاسم بقى «ريشة تكييف»)، ٨٩ = سعر الريشة الملوّن بقى ٢٠٠ (الأسود ١٢٥)، ٩٠ = أسعار وأوصاف ١٠ قطع من صاحب المحل ٣٠ ديسمبر (٤ جديدة مخفية لحد الصور)، ٩١ = العشر قطع أول صفحة الإكسسوارات بالترتيب، ٩٢ = صور القطع الجديدة
+const SEED_VERSION = 90; // ١ = أول ١٨٢ قطعة، ٢ = +١١٢ قطعة جديدة، ٣ = تصحيح الأسماء المكررة، ٤ = تصحيحات بيانات الدفعة الأولى، ٥ = تصحيحات الأسماء والسنوات والشاسيه ومكان التركيب من ملفات صاحب الموقع، ٦ = صور بطاقة الشبكة تطابق صورة الجاليري، ٧ = تصحيحات الدفعة الرابعة (أسماء ومكان تركيب) + مكان التركيب الناقص من ملفات الدفعات، ٨ = تصحيحات الدفعة الخامسة (مكان تركيب وشاسيه وأسماء)، ٩ = تصحيحات الدفعة السادسة، ١٠ = تصحيحات وصور الدفعة السابعة + شيل القطعة المكررة، ١١ = صور وتصحيحات الدفعات ٨ و٩ و١٠ + شيل كتيفة الموتوسيكل، ١٢ = تصحيح أكواد الشاسيه (شيل «7» و«8» الوهمية + i3 = I01)، ١٣ = أول دفعة توسيع الكتالوج، ١٤ = دفعة التوسيع التانية، ١٥ = دفعة التوسيع التالتة، ١٦ = شيل صورة الشاشة من غطا الفيوزات وشيل قطعة صورتها عليها كتابة، ١٧ = شيل صورة غلط من كتيفة فيشة الجر E60/E61، ١٨ = دفعة التوسيع ١٣ (١٧ قطعة جديدة)، ١٩ = دفعة التوسيع ١٤ (٥ قطع)، ٢٠ = دفعة الوكيل ١٤ (٧ قطع جديدة + صور ٦ قطع موجودة)، ٢١ = دفعة الوكيل ١٥ من MakerWorld (٨ قطع)، ٢٢ = حصاد ١٧ (١٠ قطع)، ٢٣ = دفعة الوكيل ١٦ (٦ قطع)، ٢٤ = حصاد ١٨ (١٠ قطع)، ٢٥ = دفعة الوكيل ١٧ (٢٩ قطعة)، ٢٦ = دفعة الحصّاد الثاني bm01 (٦ قطع)، ٢٧ = تصحيح سنين قطعتين من bm01، ٢٨ = تصحيح لينك المصدر لـ٥١ قطعة، ٢٩ = تصحيحات sourceUrl للتطبيق + دفعة bm02 (١٠ قطع)، ٣٠ = دفعة bm03 (٤ قطع)، ٣١ = دفعة bm04 (١٦ قطعة)، ٣٢ = دفعة ١٩ (٩ قطع) + سنين دفعة ١٨، ٣٣ = دفعة ٢٠ (٥ قطع)، ٣٤ = دفعة ٢١ (٧ قطع)، ٣٥ = دفعة bm05 (٢٦ قطعة) + ضغط الصور وقت الإدخال، ٣٦ = دفعة bm06 (٣٣ قطعة)، ٣٧ = دفعة bm07 (١٥ قطعة)، ٣٨ = دفعة bm08 (٢٢ قطعة)، ٣٩ = دفعة ٢٢ (٧ قطع)، ٤٠ = مكان التركيب الرسمي لقطع دفعة ٢٢، ٤١ = دفعة bm09 (٤٦ قطعة)، ٤٢ = شاسيهات bm09 المصححة + صينية سناب إن من غير أكواد، ٤٣ = شارة «بيتركّب على موديلات كتير» وسنين الصينية اتشالت، ٤٤ = شيل «aftermarket» من خانة OEM لقطع bm09، ٤٥ = صينية سناب إن: موديل BMW من غير سيريس، ٤٦ = دفعة ٢٣ (٨ قطع)، ٤٧ = دفعة bm10 (١٣ قطعة)، ٤٨ = إعادة بناء bm10 بعد مسار الصور، ٤٩ = دمج قطعتين بنفس رقم OEM 51747390255، ٥٠ = دفعة ٢٤ (٥ قطع)، ٥١ = صور حقيقية لحلقة الكالون + مصدر Printables، ٥٢ = دفعة bm11 (٢٦ قطعة)، ٥٣ = دمج حامل SafeDrive المكرر، ٥٤ = دفعات bm12 + bm13 + ٢٥ + bm14 (٦٠ قطعة)، ٥٥ = دفعة ٢٦ (٨ قطع)، ٥٦ = دفعة bm15 (١٦ قطعة)، ٥٧ = دفعة ٢٧ (١٠ قطع) + دفعة bm16 (٩ قطع)، ٥٨ = تفريغ خانة السنين لكل القطع اللي السنين ما كانتش مقروءة من صفحة المصدر، ٥٩ = تفريغ السنين من الكتالوج كله (مفيش سنة مقروءة من صفحة)، ٦٠ = دفعة bm17 (١٣ قطعة) + دفعة bm18 (١٩ قطعة) + فصل ستاند iX، ٦١ = دفعة bm19 (١٨ قطعة)، ٦٢ = منتج سعيد الأول: فريم حصيرة فتيس E90/X1/E92 (١٢ صورة)، ٦٣ = استرجاع سنين ٣ قطع مكتوبة على صفحة المصدر (كلبس فرش الباب E36 1991–1998، إيد الشنطة E90–E93 2004–2013، غطا فيشة ١٢ فولت E91 2005–2013)، ٦٧ = دفعة bm21 (١٦ قطعة)، ٦٨ = دفعة ٢٨ من MakerWorld (٧ قطع)، ٦٩ = دفعة bm22 (١١ قطعة)، ٧٠ = دفعة bm23 (٩ قطع)، ٧١ = دفعة bm24 (٦ قطع)، ٧٢ = دفعة bm26 (١١ قطعة)، ٧٣ = دفعة bm27 (٥ قطع)، ٧٤ = دفعة bm28 (٥ قطع)، ٧٥ = دفعة bm29 (٧ قطع)، ٧٦ = دفعة bm30 (٣ قطع)، ٧٧ = دفعة bm31 (قطعتين)، ٧٨ = دفعة bm32 (٤ قطع)، ٧٩ = دفعة bm33 (٣ قطع)، ٨٠ = دفعة bm34 (قطعتين)، ٨١ = دفعة bm35 (٨ قطع)، ٨٢ = دفعة bm36 (قطعة واحدة)، ٨٣ = تصحيح اسم طبة الإكصدام الأمامي F30 (عربي وإنجليزي) + الوصف، ٨٤ = تصحيح اسم ووصف شاحن ماج سيف F30 (كلام صاحب المحل)، ٨٥ = تحويله لـ«حامل شاحن ماج سيف F30» (الشاحن بيتجاب جاهز)، ٨٦ = أسماء وأوصاف حوامل الشواحن + إخفاء قطعتين ترخيصهم ممنوع (F30 NC-ND، F20 Standard)، ٨٧ = ريشة تكييف ٩٠: ١١ اختيار بأسماء وسعر لكل اختيار + ١١ صورة بالترتيب، وحذف ريشة E90 القديمة
 const PROOF_PREFIX = 'accproof:';
 
 // 🏦 الدفع انستاباي بس — بيانات الحساب بتتغيّر من اللوحة (بتتجيب أول مرة من js/config.js)
@@ -54,11 +52,11 @@ export const ACC_SETTINGS_DEFAULTS = {
   pickupBranch: 'فرع مدينة نصر (الحي العاشر)',
   pickupHours: 48,   // جاهز للاستلام خلال ٤٨ ساعة من فرع مدينة نصر
   shipDays: 3,       // أو شحن لأي محافظة خلال ٣ أيام
-  shippingFee: 0,    // سعر الشحن (0 = على العميل وبيتحدد عند التأكيد)
+  shippingFee: 0,    // سعر الشحن (0 = مجاني)
   payWindowHours: 24 // بعد كده الطلب اللي مادفعش بيتلغي
 };
 
-const STATUSES = ['awaiting_payment', 'confirmed', 'in_production', 'shipped', 'with_courier', 'delivered', 'cancelled'];
+const STATUSES = ['awaiting_payment', 'confirmed', 'in_production', 'shipped', 'delivered', 'cancelled'];
 const GOVERNORATES = ['القاهرة', 'الجيزة', 'القليوبية', 'الإسكندرية', 'البحيرة', 'الدقهلية', 'الغربية', 'المنوفية', 'الشرقية',
   'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس', 'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا',
   'الأقصر', 'أسوان', 'البحر الأحمر', 'مطروح', 'الوادي الجديد', 'شمال سيناء', 'جنوب سيناء'];
@@ -199,17 +197,20 @@ async function loadProductsRaw() {
     return seed;
   }
   // ➕ ترقية البذرة: بتضيف بس القطع الجديدة اللي لسه مش موجودة، ومبتلمسش أي صف موجود
+  // ➕ دفعة MINI: أي قطعة من الدفعة لسه مش موجودة بتتضاف — مستقلة عن رقم نسخة البذرة
+  const haveIds = new Set(stored.map((p) => p && p.id));
+  const missingMini = ACC_MINI.filter((p) => p && p.id && !haveIds.has(p.id));
+  if (missingMini.length) {
+    const mergedMini = stored.concat(missingMini.map((p) => ({ ...p })));
+    const nextMini = applyOwnerCorrections(applyRemovals(applyCorrections(applyFixes(applyNameFix(mergedMini)))));
+    await setKV(KEY_PRODUCTS, nextMini);
+    console.log('[acc-mini] added', missingMini.length);
+    return nextMini;
+  }
   const version = Number(await getKV(KEY_SEED_VERSION, 0)) || 0;
   if (version >= SEED_VERSION) return stored;
   const have = new Set(stored.map((p) => p && p.id));
   const added = SEED_PRODUCTS.filter((p) => p && !have.has(p.id)).map((p) => ({ ...p }));
-  // من ٩٣: الجديد بس هو اللي بيتصحّح ويتضاف — تعديلات صاحب المحل على القطع الموجودة مابتتلمسش
-  if (version >= 92) {
-    const next = stored.concat(applyOwnerCorrections(applyRemovals(applyCorrections(applyFixes(added)))));
-    await setKV(KEY_PRODUCTS, next);
-    await setKV(KEY_SEED_VERSION, SEED_VERSION);
-    return next;
-  }
   const merged = added.length ? stored.concat(added) : stored;
   // v3: الأسماء المكررة، v4: تصحيحات الدفعة الأولى، v5: تصحيحات الأسماء والسنوات، v6: صور بطاقة الشبكة — بتتكتب مرة واحدة في قاعدة البيانات
   const next = applyOwnerCorrections(applyRemovals(applyCorrections(applyFixes(applyNameFix(merged)))));
@@ -231,11 +232,8 @@ const applyPriceOverride = (list) => {
   }
   return n;
 };
-// 🚗 دفعة MINI نزلت من غير ترتيب (0) فطلعت قبل القطع اللي صاحب المحل مرتّبها — مكانها في الآخر لحد ما يرتّبها من اللوحة
-const MINI_IDS = new Set(ACC_MINI.map((p) => p.id));
 async function loadProducts() {
   const list = await loadProductsRaw();
-  for (const p of list) if (p && MINI_IDS.has(p.id) && !Number(p.sort)) p.sort = 5000;
   try { await applyAccPrices(list); } catch (e) { console.log('[price-fill] acc failed', e && e.message); }
   try {
     const n = applyPriceOverride(list);
@@ -290,8 +288,7 @@ const OFFLINE = (ACC_OFFLINE && ACC_OFFLINE.products) || {};
 const PHOTO_HIDDEN = (ACC_PHOTO_HIDDEN && ACC_PHOTO_HIDDEN.products) || {};
 const LICENCE_BLOCKED = (ACC_LICENCE_BLOCKED && typeof ACC_LICENCE_BLOCKED === 'object') ? ACC_LICENCE_BLOCKED : {};
 const offlineInfo = (p) => {
-  // ✅ «الإذن وصل» من اللوحة: متسجل على القطعة نفسها وبيفتحها
-  if (LICENCE_BLOCKED[p.id] && !(p.permission)) return { reason: 'licence', hidden: true, licence: LICENCE_BLOCKED[p.id] };
+  if (LICENCE_BLOCKED[p.id]) return { reason: 'licence', hidden: true, licence: LICENCE_BLOCKED[p.id] };
   const ph = PHOTO_HIDDEN[p.id] || PHOTO_HIDDEN[p.slug];
   if (ph) return { reason: (ph && ph.reason) || 'photo', hidden: true, photoHide: true };
   const entry = OFFLINE[p.id] || OFFLINE[p.slug];
@@ -411,7 +408,6 @@ export function publicProduct(p) {
     }
   }
   delete out.condition;
-  delete out.permission; // 🔒 للوحة بس
   return out;
 }
 
@@ -468,16 +464,12 @@ const admin = (req) => { try { return Boolean(adminIdentity(req)); } catch { ret
 // 🧾 حالة الطلب بالعربي — بتظهر للعميل وللإدارة
 const STATUS_AR = {
   awaiting_payment: 'بانتظار الدفع', confirmed: 'اتأكد الدفع — جاري التنفيذ', in_production: 'جاري التجهيز',
-  shipped: 'في الشحن', with_courier: 'مع المندوب', delivered: 'تم التسليم', cancelled: 'ملغي'
+  shipped: 'في الشحن', delivered: 'تم التسليم', cancelled: 'ملغي'
 };
 
 // 📤 نفس القايمة اللي العميل بيشوفها — لصفحات الـ SEO والسايت ماب (المخفي مابيطلعش)
 export async function publicAccessories() {
   return (await loadProducts()).filter((p) => p && p.active !== false && !(offlineInfo(p) || {}).hidden).map((p) => publicProduct(withPhoto(p)));
-}
-// 🎯 عرض الاكسسوارات: الفلاش سيل أو «اختار عرضك» (لو الإعدادات ماتقرتش = السعر العادي)
-async function currentOffer(grace = 0) {
-  try { return siteAccOffer(await getSettings(), Date.now(), grace); } catch { return null; }
 }
 export const publicAccSettings = async () => publicSettings(await loadSettings());
 
@@ -490,17 +482,13 @@ export default async function handler(req, res) {
     /* 🃏 كروت الاكسسوارات لصفحة «كل القطع» والبحث — شكل مختصر للعرض بس */
     if (action === 'cards' && req.method === 'GET') {
       const q = String((req.query && req.query.q) || '').trim().toLowerCase();
-      // 🔤 نفس توحيد البحث العربي (ة/ه · أ/ا · ى/ي · تشكيل · أرقام عربي)
-      const arq = (v) => String(v == null ? '' : v).replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و').replace(/ة/g, 'ه').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase().replace(/\s+/g, ' ').trim();
-      const deal = await currentOffer();
-      const all = (await publicAccessories()).map((p) => withAccOffer(p, deal));
+      const all = await publicAccessories();
       const cards = all.map((p) => ({
         kind: 'accessory',
         id: p.id,
         name: p.name || '',
         nameEn: p.nameEn || '',
         price: Number(p.price) || 0,
-        oldPrice: p.oldPrice, accDeal: p.accDeal, accSoon: p.accSoon,
         image: p.imageInPlace || p.imagePrinted || '',
         brand: p.carMake || '',
         models: [p.carModel, ...(p.chassis || [])].filter(Boolean),
@@ -511,9 +499,8 @@ export default async function handler(req, res) {
         createdAt: ACC_ADDED[p.id] || p.createdAt || '',
         sort: p.sort || 0,
       })).filter((c) => c.image);
-      const nq = arq(q);
-      const hit = nq
-        ? cards.filter((c) => { const hay = arq([c.name, c.nameEn, c.oem, c.brand, ...(c.models || [])].join(' ')); return nq.split(' ').filter(Boolean).every((w) => hay.includes(w)); })
+      const hit = q
+        ? cards.filter((c) => [c.name, c.nameEn, c.oem, c.brand, ...(c.models || [])].join(' ').toLowerCase().includes(q))
         : cards;
       return res.status(200).json({ cards: hit, count: hit.length });
     }
@@ -527,7 +514,7 @@ export default async function handler(req, res) {
         const off = offlineInfo(p);
         if (off && off.hidden && !admin(req)) return res.status(404).json({ error: 'غير متاح مؤقتا', offline: true, reason: off.reason });
         const s = await loadSettings();
-        return res.status(200).json({ product: admin(req) ? { ...p, offline: Boolean(off && off.hidden), offlineReason: off ? off.reason : '' } : withAccOffer(publicProduct(withPhoto(p)), await currentOffer()), settings: publicSettings(s) });
+        return res.status(200).json({ product: admin(req) ? { ...p, offline: Boolean(off && off.hidden), offlineReason: off ? off.reason : '' } : publicProduct(withPhoto(p)), settings: publicSettings(s) });
       }
       const isAdmin = admin(req);
       if (req.query.all && !isAdmin) return res.status(401).json({ error: 'للمالك بس' });
@@ -537,7 +524,7 @@ export default async function handler(req, res) {
         .slice().sort((a, b) => featRank(a) - featRank(b) || (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name)));
       const s = await loadSettings();
       // hiddenNow = مخفية عن العميل دلوقتي، و hiddenReason/hiddenPhoto = ليه — للعرض في اللوحة بس
-      const pub = isAdmin ? list.map((q) => { const p = LICENCE_BLOCKED[q.id] ? { ...q, needsPermission: true } : q; const off = offlineInfo(p); return off && off.hidden ? { ...p, hiddenNow: true, hiddenReason: off.reason || '', hiddenPhoto: Boolean(off.photoHide || off.reason === 'bad-image' || off.reason === 'no-image') } : p; }) : ((deal) => list.map((p) => withAccOffer(publicProduct(withPhoto(p)), deal)))(await currentOffer());
+      const pub = isAdmin ? list.map((p) => { const off = offlineInfo(p); return off && off.hidden ? { ...p, hiddenNow: true, hiddenReason: off.reason || '', hiddenPhoto: Boolean(off.photoHide || off.reason === 'bad-image' || off.reason === 'no-image') } : p; }) : list.map((p) => publicProduct(withPhoto(p)));
       return res.status(200).json({ products: pub, settings: publicSettings(s), count: pub.length });
     }
 
@@ -562,32 +549,13 @@ export default async function handler(req, res) {
       const products = await loadProducts();
       const i = products.findIndex((p) => p.id === b.id);
       if (i === -1) return res.status(404).json({ error: 'المنتج غير موجود' });
-      delete b.needsPermission; delete b.permission; delete b.hiddenNow; delete b.hiddenReason; delete b.hiddenPhoto;
+      delete b.hiddenNow; delete b.hiddenReason; delete b.hiddenPhoto;
       products[i] = cleanProduct({ ...products[i], ...b }, products[i]);
       if (!products[i].imageInPlace && !products[i].imagePrinted) return res.status(400).json({ error: 'لازم صورة واحدة على الأقل' });
       if (('carModel' in b || 'chassis' in b || 'models' in b) && (!products[i].carModel || !products[i].chassis.length)) return res.status(400).json({ error: 'موديل العربية وكود الشاسيه مطلوبين' });
       await setKV(KEY_PRODUCTS, products);
       await logActivity('product', `🧩 تعديل قطعة: ${products[i].name} — ${products[i].price} ج.م`, (req.adminWho && req.adminWho.name) || 'المالك');
       return res.status(200).json(products[i]);
-    }
-
-    /* ✅ إذن المصمم: { id } بيفتح القطعة، و { id, revoke: true } بيخفيها تاني */
-    if (action === 'permission' && req.method === 'PUT') {
-      if (!requireAdmin(req, res, 'products')) return;
-      const b = req.body || {};
-      const products = await loadProducts();
-      const p = products.find((x) => x && x.id === b.id);
-      if (!p) return res.status(404).json({ error: 'المنتج غير موجود' });
-      if (!LICENCE_BLOCKED[p.id]) return res.status(400).json({ error: 'القطعة دي مش محتاجة إذن' });
-      const who = (req.adminWho && req.adminWho.name) || 'المالك';
-      if (b.revoke === true) delete p.permission;
-      else {
-        p.permission = { ok: true, at: new Date().toISOString(), by: who };
-      }
-      await setKV(KEY_PRODUCTS, products);
-      await logActivity('product', p.permission ? `✅ إذن المصمم وصل: ${p.name}` : `🔒 إلغاء إذن المصمم: ${p.name}`, who);
-      const off = offlineInfo(p);
-      return res.status(200).json({ ok: true, permission: p.permission || null, hiddenNow: Boolean(off && off.hidden), hiddenReason: (off && off.reason) || '' });
     }
 
     /* 🔀 ترتيب القطع بالسحب: بيتبعت الترتيب الجديد كله مرة واحدة، وكل قطعة تاخد رقم (١٠، ٢٠، ٣٠…) */
@@ -660,12 +628,6 @@ export default async function handler(req, res) {
       const products = await loadProducts();
       const settings = await loadSettings();
 
-      // 🎯 سعر العرض بيتحسب هنا بس (بدقيقتين سماح للي كان بيأكد لما العداد خلص)
-      const deal = await currentOffer(FLASH_GRACE_MS);
-      if (deal && deal.state === 'soon' && (Array.isArray(b.items) ? b.items : []).some((i) => accFits(products.find((x) => x.id === i.id), deal))) {
-        const mins = Math.max(1, Math.ceil((Date.parse(deal.startsAt) - Date.now()) / 6e4));
-        return res.status(409).json({ error: `العرض بيبدأ بعد ${mins} دقيقة وهتاخد القطعة بخصم ${deal.pct}% — استنى العداد وأكّد طلبك 🎯` });
-      }
       const items = [];
       for (const raw of (Array.isArray(b.items) ? b.items : []).slice(0, 20)) {
         const p = products.find((x) => x.id === raw.id);
@@ -684,7 +646,6 @@ export default async function handler(req, res) {
           // 💰 كل اختيار ليه سعره (ألوان ٤٠٠ / أسود ١٢٥) — السعر بيتحدد من السيرفر مش من الصفحة
           if (Number(v.price) > 0) item.price = Math.max(0, Math.round(Number(v.price)));
         }
-        if (deal && deal.state === 'live' && accFits(p, deal)) { item.fullPrice = item.price; item.price = accDealPrice(item.price, deal); item.offerPct = deal.pct; if (deal.flash) item.flash = deal.pct; }
         items.push(item);
       }
       if (!items.length) return res.status(400).json({ error: 'الطلب فاضي — اختار قطعة الأول' });
@@ -701,8 +662,6 @@ export default async function handler(req, res) {
         if (address.length < 10) return res.status(400).json({ error: 'اكتب العنوان بالتفصيل (شارع، رقم عمارة، علامة مميزة)' });
       }
       const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-      // السعر اللي العميل شايفه أقل من الحقيقي (العرض خلص والصفحة مفتوحة) → نقوله قبل ما نسجّل
-      if (Number(b.expect) > 0 && subtotal > Number(b.expect)) return res.status(409).json({ error: `العرض خلص والسعر بقى ${subtotal} ج.م — حدّث الصفحة وأكّد لو مناسبك`, priceChanged: true });
       const shipping = fulfillment === 'shipping' ? Math.max(0, Math.round(num(settings.shippingFee))) : 0;
       const total = subtotal + shipping;
 
@@ -840,7 +799,7 @@ export default async function handler(req, res) {
         if (b.status) {
           if (!STATUSES.includes(b.status)) return res.status(400).json({ error: 'حالة غير صحيحة' });
           // ممنوع نبدأ التنفيذ قبل تأكيد الفلوس
-          if (['confirmed', 'in_production', 'shipped', 'with_courier', 'delivered'].includes(b.status) && !order.paid) {
+          if (['confirmed', 'in_production', 'shipped', 'delivered'].includes(b.status) && !order.paid) {
             return res.status(400).json({ error: 'الطلب ده لسه مادفعش — أكّد استلام الفلوس الأول' });
           }
           order.status = b.status;
