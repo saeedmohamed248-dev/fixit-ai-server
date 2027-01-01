@@ -231,8 +231,11 @@ const applyPriceOverride = (list) => {
   }
   return n;
 };
+// 🚗 دفعة MINI نزلت من غير ترتيب (0) فطلعت قبل القطع اللي صاحب المحل مرتّبها — مكانها في الآخر لحد ما يرتّبها من اللوحة
+const MINI_IDS = new Set(ACC_MINI.map((p) => p.id));
 async function loadProducts() {
   const list = await loadProductsRaw();
+  for (const p of list) if (p && MINI_IDS.has(p.id) && !Number(p.sort)) p.sort = 5000;
   try { await applyAccPrices(list); } catch (e) { console.log('[price-fill] acc failed', e && e.message); }
   try {
     const n = applyPriceOverride(list);

@@ -101,7 +101,7 @@ export function flashPctFor(price, cfg, cost = 0) {
 }
 
 export function flashHold(cfg, now = Date.now()) {
-  return cfg.active && cfg.mode !== 'cashback' && cfg.holdBefore && now < (Date.parse(cfg.startsAt || 0) || 0);
+  return cfg.active && cfg.holdBefore && now < (Date.parse(cfg.startsAt || 0) || 0);
 }
 
 // نسخة من المنتج بسعر الفلاش (السعر الأصلي بيروح في oldPrice علشان يظهر مشطوب)
@@ -110,7 +110,7 @@ export function withFlash(p, cfg, now = Date.now()) {
     // السعر مابيتغيّرش — بس بنعلّم القطعة إنها بتكسب كاش باك
     if (!flashEligible(p, cfg)) return p;
     if (flashLive(cfg, now)) return { ...p, cashFest: { pct: cfg.pct, endsAt: cfg.endsAt } };
-    if (cfg.active && now < (Date.parse(cfg.startsAt || 0) || 0)) return { ...p, cashSoon: { pct: cfg.pct, startsAt: cfg.startsAt } };
+    if (cfg.active && now < (Date.parse(cfg.startsAt || 0) || 0)) return { ...p, cashSoon: { pct: cfg.pct, startsAt: cfg.startsAt, hold: flashHold(cfg, now) } };
     return p;
   }
   if (flashHold(cfg, now) && flashEligible(p, cfg)) return { ...p, flashSoon: { pct: flashPctFor(p.price, cfg, p.cost), startsAt: cfg.startsAt } };

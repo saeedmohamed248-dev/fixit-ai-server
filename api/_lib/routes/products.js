@@ -92,7 +92,7 @@ export default async function handler(req, res) {
       if (condition) list = list.filter((p) => p.condition === condition);
       // 🏷️ ?sale=1 → المنتجات اللي عليها خصم بس (فلاش أو سعر قديم مشطوب)
       if (req.query.incoming) list = list.filter((p) => p.incoming && p.incoming.qty > (p.incoming.reserved || 0) && Date.parse(p.incoming.eta) > Date.now() - 864e5);
-      if (req.query.sale) list = list.filter((p) => p.flash || p.cashFest || p.tier || p.tierSoon || Number(p.oldPrice) > Number(p.price));
+      if (req.query.sale) list = list.filter((p) => p.flash || p.flashSoon || p.cashFest || p.cashSoon || p.tier || p.tierSoon || Number(p.oldPrice) > Number(p.price));
       if (model) { const M = String(model).toUpperCase(); list = list.filter((p) => p.fits.includes(M)); }
       if (q) {
         // 🔎 بحث ذكي: يوحّد الحروف العربي ويفهم الجمع/المرادفات، ويرتّب الأقرب الأول
