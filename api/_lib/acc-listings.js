@@ -4586,8 +4586,8 @@ export const ACC_LISTINGS = {
     gallery: ["/assets/acc/mini-r57-ceiling-trim-hook/car-01.jpg", "/assets/acc/mini-r57-ceiling-trim-hook/car-02.jpg"],
   },
   'mini-r60-rail-magsafe-holder': {
-    descriptionAr: "حامل بيركب على الشريط الوسطاني في MINI Countryman R60 ويمسك الموبايل بماج سيف.",
-    descriptionEn: "A holder that fits the centre rail of a MINI Countryman R60 and holds the phone with MagSafe.",
+    descriptionAr: "حامل بيركب على الشريط الوسطاني في MINI Countryman R60 ويمسك الموبايل بماج سيف. السعر للحامل بس — شاحن MagSafe مش معاه، ومكانه معمول على مقاس شاحن Apple الأصلي.",
+    descriptionEn: "A holder that fits the centre rail of a MINI Countryman R60 and holds the phone with MagSafe. Holder only — the MagSafe charger is not included; the slot is sized for the original Apple charger.",
     fitAr: "الكنسول الوسطاني - الشريط",
     fitEn: "",
     gallery: ["/assets/acc/mini-r60-rail-magsafe-holder/car-01.jpg", "/assets/acc/mini-r60-rail-magsafe-holder/part-02.jpg"],
