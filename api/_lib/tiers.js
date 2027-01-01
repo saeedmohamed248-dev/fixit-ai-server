@@ -1,5 +1,6 @@
 // 🎯 «اختار عرضك» — مستويات عروض: كل مستوى ليه خصم فوري أو كاش باك أكبر، والعميل يختار
 // الأدمن بيحط القطع في المستويات (map: productId → levelId). كله بيتحسب على السيرفر.
+import { flashConfig, flashLive, flashHold } from './flash.js';
 const LEVEL_IDS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const PAYS = ['card', 'instapay', 'wallet', 'deposit', 'cod'];
 // 📋 شروط كل اختيار لوحده (الخصم / الكاش باك) — كلها اختيارية والأدمن بيتحكم فيها
@@ -88,12 +89,38 @@ export function accOffer(cfg, now = Date.now(), grace = 0) {
   if (optLive(cfg.discCond, cfg, now, grace)) return { state: 'live', pct, startsAt, endsAt };
   return tierHold(cfg, now) ? { state: 'soon', pct, startsAt, endsAt } : null;
 }
-export const accDealPrice = (price, o) => (o && Number(price) > 0 ? Math.max(1, Math.round(Number(price) * (1 - o.pct / 100))) : Number(price) || 0);
+// ⚡ الفلاش سيل على الاكسسوارات: خصم بس (من غير كاش باك)، ولو «نوع القطع» متحدد لازم «اكسسوارات» تكون متعلّمة
+export function flashAccOffer(f, now = Date.now(), grace = 0) {
+  if (!f || !f.active || f.mode === 'cashback' || f.market === 'uae') return null;
+  if (f.conditions.length ? !f.conditions.includes('acc') : f.categories.length) return null;
+  const o = { pct: f.accDisc || f.pct, startsAt: f.startsAt, endsAt: f.endsAt, flash: true, maxOff: f.maxOff, minPrice: f.minPrice, brands: f.brands };
+  if (flashLive(f, now, grace)) return { ...o, state: 'live' };
+  return flashHold(f, now) ? { ...o, state: 'soon' } : null;
+}
+// عرض الاكسسوارات على الموقع: الشغّال الأول (الفلاش قبل «اختار عرضك»)، وإلا اللي جاي
+export function siteAccOffer(settings, now = Date.now(), grace = 0) {
+  const a = [flashAccOffer(flashConfig(settings || {}), now, grace), accOffer(tierConfig(settings || {}), now, grace)].filter(Boolean);
+  return a.find((o) => o.state === 'live') || a[0] || null;
+}
+// القطعة دي داخلة في العرض؟ (الماركة وأقل سعر)
+export function accFits(p, o) {
+  if (!o || !p) return false;
+  const mk = /mini/i.test(p.carMake || '') ? 'MINI' : 'BMW';
+  return !(o.brands && o.brands.length && !o.brands.includes(mk)) && !(o.minPrice && Number(p.price) < o.minPrice);
+}
+export const accDealPrice = (price, o) => {
+  const v = Number(price) || 0;
+  if (!o || !(v > 0)) return v;
+  let off = v * o.pct / 100;
+  if (o.maxOff > 0) off = Math.min(off, o.maxOff);
+  return Math.max(1, Math.round(v - off));
+};
+const accPctOf = (price, o) => (Number(price) > 0 && o.maxOff > 0 ? Math.max(1, Math.round((1 - accDealPrice(price, o) / price) * 100)) : o.pct);
 // نسخة العميل من الاكسسوار بسعر العرض (القطعة واختياراتها)
 export function withAccOffer(p, o) {
-  if (!o || !(Number(p.price) > 0 || (p.variants || []).some((v) => v.price > 0))) return p;
-  if (o.state === 'soon') return { ...p, accSoon: { pct: o.pct, startsAt: o.startsAt, price: accDealPrice(p.price, o) } };
-  return { ...p, price: accDealPrice(p.price, o), oldPrice: Number(p.price) || 0, accDeal: { pct: o.pct, endsAt: o.endsAt },
+  if (!accFits(p, o) || !(Number(p.price) > 0 || (p.variants || []).some((v) => v.price > 0))) return p;
+  if (o.state === 'soon') return { ...p, accSoon: { pct: accPctOf(p.price, o), startsAt: o.startsAt, price: accDealPrice(p.price, o) } };
+  return { ...p, price: accDealPrice(p.price, o), oldPrice: Number(p.price) || 0, accDeal: { pct: accPctOf(p.price, o), endsAt: o.endsAt },
     ...(p.variants ? { variants: p.variants.map((v) => ({ ...v, price: accDealPrice(v.price, o), oldPrice: v.price })) } : {}) };
 }
 // العرض شغّال لو أي اختيار من الاتنين شغّال

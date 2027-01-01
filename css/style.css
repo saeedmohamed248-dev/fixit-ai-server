@@ -3047,3 +3047,43 @@ body.fest-tier .nav-sale{color:#ea580c!important;font-weight:800}
 .c3 a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 14px; }
 @media (max-width: 980px) { .cat3 { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
 @media (prefers-reduced-motion: reduce) { .c3-im img { transition: none; } .c3-in { animation: none; } }
+
+/* ==================== 🔥 تنبيه السلة وقت العروض ==================== */
+.nx{position:fixed;z-index:9991;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:400px;margin-inline:auto;background:#fff;color:#0f172a;border-radius:18px;box-shadow:0 18px 50px rgba(15,23,42,.3);padding:16px;display:grid;gap:12px;transform:translateY(130%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.nx.on{transform:none}
+.nx-x{position:absolute;top:4px;inset-inline-end:4px;width:44px;height:44px;background:none;border:0;font-size:16px;color:#64748b;cursor:pointer}
+.nx-top{display:flex;gap:12px;align-items:flex-start;padding-inline-end:34px}
+.nx-top img{width:72px;height:72px;object-fit:cover;border-radius:12px;background:#f1f5f9;flex:none}
+.nx-top small{font-size:13px;font-weight:700;color:#b42318}.nx-top b{display:block;font-size:17px;line-height:1.4}.nx-top p{margin:4px 0 0;font-size:14px;line-height:1.6;color:#475569}
+.nx-cd{display:flex;align-items:center;justify-content:space-between;background:#fef3f2;color:#912018;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600}
+.nx-cd b{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.nx-go{display:flex;gap:8px}.nx-go .btn{flex:1;justify-content:center;text-align:center}
+.nx-later{background:none;border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:44px;font:inherit;font-size:14px;color:#334155;cursor:pointer}
+.nx-last{display:inline-block;font-size:13px;font-weight:700;color:#b42318;background:#fef3f2;border-radius:8px;padding:2px 10px;margin:4px 0}
+@media(min-width:900px){.nx{inset-inline:auto 24px;bottom:24px;width:400px;margin:0}}
+/* ==================== 🧩 لوحة اكسسوارات الموديل ==================== */
+.ap{position:fixed;z-index:90;inset-inline-end:16px;bottom:24px;width:292px;max-height:min(600px,calc(100vh - 264px));display:flex;flex-direction:column;background:#fff;color:#0f172a;border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 48px rgba(15,23,42,.18);overflow:hidden;opacity:0;visibility:hidden;transform:translateX(calc(-100% - 24px));transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility .32s}
+[dir=ltr] .ap{transform:translateX(calc(100% + 24px))}
+.ap.on,[dir=ltr] .ap.on{transform:none;opacity:1;visibility:visible}
+.ap header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#0b0d12;color:#fff}
+.ap header small{display:block;font-size:12.5px;color:#aab4c5}.ap header b{font-size:17px}
+.ap-x{width:44px;height:44px;margin-inline-end:-10px;background:none;border:0;color:#fff;font-size:16px;cursor:pointer}
+.ap-list{overflow-y:auto;overscroll-behavior:contain;padding:6px}
+.ap-i{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;color:inherit;text-decoration:none}
+.ap-i:hover{background:#f4f6fa}
+.ap-im{position:relative;flex:none;width:68px;height:68px;border-radius:10px;overflow:hidden;background:#f1f5f9}.ap-im img{width:100%;height:100%;object-fit:cover}
+.ap-im .discount-tag{top:3px;inset-inline-start:3px;font-size:11px;padding:1px 6px}
+.ap-t{display:grid;gap:4px;font-size:14px;min-width:0}.ap-t>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45}.ap-t>b{font-size:15px;color:var(--accent)}
+.ap-all{display:flex;justify-content:center;gap:8px;align-items:center;min-height:48px;border-top:1px solid var(--line);font-weight:700;font-size:14.5px;color:var(--accent);text-decoration:none}
+.ap-all b{background:var(--accent);color:#fff;border-radius:20px;padding:1px 9px;font-size:13px}
+.ap-tab{position:fixed;z-index:59;inset-inline-end:0;top:42%;writing-mode:vertical-rl;background:#0b0d12;color:#fff;border:0;border-start-end-radius:0;border-end-end-radius:0;border-start-start-radius:12px;border-end-start-radius:12px;padding:16px 11px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .2s}
+.ap-tab.on{opacity:1;visibility:visible}
+@media(max-width:899px){
+  .ap,[dir=ltr] .ap{inset-inline:0;top:auto;bottom:0;width:auto;max-height:none;border-radius:18px 18px 0 0;border-width:1px 0 0;transform:translateY(105%);padding-bottom:env(safe-area-inset-bottom)}
+  .ap header{padding:6px 16px}
+  .ap-list{display:flex;gap:10px;overflow-x:auto;padding:12px 14px;scroll-snap-type:x proximity;scroll-padding-inline:14px}
+  .ap-i{flex:0 0 132px;flex-direction:column;align-items:stretch;padding:0;scroll-snap-align:start}.ap-im{width:132px;height:100px}
+}
+.nx-on .ap,.nx-on .ap-tab{opacity:0;visibility:hidden}
+:is(.nx-x,.nx-later,.ap-x,.ap-tab,.ap-all,.ap-i):focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+@media(prefers-reduced-motion:reduce){.nx,.ap,.ap-tab{transition:none!important}}

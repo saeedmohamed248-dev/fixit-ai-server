@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#0a0c10">
-  <link rel="stylesheet" href="/css/style.css?v=202612301034">
-  <link rel="stylesheet" href="/css/admin.css?v=202612301034">
+  <link rel="stylesheet" href="/css/style.css?v=202701011611">
+  <link rel="stylesheet" href="/css/admin.css?v=202701011611">
 <style>
   #report-view{display:none}
   body.report-open > *:not(#report-view){display:none !important}
@@ -127,13 +127,13 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=202612301034"></script>
-  <script src="/js/i18n.js?v=202612301034"></script>
-  <script src="/js/app.js?v=202612301034"></script>
-  <script src="/js/admin-ui.js?v=202612301034"></script>
-  <script src="/js/admin-pages.js?v=202612301034"></script>
-  <script src="/js/admin-wa.js?v=202612301034"></script>
-  <script src="/js/admin-team.js?v=202612301034"></script>
+  <script src="/js/config.js?v=202701011611"></script>
+  <script src="/js/i18n.js?v=202701011611"></script>
+  <script src="/js/app.js?v=202701011611"></script>
+  <script src="/js/admin-ui.js?v=202701011611"></script>
+  <script src="/js/admin-pages.js?v=202701011611"></script>
+  <script src="/js/admin-wa.js?v=202701011611"></script>
+  <script src="/js/admin-team.js?v=202701011611"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -432,7 +432,7 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
       const el = document.getElementById('fl-hist');
       if (!el || !can('orders')) return;
       let hist = [], orders = [];
-      try { [hist, orders] = await Promise.all([api('/flash?history=1', { headers: authHeaders() }), api('/orders', { headers: authHeaders() })]); }
+      try { [hist, orders] = await Promise.all([api('/flash?history=1', { headers: authHeaders() }), fetchOrdersAll()]); }
       catch (e) { el.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
       // العرض الشغّال لو اتعمل قبل ما السجل يبدأ
       if (curF && curF.active && curF.startsAt && !hist.some((h) => h.startsAt === curF.startsAt)) hist.push({ id: 'cur', ...curF });
@@ -691,10 +691,14 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
     async function loadFlash() {
       const box = document.getElementById('tab-content');
       box.innerHTML = '<div class="spinner">جاري التحميل...</div>';
-      let st, prods;
-      try { [st, prods] = await Promise.all([api('/settings?adm=1', { headers: authHeaders() }), api('/products?all=1', { headers: authHeaders() })]); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+      let st, prods, accs;
+      try { [st, prods, accs] = await Promise.all([api('/settings?adm=1', { headers: authHeaders() }), api('/products?all=1', { headers: authHeaders() }), accCards()]); } catch (e) { box.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
       const skew = (st.serverNow || Date.now()) - Date.now();
       const now = () => Date.now() + skew;
+      // 🧩 الاكسسوارات الداخلة في العرض (نفس قواعد السيرفر)
+      const accFull = (a) => Number(a.accDeal ? a.oldPrice : a.price) || 0;
+      const accIn = (cfg) => (cfg.mode === 'cashback' || cfg.market === 'uae' || (cfg.conditions.length ? !cfg.conditions.includes('acc') : cfg.categories.length) ? []
+        : accs.filter((a) => accFull(a) > 0 && (!cfg.brands.length || cfg.brands.includes(/mini/i.test(a.brand) ? 'MINI' : 'BMW')) && (!cfg.minPrice || accFull(a) >= cfg.minPrice)));
       let f = st.flash || {};
       const cats = [...new Set(prods.map((p) => p.category).filter(Boolean))].sort();
       const live = () => f.active && now() >= (Date.parse(f.startsAt || 0) || 0) && (!f.endsAt || now() <= Date.parse(f.endsAt));
@@ -718,6 +722,7 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
         cashBigSplit: Number(document.getElementById('fl-cbigsplit').value) || 3,
         cashUseOn: document.getElementById('fl-cuse').value === 'all' ? 'all' : 'used',
         conditions: [...box.querySelectorAll('[data-fl-cond]:checked')].map((c) => c.value),
+        accDisc: Number(document.getElementById('fl-accdisc').value) || 0,
         market: document.getElementById('fl-market').value,
         categories: [...box.querySelectorAll('[data-fl-cat]:checked')].map((c) => c.value),
         brands: [...box.querySelectorAll('[data-fl-brand]:checked')].map((c) => c.value),
@@ -731,16 +736,18 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
         },
       });
       const preview = () => {
-        const cfg = read(); const el = eligible(cfg);
+        const cfg = read(); const el = eligible(cfg), ac = accIn(cfg), ap = cfg.accDisc || cfg.pct;
         document.getElementById('fl-preview').innerHTML = `🎯 العرض هيطبّق على <b>${el.length}</b> قطعة متاحة من ${prods.filter((p) => p.stock > 0).length}
           ${el.length ? `<div class="fl-samples">${el.slice(0, 6).map((p) => { const off = Math.min(p.price * cfg.pct / 100, cfg.maxOff || Infinity); return `<span>${esc(p.name)}: <s>${money(p.price)}</s> ← <b>${money(Math.round(p.price - off))}</b>${cfg.maxOff && p.price * cfg.pct / 100 > cfg.maxOff ? ` <small>(الخصم وقف عند ${money(cfg.maxOff)})</small>` : ''}</span>`; }).join('')}</div>` : ''}
+          ${ac.length ? `<div style="margin-top:8px;">🧩 و<b>${ac.length}</b> اكسسوار بخصم <b>${ap}%</b><div class="fl-samples">${ac.slice(0, 3).map((a) => `<span>${esc(a.name)}: <s>${money(accFull(a))}</s> ← <b>${money(Math.max(1, Math.round(accFull(a) - Math.min(accFull(a) * ap / 100, cfg.maxOff || Infinity))))}</b></span>`).join('')}</div><small class="muted">الاكسسوارات مالهاش تكلفة متسجّلة، فحماية المكسب مش بتشتغل عليها — راجع النسبة بنفسك.</small></div>`
+            : cfg.conditions.includes('acc') ? `<div class="note" style="margin-top:8px;">🧩 ${cfg.mode === 'cashback' ? 'الاكسسوارات بتاخد خصم بس — مش بتدخل في الكاش باك' : 'مفيش اكسسوارات داخلة بالاختيارات دي'}</div>` : ''}
           ${cfg.pct >= 40 ? `<div class="note" style="margin-top:8px;">⚠️ خصم ${cfg.pct}% كبير — اتأكد إن السعر بعد الخصم لسه فوق تكلفتك</div>` : ''}`;
       };
       const save = async (payload, msg) => {
         try { st = await api('/settings', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ flash: payload }) }); f = st.flash; toast(msg); draw(); }
         catch (e) { toast('⚠️ ' + e.message); }
       };
-      const scopeTxt = () => [(f.conditions || []).map((c) => c === 'used' ? 'المستعمل الوارد' : 'الجديد').join(' و'), (f.categories || []).join('، '), (f.brands || []).join('/')].filter(Boolean).join(' · ') || 'كل القطع';
+      const scopeTxt = () => [(f.conditions || []).map((c) => c === 'used' ? 'المستعمل الوارد' : c === 'acc' ? 'الاكسسوارات' : 'الجديد').join(' و'), (f.categories || []).join('، '), (f.brands || []).join('/')].filter(Boolean).join(' · ') || 'كل القطع';
       function draw() {
         clearInterval(flashTick);
         const isLive = live(), isSoon = soon();
@@ -776,9 +783,11 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
               <div><label>أقل سعر قطعة يدخل العرض (ج.م) — 0 = كله</label><input id="fl-min" type="number" min="0" value="${f.minPrice || 0}"></div>
               <div><label>💰 أقصى خصم على القطعة الواحدة (ج.م) — 0 = من غير حد</label><input id="fl-maxoff" type="number" min="0" step="50" value="${f.maxOff || 0}" placeholder="مثال: 1000"></div>
               <div><label>🛡️ أقل هامش مكسب فوق التكلفة (%) — للقطع اللي مسجّل تكلفتها</label><input id="fl-margin" type="number" min="0" max="200" value="${f.minMargin ?? 10}"><small class="muted">سعر العرض عمره ما ينزل تحت التكلفة + النسبة دي. القطع اللي مافيهاش مكان للخصم بتخرج من العرض لوحدها.</small></div>
-              <div class="full"><label>نوع القطع (سيب الاتنين فاضيين = كله)</label><div class="st-perms">
+              <div class="full"><label>نوع القطع (سيبهم فاضيين = كله)</label><div class="st-perms">
                 <label><input type="checkbox" data-fl-cond value="new" ${(f.conditions || []).includes('new') ? 'checked' : ''}> 🆕 جديد</label>
-                <label><input type="checkbox" data-fl-cond value="used" ${(f.conditions || []).includes('used') ? 'checked' : ''}> 🚢 مستعمل وارد (استيراد)</label></div></div>
+                <label><input type="checkbox" data-fl-cond value="used" ${(f.conditions || []).includes('used') ? 'checked' : ''}> 🚢 مستعمل وارد (استيراد)</label>
+                <label><input type="checkbox" data-fl-cond value="acc" ${(f.conditions || []).includes('acc') ? 'checked' : ''}> 🧩 اكسسوارات</label></div></div>
+              <div><label>🧩 خصم الاكسسوارات % — 0 = نفس نسبة العرض</label><input id="fl-accdisc" type="number" min="0" max="90" value="${f.accDisc || 0}"></div>
               <div><label>🏬 الفرع</label><select id="fl-market"><option value="" ${!f.market ? 'selected' : ''}>مصر والإمارات</option><option value="eg" ${f.market === 'eg' ? 'selected' : ''}>🇪🇬 فرع مصر بس</option><option value="uae" ${f.market === 'uae' ? 'selected' : ''}>🇦🇪 فرع الإمارات بس</option></select></div>
               <div class="full"><label>الماركة (فاضي = كله)</label><div class="st-perms">${['BMW', 'MINI'].map((b) => `<label><input type="checkbox" data-fl-brand value="${b}" ${(f.brands || []).includes(b) ? 'checked' : ''}> ${b}</label>`).join('')}</div></div>
               <div class="full"><label>الفئات (فاضي = كل الفئات)</label><div class="st-perms">${cats.map((c) => `<label><input type="checkbox" data-fl-cat value="${esc(c)}" ${(f.categories || []).includes(c) ? 'checked' : ''}> ${esc(c)}</label>`).join('')}</div></div>
@@ -796,6 +805,7 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
                 ['ticker', '🛒 «حد من مدينة نصر لسه طلب...»', 'إشعار صغير تحت الشاشة من طلبات المهرجان الحقيقية — من غير أسماء ولا أرقام'],
                 ['notify', '🔔 «فكّرني أول ما يبدأ»', 'وقت العداد قبل المهرجان — إشعار على الموبايل أول ما يبدأ (أو واتساب للآيفون)'],
                 ['freeShip', '🚚 شحن مجاني على كل الطلبات وقت المهرجان', 'السيرفر بيلغي مصاريف الشحن للطلبات اللي تتعمل وقت المهرجان'],
+                ['nudge', '🔥 تنبيه السلة: آخر قطعة / العرض بيخلص', 'أول ما يحط قطعة من العرض في السلة: لو هي فعلًا آخر قطعة بنقوله، ومعاها عداد العرض. وبيفكّره تاني قبل النهاية بربع ساعة'],
                 ['exitIntent', '⏰ تنبيه قبل ما يمشي', 'لو حاول يقفل الصفحة وفي سلته حاجة: «المهرجان بيخلص بعد ... كمّل طلبك»']]
                 .map(([k, l, d]) => `<label class="bst"><input type="checkbox" data-bst="${k}" ${(f.boost || {})[k] !== false && (k !== 'freeShip' || (f.boost || {}).freeShip) ? 'checked' : ''}><span><b>${l}</b><small>${d}</small></span></label>`).join('')}
               <label class="bst"><span style="flex:none;">🔒</span><span><b>حجز القطعة في السلة</b><small>أول ما يحطها في السلة بتتحجز باسمه وبيظهرله عداد — ومحدش تاني يقدر يشتريها في الوقت ده</small></span>
@@ -851,7 +861,7 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
           const hold = document.getElementById('fl-hold').checked;
           const start = after ? n + after * 6e4 : n - 5000;
           const when = after ? `يبدأ بعد ${document.getElementById('fl-after').selectedOptions[0].text.replace('بعد ', '')}${hold ? ' (والبيع على قطع العرض واقف لحد ما يبدأ)' : ''}` : 'يبدأ دلوقتي';
-          if (!(await uiAsk(`${cfg.mode === 'cashback' ? 'كاش باك' : 'خصم'} ${cfg.pct}% على ${eligible(cfg).length} قطعة لمدة ${b.dataset.lbl} — ${when}. تمام؟`))) return;
+          if (!(await uiAsk(`${cfg.mode === 'cashback' ? 'كاش باك' : 'خصم'} ${cfg.pct}% على ${eligible(cfg).length} قطعة${accIn(cfg).length ? ` و${accIn(cfg).length} اكسسوار` : ''} لمدة ${b.dataset.lbl} — ${when}. تمام؟`))) return;
           save({ ...cfg, holdBefore: hold, active: true, startsAt: new Date(start).toISOString(), endsAt: new Date(start + Number(b.dataset.go) * 6e4).toISOString() }, after ? '⏳ العداد اشتغل — المهرجان جاي!' : '⚡ المهرجان اشتغل!');
         });
         document.getElementById('fl-sched').onclick = () => {
@@ -873,7 +883,7 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
           if (target - now() <= 0) { clearInterval(flashTick); setTimeout(draw, 1500); }
         }, 1000);
         // 📈 نتيجة العرض لحظة بلحظة
-        if (isLive && can('orders')) api('/orders', { headers: authHeaders() }).then((os) => {
+        if (isLive && can('orders')) fetchOrdersAll().then((os) => {
           const from = Date.parse(f.startsAt);
           const inF = os.filter((o) => Date.parse(o.createdAt) >= from && o.status !== 'cancelled');
           const flashItems = inF.flatMap((o) => o.items || []).filter((i) => i.flash);

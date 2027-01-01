@@ -24,7 +24,8 @@ export function flashConfig(settings = {}) {
     startsAt: f.startsAt || '',
     endsAt: f.endsAt || '',
     market: ['eg', 'uae'].includes(f.market) ? f.market : '', // 🏬 فرع مصر بس / الإمارات بس
-    conditions: Array.isArray(f.conditions) ? f.conditions.filter((c) => ['new', 'used'].includes(c)) : [],
+    conditions: Array.isArray(f.conditions) ? f.conditions.filter((c) => ['new', 'used', 'acc'].includes(c)) : [], // acc = 🧩 الاكسسوارات
+    accDisc: Math.min(90, Math.max(0, Number(f.accDisc) || 0)), // خصم الاكسسوارات لوحدها (0 = نفس نسبة العرض)
     categories: Array.isArray(f.categories) ? f.categories.map(String).slice(0, 30) : [],
     brands: Array.isArray(f.brands) ? f.brands.map(String).slice(0, 5) : [],
     excludeIds: Array.isArray(f.excludeIds) ? f.excludeIds.map(String).slice(0, 500) : [],
@@ -42,6 +43,7 @@ export function flashConfig(settings = {}) {
       ticker: f.boost ? f.boost.ticker !== false : true,        // «حد لسه طلب...»
       notify: f.boost ? f.boost.notify !== false : true,        // «فكّرني أول ما يبدأ»
       freeShip: Boolean(f.boost && f.boost.freeShip),            // شحن مجاني وقت المهرجان
+      nudge: f.boost ? f.boost.nudge !== false : true,          // تنبيه السلة: آخر قطعة / العرض بيخلص
       exitIntent: f.boost ? f.boost.exitIntent !== false : true, // تنبيه قبل ما يمشي
     },
     notifiedAt: f.notifiedAt || '',

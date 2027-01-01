@@ -613,13 +613,16 @@ function addToCart(id, qty = 1) {
   toast(t('toast_added'), { href: '/cart.html', label: LANG === 'en' ? 'Checkout →' : 'كمّل الطلب ←' });
   trackEvent('add_cart', { pid: id });
   // 🔒 وقت المهرجان: نحجز القطعة باسم العميل كام دقيقة
+  let held = null;
   if (flashLiveNow() && FLASH.boost && FLASH.boost.reserveMin) {
-    api('/flash', { method: 'POST', body: JSON.stringify({ action: 'reserve', id, qty: cart[id], sid: fxSid() }) })
-      .then((r) => { if (r && r.until) { const h = fxHolds(); h[id] = r.until; try { localStorage.setItem('fx_holds', JSON.stringify(h)); } catch {} } }).catch(() => {});
+    held = api('/flash', { method: 'POST', body: JSON.stringify({ action: 'reserve', id, qty: cart[id], sid: fxSid() }) })
+      .then((r) => { if (r && r.until) { const h = fxHolds(); h[id] = r.until; try { localStorage.setItem('fx_holds', JSON.stringify(h)); } catch {} } return r; }).catch(() => null);
   }
+  const ask = () => { if (!window._fxBuyNow) setTimeout(waAskSheet, 900); };
+  if (!window._fxBuyNow && dealSiteLive() && boostOn('nudge')) return cartNudge(id, held, ask);
   // 📲 أول ما يحط حاجة في السلة: نطلب رقم الواتساب (مرة واحدة) — عشان لو ما كمّلش نقدر نكلّمه
   //    (قبل كده الرقم كان بيتاخد بس لو وصل لفورم الدفع، فاللي بيمشي من السلة مكانش بيسيب أي وسيلة تواصل)
-  if (!window._fxBuyNow) setTimeout(waAskSheet, 900);
+  ask();
 }
 
 /* ==================== 📲 رقم الواتساب بعد «أضف للسلة» ==================== */
@@ -754,7 +757,8 @@ function cdText(ms) {
 }
 function flashScopeText() {
   const f = window.FLASH || {}; const en = LANG === 'en'; const parts = [];
-  if (f.conditions && f.conditions.length === 1) parts.push(f.conditions[0] === 'used' ? (en ? 'used imports' : 'المستعمل الوارد') : (en ? 'new parts' : 'القطع الجديدة'));
+  const CN = { used: ['المستعمل الوارد', 'used imports'], new: ['القطع الجديدة', 'new parts'], acc: ['الاكسسوارات', 'accessories'] };
+  if (f.conditions && f.conditions.length && f.conditions.length < 3) parts.push(f.conditions.filter((c) => CN[c]).map((c) => CN[c][en ? 1 : 0]).join(en ? ' & ' : ' و'));
   if (f.categories && f.categories.length) parts.push(f.categories.join(en ? ', ' : '، '));
   if (f.brands && f.brands.length) parts.push(f.brands.join(' / '));
   return parts.length ? parts.join(' · ') : (en ? 'everything' : 'كل القطع');
@@ -1707,6 +1711,106 @@ function accMatches(a, q) {
   const hay = arNorm([a.name, a.nameEn, a.oem, a.brand, ...(a.models || [])].join(' '));
   return t2.split(' ').filter(Boolean).every((w) => hay.includes(w));
 }
+
+/* ==================== 🔥 تنبيه السلة وقت العروض: آخر قطعة + العرض بيخلص ==================== */
+function dealSiteLive() { return !isWholesale() && !/admin/.test(location.pathname) && (flashLiveNow() || tierState() === 'live'); }
+// نهاية العرض على القطعة دي بالذات (ms) — 0 = مش في عرض شغّال أو من غير نهاية
+function dealEndOf(p) {
+  const d = p && (p.flash || p.cashFest || p.tier); if (!d) return 0;
+  const ends = (p.tier && d === p.tier ? [d.discEndsAt, d.cashEndsAt] : [d.endsAt]).map((x) => Date.parse(x || '') || 0).filter(Boolean);
+  const e = ends.length ? Math.max(...ends) : Date.parse(d.endsAt || '') || 0;
+  return e > nowSrv() ? e : 0;
+}
+let _nxT = null;
+function nudgeSheet({ kicker, title, sub, img, end, cta, later }, onClose) {
+  document.querySelectorAll('.nx').forEach((x) => x.remove()); clearInterval(_nxT);
+  const en = LANG === 'en', el = document.createElement('div');
+  el.className = 'nx'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title);
+  el.innerHTML = `<button type="button" class="nx-x" aria-label="${en ? 'Close' : 'اقفل'}">✕</button>
+    <div class="nx-top">${img ? `<img src="${esc(img)}" alt="" onerror="this.remove()">` : ''}<div><small>${kicker}</small><b>${title}</b><p>${sub}</p></div></div>
+    ${end ? `<div class="nx-cd"><span>${en ? 'Deal ends in' : 'العرض بيخلص بعد'}</span><b dir="ltr">${cdText(end - nowSrv())}</b></div>` : ''}
+    <div class="nx-go"><a class="btn" href="/cart.html#checkout">${cta || (en ? 'Complete my order' : 'كمّل الطلب')} ←</a><button type="button" class="nx-later">${later || (en ? 'Keep shopping' : 'أكمّل تسوّق')}</button></div>`;
+  document.body.appendChild(el); document.body.classList.add('nx-on');
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+  const close = () => { if (!el.isConnected || el._c) return; el._c = 1; clearInterval(_nxT); document.removeEventListener('keydown', key); document.body.classList.remove('nx-on'); el.classList.remove('on'); setTimeout(() => el.remove(), 260); if (onClose) onClose(); };
+  const key = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', key);
+  el.querySelector('.nx-x').onclick = close; el.querySelector('.nx-later').onclick = close;
+  if (end) _nxT = setInterval(() => { const l = end - nowSrv(); if (l <= 0) return close(); el.querySelector('.nx-cd b').textContent = cdText(l); }, 1000);
+}
+// بيتأكد من المخزون الحقيقي من السيرفر وقت الإضافة — «آخر قطعة» مابتتقالش غير لو فاضل واحدة فعلًا
+async function cartNudge(id, held, after) {
+  const en = LANG === 'en';
+  const [p, h] = await Promise.all([api('/products?id=' + encodeURIComponent(id)).catch(() => null), held]);
+  const end = dealEndOf(p), deal = p && (p.flash || p.cashFest || p.tier);
+  if (!p || !deal) return after();
+  try { const m = JSON.parse(sessionStorage.getItem('fx_deal') || '{}'); m[id] = end; sessionStorage.setItem('fx_deal', JSON.stringify(m)); } catch {}
+  const last = Number(p.stock) === 1, until = h && Number(h.until) > nowSrv() ? Number(h.until) : 0;
+  if (!last && !end) return after();
+  const mins = until ? Math.max(1, Math.round((until - nowSrv()) / 6e4)) : 0;
+  const price = p.flash && Number(p.oldPrice) > Number(p.price) ? (en ? `Now ${money(p.price)} instead of ${money(p.oldPrice)}.` : `دلوقتي ${money(p.price)} بدل ${money(p.oldPrice)}.`) : '';
+  const sub = last
+    ? (mins ? (en ? `We're holding it for you for ${mins} min — after that someone else can buy it.` : `حجزناهالك ${mins} دقيقة — بعدها أي حد تاني يقدر يشتريها.`)
+      : (en ? "It's yours only once you place the order — someone else could buy it first." : 'مش بتبقى بتاعتك غير لما تأكّد الطلب — ممكن تتباع لحد تاني قبلك.'))
+    : (en ? 'Order before the timer ends to keep the deal.' : 'أكّد طلبك قبل ما العداد يخلص عشان العرض مايروحش عليك.');
+  const t0 = document.querySelector('.toast'); if (t0) t0.classList.remove('show');
+  trackEvent('cart_nudge', { pid: id, last: last ? 1 : 0 });
+  nudgeSheet({ kicker: last ? (en ? '🔥 Last one' : '🔥 آخر قطعة') : (en ? '✓ Added to cart' : '✓ اتضافت للسلة'), title: last ? (en ? 'This is the last one we have' : 'دي آخر قطعة عندنا') : esc(pname(p)), sub: (last ? esc(pname(p)) + '<br>' : '') + [price, sub].filter(Boolean).join(' '), img: firstImage(p) || '', end }, after);
+}
+// ⏰ تذكير واحد قبل نهاية العرض بربع ساعة — للي في سلته قطعة من العرض فعلًا
+function dealReminder() {
+  if (!dealSiteLive() || !boostOn('nudge') || /cart\.html/.test(location.pathname) || document.querySelector('.nx,.fx-exit,.wa-ask')) return;
+  let m = {}; try { m = JSON.parse(sessionStorage.getItem('fx_deal') || '{}'); } catch {}
+  const c = getCart(), n = nowSrv(), ids = Object.keys(c).filter((id) => m[id] > n && m[id] - n <= 15 * 6e4);
+  if (!ids.length) return;
+  const end = Math.min(...ids.map((id) => m[id])), en = LANG === 'en';
+  try { if (sessionStorage.getItem('fx_deal_rem') === String(end)) return; sessionStorage.setItem('fx_deal_rem', String(end)); } catch {}
+  nudgeSheet({ kicker: en ? '⏰ Almost over' : '⏰ العرض قرّب يخلص', title: en ? 'Your cart still has the deal' : 'سلتك لسه فيها سعر العرض', sub: en ? `${ids.length} deal item(s) in your cart — after the timer the normal price is back.` : `في سلتك ${ids.length === 1 ? 'قطعة' : ids.length === 2 ? 'قطعتين' : ids.length + ' قطع'} من العرض — بعد العداد السعر بيرجع عادي.`, end, later: en ? 'Later' : 'بعدين' });
+}
+if (!/admin/.test(location.pathname)) setInterval(dealReminder, 20000);
+
+/* ==================== 🧩 لوحة جانبية: اكسسوارات الموديل اللي العميل بيدوّر عليه ==================== */
+// «e90» · «طقم تيل E90» · «اي ٩٠» → E90 (كود شاسيه عندنا له اكسسوارات بس)
+function chassisIn(text, known) {
+  const s = arNorm(text).toUpperCase().replace(/(^|\s)(?:اي|ايه)\s*(?=\d\d(?!\d))/g, '$1E').replace(/(^|\s)اف\s*(?=\d\d(?!\d))/g, '$1F').replace(/(^|\s)جي\s*(?=\d\d(?!\d))/g, '$1G').replace(/(^|\s)ار\s*(?=\d\d(?!\d))/g, '$1R');
+  return (s.match(/(?<![A-Z0-9])[EFGRUIJ]\s?\d\d(?!\d)/g) || []).map((c) => c.replace(/\s/g, '')).find((c) => known.has(c)) || '';
+}
+let _apSeq = 0;
+async function accPanel(text, tabOnly) {
+  const seq = ++_apSeq, drop = () => document.querySelectorAll('.ap,.ap-tab').forEach((x) => x.remove());
+  if (isWholesale() || !text) return drop();
+  const cards = await accCards(); if (seq !== _apSeq) return;
+  const up = (a) => (a.fits || []).map((c) => String(c).trim().toUpperCase());
+  const code = chassisIn(text, new Set(cards.flatMap(up)));
+  if (!code) return drop();
+  const cur = document.querySelector('.ap'); if (cur && cur.dataset.code === code) return;
+  drop();
+  const en = LANG === 'en', list = cards.filter((a) => up(a).includes(code)).sort((a, b) => (b.accDeal ? 1 : 0) - (a.accDeal ? 1 : 0) || (a.price > 0 ? 0 : 1) - (b.price > 0 ? 0 : 1) || a.sort - b.sort);
+  const all = (window.Capacitor ? '/accessories.html' : '/accessories') + '?code=' + encodeURIComponent(code);
+  const mem = (v) => { try { if (v === undefined) return sessionStorage.getItem('fx_ap') || ''; sessionStorage.setItem('fx_ap', v); } catch {} return ''; };
+  try { sessionStorage.setItem('fx_code', code); } catch {}
+  const el = document.createElement('aside');
+  el.className = 'ap'; el.dataset.code = code; el.setAttribute('aria-label', en ? `Accessories for ${code}` : `اكسسوارات ${code}`); el.inert = true;
+  el.innerHTML = `<header><div><small>${en ? 'Made for your car' : 'على مقاس عربيتك'}</small><b>${en ? `<bdi>${code}</bdi> accessories` : `اكسسوارات <bdi>${code}</bdi>`}</b></div><button type="button" class="ap-x" aria-label="${en ? 'Close' : 'اقفل'}">✕</button></header>
+    <div class="ap-list">${list.slice(0, 6).map((a) => `<a class="ap-i" href="${accUrl(a)}"><span class="ap-im"><img src="${esc(a.image)}" alt="" loading="lazy">${accDealTag(a)}</span><span class="ap-t"><span>${esc(en && a.nameEn ? a.nameEn : a.name)}</span>${accPriceHtml(a)}</span></a>`).join('')}</div>
+    <a class="ap-all" href="${all}">${en ? `See all ${code} accessories` : `شوف كل اكسسوارات ${code}`} <b>${list.length}</b></a>`;
+  const tab = document.createElement('button');
+  tab.type = 'button'; tab.className = 'ap-tab'; tab.innerHTML = `${en ? 'Accessories' : 'اكسسوارات'} <bdi>${code}</bdi>`;
+  document.body.append(el, tab);
+  const open = (on) => { el.classList.toggle('on', on); el.inert = !on; tab.classList.toggle('on', !on); };
+  el.querySelector('.ap-x').onclick = () => { mem(code); open(false); tab.focus({ preventScroll: true }); };
+  tab.onclick = () => { mem(''); open(true); trackEvent('acc_panel_open', { code }); };
+  el.addEventListener('keydown', (e) => { if (e.key === 'Escape') el.querySelector('.ap-x').click(); });
+  el.addEventListener('click', (e) => { if (e.target.closest('a')) trackEvent('acc_panel_click', { code }); });
+  // قفلها قبل كده للموديل ده؟ تفضل علامة صغيرة على الجنب لحد ما يفتحها هو
+  setTimeout(() => { if (seq === _apSeq && el.isConnected) open(!tabOnly && mem() !== code); }, tabOnly ? 600 : 1200);
+}
+// في صفحة القطعة: علامة صغيرة بس، لو كان بيدوّر على موديل قبلها
+document.addEventListener('DOMContentLoaded', () => {
+  if (!/^\/(product\.html|products?\/)/.test(location.pathname)) return;
+  let c = ''; try { c = sessionStorage.getItem('fx_code') || ''; } catch {}
+  if (c) accPanel(c, true);
+});
 
 // ❤️ زرار المفضلة على كارت القطعة
 document.addEventListener('click', (e) => {

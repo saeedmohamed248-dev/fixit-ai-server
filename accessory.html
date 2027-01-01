@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
-  <link rel="stylesheet" href="/css/style.css?v=202612281926">
-  <link rel="stylesheet" href="/css/acc.css?v=202612281926">
+  <link rel="stylesheet" href="/css/style.css?v=202701011611">
+  <link rel="stylesheet" href="/css/acc.css?v=202701011611">
   <link rel="manifest" href="/manifest.json">
   <!-- 🔗 على الويب: الرابط القديم /accessory.html?id=… يتحوّل للرابط الرسمي /accessories/<id> (التطبيق بيفضل على القديم) -->
   <script>
@@ -44,9 +44,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=202612281926"></script>
-  <script src="/js/i18n.js?v=202612281926"></script>
-  <script src="/js/app.js?v=202612281926"></script>
+  <script src="/js/config.js?v=202701011611"></script>
+  <script src="/js/i18n.js?v=202701011611"></script>
+  <script src="/js/app.js?v=202701011611"></script>
   <script>
     renderLayout('acc');
     const L = (ar, en) => (LANG === 'en' ? en : ar);
@@ -181,7 +181,9 @@
           ${specHtml}
           ${descLong ? `<p class="acc-longdesc">${esc(descLong)}</p>` : ''}
           ${Number(P.price) > 0
-            ? `<div class="price-row"><b id="acc-unit-price">${money2(P.price)}</b><small>${L('سعر القطعة', 'per part')}</small></div>`
+            ? `<div class="price-row"><b id="acc-unit-price">${money2(P.price)}</b><small>${L('سعر القطعة', 'per part')}</small></div>${P.accDeal || P.accSoon ? `<div class="acc-warn" style="margin-bottom:10px;">🎯 ${P.accDeal
+              ? `${L('خصم', 'Save')} <b>${P.accDeal.pct}%</b> · <del id="acc-old-price"></del>${P.accDeal.endsAt ? ` · ${L('بيخلص بعد', 'ends in')} <b data-tier-cd-acc="${esc(P.accDeal.endsAt)}"></b>` : ''}`
+              : `${L('هتبقى', 'Drops to')} <b>${money2(P.accSoon.price)}</b> (-${P.accSoon.pct}%) ${L('بعد', 'in')} <b data-tier-cd-acc="${esc(P.accSoon.startsAt)}"></b> — ${L('الطلب بيتفتح أول ما العرض يبدأ', 'ordering opens when the offer starts')}`}</div>` : ''}`
             : `<div class="price-row"><b class="muted" style="font-size:22px;">${L('السعر عند الطلب', 'Price on request')}</b></div>
                <div class="acc-warn" style="margin-bottom:10px;">${L('السعر لسه ما اتحددش للقطعة دي — كلّمنا على واتساب ونقولك السعر ونكمّل الطلب.', 'The price for this part is not set yet — message us on WhatsApp and we will quote it and take the order.')}</div>`}
 
@@ -196,7 +198,7 @@
           <div class="acc-box">
             <ul>
               <li>🏬 ${L(`استلام من ${esc(S.pickupBranch || 'فرع مدينة نصر')} خلال`, `Pickup from ${esc(S.pickupBranch || 'our Nasr City branch')} within`)} <b>${Number(S.pickupHours) || 48} ${L('ساعة', 'hours')}</b></li>
-              <li>🚚 ${L('أو شحن لأي محافظة في مصر خلال', 'Or delivery anywhere in Egypt within')} <b>${Number(S.shipDays) || 3} ${L('أيام', 'days')}</b>${ship > 0 ? ` — ${L('الشحن', 'shipping')} ${money2(ship)}` : ` — ${L('الشحن مجاني', 'shipping free')}`}</li>
+              <li>🚚 ${L('أو شحن لأي محافظة في مصر خلال', 'Or delivery anywhere in Egypt within')} <b>${Number(S.shipDays) || 3} ${L('أيام', 'days')}</b>${ship > 0 ? ` — ${L('الشحن', 'shipping')} ${money2(ship)}` : ` — ${L('مصاريف الشحن على العميل وبتتحدد عند تأكيد الطلب', 'shipping is paid by the customer and confirmed with the order')}`}</li>
             </ul>
           </div>
 
@@ -231,6 +233,7 @@
             </div>
             <div><label for="f-notes">${L('ملاحظات (اختياري)', 'Notes (optional)')}</label><input id="f-notes" placeholder="${L('مثال: عربيتي F30 موديل ٢٠١٤', 'e.g. my car is a 2014 F30')}"></div>
             <div class="acc-total"><span>${L('الإجمالي', 'Total')}</span><b id="f-total">${money2(P.price)}</b></div>
+            <div id="f-ship-note" class="muted" style="display:none;font-size:13px;">🚚 ${L('الإجمالي من غير مصاريف الشحن — هنبلّغك بيها عند تأكيد الطلب.', 'Total excludes shipping — we tell you the cost when confirming the order.')}</div>
             <div class="acc-err" id="f-err"></div>
             <button class="btn btn-lg" id="f-submit" type="submit">${L('احجز القطعة', 'Order this part')}</button>
             <small class="muted" style="font-size:12px;">${L('هتتحوّل لخطوة الدفع بانستاباي بعد كده — الطلب مش بيتأكد غير بعد ما نتأكد من التحويل.', 'Next you pay by InstaPay — the order is confirmed only after we verify the transfer.')}</small>
@@ -296,13 +299,24 @@
         const v = (Array.isArray(P.variants) ? P.variants : []).find((x) => x.id === sel);
         return Number(v && v.price) > 0 ? Number(v.price) : Number(P.price) || 0;
       };
+      const oldUnit = () => { const v = (P.variants || []).find((x) => x.id === ($('f-variant') ? $('f-variant').value : '')); return Number(v && v.oldPrice) || Number(P.oldPrice) || 0; };
+      // ⏱️ عداد العرض: أول ما يوصل صفر الصفحة تتحدّث بالسعر الصح
+      const cd = document.querySelector('[data-tier-cd-acc]');
+      if (cd) {
+        const end = Date.parse(cd.dataset.tierCdAcc), opened = nowSrv();
+        const tick = () => { const ms = end - nowSrv(); cd.textContent = cdText(ms); if (ms <= 0) { clearInterval(iv); if (opened < end && !order && !busy) setTimeout(() => location.reload(), 1500); } };
+        const iv = setInterval(tick, 1000); tick();
+      }
+      if (P.accSoon) { const b = $('f-submit'); if (b) b.disabled = true; }
       const upd = () => {
+        const op = $('acc-old-price'); if (op) op.textContent = money2(oldUnit());
         const up = $('acc-unit-price');
         if (up) up.textContent = money2(unitPrice());
         const sub = unitPrice() * qty;
         const shipFee = document.querySelector('input[name="ful"]:checked')?.value === 'shipping' ? (Number(S.shippingFee) || 0) : 0;
         $('f-qty').value = qty;
         $('f-total').textContent = money2(sub + shipFee);
+        $('f-ship-note').style.display = (document.querySelector('input[name="ful"]:checked')?.value === 'shipping' && !(Number(S.shippingFee) > 0)) ? '' : 'none';
         $('ship-box').style.display = document.querySelector('input[name="ful"]:checked')?.value === 'shipping' ? '' : 'none';
       };
       document.querySelectorAll('.acc-qty [data-q]').forEach((b) => b.addEventListener('click', () => {
@@ -347,7 +361,7 @@
       try {
         order = await api('/accessories?action=order', {
           method: 'POST',
-          body: JSON.stringify({ items: [{ id: P.id, qty, variant }], name, phone, fulfillment: ful, governorate, address, notes: $('f-notes').value.trim() })
+          body: JSON.stringify({ expect: ((v) => (Number(v && v.price) || Number(P.price) || 0) * qty)((P.variants || []).find((x) => x.id === variant)), items: [{ id: P.id, qty, variant }], name, phone, fulfillment: ful, governorate, address, notes: $('f-notes').value.trim() })
         });
         try { sessionStorage.setItem('acc_last', JSON.stringify({ number: order.number, phone: order.customer.phone })); } catch {}
         document.getElementById('order-form').style.display = 'none';
