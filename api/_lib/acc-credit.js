@@ -176,6 +176,53 @@ export const ACC_CREDIT = {
   "mini-r57-ceiling-trim-hook": { designer: "Ebonix", license: "Creative Commons — Attribution  — Share Alike", source: "https://www.printables.com/model/1770418" },
   "mini-r57-headliner-hook": { designer: "Ebonix", license: "CC BY-SA 4.0", source: "https://www.thingiverse.com/thing:7377870" },
   "mini-r60-rail-magsafe-holder": { designer: "lebionick", license: "Creative Commons — Public Domain", source: "https://www.printables.com/model/1234314" },
-  "e60-headlamp-upper-mounting-tab-repair": { designer: "Mariusz Szafranski", license: "CC BY", source: "https://www.printables.com/model/1416372" },
-  "bmw-e9x-bumper-tow-hook-cover": { designer: "pemcionn_", license: "CC BY-ND 4.0", source: "https://makerworld.com/en/models/3416081" },
 };
+
+// 🚗 دفعة MINI — الاسم والترخيص بس (مفيش لينك خارجي)
+ACC_CREDIT["r53-mini-cooper-blue-clip-dash-panel-clip-pl1878560"] = { designer: "JoelWeinberg_23503", license: "CC BY" };
+ACC_CREDIT["motorhaube-hebel-mini-f56-pl1380728"] = { designer: "Julls_2156702", license: "CC0" };
+ACC_CREDIT["r53-mini-cooper-phone-holder-for-computer-screen-pl380748"] = { designer: "x0pherl", license: "CC0" };
+ACC_CREDIT["mini-cooper-bed-scraper-pl458109"] = { designer: "TripleGWorkshop", license: "CC BY-SA" };
+ACC_CREDIT["mini-first-r56-car-podium-1-43-scale-pl1686111"] = { designer: "Joshprints_1020527", license: "CC BY" };
+ACC_CREDIT["cup-holder-extension-for-2003-mini-cooper-pl161629"] = { designer: "Kairi", license: "CC BY" };
+ACC_CREDIT["mini-cooper-r50-r52-r53-flat-radio-dash-kit-pl1249402"] = { designer: "cooperdude_222828", license: "CC0" };
+ACC_CREDIT["2004-mini-cooper-passenger-side-cupholder-pin-pl744264"] = { designer: "steviephoto_846584", license: "CC BY" };
+ACC_CREDIT["classic-mini-string-method-tracking-front-clips-pl757603"] = { designer: "MechanicalCato_62694", license: "CC BY" };
+ACC_CREDIT["mini-cooper-first-one-r56-2006-2013-1-43-scale-pl1662701"] = { designer: "Joshprints_1020527", license: "CC BY-SA" };
+ACC_CREDIT["smartphone-mount-mini-n-cooper-cabrio-1-6-2010-no-sc-pl861997"] = { designer: "mail4mail_242702", license: "CC0" };
+ACC_CREDIT["retevis-radio-holder-for-mini-cooper-r50-r52-r53-pl1552923"] = { designer: "dancaw23_4119461", license: "CC BY" };
+ACC_CREDIT["phone-holder-arm-for-mini-f56-pl286832"] = { designer: "Phil", license: "CC0" };
+ACC_CREDIT["classic-mini-door-clamp-pl250164"] = { designer: "Mearcat", license: "CC BY" };
+ACC_CREDIT["classic-mini-rear-quarter-window-sanding-block-pl696693"] = { designer: "Mearcat", license: "CC0" };
+ACC_CREDIT["mini-keyring-pl442349"] = { designer: "ysengard", license: "CC0" };
+ACC_CREDIT["turbo-manifold-r53-mini-cooper-for-borg-warner-efr-b-pl1552531"] = { designer: "BradDaley_2664322", license: "CC BY" };
+ACC_CREDIT["mini-cooper-r56-smartphoneholder-redbull-holder-pl1304777"] = { designer: "H44S_1996927", license: "CC BY" };
+ACC_CREDIT["mini-cooper-logo-key-ring-pl283921"] = { designer: "draakul", license: "GPLv2" };
+ACC_CREDIT["caster-gauge-for-classic-mini-mini-cooper-pl1336890"] = { designer: "MechanicalCato_62694", license: "GPLv3" };
+ACC_CREDIT["shift-knob-extension-for-mini-cooper-r50-r52-r53-pl294345"] = { designer: "cobre", license: "CC BY" };
+ACC_CREDIT["classic-mini-window-crank-bezel-pl156785"] = { designer: "TheBasedDoge", license: "CC BY" };
+ACC_CREDIT["mini-f56-battery-tray-airbox-mount-pl1381181"] = { designer: "dudeku_1720817", license: "CC BY-SA" };
+ACC_CREDIT["dual-relay-holder-for-quad-spotlights-for-mini-r53-c-pl484476"] = { designer: "pheasant_pluc_261631", license: "CC BY" };
+ACC_CREDIT["mini-cooper-3d-models-pl338938"] = { designer: "TripleGWorkshop", license: "CC BY-SA" };
+ACC_CREDIT["car-phone-holder-mini-cooper-r50-r52-r53-pl181508"] = { designer: "rreibel", license: "CC BY" };
+ACC_CREDIT["mini-cooper-sun-visor-glasses-holder-pl55568"] = { designer: "Linus13000_118177", license: "CC BY" };
+ACC_CREDIT["mini-cooper-catch-all-tray-pl381652"] = { designer: "TripleGWorkshop", license: "CC BY-SA" };
+ACC_CREDIT["mini-cooper-pl747790"] = { designer: "Scottycranme_1751659", license: "CC0" };
+ACC_CREDIT["jump-start-terminal-cover-for-mini-cooper-s-r53-pl484477"] = { designer: "pheasant_pluc_261631", license: "CC BY" };
+ACC_CREDIT["mini-cooper-planter-with-tray-pl867794"] = { designer: "RPClancy_1664739", license: "CC BY-SA" };
+ACC_CREDIT["wheel-liner-clip-replacements-for-mini-cooper-vehicl-pl9621"] = { designer: "NRDesign_35077", license: "CC BY" };
+ACC_CREDIT["mini-cooper-seat-belt-attachment-pl450314"] = { designer: "RunningUtes", license: "CC BY" };
+ACC_CREDIT["brake-line-bending-tool-classic-mini-cooper-pl1412485"] = { designer: "George37176_2909449", license: "CC BY-SA" };
+ACC_CREDIT["iphone-cupholder-stand-for-mini-cooper-vehicles-pl352166"] = { designer: "Haqbany_505586", license: "CC BY-SA" };
+ACC_CREDIT["mini-cooper-r50-gearbox-joint-pl859503"] = { designer: "Yourip_1802547", license: "CC0" };
+ACC_CREDIT["mini-cooper-s-cup-holder-adapter-groe-flaschen-pl961786"] = { designer: "Zlep_2307044", license: "CC0" };
+ACC_CREDIT["mini-cooper-classic-pl1529837"] = { designer: "PanagiotisL_1586547", license: "CC0" };
+ACC_CREDIT["mini-cooper-r56-speaker-cover-plug-pl1720624"] = { designer: "LukasB_3378984", license: "CC BY" };
+ACC_CREDIT["lego-mini-cooper-pick-up-pl1043180"] = { designer: "Pavel_Krist", license: "CC0" };
+ACC_CREDIT["lego-austin-rover-mini-mr-bean-pl1022521"] = { designer: "Pavel_Krist", license: "CC0" };
+ACC_CREDIT["lego-mini-cooper-truck-pl1101635"] = { designer: "Pavel_Krist", license: "CC0" };
+ACC_CREDIT["mr-bean-mini-cooper-auto-pl1572580"] = { designer: "Onza3d", license: "CC BY-SA" };
+ACC_CREDIT["mini-cooper-s-coupe-pl706995"] = { designer: "GeorgeRowley_1646504", license: "CC BY-SA" };
+ACC_CREDIT["r50-r53-mini-cooper-phone-mount-with-boss-pl891951"] = { designer: "CmdrBacon_1648004", license: "CC BY" };
+ACC_CREDIT["gen-1-mini-ball-mount-pl504671"] = { designer: "StephenHardin_749355", license: "CC BY-SA" };
+ACC_CREDIT["mini-cooper-key-fob-pl318096"] = { designer: "celta", license: "CC BY-SA" };

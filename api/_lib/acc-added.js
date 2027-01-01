@@ -925,8 +925,53 @@ export const ACC_ADDED = {
   "bmw-z4-zflip-phone-mount": "2026-12-25T03:33+02:00",
   "mini-r56-gauge-pod-mount": "2026-12-25T03:33+02:00",
   "mini-whisker-clip": "2026-12-25T03:39+02:00",
-  "bmw-e90-lci-headlight-washer-covers": "2026-12-30T12:00+02:00",
-  "e46-steptronic-shift-boot-frame": "2026-12-30T12:00+02:00",
-  "bmw-e90-headlight-access-cover": "2026-12-30T12:00+02:00",
-  "bmw-e60-vent-cup-holder": "2026-12-30T12:00+02:00",
 };
+
+// 🚗 دفعة MINI
+ACC_ADDED["r53-mini-cooper-blue-clip-dash-panel-clip-pl1878560"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["motorhaube-hebel-mini-f56-pl1380728"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["r53-mini-cooper-phone-holder-for-computer-screen-pl380748"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-bed-scraper-pl458109"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-first-r56-car-podium-1-43-scale-pl1686111"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["cup-holder-extension-for-2003-mini-cooper-pl161629"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-r50-r52-r53-flat-radio-dash-kit-pl1249402"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["2004-mini-cooper-passenger-side-cupholder-pin-pl744264"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["classic-mini-string-method-tracking-front-clips-pl757603"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-first-one-r56-2006-2013-1-43-scale-pl1662701"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["smartphone-mount-mini-n-cooper-cabrio-1-6-2010-no-sc-pl861997"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["retevis-radio-holder-for-mini-cooper-r50-r52-r53-pl1552923"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["phone-holder-arm-for-mini-f56-pl286832"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["classic-mini-door-clamp-pl250164"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["classic-mini-rear-quarter-window-sanding-block-pl696693"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-keyring-pl442349"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["turbo-manifold-r53-mini-cooper-for-borg-warner-efr-b-pl1552531"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-r56-smartphoneholder-redbull-holder-pl1304777"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-logo-key-ring-pl283921"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["caster-gauge-for-classic-mini-mini-cooper-pl1336890"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["shift-knob-extension-for-mini-cooper-r50-r52-r53-pl294345"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["classic-mini-window-crank-bezel-pl156785"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-f56-battery-tray-airbox-mount-pl1381181"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["dual-relay-holder-for-quad-spotlights-for-mini-r53-c-pl484476"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-3d-models-pl338938"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["car-phone-holder-mini-cooper-r50-r52-r53-pl181508"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-sun-visor-glasses-holder-pl55568"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-catch-all-tray-pl381652"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-pl747790"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["jump-start-terminal-cover-for-mini-cooper-s-r53-pl484477"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-planter-with-tray-pl867794"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["wheel-liner-clip-replacements-for-mini-cooper-vehicl-pl9621"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-seat-belt-attachment-pl450314"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["brake-line-bending-tool-classic-mini-cooper-pl1412485"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["iphone-cupholder-stand-for-mini-cooper-vehicles-pl352166"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-r50-gearbox-joint-pl859503"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-s-cup-holder-adapter-groe-flaschen-pl961786"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-classic-pl1529837"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-r56-speaker-cover-plug-pl1720624"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["lego-mini-cooper-pick-up-pl1043180"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["lego-austin-rover-mini-mr-bean-pl1022521"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["lego-mini-cooper-truck-pl1101635"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mr-bean-mini-cooper-auto-pl1572580"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-s-coupe-pl706995"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["r50-r53-mini-cooper-phone-mount-with-boss-pl891951"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["gen-1-mini-ball-mount-pl504671"] = "2027-01-01T17:40:00+02:00";
+ACC_ADDED["mini-cooper-key-fob-pl318096"] = "2027-01-01T17:40:00+02:00";
