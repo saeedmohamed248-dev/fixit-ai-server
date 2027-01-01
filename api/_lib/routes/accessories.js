@@ -350,7 +350,12 @@ export function publicProduct(p) {
   if (out.imagePrinted && out.imagePrinted === out.imageInPlace) out.imagePrinted = '';
   // 🧾 نَسب التصميم: الاسم والترخيص ولينك المصدر (شرط تراخيص CC BY / CC BY-SA)
   const cr = ACC_CREDIT[out.id];
-  if (cr && cr.designer) out.credit = { designer: cr.designer, license: cr.license || '', source: cr.source || '' };
+  if (cr && cr.designer) {
+    const lic = String(cr.license || '').trim();
+    // 🚫 مفيش أي لينك خارجي (Printables / Thingiverse / MakerWorld) في أي صفحة:
+    // بنعرض اسم المصمم والترخيص بس — ولو الترخيص CC0 مفيش نَسب مطلوب أصلاً فالسطر يختفي.
+    if (!/cc0|public\s*domain/i.test(lic)) out.credit = { designer: cr.designer, license: lic };
+  }
   // 🔀 نسخ القطعة (لو ليها نسخ، العميل لازم يختار واحدة قبل الطلب)
   const vr = ACC_VARIANTS[out.id];
   if (Array.isArray(vr) && vr.length) out.variants = vr.map((v) => ({ id: v.id, ar: v.ar, en: v.en, price: Number(v.price) > 0 ? Math.round(Number(v.price)) : 0 }));
