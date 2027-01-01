@@ -11,8 +11,8 @@
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <meta name="theme-color" content="#101828">
   <link rel="canonical" href="https://www.fixitauto.parts/accessories">
-  <link rel="stylesheet" href="/css/style.css?v=202612301034">
-  <link rel="stylesheet" href="/css/acc.css?v=202612301034">
+  <link rel="stylesheet" href="/css/style.css?v=202612281926">
+  <link rel="stylesheet" href="/css/acc.css?v=202612281926">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -76,6 +76,7 @@
             <span class="acc-fchev" aria-hidden="true">⌄</span>
           </button>
           <div class="acc-filter" id="acc-filter"></div>
+          <style>.acc-brandrow{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 10px;margin-bottom:8px;border-bottom:1px dashed var(--line,#e5e7eb);width:100%;}</style>
         </div>
         <div class="acc-fbackdrop" id="acc-fbackdrop" hidden></div>
         <div class="acc-grid" id="cards"><div class="spinner">جاري التحميل...</div></div>
@@ -99,9 +100,9 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/config.js?v=202612301034"></script>
-  <script src="/js/i18n.js?v=202612301034"></script>
-  <script src="/js/app.js?v=202612301034"></script>
+  <script src="/js/config.js?v=202612281926"></script>
+  <script src="/js/i18n.js?v=202612281926"></script>
+  <script src="/js/app.js?v=202612281926"></script>
   <script>
     renderLayout('acc');
     const L = (ar, en) => (LANG === 'en' ? en : ar);
@@ -168,7 +169,6 @@
           ${mainImg ? `<img class="main" src="${esc(mainImg)}" alt="${esc(p.name)}" loading="lazy">` : `<span class="acc-noimg">📦</span>`}
           ${secondImg ? `<img class="inset" src="${esc(secondImg)}" alt="${esc(p.name)} — ${secondLbl}" loading="lazy"><span class="inset-lbl">${secondLbl}</span>` : ''}
           ${soloLbl ? `<span class="inset-lbl solo">${soloLbl}</span>` : ''}
-          ${accDealTag(p)}
         </span>
         <span class="acc-card-body">
           <span class="acc-carline"><bdi>${esc(car || p.carMake || '')}</bdi></span>
@@ -179,7 +179,7 @@
           ${p.description ? `<span class="acc-desc">${esc(p.description)}</span>` : ''}
           ${(p.oem || p.material) ? `<span class="acc-oem-line">${p.oem ? `OEM: <b dir="ltr">${esc(p.oem)}</b>` : ''}${(p.oem && p.material) ? ' · ' : ''}${p.material ? esc(p.material) : ''}</span>` : ''}
           <span class="acc-card-foot">
-            <span class="acc-price">${Number(p.price) > 0 ? money2(p.price) + (p.accDeal ? ` <del class="muted" style="font-size:.75em;font-weight:500;">${money2(p.oldPrice)}</del>` : '') : `<small>${L('السعر عند الطلب', 'price on request')}</small>`}</span>
+            <span class="acc-price">${Number(p.price) > 0 ? money2(p.price) : `<small>${L('السعر عند الطلب', 'price on request')}</small>`}</span>
             <span class="btn btn-sm">${L('شوف التفاصيل', 'Details')}</span>
           </span>
         </span>
@@ -188,9 +188,9 @@
 
     // 🔎 بحث بالشاسيه أو اسم الموديل + فلتر بالموديل + عرض على دفعات
     // كل قطعة ليها أكواد شاسيه مخزّنة؛ البحث بيطابق أي كود منها (كامل أو بدايته)
-    // وكمان اسم الموديل عربي/إنجليزي. القطع اللي ملهاش موديل ولا كود بتظهر تحت «عامة».
+    // وكمان اسم الموديل عربي/إنجليزي. القطع اللي ملهاش كود بتظهر تحت «بيتركّب على موديلات كتير».
     const PAGE = 24;
-    let accAll = [], accModel = '', accGeneric = false, accQuery = '', accShown = PAGE;
+    let accAll = [], accBrand = '', accModel = '', accGeneric = false, accQuery = '', accShown = PAGE;
     const accBar = document.getElementById('acc-filter');
     const accFbar = document.getElementById('acc-fbar');
     const accFtoggle = document.getElementById('acc-ftoggle');
@@ -205,20 +205,11 @@
       .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
       .toLowerCase().replace(/\s+/g, ' ').trim();
     const chassisOf = (p) => (p.chassis || []).map((c) => String(c).trim().toUpperCase()).filter(Boolean);
+    const isGeneric = (p) => chassisOf(p).length === 0;
     const modelText = (p) => norm([p.carModel, p.modelAr].filter(Boolean).join(' '));
 
-    // 🔤 توحيد عربي: ة→ه · أ/إ/آ→ا · ى→ي · شيل التشكيل · أرقام عربي
-    const accNorm = (v) => String(v == null ? '' : v)
-      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
-      .replace(/[أإآٱ]/g, 'ا').replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و').replace(/ة/g, 'ه')
-      .replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
-      .toLowerCase().replace(/\s+/g, ' ').trim();
     function matchesQuery(p, q) {
       if (!q) return true;
-      // الاسم الأول: «ريشة تكييف» تتلاقى بـ«ريشه» أو «تكييف»
-      const nq = accNorm(q);
-      const nm = accNorm([p.name, p.nameEn, p.oem, p.fitLocation].join(' '));
-      if (nq && nq.split(' ').filter(Boolean).every((w) => nm.includes(w))) return true;
       const codes = chassisOf(p);
       const qu = q.toUpperCase();
       if (codes.indexOf(qu) !== -1) return true;                       // كود كامل: f30 / e90
@@ -239,76 +230,52 @@
     if (accFback) accFback.addEventListener('click', () => setFiltersOpen(false));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setFiltersOpen(false); });
 
-    // 🚗 فلتر بخطوتين: الفئة (١..٨ · X · Z · كهربا · MINI) وبعدها أكواد الشاسيه بتاعتها.
-    // الفئة بتتحسب من الكود + اسم الموديل، فالقطعة اللي بتركب على كذا فئة بتظهر في كلهم.
-    const FAM_CODES = {
-      1: 'E81 E82 E87 E88 F20 F21 F40 F70', 2: 'F22 F23 F44 F45 F46 F87 G42 G87 U06 F74',
-      3: 'E21 E30 E36 E46 E90 E91 E92 E93 F30 F31 F34 F35 F80 G20 G21 G28 G80 G81', 4: 'F32 F33 F36 F82 F83 G22 G23 G26 G82 G83',
-      5: 'E12 E28 E34 E39 E60 E61 F07 F10 F11 F18 F90 G30 G31 G38 G60 G61', 6: 'E24 E63 E64 F06 F12 F13 G32',
-      7: 'E23 E32 E38 E65 E66 F01 F02 G11 G12 G70', 8: 'E31 F91 F92 F93 G14 G15 G16',
-      X: 'E84 F48 U11 F39 U10 E83 F25 G01 G45 F97 F26 G02 F98 E53 E70 F15 F85 G05 F95 E71 F16 F86 G06 F96 G07', Z: 'E36/7 E36/8 E52 E85 E86 E89 G29 Z1 Z3 Z4 Z8',
-      I: 'I01 I12 I15 I20 G08', M: 'R50 R52 R53 R55 R56 R57 R58 R59 R60 R61 F54 F55 F56 F57 F60 F65 F66 F67 J01 J05 U25',
-    };
-    const CODE_FAM = {};
-    Object.keys(FAM_CODES).forEach((k) => FAM_CODES[k].split(' ').forEach((c) => { CODE_FAM[c] = k; }));
-    const FAM_LABEL = {
-      1: ['الفئة الأولى', '1 Series'], 2: ['الفئة التانية', '2 Series'], 3: ['الفئة التالتة', '3 Series'], 4: ['الفئة الرابعة', '4 Series'],
-      5: ['الفئة الخامسة', '5 Series'], 6: ['الفئة السادسة', '6 Series'], 7: ['الفئة السابعة', '7 Series'], 8: ['الفئة التامنة', '8 Series'],
-      X: ['فئة X', 'X models'], Z: ['فئة Z', 'Z models'], I: ['كهربا i', 'Electric i'], M: ['MINI', 'MINI'],
-    };
-    const FAM_ORDER = ['3', '5', '1', '2', '4', '6', '7', '8', 'X', 'Z', 'I', 'M'];
-    const famLabel = (k) => L(FAM_LABEL[k][0], FAM_LABEL[k][1]);
-    // { fams: ['3','5'], subs: { 3: ['E90'], X: ['X1'] } }
-    function carsOf(p) {
-      if (p._cars) return p._cars;
-      const subs = {}, add = (k, v) => { subs[k] = subs[k] || new Set(); if (v) subs[k].add(v); };
-      const txt = String(p.carModel || '');
-      if (p.carMake === 'MINI' || /\bmini\b/i.test(txt)) add('M');
-      const codes = chassisOf(p).flatMap((c) => (CODE_FAM[c] ? [c] : c.split(' ')));
-      codes.forEach((c) => { const k = CODE_FAM[c]; if (k) add(k, 'XI'.includes(k) || /^Z\d$/.test(c) ? '' : c); });
-      (txt.match(/(?:\d\s*[\/,]\s*)*\d Series/g) || []).forEach((m) => (m.match(/[1-8]/g) || []).forEach((d) => add(d)));
-      (txt.match(/\b[XZ][1-8]\b/g) || []).forEach((m) => add(m[0], m[0] === 'X' ? m : ''));
-      (txt.match(/\bi(?:X\d?|[3-8])\b/g) || []).forEach((m) => add('I', m));
-      (txt.match(/\bM([2-8])\b/g) || []).forEach((m) => add(m[1]));
-      // أكواد X و i بتتعرض باسم الموديل (أوضح للعميل): E84 → X1 · I01 → i3
-      const NAME = { E84: 'X1', F48: 'X1', U11: 'X1', F39: 'X2', U10: 'X2', E83: 'X3', F25: 'X3', G01: 'X3', G45: 'X3', F97: 'X3', F26: 'X4', G02: 'X4', F98: 'X4', E53: 'X5', E70: 'X5', F15: 'X5', F85: 'X5', G05: 'X5', F95: 'X5', E71: 'X6', F16: 'X6', F86: 'X6', G06: 'X6', F96: 'X6', G07: 'X7', I01: 'i3', I12: 'i8', I15: 'i8', I20: 'iX', G08: 'iX3' };
-      codes.forEach((c) => { if (NAME[c]) add(CODE_FAM[c], NAME[c]); });
-      p._cars = { fams: Object.keys(subs), subs };
-      return p._cars;
-    }
-    let accSub = '';
-    const noModel = (p) => !carsOf(p).fams.length;
+    function modelOf(p) { const m = LANG === 'en' ? p.carModel : (p.modelAr || p.carModel); return String(m || '').trim() || '—'; }
+
+    // 🏷️ الماركة: BMW / MINI — الفلتر الأول، وبعده الموديل
+    const brandOf = (p) => { const b = String(p.carMake || '').trim().toUpperCase(); return b.indexOf('MINI') === 0 ? 'MINI' : (b.indexOf('BMW') === 0 ? 'BMW' : b); };
 
     function drawBar() {
       if (!accBar) return;
-      const chip = (attr, label, n, on, cls = '') => `<button class="acc-chip${cls}${on ? ' on' : ''}" ${attr}><bdi>${esc(label)}</bdi> <b>${n}</b></button>`;
-      const inFam = (k) => accAll.filter((p) => carsOf(p).subs[k]);
-      const gen = accAll.filter(noModel).length;
-      let html = '<div class="acc-frow">' + chip('data-model=""', L('كل الموديلات', 'All models'), accAll.length, !accModel && !accGeneric)
-        + FAM_ORDER.map((k) => { const n = inFam(k).length; return n ? chip(`data-model="${k}"`, famLabel(k), n, accModel === k) : ''; }).join('')
-        + (gen ? chip('data-generic="1"', L('عامة / من غير موديل محدد', 'General / no set model'), gen, accGeneric, ' gen') : '') + '</div>';
-      if (accModel) {
-        const cnt = {};
-        inFam(accModel).forEach((p) => carsOf(p).subs[accModel].forEach((c) => { cnt[c] = (cnt[c] || 0) + 1; }));
-        const subs = Object.keys(cnt).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
-        if (subs.length > 1) html += `<div class="acc-frow sub">${chip('data-sub=""', L('كل ' + famLabel(accModel), 'All ' + famLabel(accModel)), inFam(accModel).length, !accSub)}${subs.map((c) => chip(`data-sub="${esc(c)}"`, c, cnt[c], accSub === c)).join('')}</div>`;
-      }
-      accBar.innerHTML = html;
+      const brandCounts = {};
+      accAll.forEach((p) => { const b = brandOf(p); if (b) brandCounts[b] = (brandCounts[b] || 0) + 1; });
+      const brands = Object.keys(brandCounts).sort((a, b) => brandCounts[b] - brandCounts[a]);
+      const bchip = (key, label, n) => `<button class="acc-chip${accBrand === key ? ' on' : ''}" data-brand="${esc(key)}"><bdi>${esc(label)}</bdi> <b>${n}</b></button>`;
+      const brandRow = brands.length > 1
+        ? `<div class="acc-brandrow">${bchip('', L('كل الماركات', 'All brands'), accAll.length)}${brands.map((b) => bchip(b, b, brandCounts[b])).join('')}</div>`
+        : '';
+      const pool = accBrand ? accAll.filter((p) => brandOf(p) === accBrand) : accAll;
+      const counts = {};
+      pool.forEach((p) => { const m = modelOf(p); counts[m] = (counts[m] || 0) + 1; });
+      const models = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b, 'ar'));
+      const chip = (key, label, n) => `<button class="acc-chip${accModel === key ? ' on' : ''}" data-model="${esc(key)}"><bdi>${esc(label)}</bdi> <b>${n}</b></button>`;
+      const genericCount = pool.filter(isGeneric).length;
+      const genChip = genericCount
+        ? `<button class="acc-chip gen${accGeneric ? ' on' : ''}" data-generic="1">${L('بيتركّب على موديلات كتير', 'Fits many models')} <b>${genericCount}</b></button>`
+        : '';
+      accBar.innerHTML = brandRow + chip('', L('كل الموديلات', 'All models'), pool.length)
+        + genChip
+        + models.map((m) => chip(m, m, counts[m])).join('');
+      accBar.querySelectorAll('[data-brand]').forEach((b) => b.addEventListener('click', () => {
+        accBrand = b.dataset.brand; accModel = ''; accGeneric = false; accShown = PAGE; drawBar(); drawCards();
+      }));
       const ftxt = document.getElementById('acc-ftxt');
       if (ftxt) ftxt.textContent = L('الفلاتر', 'Filters');
-      if (accFcur) accFcur.textContent = accGeneric ? L('قطع عامة', 'General parts') : accModel ? famLabel(accModel) + (accSub ? ' · ' + accSub : '') : L('كل الموديلات', 'All models');
-      const go = (close) => { accShown = PAGE; drawBar(); drawCards(); if (close) setFiltersOpen(false); };
-      // على الموبايل: القايمة بتفضل مفتوحة بعد اختيار الفئة لو ليها أكواد يختار منها
-      accBar.querySelectorAll('[data-model]').forEach((b) => b.addEventListener('click', () => { accModel = b.dataset.model; accSub = ''; accGeneric = false; go(false); accBar.scrollTop = 0; if (!accBar.querySelector('.sub')) setFiltersOpen(false); }));
-      accBar.querySelectorAll('[data-sub]').forEach((b) => b.addEventListener('click', () => { accSub = b.dataset.sub; go(true); }));
+      if (accFcur) accFcur.textContent = accGeneric ? L('موديلات كتير', 'Many models') : [accBrand, accModel].filter(Boolean).join(' · ') || L('كل الموديلات', 'All models');
+      accBar.querySelectorAll('[data-model]').forEach((b) => b.addEventListener('click', () => {
+        accModel = b.dataset.model; accGeneric = false; accShown = PAGE; drawBar(); drawCards(); setFiltersOpen(false);
+      }));
       const gb = accBar.querySelector('[data-generic]');
-      if (gb) gb.addEventListener('click', () => { accGeneric = !accGeneric; accModel = ''; accSub = ''; go(true); });
+      if (gb) gb.addEventListener('click', () => {
+        accGeneric = !accGeneric; accModel = ''; accShown = PAGE; drawBar(); drawCards(); setFiltersOpen(false);
+      });
     }
 
     function currentList() {
       let list = accAll;
-      if (accGeneric) list = list.filter(noModel);
-      if (accModel) list = list.filter((p) => { const c = carsOf(p).subs[accModel]; return c && (!accSub || c.has(accSub)); });
+      if (accBrand) list = list.filter((p) => brandOf(p) === accBrand);
+      if (accGeneric) list = list.filter(isGeneric);
+      if (accModel) list = list.filter((p) => modelOf(p) === accModel);
       if (accQuery) list = list.filter((p) => matchesQuery(p, accQuery));
       return list;
     }
@@ -318,7 +285,7 @@
       if (!info) return;
       const n = `<b>${Number(list.length).toLocaleString('ar-EG')}</b>`;
       if (accQuery) info.innerHTML = `${n} ${L('نتيجة', 'results')} · <span dir="auto">«${esc(accQ.value.trim())}»</span>`;
-      else if (accGeneric) info.innerHTML = `${n} ${L('قطعة من غير موديل محدد — كلّمنا نتأكد إنها تناسب عربيتك', 'parts with no set model — ask us to confirm the fit')}`;
+      else if (accGeneric) info.innerHTML = `${n} ${L('قطعة بتتركّب على موديلات كتير', 'parts that fit many models')}`;
       else info.innerHTML = `${n} ${L('قطعة متاحة', 'parts available')}`;
     }
 
