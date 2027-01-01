@@ -67,16 +67,21 @@
                  aria-label="ابحث بكود الشاسيه أو اسم الموديل">
           <button type="button" class="acc-qclear" id="acc-qclear" aria-label="مسح البحث" hidden>✕</button>
         </div>
+        <div class="acc-filter acc-filter-inline" id="acc-filter"></div>
+        <style>
+          .acc-filter-inline{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px;padding:0;}
+          .acc-brandrow{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 10px;margin-bottom:2px;border-bottom:1px dashed var(--line,#e5e7eb);width:100%;}
+          .acc-brandrow .acc-chip{background:#eef2ff;border-color:#c7d2fe;font-weight:700;}
+          .acc-brandrow .acc-chip.on{background:#1e3a8a;border-color:#1e3a8a;color:#fff;}
+        </style>
         <div class="acc-qinfo" id="acc-qinfo" aria-live="polite"></div>
-        <div class="acc-fbar" id="acc-fbar">
+        <div class="acc-fbar" id="acc-fbar" hidden>
           <button type="button" class="acc-ftoggle" id="acc-ftoggle" aria-expanded="false" aria-controls="acc-filter">
             <span class="acc-ficon" aria-hidden="true">⚙️</span>
             <span class="acc-ftxt" id="acc-ftxt">الفلاتر</span>
             <span class="acc-fcur" id="acc-fcur">كل الموديلات</span>
             <span class="acc-fchev" aria-hidden="true">⌄</span>
           </button>
-          <div class="acc-filter" id="acc-filter"></div>
-          <style>.acc-brandrow{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 10px;margin-bottom:8px;border-bottom:1px dashed var(--line,#e5e7eb);width:100%;}</style>
         </div>
         <div class="acc-fbackdrop" id="acc-fbackdrop" hidden></div>
         <div class="acc-grid" id="cards"><div class="spinner">جاري التحميل...</div></div>
