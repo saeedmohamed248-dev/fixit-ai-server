@@ -103,7 +103,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/458109",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ مش قطعة عربية — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -121,7 +121,7 @@ export const ACC_MINI = [
     "yearTo": null,
     "oem": "",
     "price": 150,
-    "description": "استاند صغير بيتحط عليه موديل R56 مقياس ١:٤٣، تنفيذ سهل من غير دعامات.",
+    "description": "استاند صغير بيتحط عليه موديل R56 مقياس ١:٤٣.",
     "fitLocation": "",
     "sizeMm": "",
     "condition": "",
@@ -243,7 +243,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/757603",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ الصورة محتاجة تتغيّر — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -297,7 +297,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/861997",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ الصورة محتاجة تتغيّر — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -326,7 +326,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/1552923",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ الصورة محتاجة تتغيّر — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -432,7 +432,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/442349",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ علامة تجارية — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -459,7 +459,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/1552531",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ أمان — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -511,7 +511,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/283921",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ علامة تجارية — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -707,7 +707,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/181508",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ الصورة محتاجة تتغيّر — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -782,7 +782,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/747790",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ علامة تجارية — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -809,7 +809,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/484477",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ الصورة محتاجة تتغيّر — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -884,7 +884,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/450314",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ أمان — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -966,7 +966,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/859503",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ أمان — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -1018,7 +1018,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/1529837",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ الصورة محتاجة تتغيّر — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -1070,7 +1070,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/1043180",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ علامة تجارية — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -1097,7 +1097,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/1022521",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ علامة تجارية — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -1122,7 +1122,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/1101635",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ علامة تجارية — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -1149,7 +1149,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/1572580",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ علامة تجارية — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -1176,7 +1176,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/706995",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ الصورة محتاجة تتغيّر — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -1205,7 +1205,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/891951",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ الصورة محتاجة تتغيّر — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
@@ -1259,7 +1259,7 @@ export const ACC_MINI = [
     "imageInPlace": "",
     "sourceUrl": "https://www.printables.com/model/318096",
     "madeToOrder": true,
-    "active": true,
+    "active": false, // ⏸️ علامة تجارية — بيتفتح من اللوحة «ظاهرة في الموقع؟»
     "demo": false,
     "sort": 0,
     "createdAt": "2027-01-01T00:00:00.000Z"
