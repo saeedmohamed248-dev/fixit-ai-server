@@ -185,6 +185,14 @@
             : `<div class="price-row"><b class="muted" style="font-size:22px;">${L('السعر عند الطلب', 'Price on request')}</b></div>
                <div class="acc-warn" style="margin-bottom:10px;">${L('السعر لسه ما اتحددش للقطعة دي — كلّمنا على واتساب ونقولك السعر ونكمّل الطلب.', 'The price for this part is not set yet — message us on WhatsApp and we will quote it and take the order.')}</div>`}
 
+          ${(Array.isArray(P.variants) && P.variants.length) ? `<div class="acc-box acc-variant-box" style="margin:12px 0;">
+            <label for="f-variant" style="display:block;font-weight:700;margin-bottom:8px;">${P.variantLabel ? L(P.variantLabel.ar, P.variantLabel.en) : L('النسخة', 'Version')}</label>
+            <select id="f-variant" required style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;">
+              <option value="">${P.variantLabel && P.variantLabel.hintAr ? L(P.variantLabel.hintAr, P.variantLabel.hintEn) : L('اختار النسخة اللي على مقاس عربيتك', 'Choose the version that fits your car')}</option>
+              ${P.variants.map((v) => `<option value="${esc(v.id)}">${esc(L(v.ar, v.en))}${Number(v.price) > 0 ? ' — ' + money2(v.price) : ''}</option>`).join('')}
+            </select>
+          </div>` : ''}
+
           <div class="acc-box">
             <ul>
               <li>🏬 ${L(`استلام من ${esc(S.pickupBranch || 'فرع مدينة نصر')} خلال`, `Pickup from ${esc(S.pickupBranch || 'our Nasr City branch')} within`)} <b>${Number(S.pickupHours) || 48} ${L('ساعة', 'hours')}</b></li>
@@ -203,13 +211,6 @@
               <div><label for="f-name">${L('الاسم', 'Name')}</label><input id="f-name" name="name" required placeholder="${L('اسمك بالكامل', 'Your full name')}"></div>
               <div><label for="f-phone">${L('الموبايل', 'Mobile')}</label><input id="f-phone" name="phone" inputmode="tel" required placeholder="01xxxxxxxxx" dir="ltr"></div>
             </div>
-            ${(Array.isArray(P.variants) && P.variants.length) ? `<div>
-              <label for="f-variant">${P.variantLabel ? L(P.variantLabel.ar, P.variantLabel.en) : L('النسخة', 'Version')}</label>
-              <select id="f-variant" required>
-                <option value="">${P.variantLabel && P.variantLabel.hintAr ? L(P.variantLabel.hintAr, P.variantLabel.hintEn) : L('اختار النسخة اللي على مقاس عربيتك', 'Choose the version that fits your car')}</option>
-                ${P.variants.map((v) => `<option value="${esc(v.id)}">${esc(L(v.ar, v.en))}${Number(v.price) > 0 ? ' — ' + money2(v.price) : ''}</option>`).join('')}
-              </select>
-            </div>` : ''}
             <div>
               <label>${L('الكمية', 'Quantity')}</label>
               <div class="acc-qty"><button type="button" data-q="-1">−</button><input id="f-qty" value="1" inputmode="numeric" aria-label="qty"><button type="button" data-q="1">+</button></div>
