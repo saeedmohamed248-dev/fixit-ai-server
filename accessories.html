@@ -190,7 +190,7 @@
     // كل قطعة ليها أكواد شاسيه مخزّنة؛ البحث بيطابق أي كود منها (كامل أو بدايته)
     // وكمان اسم الموديل عربي/إنجليزي. القطع اللي ملهاش كود بتظهر تحت «بيتركّب على موديلات كتير».
     const PAGE = 24;
-    let accAll = [], accBrand = '', accModel = '', accGeneric = false, accQuery = '', accShown = PAGE;
+    let accAll = [], accBrand = '', accModel = '', accCode = '', accGeneric = false, accQuery = '', accShown = PAGE;
     const accBar = document.getElementById('acc-filter');
     const accFbar = document.getElementById('acc-fbar');
     const accFtoggle = document.getElementById('acc-ftoggle');
@@ -245,10 +245,11 @@
         ? `<div class="acc-brandrow">${bchip('', L('كل الماركات', 'All brands'), accAll.length)}${brands.map((b) => bchip(b, b, brandCounts[b])).join('')}</div>`
         : '';
       const pool = accBrand ? accAll.filter((p) => brandOf(p) === accBrand) : accAll;
+      // 🔎 الفلتر التاني بكود الشاسيه (E46 / F30 / R56 …) — أوضح من اسم الموديل
       const counts = {};
-      pool.forEach((p) => { const m = modelOf(p); counts[m] = (counts[m] || 0) + 1; });
-      const models = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b, 'ar'));
-      const chip = (key, label, n) => `<button class="acc-chip${accModel === key ? ' on' : ''}" data-model="${esc(key)}"><bdi>${esc(label)}</bdi> <b>${n}</b></button>`;
+      pool.forEach((p) => { chassisOf(p).forEach((c) => { counts[c] = (counts[c] || 0) + 1; }); });
+      const models = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+      const chip = (key, label, n) => `<button class="acc-chip${accCode === key ? ' on' : ''}" data-model="${esc(key)}"><bdi>${esc(label)}</bdi> <b>${n}</b></button>`;
       const genericCount = pool.filter(isGeneric).length;
       const genChip = genericCount
         ? `<button class="acc-chip gen${accGeneric ? ' on' : ''}" data-generic="1">${L('بيتركّب على موديلات كتير', 'Fits many models')} <b>${genericCount}</b></button>`
@@ -261,13 +262,13 @@
       }));
       const ftxt = document.getElementById('acc-ftxt');
       if (ftxt) ftxt.textContent = L('الفلاتر', 'Filters');
-      if (accFcur) accFcur.textContent = accGeneric ? L('موديلات كتير', 'Many models') : [accBrand, accModel].filter(Boolean).join(' · ') || L('كل الموديلات', 'All models');
+      if (accFcur) accFcur.textContent = accGeneric ? L('موديلات كتير', 'Many models') : [accBrand, accCode].filter(Boolean).join(' · ') || L('كل الموديلات', 'All models');
       accBar.querySelectorAll('[data-model]').forEach((b) => b.addEventListener('click', () => {
-        accModel = b.dataset.model; accGeneric = false; accShown = PAGE; drawBar(); drawCards(); setFiltersOpen(false);
+        accCode = b.dataset.model; accGeneric = false; accShown = PAGE; drawBar(); drawCards(); setFiltersOpen(false);
       }));
       const gb = accBar.querySelector('[data-generic]');
       if (gb) gb.addEventListener('click', () => {
-        accGeneric = !accGeneric; accModel = ''; accShown = PAGE; drawBar(); drawCards(); setFiltersOpen(false);
+        accGeneric = !accGeneric; accCode = ''; accShown = PAGE; drawBar(); drawCards(); setFiltersOpen(false);
       });
     }
 
@@ -275,7 +276,7 @@
       let list = accAll;
       if (accBrand) list = list.filter((p) => brandOf(p) === accBrand);
       if (accGeneric) list = list.filter(isGeneric);
-      if (accModel) list = list.filter((p) => modelOf(p) === accModel);
+      if (accCode) list = list.filter((p) => chassisOf(p).indexOf(accCode) !== -1);
       if (accQuery) list = list.filter((p) => matchesQuery(p, accQuery));
       return list;
     }
