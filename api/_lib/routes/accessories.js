@@ -322,6 +322,7 @@ function noInternal(str) {
 export function publicProduct(p) {
   const out = { ...p };
   out.name = plainCopy(p.name) || p.name;
+  delete out.sourceUrl; // 🚫 لينك صفحة المصدر مبيطلعش للعميل خالص
   out.description = noInternal(plainCopy(p.description));
   out.fitLocation = noInternal(plainCopy(p.fitLocation));
   // ❓ أي قيمة مجهولة مبتظهرش خالص: مفيش «غير مذكور» ولا شرطة ولا صف فاضي
