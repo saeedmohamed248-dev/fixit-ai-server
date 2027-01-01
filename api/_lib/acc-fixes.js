@@ -862,4 +862,11 @@ export const ACC_FIXES = {
   'mini-cooper-volume-knob': {"carMake": "MINI", "carModel": "Cooper", "chassis": ["R57"], "fitLocation": "التابلوه"},
   'mini-r50-gearbox-joint': {"carMake": "MINI", "carModel": "Cooper", "chassis": ["R50"], "fitLocation": "الفتيس"},
   'mini-cooper-cupholder-adapter': {"carMake": "MINI", "carModel": "Cooper", "fitLocation": "حامل الكوباية في الكنسول الوسطاني"},
+  'mini-r56-shift-boot-trim-pl1508968': {"carMake": "MINI"},
+  'mini-cooper-r53-kyb-top-hat-cap-pl376616': {"carMake": "MINI"},
+  'mini-cooper-r56-headlight-lid-pl1378426': {"carMake": "MINI"},
+  'r50-r53-mini-cooper-tow-hook-cover-pl1806860': {"carMake": "MINI"},
+  'mini-r50-r52-r53-wheel-hub-cap-pl1032773': {"carMake": "MINI"},
+  'r53-mini-cooper-door-panel-screw-retainer-insert-pl1057740': {"carMake": "MINI"},
+  'mini-cooper-r50-r53-arm-rest-lid-magnet-lock-pl1398443': {"carMake": "MINI"},
 };
