@@ -370,6 +370,7 @@ export default async function handler(req, res) {
         // ⛔ القطعة دي هتنزل في المهرجان — البيع واقف لحد ما يبدأ
         if (fcfg && flashHold(fcfg) && flashEligible(product, fcfg)) {
           const mins = Math.max(1, Math.ceil((Date.parse(fcfg.startsAt) - Date.now()) / 6e4));
+          if (fcfg.mode === 'cashback') return res.status(409).json({ error: `«${product.name}» داخلة في الكاش باك ${fcfg.pct}% اللي بيبدأ بعد ${mins} دقيقة — سيبها في السلة وأكّد طلبك أول ما العداد يخلص 💰` });
           return res.status(409).json({ error: `«${product.name}» هتنزل لـ ${flashPrice(product.price, fcfg, product.cost)} ج.م (خصم ${flashPctFor(product.price, fcfg, product.cost)}%) بعد ${mins} دقيقة — سيبها في السلة وأكّد طلبك أول ما المهرجان يبدأ ⚡`, flashHold: true, startsAt: fcfg.startsAt });
         }
         // ⛔ القطعة دي في «اختار عرضك» اللي لسه مابدأش — البيع واقف لحد ما يبدأ

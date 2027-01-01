@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#0a0c10">
-  <link rel="stylesheet" href="/css/style.css?v=202701011611">
-  <link rel="stylesheet" href="/css/admin.css?v=202701011611">
+  <link rel="stylesheet" href="/css/style.css?v=202701011639">
+  <link rel="stylesheet" href="/css/admin.css?v=202701011639">
 <style>
   #report-view{display:none}
   body.report-open > *:not(#report-view){display:none !important}
@@ -127,13 +127,13 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=202701011611"></script>
-  <script src="/js/i18n.js?v=202701011611"></script>
-  <script src="/js/app.js?v=202701011611"></script>
-  <script src="/js/admin-ui.js?v=202701011611"></script>
-  <script src="/js/admin-pages.js?v=202701011611"></script>
-  <script src="/js/admin-wa.js?v=202701011611"></script>
-  <script src="/js/admin-team.js?v=202701011611"></script>
+  <script src="/js/config.js?v=202701011639"></script>
+  <script src="/js/i18n.js?v=202701011639"></script>
+  <script src="/js/app.js?v=202701011639"></script>
+  <script src="/js/admin-ui.js?v=202701011639"></script>
+  <script src="/js/admin-pages.js?v=202701011639"></script>
+  <script src="/js/admin-wa.js?v=202701011639"></script>
+  <script src="/js/admin-team.js?v=202701011639"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -756,7 +756,7 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
             ${isLive ? `<div><b>${f.mode === 'cashback' ? `💰 الكاش باك الجبار شغّال — ${f.pct}% رصيد` : `⚡ المهرجان شغّال — خصم ${f.pct}%${f.maxOff ? ` (بحد أقصى ${money(f.maxOff)} للقطعة)` : ''}`}</b><br><small>${esc(f.title || '')} · على ${esc(scopeTxt())}</small></div>
               <div class="fl-cd">باقي <b id="fl-cd">${f.endsAt ? cd(Date.parse(f.endsAt) - now()) : '∞'}</b></div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-outline" data-ext="30">+30 دقيقة</button><button class="btn btn-sm btn-outline" data-ext="60">+ساعة</button><button class="btn btn-sm btn-danger" id="fl-stop">⏹ إيقاف دلوقتي</button></div>`
-            : isSoon ? `<div><b>⏳ العداد شغّال — خصم ${f.pct}%</b><br><small>بيبدأ ${new Date(f.startsAt).toLocaleString('ar-EG-u-nu-latn')}${f.holdBefore ? ' · ⛔ بيع قطع العرض واقف لحد ما يبدأ' : ''}</small></div><div class="fl-cd">بعد <b id="fl-cd">${cd(Date.parse(f.startsAt) - now())}</b></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm" id="fl-now">⚡ ابدأه دلوقتي</button><button class="btn btn-sm btn-danger" id="fl-stop">إلغاء</button></div>`
+            : isSoon ? `<div><b>⏳ العداد شغّال — ${f.mode === 'cashback' ? `💰 كاش باك ${f.pct}% (الأسعار مش هتنزل)` : `خصم ${f.pct}% على السعر`}</b><br><small>بيبدأ ${new Date(f.startsAt).toLocaleString('ar-EG-u-nu-latn')}${f.holdBefore ? ' · ⛔ بيع قطع العرض واقف لحد ما يبدأ' : ''}</small></div><div class="fl-cd">بعد <b id="fl-cd">${cd(Date.parse(f.startsAt) - now())}</b></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm" id="fl-now">⚡ ابدأه دلوقتي</button><button class="btn btn-sm btn-danger" id="fl-stop">إلغاء</button></div>`
             : '<div><b>الموقع في الوضع العادي</b><br><small>جهّز العرض تحت ودوس «شغّل» — الموقع كله هيتحوّل لمهرجان خصومات في ثواني</small></div>'}
           </div>
           ${isLive ? '<div class="order-card" id="fl-stats" style="margin-bottom:14px;"></div>' : ''}
@@ -864,10 +864,12 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
           if (!(await uiAsk(`${cfg.mode === 'cashback' ? 'كاش باك' : 'خصم'} ${cfg.pct}% على ${eligible(cfg).length} قطعة${accIn(cfg).length ? ` و${accIn(cfg).length} اكسسوار` : ''} لمدة ${b.dataset.lbl} — ${when}. تمام؟`))) return;
           save({ ...cfg, holdBefore: hold, active: true, startsAt: new Date(start).toISOString(), endsAt: new Date(start + Number(b.dataset.go) * 6e4).toISOString() }, after ? '⏳ العداد اشتغل — المهرجان جاي!' : '⚡ المهرجان اشتغل!');
         });
-        document.getElementById('fl-sched').onclick = () => {
+        document.getElementById('fl-sched').onclick = async () => {
           const s1 = document.getElementById('fl-start').value, e1 = document.getElementById('fl-end').value;
           if (!s1 || !e1 || new Date(e1) <= new Date(s1)) return toast('اختار بداية ونهاية صح');
-          save({ ...read(), holdBefore: document.getElementById('fl-hold').checked, active: true, startsAt: new Date(s1).toISOString(), endsAt: new Date(e1).toISOString() }, '📅 اتجدول');
+          const sc = read();
+          if (!(await uiAsk(sc.mode === 'cashback' ? `كاش باك ${sc.pct}% — الأسعار مش هتنزل، والعميل بياخد رصيد. والاكسسوارات مش داخلة.\nلو عايز السعر نفسه ينزل ارجع واختار «خصم على السعر».` : `خصم ${sc.pct}% على السعر — على ${eligible(sc).length} قطعة${accIn(sc).length ? ` و${accIn(sc).length} اكسسوار` : ''}. تمام؟`))) return;
+          save({ ...sc, holdBefore: document.getElementById('fl-hold').checked, active: true, startsAt: new Date(s1).toISOString(), endsAt: new Date(e1).toISOString() }, '📅 اتجدول');
         };
         const bs = document.getElementById('bst-save');
         if (bs) bs.onclick = () => save({ ...f, boost: read().boost }, '✓ اتطبّق');

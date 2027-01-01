@@ -939,7 +939,7 @@ function flashBarHtml() {
   }
   if (flashUpcoming()) {
     const f = window.FLASH, en = LANG === 'en';
-    return `<a class="flash-bar fb-soon" href="/sale.html">⏳ <b>${esc((en ? f.titleEn : f.title) || '')}${(en ? f.titleEn : f.title) ? ' — ' : ''}${en ? `-${f.pct}% starts in` : `خصم ${f.pct}% بيبدأ بعد`}</b> <b data-flash-start>${cdText(Date.parse(f.startsAt) - nowSrv())}</b> — ${f.holdBefore ? (en ? 'sale items unlock at zero — add them to your cart now!' : 'قطع العرض هتتفتح للشراء أول ما العداد يخلص — حطها في السلة من دلوقتي!') : (en ? 'get ready!' : 'جهّز سلتك!')}</a>${notifyMeBtn('fb-notify')}`;
+    return `<a class="flash-bar fb-${f.theme || 'fire'} fb-tsoon" href="/sale.html">⏳ <b>${esc((en ? f.titleEn : f.title) || '')}${(en ? f.titleEn : f.title) ? ' — ' : ''}${en ? `-${f.pct}% starts in` : `خصم ${f.pct}% بيبدأ بعد`}</b> <b data-flash-start>${cdText(Date.parse(f.startsAt) - nowSrv())}</b> — ${f.holdBefore ? (en ? 'sale items unlock at zero — add them to your cart now!' : 'قطع العرض هتتفتح للشراء أول ما العداد يخلص — حطها في السلة من دلوقتي!') : (en ? 'get ready!' : 'جهّز سلتك!')}</a>${notifyMeBtn('fb-notify')}`;
   }
   return '';
 }
@@ -986,7 +986,7 @@ var _festState = null, _flashTimer = null; // var (مش let): applySettings بت
 function applyFestMode() {
   const tst = tierState();
   const tierOn = !flashLiveNow() && !flashUpcoming() && (tst === 'live' || tst === 'soon');
-  const live = flashLiveNow() || tierOn;
+  const live = flashLiveNow() || flashUpcoming() || tierOn; // 🔴 الموقع بيلبس لون المهرجان من أول ما العداد يشتغل
   const state = (flashLiveNow() ? 'live' : flashUpcoming() ? 'soon' : 'off') + '|' + tst;
   try { mountTierHero(); } catch {}
   if (document.body) document.body.classList.toggle('fest-tier', tierOn);
@@ -1652,6 +1652,7 @@ function productCard(p) {
         <div class="card-price">
           ${priceBlock(p)}
           ${tierLine(p)}
+          ${p.cashSoon && Number(p.price) > 0 ? `<div class="cash-line">💰 ${LANG === 'en' ? `${money(Math.round(p.price * p.cashSoon.pct / 100))} credit back when it starts` : `هترجعلك ${money(Math.round(p.price * p.cashSoon.pct / 100))} رصيد لما يبدأ`}</div>` : ''}
           ${p.cashFest ? `<div class="cash-line">💰 ${LANG === 'en' ? `+${money(Math.round(p.price * p.cashFest.pct / 100))} credit back` : `+ ${money(Math.round(p.price * p.cashFest.pct / 100))} رصيد كاش باك`}</div>` : ''}
         </div>
         ${out
