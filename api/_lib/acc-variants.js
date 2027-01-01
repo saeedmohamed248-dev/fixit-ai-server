@@ -27,3 +27,8 @@ export const ACC_VARIANTS = {
     { id: 'heat', ar: 'الخامة المقاومة للحرارة', en: 'Heat-resistant material', price: 300 },
   ],
 };
+
+// 🏷️ اسم القائمة ونص المساعدة لكل قطعة (لو مختلف عن «النسخة») — مثال: اختيار خامة مش مقاس
+export const ACC_VARIANT_LABEL = {
+  'mini-r60-rail-magsafe-holder': { ar: 'الخامة', en: 'Material', hintAr: 'اختار الخامة', hintEn: 'Choose the material' },
+};
