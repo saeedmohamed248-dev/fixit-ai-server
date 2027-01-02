@@ -19,7 +19,7 @@ export async function htmlTemplate(req, file, marker) {
   if (!html.includes(marker)) throw new Error('template ' + file);
   return (tplCache[file] = html);
 }
-export const ASSET_V = 'v=202701011639';
+export const ASSET_V = 'v=202701021105';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isImg = (u) => u && !/\/video\/upload\/|\.(mp4|webm|mov)(\?|$)|youtu/i.test(u);
