@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
     <meta name="theme-color" content="#0a0c10">
-  <link rel="stylesheet" href="/css/style.css?v=202701021105">
-  <link rel="stylesheet" href="/css/admin.css?v=202701021105">
+  <link rel="stylesheet" href="/css/style.css?v=202701021111">
+  <link rel="stylesheet" href="/css/admin.css?v=202701021111">
 <style>
   #report-view{display:none}
   body.report-open > *:not(#report-view){display:none !important}
@@ -127,13 +127,13 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
     <div class="modal" id="order-modal-body"></div>
   </div>
 
-  <script src="/js/config.js?v=202701021105"></script>
-  <script src="/js/i18n.js?v=202701021105"></script>
-  <script src="/js/app.js?v=202701021105"></script>
-  <script src="/js/admin-ui.js?v=202701021105"></script>
-  <script src="/js/admin-pages.js?v=202701021105"></script>
-  <script src="/js/admin-wa.js?v=202701021105"></script>
-  <script src="/js/admin-team.js?v=202701021105"></script>
+  <script src="/js/config.js?v=202701021111"></script>
+  <script src="/js/i18n.js?v=202701021111"></script>
+  <script src="/js/app.js?v=202701021111"></script>
+  <script src="/js/admin-ui.js?v=202701021111"></script>
+  <script src="/js/admin-pages.js?v=202701021111"></script>
+  <script src="/js/admin-wa.js?v=202701021111"></script>
+  <script src="/js/admin-team.js?v=202701021111"></script>
   <script>
     // لوحة التحكم دايماً بالثيم الفاتح النظيف (مش سكين الجملة الداكن)
     document.documentElement.dataset.mode = 'retail';
@@ -1256,9 +1256,9 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
           </div>
         </div>
         <div class="table-wrap"><table class="table ord-table">
-          <thead><tr><th>رقم الطلب</th><th>التاريخ</th><th>العميل</th><th>القطع</th><th>الدفع</th><th>الإجمالي</th><th>الحالة</th><th>المصدر</th></tr></thead>
+          <thead><tr><th><label class="pick-all"><input type="checkbox" data-pick-all aria-label="علّم كل الطلبات الظاهرة"> رقم الطلب</label></th><th>التاريخ</th><th>العميل</th><th>القطع</th><th>الدفع</th><th>الإجمالي</th><th>الحالة</th><th>المصدر</th></tr></thead>
           <tbody id="orders-tbody"></tbody>
-        </table></div><button type="button" class="btn btn-outline more" id="orders-more" hidden></button>`;
+        </table></div><button type="button" class="btn btn-outline more" id="orders-more" hidden></button><div class="pick-bar" data-pick-bar hidden></div>`;
         mountOrderChips();
 
         let ordShown = 50, ordFiltered = ordersCache;
@@ -1279,7 +1279,7 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
           bindOrderRows(box);
         };
         document.getElementById('wa-staff-btn').addEventListener('click', () => {
-          const picked = ordersCache.filter((o) => waPicked.has(o.id));
+          const picked = pickedOrders();
           openWaStaff(picked.length ? picked : null);
         });
         document.getElementById('orders-search').addEventListener('input', applyOrderFilter);
@@ -1819,9 +1819,30 @@ tr[data-acc-row].over{outline:2px dashed #2563eb;outline-offset:-2px;}
         row.addEventListener('click', (e) => { if (e.target.closest('.ord-pick')) return; openOrder(row.dataset.openOrder); }));
       scope.querySelectorAll('.ord-pick').forEach((cb) => cb.addEventListener('change', () => {
         cb.checked ? waPicked.add(cb.dataset.pick) : waPicked.delete(cb.dataset.pick);
-        const b = document.getElementById('wa-staff-btn');
-        if (b) b.textContent = waPicked.size ? `📤 ابعت المختار (${waPicked.size}) واتساب` : '📤 ابعت للموظفين واتساب';
+        paintPicks();
       }));
+      paintPicks();
+    }
+    // ☑️ الطلبات المتعلّمة — نفس الاختيار في «الطلبات» و«اكسسوارات وكلبس» (ممكن تعلّم من الاتنين وتبعتهم مع بعض)
+    function pickedOrders() {
+      const m = new Map();
+      for (const o of [...ordersCache, ...(accState.orders || [])]) if (waPicked.has(o.id) && !m.has(o.id)) m.set(o.id, o);
+      return [...m.values()];
+    }
+    function paintPicks() {
+      const n = waPicked.size, b = document.getElementById('wa-staff-btn');
+      if (b) b.textContent = n ? `📤 ابعت المختار (${n}) واتساب` : '📤 ابعت للموظفين واتساب';
+      document.querySelectorAll('[data-pick-all]').forEach((a) => {
+        const cbs = [...a.closest('table').querySelectorAll('.ord-pick')], on = cbs.filter((c) => c.checked).length;
+        a.checked = cbs.length > 0 && on === cbs.length; a.indeterminate = on > 0 && on < cbs.length;
+        a.onchange = () => { cbs.forEach((c) => { c.checked = a.checked; a.checked ? waPicked.add(c.dataset.pick) : waPicked.delete(c.dataset.pick); }); paintPicks(); };
+      });
+      document.querySelectorAll('[data-pick-bar]').forEach((bar) => {
+        bar.hidden = !n; if (!n) { bar.innerHTML = ''; return; }
+        bar.innerHTML = `<b>${cntAr(n, 'طلب متعلّم', 'طلبين متعلّمين', 'طلبات متعلّمة', 'طلب متعلّم')}</b><span><button type="button" class="btn btn-green btn-sm" data-pick-send>📤 ابعتهم للموظف</button> <button type="button" class="btn btn-outline btn-sm" data-pick-clear>إلغاء التعليم</button></span>`;
+        bar.querySelector('[data-pick-send]').onclick = () => { const l = pickedOrders(); l.length ? openWaStaff(l) : toast('الطلبات المتعلّمة مش ظاهرة دلوقتي — حدّث الصفحة'); };
+        bar.querySelector('[data-pick-clear]').onclick = () => { waPicked.clear(); document.querySelectorAll('.ord-pick').forEach((c) => { c.checked = false; }); paintPicks(); };
+      });
     }
 
     /* ==================== 📤 إرسال الطلبات للموظفين على واتساب ==================== */
@@ -1860,7 +1881,9 @@ ${items}
       // جاي من طلبات الاكسسوار؟ الاختيارات تبقى على طلبات الاكسسوار بس
       const accOnly = !!orders && orders.length > 0 && orders.every(isAccOrder);
       const accTodo = accOnly ? (accState.orders || []).filter((o) => o.paid && ['confirmed', 'in_production'].includes(o.status)) : [];
-      const defNote = !accOnly ? 'حضّر الطلبات دي واتصل بكل عميل يأكد معاه 🙏' : orders.every((o) => o.paid) ? 'جهّز الطلب ده واتصل بالعميل يأكد معاه 🙏' : 'كلّم العميل يكمّل الدفع 🙏';
+      const defNote = !accOnly ? 'حضّر الطلبات دي واتصل بكل عميل يأكد معاه 🙏' : orders.length === 1 ? (orders[0].paid ? 'جهّز الطلب ده واتصل بالعميل يأكد معاه 🙏' : 'كلّم العميل يكمّل الدفع 🙏')
+        : orders.every((o) => o.paid) ? 'جهّز الطلبات دي واتصل بكل عميل يأكد معاه 🙏' : orders.some((o) => o.paid) ? 'جهّز المدفوع بس، وكلّم اللي لسه مادفعش يكمّل الدفع 🙏' : 'كلّم العملا دول يكمّلوا الدفع 🙏';
+      let sentN = 0; // لو الطلبات كتير على رسالة واحدة: كام طلب اتبعت لحد دلوقتي
       const prep = ordersCache.filter((o) => ['new', 'confirmed', 'processing'].includes(o.status));
       const draw = () => {
         const team = waTeam();
@@ -1878,6 +1901,7 @@ ${items}
         </select>
         <label style="margin-top:10px;">رسالة للموظف (اختياري)</label>
         <input id="ws-note" value="${defNote}">
+        <div class="note" id="ws-more" style="margin-top:10px;" hidden></div>
         <label style="margin-top:12px;">ابعت لمين؟</label>
         <div style="display:grid;gap:8px;">
           ${team.map((m, k) => `<div style="display:flex;gap:8px;align-items:center;">
@@ -1896,17 +1920,25 @@ ${items}
           return w === 'picked' ? orders : w === 'acctodo' ? accTodo : w === 'new' ? fresh : w === 'prep' ? prep : ordersCache;
         };
         const text = () => {
-          const list = pickList();
+          const list = pickList(), from = sentN;
           const note = document.getElementById('ws-note').value.trim();
-          return `${note ? note + '\n\n' : ''}📦 ${list.length} طلب — ${SITE.name}\n\n` + list.map(orderForStaff).join('\n\n────────\n\n');
+          const sep = '\n\n────────\n\n', out = [];
+          let len = note.length + 80;
+          // طلبات كاملة بس في كل رسالة — مفيش طلب بيتقطع من النص
+          for (let k = from; k < list.length; k++) { const t = orderForStaff(list[k], k); if (out.length && len + t.length + sep.length > 6000) break; out.push(t); len += t.length + sep.length; }
+          const to = from + out.length, part = from > 0 || to < list.length;
+          return { to, total: list.length, t: `${note ? note + '\n\n' : ''}📦 ${list.length} طلب — ${SITE.name}${part ? ` (من ${from + 1} لـ ${to})` : ''}\n\n` + out.join(sep) };
         };
         const send = (phone) => {
           if (!pickList().length) return toast('مفيش طلبات في الاختيار ده');
-          let t = text();
-          if (t.length > 6000) { t = t.slice(0, 6000) + '\n…(باقي الطلبات في رسالة تانية)'; toast('الطلبات كتير — اتبعت أول جزء، اختار عدد أقل للباقي'); }
+          const { t, to, total } = text();
+          sentN = to < total ? to : 0;
+          const more = document.getElementById('ws-more');
+          more.hidden = !sentN; more.textContent = sentN ? `📨 الطلبات كتير على رسالة واحدة: جهّزنا أول ${to} من ${total}. ابعتهم وارجع دوس على نفس الموظف تاني للباقي.` : '';
           window.open(`https://wa.me/${phone ? waPhone(phone) : ''}?text=${encodeURIComponent(t)}`, '_blank');
         };
         document.getElementById('ws-close').onclick = () => modal.classList.remove('open');
+        document.getElementById('ws-what').onchange = () => { sentN = 0; document.getElementById('ws-more').hidden = true; };
         document.getElementById('ws-any').onclick = () => send('');
         body.querySelectorAll('[data-ws-send]').forEach((b) => b.onclick = () => send(waTeam()[+b.dataset.wsSend].phone));
         body.querySelectorAll('[data-ws-del]').forEach((b) => b.onclick = () => { const l = waTeam(); l.splice(+b.dataset.wsDel, 1); saveWaTeam(l); draw(); });
@@ -5016,6 +5048,7 @@ ${items}
         document.getElementById('acc-q-clear')?.addEventListener('click', () => { qEl.value = ''; accState.vis = ''; const vs = document.getElementById('acc-vis'); if (vs) vs.value = ''; refresh(); qEl.focus(); });
         document.getElementById('acc-vis')?.addEventListener('change', (e) => { accState.vis = e.target.value; refresh(); });
       }
+      bindOrderRows(box);
       box.querySelectorAll('[data-acc-staff]').forEach((b) => b.addEventListener('click', () => { const o = accState.orders.find((x) => x.id === b.dataset.accStaff); if (o) openWaStaff([o]); }));
       // 🔎 بحث فوري في الطلبات (رقم الطلب / العميل / الموبايل / القطعة)
       const oqEl = document.getElementById('acc-oq');
@@ -5132,7 +5165,7 @@ ${items}
         const st = ACC_STATUS[o.status] || [o.status, ''];
         const canChange = accStatusOptions(o, (s) => (ACC_STATUS[s] || [s])[0], false);
         return `<tr>
-          <td><b dir="ltr">${esc(o.number)}</b><br><small class="muted">${new Date(o.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}</small></td>
+          <td><input type="checkbox" class="ord-pick" data-pick="${esc(o.id)}" aria-label="علّم ${esc(o.number)}" ${waPicked.has(o.id) ? 'checked' : ''} style="width:20px;height:20px;margin-inline-end:6px;vertical-align:middle;"><b dir="ltr">${esc(o.number)}</b><br><small class="muted">${new Date(o.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}</small></td>
           <td>${esc(o.customer.name)}<br><small class="muted" dir="ltr">${esc(o.customer.phone)}</small></td>
           <td>${(o.items || []).map((i) => `${esc(i.name)} × ${i.qty}`).join('<br>')}</td>
           <td>${o.fulfillment === 'shipping' ? `🚚 ${esc(o.customer.governorate || '')}` : '🏬 استلام من الفرع'}</td>
@@ -5164,9 +5197,9 @@ ${items}
         ${!accState.orders.length ? `<div class="empty-state"><span class="icon">📭</span>لسه مفيش طلبات اكسسوار</div>`
           : !list.length ? `<div class="empty-state"><span class="icon">🔎</span>مفيش نتائج لـ«${esc(accState.oq)}»</div>`
           : `<div class="table-wrap"><table class="table">
-          <tr><th>الطلب</th><th>العميل</th><th>القطع</th><th>التسليم</th><th>الإجمالي</th><th>الحالة</th><th>إجراءات</th><th>تغيير الحالة</th></tr>
+          <tr><th><label class="pick-all"><input type="checkbox" data-pick-all aria-label="علّم كل الطلبات الظاهرة"> الطلب</label></th><th>العميل</th><th>القطع</th><th>التسليم</th><th>الإجمالي</th><th>الحالة</th><th>إجراءات</th><th>تغيير الحالة</th></tr>
           ${rows}
-        </table></div>`}
+        </table></div><div class="pick-bar" data-pick-bar hidden></div>`}
       </div>`;
     }
 
