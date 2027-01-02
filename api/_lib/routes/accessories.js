@@ -233,8 +233,18 @@ const applyPriceOverride = (list) => {
 };
 // 🚗 دفعة MINI نزلت من غير ترتيب (0) فطلعت قبل القطع اللي صاحب المحل مرتّبها — مكانها في الآخر لحد ما يرتّبها من اللوحة
 const MINI_IDS = new Set(ACC_MINI.map((p) => p.id));
+// 🏷️ تصحيح الماركة بيطبق على القراءة كمان — عشان يشتغل حتى لو ترقية البذرة ماشتغلتش
+const applyFixBrand = (list) => {
+  let n = 0;
+  for (const p of list) {
+    const f = p && FIXES[p.id];
+    if (f && f.carMake && p.carMake !== f.carMake) { p.carMake = f.carMake; n++; }
+  }
+  return n;
+};
 async function loadProducts() {
   const list = await loadProductsRaw();
+  try { const n = applyFixBrand(list); if (n) console.log('[acc-brand-fix]', n); } catch (e) { console.log('[acc-brand-fix] failed', e && e.message); }
   for (const p of list) if (p && MINI_IDS.has(p.id) && !Number(p.sort)) p.sort = 5000;
   try { await applyAccPrices(list); } catch (e) { console.log('[price-fill] acc failed', e && e.message); }
   try {
