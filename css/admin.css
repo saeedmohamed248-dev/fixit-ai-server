@@ -540,3 +540,8 @@ button.kpi { cursor: pointer; } button.kpi:hover { background: var(--sh-surface-
 .sh-admin .cc-2 > * { min-width: 0; } .sh-admin .cc-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sh-admin .cc-kp span { font-size: 13px; } .sh-admin .cc-t { font-size: 14px; } .sh-admin .cc-bar small { font-size: 12px; }
 .sh-admin table small, .sh-admin label small { font-size: 12.5px; }
 @media (max-width: 860px) { .sh-admin .cc-2 { grid-template-columns: minmax(0, 1fr); } .sh-admin .table.cc-t { min-width: 0 !important; width: 100%; } .sh-admin .cc-t :is(th, td) { padding: 8px 6px; } .sh-admin .cc-bar:nth-child(even) small { display: none; } }
+
+/* ☑️ شريط الطلبات المتعلّمة */
+.pick-bar{position:sticky;bottom:12px;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 16px;background:#0b0d12;color:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(15,23,42,.28)}
+.pick-bar[hidden]{display:none}.pick-bar span{display:flex;gap:8px;flex-wrap:wrap}.pick-bar .btn-outline{background:transparent;color:#fff;border-color:#475569}
+.pick-all{display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;font:inherit;color:inherit}.pick-all input{width:20px;height:20px;margin:0}
